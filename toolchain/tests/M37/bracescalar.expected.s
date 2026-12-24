@@ -9,23 +9,8 @@ f            ENT
                 TSC
                 SEC
                 SBC     #f_FRAMESIZE
-                DO      f_STKGUARD
-                BCC     f_stkovf
-                CMP     _fcc_stkfloor
-                BCS     f_stkok
-f_stkovf       JMP     _fcc_stkoflow
-                FIN
 f_stkok        TCS
-                DO      4+f_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+f_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+f_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 INC
                 STA     1,S   ; fccstk d=0 b=1
                 PHB
@@ -65,12 +50,6 @@ f_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
@@ -127,7 +106,6 @@ _bracescalar_L0
                 CMP     _fcc_long_b_hi
                 BNE     _bracescalar_L1
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #7
                 STA     1,S   ; fccstk d=0 b=1
@@ -136,7 +114,6 @@ _bracescalar_L1
                 CMP     #$FFFD
                 BNE     _bracescalar_L2
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #7
                 STA     1,S   ; fccstk d=0 b=1

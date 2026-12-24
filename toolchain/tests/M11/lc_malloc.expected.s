@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #8
                 JSR     _fcc_long_from_int
@@ -259,11 +253,9 @@ _lc_malloc_L1
                 AND     #$00FF
                 STA     11,S   ; fccstk d=0 b=11
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #88
                 BNE     _lc_malloc_L3
                 LDA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #89
                 BEQ     _lc_malloc_L2
 _lc_malloc_L3

@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
@@ -39,9 +33,9 @@ _negindex_L3
                 PLA
                 TYA
                 PHA
-                LDA     #256
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #256
                 TAY
                 LDA     1,S
                 TAX
@@ -57,9 +51,9 @@ _negindex_L3
                 PLA
                 TYA
                 PHA
-                LDA     #16
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #16
                 AND     #$00FF
                 TAY
                 LDA     1,S
@@ -91,14 +85,12 @@ _negindex_L2
                 STA     _fcc_ptr+2
                 LDA     _fcc_img2
                 PHA
-                LDA     #$FFFF
-                ASL
+                LDA     #65534
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #257
                 BEQ     _negindex_L4
                 LDA     #50
@@ -114,14 +106,12 @@ _negindex_L4
                 STA     _fcc_ptr+2
                 LDA     _fcc_img2
                 PHA
-                LDA     #$FFFE
-                ASL
+                LDA     #65532
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #256
                 BEQ     _negindex_L5
                 LDA     #51
@@ -146,7 +136,6 @@ _negindex_L5
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #257
                 BEQ     _negindex_L6
                 LDA     #52
@@ -171,7 +160,6 @@ _negindex_L6
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #259
                 BEQ     _negindex_L7
                 LDA     #53
@@ -187,14 +175,12 @@ _negindex_L7
                 STA     _fcc_ptr+2
                 LDA     _fcc_img2
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #259
                 BEQ     _negindex_L8
                 LDA     #54
@@ -211,13 +197,11 @@ _negindex_L8
                 LDA     _fcc_img2
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #258
                 BEQ     _negindex_L9
                 LDA     #55
@@ -232,16 +216,10 @@ _negindex_L9
                 LDA     _fcc_img3
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
-                SEC
-                SBC     _fcc_tmp_b
+                DEC
+                DEC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #257
                 BEQ     _negindex_L10
                 LDA     #56
@@ -256,14 +234,10 @@ _negindex_L10
                 LDA     _fcc_img3
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #259
                 BEQ     _negindex_L11
                 LDA     #57
@@ -279,8 +253,7 @@ _negindex_L11
                 STA     _fcc_ptr+2
                 LDA     _fcc_img2
                 PHA
-                LDA     #$FFFF
-                ASL
+                LDA     #65534
                 CLC
                 ADC     1,S
                 TAY
@@ -302,11 +275,8 @@ _negindex_L11
                 PLA
                 PLA
                 TYA
-                LDA     #1
-                ASL
-                TAX
+                LDX     #2
                 LDA:    _negindex_ai,X
-                TAX
                 CMP     #1911
                 BEQ     _negindex_L12
                 LDA     #58
@@ -318,11 +288,8 @@ _negindex_L11
                 TYA
                 RTL
 _negindex_L12
-                LDA     #0
-                ASL
-                TAX
+                LDX     #0
                 LDA:    _negindex_ai,X
-                TAX
                 CMP     #256
                 BEQ     _negindex_L13
                 LDA     #59
@@ -334,11 +301,8 @@ _negindex_L12
                 TYA
                 RTL
 _negindex_L13
-                LDA     #2
-                ASL
-                TAX
+                LDX     #4
                 LDA:    _negindex_ai,X
-                TAX
                 CMP     #258
                 BEQ     _negindex_L14
                 LDA     #60
@@ -375,12 +339,7 @@ _negindex_L14
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                PHA
-                LDA     #17
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #17
                 BEQ     _negindex_L15
                 LDA     #61
                 TAY
@@ -402,12 +361,7 @@ _negindex_L15
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                PHA
-                LDA     #19
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #19
                 BEQ     _negindex_L16
                 LDA     #62
                 TAY

@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHB
                 PHB
@@ -66,7 +60,6 @@ main_stkok        TCS
                 ASL
                 ASL
                 ASL
-                TAX
                 INC
                 INC
                 STA     5,S   ; fccstk d=0 b=5

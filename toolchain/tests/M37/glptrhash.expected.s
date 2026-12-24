@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHA
                 PHB
@@ -383,6 +377,7 @@ _glptrhash_L8
                 STA     _fcc_long_hi
                 LDA     _fcc_img2
                 ASL
+                TAX
                 STA     _fcc_tmp_b
                 LDA     codetab+2
                 STA     _fcc_ptr+2
@@ -391,7 +386,6 @@ _glptrhash_L8
                 ADC     _fcc_tmp_b
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #257
                 BEQ     _glptrhash_L10
                 LDA     #1
@@ -458,10 +452,7 @@ _glptrhash_L14
                 TYA
                 RTL
 _glptrhash_L13
-                LDA     #1780
-                ASL
-                ASL
-                TAX
+                LDX     #7120
                 LDA:    storage+2,X
                 STA     _fcc_long_hi
                 LDA:    storage,X
@@ -484,11 +475,8 @@ _glptrhash_L16
                 TYA
                 RTL
 _glptrhash_L15
-                LDA     #1780
-                ASL
-                TAX
+                LDX     #3560
                 LDA:    cstorage,X
-                TAX
                 CMP     #257
                 BEQ     _glptrhash_L17
                 LDA     #5

@@ -8,12 +8,6 @@
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #10
                 SEP     #$20
@@ -42,8 +36,6 @@ main_stkok
                 LDA     #tab
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -75,9 +67,7 @@ main_stkok
                 PLA
                 LDA     #tab
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY

@@ -8,45 +8,12 @@
 sum_row            ENT
                 PHA
                 PHA
-                DO      sum_row_STKGUARD
-                BCC     sum_row_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sum_row_stkok
-sum_row_stkovf       JMP     _fcc_stkoflow
-                FIN
 sum_row_stkok
-                DO      8+sum_row_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+sum_row_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+sum_row_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img2
-                DO      4+sum_row_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+sum_row_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+sum_row_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img3
-                DO      6+sum_row_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+sum_row_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+sum_row_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img4
                 STZ     _fcc_img1
                 LDA     #0
@@ -55,12 +22,9 @@ _m2d_partial_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img0
-                LDA     _fcc_img2
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img2
                 BVC     _m2d_partial_L3
                 EOR     #$8000
 _m2d_partial_L3
@@ -100,19 +64,9 @@ sum_row_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 PEA     3
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 STA     _fcc_tmp_b
                 SEP     #$20
                 MX      %10
@@ -133,10 +87,7 @@ main_stkok
                 PLY
                 PHA
                 PEA     3
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 STA     _fcc_tmp_b
                 SEP     #$20
                 MX      %10

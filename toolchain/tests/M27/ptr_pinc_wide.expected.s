@@ -8,23 +8,8 @@
 _ptr_pinc_wide_sum_long            ENT
                 PHA
                 PHA
-                DO      _ptr_pinc_wide_sum_long_STKGUARD
-                BCC     _ptr_pinc_wide_sum_long_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _ptr_pinc_wide_sum_long_stkok
-_ptr_pinc_wide_sum_long_stkovf       JMP     _fcc_stkoflow
-                FIN
 _ptr_pinc_wide_sum_long_stkok
-                DO      8+_ptr_pinc_wide_sum_long_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_ptr_pinc_wide_sum_long_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_ptr_pinc_wide_sum_long_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img0
                 LDA     #0
                 STA     _fcc_img1
@@ -38,59 +23,21 @@ _ptr_pinc_wide_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _ptr_pinc_wide_L2
-                EOR     #$8000
+                BMI     _ptr_pinc_wide_L1
+                BEQ     _ptr_pinc_wide_L1
 _ptr_pinc_wide_L2
-                BPL     _ptr_pinc_wide_L1
                 LDA     _fcc_img2
                 STA     _fcc_long_hi
                 LDA     _fcc_img1
                 PEI     _fcc_long_hi
                 PHA
-                DO      10+_ptr_pinc_wide_sum_long_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_ptr_pinc_wide_sum_long_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+_ptr_pinc_wide_sum_long_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                FIN
                 STA     _fcc_ptr+2
-                DO      8+_ptr_pinc_wide_sum_long_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_ptr_pinc_wide_sum_long_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_ptr_pinc_wide_sum_long_FRAMESIZE,S   ; fccstk d=4 b=4 fs
-                FIN
                 STA     _fcc_tmp_b
                 CLC
                 ADC     #4
-                DO      8+_ptr_pinc_wide_sum_long_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #10+_ptr_pinc_wide_sum_long_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
                 STA     8+_ptr_pinc_wide_sum_long_FRAMESIZE,S   ; fccstk d=4 b=4 fs
-                FIN
                 LDA     _fcc_tmp_b
                 STA     _fcc_ptr
                 LDY     #2
@@ -116,7 +63,7 @@ _ptr_pinc_wide_L2
                 SEC
                 SBC     #1
                 STA     _fcc_img0
-                BRL     _ptr_pinc_wide_L0
+                BRA     _ptr_pinc_wide_L0
 _ptr_pinc_wide_L1
                 LDA     _fcc_img2
                 STA     _fcc_long_hi
@@ -137,23 +84,8 @@ _ptr_pinc_wide_sum_float            ENT
                 TSC
                 SEC
                 SBC     #_ptr_pinc_wide_sum_float_FRAMESIZE
-                DO      _ptr_pinc_wide_sum_float_STKGUARD
-                BCC     _ptr_pinc_wide_sum_float_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _ptr_pinc_wide_sum_float_stkok
-_ptr_pinc_wide_sum_float_stkovf       JMP     _fcc_stkoflow
-                FIN
 _ptr_pinc_wide_sum_float_stkok        TCS
-                DO      8+_ptr_pinc_wide_sum_float_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_ptr_pinc_wide_sum_float_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_ptr_pinc_wide_sum_float_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img0
                 LDA     #0
                 STA     _fcc_img1
@@ -174,42 +106,13 @@ _ptr_pinc_wide_L4
                 EOR     #$8000
 _ptr_pinc_wide_L6
                 BPL     _ptr_pinc_wide_L5
-                DO      6+_ptr_pinc_wide_sum_float_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_ptr_pinc_wide_sum_float_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_ptr_pinc_wide_sum_float_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_ptr+2
-                DO      4+_ptr_pinc_wide_sum_float_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_ptr_pinc_wide_sum_float_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+_ptr_pinc_wide_sum_float_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_tmp_b
                 CLC
                 ADC     #4
-                DO      4+_ptr_pinc_wide_sum_float_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #6+_ptr_pinc_wide_sum_float_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
                 STA     4+_ptr_pinc_wide_sum_float_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 LDA     _fcc_tmp_b
                 STA     _fcc_ptr
                 LDY     #2
@@ -237,7 +140,7 @@ _ptr_pinc_wide_L6
                 SEC
                 SBC     #1
                 STA     _fcc_img0
-                BRL     _ptr_pinc_wide_L4
+                BRA     _ptr_pinc_wide_L4
 _ptr_pinc_wide_L5
                 LDA     _fcc_img1
                 TAY
@@ -254,23 +157,8 @@ _ptr_pinc_wide_sum_pp            ENT
                 TSC
                 SEC
                 SBC     #_ptr_pinc_wide_sum_pp_FRAMESIZE
-                DO      _ptr_pinc_wide_sum_pp_STKGUARD
-                BCC     _ptr_pinc_wide_sum_pp_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _ptr_pinc_wide_sum_pp_stkok
-_ptr_pinc_wide_sum_pp_stkovf       JMP     _fcc_stkoflow
-                FIN
 _ptr_pinc_wide_sum_pp_stkok        TCS
-                DO      8+_ptr_pinc_wide_sum_pp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_ptr_pinc_wide_sum_pp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_ptr_pinc_wide_sum_pp_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img0
                 LDA     #0
                 STA     _fcc_img1
@@ -279,54 +167,16 @@ _ptr_pinc_wide_L7
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _ptr_pinc_wide_L9
-                EOR     #$8000
+                BMI     _ptr_pinc_wide_L8
+                BEQ     _ptr_pinc_wide_L8
 _ptr_pinc_wide_L9
-                BPL     _ptr_pinc_wide_L8
-                DO      6+_ptr_pinc_wide_sum_pp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_ptr_pinc_wide_sum_pp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_ptr_pinc_wide_sum_pp_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_ptr+2
-                DO      4+_ptr_pinc_wide_sum_pp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_ptr_pinc_wide_sum_pp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+_ptr_pinc_wide_sum_pp_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_tmp_b
                 CLC
                 ADC     #4
-                DO      4+_ptr_pinc_wide_sum_pp_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #6+_ptr_pinc_wide_sum_pp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
                 STA     4+_ptr_pinc_wide_sum_pp_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 LDA     _fcc_tmp_b
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
@@ -363,7 +213,7 @@ _ptr_pinc_wide_L9
                 SEC
                 SBC     #1
                 STA     _fcc_img0
-                BRL     _ptr_pinc_wide_L7
+                BRA     _ptr_pinc_wide_L7
 _ptr_pinc_wide_L8
                 LDA     _fcc_img1
                 TAY
@@ -377,18 +227,14 @@ _ptr_pinc_wide_sum_pp_FRAMESIZE   EQU     6
 _ptr_pinc_wide_sum_pp_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #_ptr_pinc_wide_la
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -408,9 +254,7 @@ main_stkok
                 PLA
                 LDA     #_ptr_pinc_wide_la
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -430,9 +274,7 @@ main_stkok
                 PLA
                 LDA     #_ptr_pinc_wide_la
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -453,8 +295,6 @@ main_stkok
                 LDA     #_ptr_pinc_wide_fa
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -474,9 +314,7 @@ main_stkok
                 PLA
                 LDA     #_ptr_pinc_wide_fa
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -503,8 +341,6 @@ main_stkok
                 LDA     #_ptr_pinc_wide_pa
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -536,9 +372,7 @@ main_stkok
                 PLA
                 LDA     #_ptr_pinc_wide_pa
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -570,9 +404,7 @@ main_stkok
                 PLA
                 LDA     #_ptr_pinc_wide_pa
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -660,6 +492,10 @@ main_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

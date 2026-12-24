@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHB
                 PHB
@@ -79,7 +73,6 @@ _libc_gaps_L1
                 STA     11,S   ; fccstk d=0 b=11
                 CLC
                 ADC     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #34
                 TAY

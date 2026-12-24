@@ -6,36 +6,11 @@
                 MX      %00
                 FGX2_EXPORT refu
 refu            ENT
-                DO      refu_STKGUARD
-                BCC     refu_stkovf
-                CMP     _fcc_stkfloor
-                BCS     refu_stkok
-refu_stkovf       JMP     _fcc_stkoflow
-                FIN
 refu_stkok
-                DO      6+refu_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+refu_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+refu_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img0
-                LDA     #0
-                STA     uq
-                DO      4+refu_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+refu_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STZ     uq
                 LDA     4+refu_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     ur
 _div16_sweep_L0
                 LDAL    KFGX_YIELD_MIRROR
@@ -75,12 +50,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-18
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STZ     _fcc_img22
                 LDA     #0

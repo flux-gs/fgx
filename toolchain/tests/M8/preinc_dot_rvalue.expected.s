@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #10
                 STA     c+8
@@ -22,8 +16,7 @@ main_stkok        TCS
                 STA     c+10
                 LDA     #5
                 STA     c+0
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     #c+2
                 STA     _fcc_fpr0
@@ -94,7 +87,6 @@ _preinc_dot_rvalue_L0
                 ADC     _fcc_img2
                 CLC
                 ADC     _fcc_img3
-                TAX
                 DEC
                 DEC
                 TAY

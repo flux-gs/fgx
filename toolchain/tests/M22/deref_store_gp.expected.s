@@ -7,12 +7,6 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 PHA
                 PHB
@@ -54,9 +48,7 @@ _deref_store_gp_L0
                 PLX
                 RTL
 _deref_store_gp_L1
-                LDA     #1
-                CLC
-                ADC     #buf
+                LDA     #buf+1
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -131,9 +123,7 @@ _deref_store_gp_L5
                 PLX
                 RTL
 _deref_store_gp_L6
-                LDA     #0
-                ASL
-                TAX
+                LDX     #0
                 LDA:    ibuf,X
                 CMP     #1000
                 BEQ     _deref_store_gp_L7
@@ -141,10 +131,7 @@ _deref_store_gp_L6
                 PLX
                 RTL
 _deref_store_gp_L7
-                LDA     #1
-                ASL
-                CLC
-                ADC     #ibuf
+                LDA     #ibuf+2
                 STA     _fcc_fpr1
                 PHB
                 PHB

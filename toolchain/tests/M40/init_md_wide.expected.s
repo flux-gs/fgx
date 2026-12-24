@@ -6,21 +6,14 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #0
-                ASL
-                ASL
-                ASL
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -39,13 +32,8 @@ main_stkok
                 CMP     _fcc_long_b_hi
                 BNE     _init_md_wide_L1
                 LDA     #0
-                ASL
-                ASL
-                ASL
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -67,17 +55,14 @@ _init_md_wide_L2
 _init_md_wide_L1
                 LDA     #1
                 TAY
+                PLA
+                STA     _fcc_fb
                 TYA
                 RTL
 _init_md_wide_L0
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -95,14 +80,9 @@ _init_md_wide_L0
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _init_md_wide_L4
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -124,17 +104,14 @@ _init_md_wide_L5
 _init_md_wide_L4
                 LDA     #2
                 TAY
+                PLA
+                STA     _fcc_fb
                 TYA
                 RTL
 _init_md_wide_L3
                 LDA     #0
-                ASL
-                ASL
-                ASL
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -185,9 +162,7 @@ _init_md_wide_L3
                 ASL
                 ASL
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -245,17 +220,14 @@ _init_md_wide_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
+                PLA
+                STA     _fcc_fb
                 TYA
                 RTL
 _init_md_wide_L6
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -305,9 +277,7 @@ _init_md_wide_L6
                 ASL
                 ASL
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -358,11 +328,15 @@ _init_md_wide_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
+                PLA
+                STA     _fcc_fb
                 TYA
                 RTL
 _init_md_wide_L8
                 LDA     #42
                 TAY
+                PLA
+                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     0

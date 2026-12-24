@@ -8,19 +8,11 @@
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STZ     _fcc_img1
                 LDA     #rows
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -123,8 +115,7 @@ _dot_member_store_incdec_L2
                 ADC     #12
                 STA     _fcc_img1
 _dot_member_store_incdec_L4
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     #B+4
                 STA     _fcc_fpr0

@@ -6,34 +6,14 @@
                 MX      %00
                 FGX2_EXPORT psum
 psum            ENT
-                DO      psum_STKGUARD
-                BCC     psum_stkovf
-                CMP     _fcc_stkfloor
-                BCS     psum_stkok
-psum_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 psum_stkok
-                DO      6+psum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+psum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+psum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     8+psum_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr0+2
-                DO      4+psum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+psum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+psum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+                LDA     6+psum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -43,24 +23,23 @@ psum_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 psum_FRAMESIZE   EQU     0
 psum_STKGUARD    EQU     0
                 FGX2_EXPORT addr_of
 addr_of            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #addr_of_FRAMESIZE
-                DO      addr_of_STKGUARD
                 BCC     addr_of_stkovf
                 CMP     _fcc_stkfloor
                 BCS     addr_of_stkok
 addr_of_stkovf       JMP     _fcc_stkoflow
-                FIN
 addr_of_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     _fcc_sfp
                 SEC
                 SBC     #addr_of_SOFTSIZE
@@ -69,16 +48,7 @@ addr_of_stkok        TCS
                 BCS     addr_of_sfok
 addr_of_sfovf        JMP     _fcc_sfoflow
 addr_of_sfok         STA     _fcc_sfp
-                DO      6+addr_of_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+addr_of_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+addr_of_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+addr_of_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 LDY     #0
                 STA     [_fcc_sfp],Y
                 SEP     #$20
@@ -97,28 +67,10 @@ addr_of_sfok         STA     _fcc_sfp
                 LDA     _fcc_fpr0
                 LDY     #2
                 STA     [_fcc_sfp],Y
-                DO      6+addr_of_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+addr_of_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+addr_of_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _p33_soft_addr_L1
-                EOR     #$8000
+                LDA     4+addr_of_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                BMI     _p33_soft_addr_L0
+                BEQ     _p33_soft_addr_L0
 _p33_soft_addr_L1
-                BPL     _p33_soft_addr_L0
                 LDY     #2
                 LDA     [_fcc_sfp],Y
                 STA     _fcc_ptr
@@ -129,17 +81,7 @@ _p33_soft_addr_L1
                 PHA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                DO      12+addr_of_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+addr_of_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+addr_of_FRAMESIZE,S   ; fccstk d=6 b=6 fs
-                FIN
-                TAX
+                LDA     10+addr_of_FRAMESIZE,S   ; fccstk d=6 b=4 fs
                 DEC
                 PHA
                 FGX2_FARCALL addr_of
@@ -168,8 +110,6 @@ _p33_soft_addr_L0
                 CLC
                 ADC     #addr_of_SOFTSIZE
                 STA     _fcc_sfp
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 addr_of_FRAMESIZE   EQU     0
@@ -177,19 +117,14 @@ addr_of_SOFTSIZE    EQU     6
 addr_of_STKGUARD    EQU     1
                 FGX2_EXPORT elems
 elems            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #elems_FRAMESIZE
-                DO      elems_STKGUARD
                 BCC     elems_stkovf
                 CMP     _fcc_stkfloor
                 BCS     elems_stkok
 elems_stkovf       JMP     _fcc_stkoflow
-                FIN
 elems_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     _fcc_sfp
                 SEC
                 SBC     #elems_SOFTSIZE
@@ -204,16 +139,7 @@ elems_sfok         STA     _fcc_sfp
                 LDY     #12
                 LDA     [_fcc_sfp],Y
                 STA     _fcc_img0
-                DO      6+elems_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+elems_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+elems_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+elems_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img1
 _p33_soft_addr_L2
                 LDAL    KFGX_YIELD_MIRROR
@@ -270,18 +196,7 @@ _p33_soft_addr_L4
                 LDY     #12
                 STA     [_fcc_sfp],Y
                 LDA     _fcc_img1
-                DO      6+elems_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #8+elems_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
-                STA     6+elems_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     4+elems_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -291,8 +206,6 @@ _p33_soft_addr_L4
                 ADC     #4
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -339,9 +252,7 @@ _p33_soft_addr_L4
                 CLC
                 ADC     #4
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -353,8 +264,6 @@ _p33_soft_addr_L4
                 ADC     #4
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -397,22 +306,9 @@ _p33_soft_addr_L6
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                DO      6+elems_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+elems_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+elems_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
+                LDA     4+elems_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
-                TXA
+                LDA     #0
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _p33_soft_addr_L8
@@ -427,9 +323,7 @@ _p33_soft_addr_L8
                 CLC
                 ADC     #4
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -451,17 +345,7 @@ _p33_soft_addr_L8
                 LDA     _fcc_long_b_lo
                 PEI     _fcc_long_hi
                 PHA
-                DO      10+elems_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+elems_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+elems_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                FIN
-                TAX
+                LDA     8+elems_FRAMESIZE,S   ; fccstk d=4 b=4 fs
                 SEC
                 SBC     #1
                 PHA
@@ -481,8 +365,6 @@ _p33_soft_addr_L8
                 CLC
                 ADC     #elems_SOFTSIZE
                 STA     _fcc_sfp
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _p33_soft_addr_L7
@@ -494,9 +376,7 @@ _p33_soft_addr_L7
                 CLC
                 ADC     #4
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -521,8 +401,6 @@ _p33_soft_addr_L7
                 CLC
                 ADC     #elems_SOFTSIZE
                 STA     _fcc_sfp
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 elems_FRAMESIZE   EQU     0
@@ -530,19 +408,14 @@ elems_SOFTSIZE    EQU     14
 elems_STKGUARD    EQU     1
                 FGX2_EXPORT rowsum
 rowsum            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #rowsum_FRAMESIZE
-                DO      rowsum_STKGUARD
                 BCC     rowsum_stkovf
                 CMP     _fcc_stkfloor
                 BCS     rowsum_stkok
 rowsum_stkovf       JMP     _fcc_stkoflow
-                FIN
 rowsum_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     _fcc_sfp
                 SEC
                 SBC     #rowsum_SOFTSIZE
@@ -557,16 +430,7 @@ rowsum_sfok         STA     _fcc_sfp
                 LDY     #4
                 LDA     [_fcc_sfp],Y
                 STA     _fcc_img0
-                DO      6+rowsum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+rowsum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+rowsum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+rowsum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img1
 _p33_soft_addr_L9
                 LDAL    KFGX_YIELD_MIRROR
@@ -589,10 +453,6 @@ _p33_soft_addr_L12
                 ADC     #8
                 PHA
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 PHA
                 LDA     _fcc_img0
                 ASL
@@ -623,10 +483,7 @@ _p33_soft_addr_L12
                 CLC
                 ADC     #8
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
                 LDA     _fcc_img0
                 ASL
@@ -657,24 +514,13 @@ _p33_soft_addr_L12
                 PLA
 _p33_soft_addr_L10
                 INC     _fcc_img0
-                BRL     _p33_soft_addr_L9
+                BRA     _p33_soft_addr_L9
 _p33_soft_addr_L11
                 LDA     _fcc_img0
                 LDY     #4
                 STA     [_fcc_sfp],Y
                 LDA     _fcc_img1
-                DO      6+rowsum_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #8+rowsum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
-                STA     6+rowsum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     4+rowsum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -683,10 +529,7 @@ _p33_soft_addr_L11
                 CLC
                 ADC     #8
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 TAY
@@ -713,7 +556,6 @@ _p33_soft_addr_L11
                 LDA     [_fcc_sfp],Y
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -726,8 +568,7 @@ _p33_soft_addr_L11
                 LDY     #0
                 LDA     [_fcc_sfp],Y
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -744,8 +585,7 @@ _p33_soft_addr_L11
                 LDY     #0
                 LDA     [_fcc_sfp],Y
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -757,42 +597,14 @@ _p33_soft_addr_L11
                 ADC     _fcc_tmp_b
                 LDY     #6
                 STA     [_fcc_sfp],Y
-                DO      6+rowsum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+rowsum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+rowsum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _p33_soft_addr_L14
-                EOR     #$8000
+                LDA     4+rowsum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                BMI     _p33_soft_addr_L13
+                BEQ     _p33_soft_addr_L13
 _p33_soft_addr_L14
-                BPL     _p33_soft_addr_L13
                 LDY     #6
                 LDA     [_fcc_sfp],Y
                 PHA
-                DO      8+rowsum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+rowsum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+rowsum_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
-                TAX
+                LDA     6+rowsum_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 DEC
                 PHA
                 FGX2_FARCALL rowsum
@@ -811,8 +623,6 @@ _p33_soft_addr_L13
                 CLC
                 ADC     #rowsum_SOFTSIZE
                 STA     _fcc_sfp
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 rowsum_FRAMESIZE   EQU     0
@@ -820,19 +630,14 @@ rowsum_SOFTSIZE    EQU     20
 rowsum_STKGUARD    EQU     1
                 FGX2_EXPORT crosspath
 crosspath            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #crosspath_FRAMESIZE
-                DO      crosspath_STKGUARD
                 BCC     crosspath_stkovf
                 CMP     _fcc_stkfloor
                 BCS     crosspath_stkok
 crosspath_stkovf       JMP     _fcc_stkoflow
-                FIN
 crosspath_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     _fcc_sfp
                 SEC
                 SBC     #crosspath_SOFTSIZE
@@ -841,29 +646,10 @@ crosspath_stkok        TCS
                 BCS     crosspath_sfok
 crosspath_sfovf        JMP     _fcc_sfoflow
 crosspath_sfok         STA     _fcc_sfp
-                DO      6+crosspath_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+crosspath_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+crosspath_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+crosspath_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 LDY     #0
                 STA     [_fcc_sfp],Y
-                DO      6+crosspath_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+crosspath_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+crosspath_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
+                LDA     4+crosspath_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 INC
                 LDY     #2
                 STA     [_fcc_sfp],Y
@@ -909,44 +695,14 @@ crosspath_sfok         STA     _fcc_sfp
                 CLC
                 ADC     #crosspath_SOFTSIZE
                 STA     _fcc_sfp
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _p33_soft_addr_L15
-                DO      6+crosspath_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+crosspath_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+crosspath_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _p33_soft_addr_L17
-                EOR     #$8000
+                LDA     4+crosspath_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                BMI     _p33_soft_addr_L16
+                BEQ     _p33_soft_addr_L16
 _p33_soft_addr_L17
-                BPL     _p33_soft_addr_L16
-                DO      6+crosspath_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+crosspath_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+crosspath_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
+                LDA     4+crosspath_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 DEC
                 PHA
                 FGX2_FARCALL crosspath
@@ -962,8 +718,6 @@ _p33_soft_addr_L17
                 CLC
                 ADC     #crosspath_SOFTSIZE
                 STA     _fcc_sfp
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _p33_soft_addr_L18
@@ -982,8 +736,6 @@ _p33_soft_addr_L16
                 CLC
                 ADC     #crosspath_SOFTSIZE
                 STA     _fcc_sfp
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 crosspath_FRAMESIZE   EQU     0
@@ -991,21 +743,22 @@ crosspath_SOFTSIZE    EQU     8
 crosspath_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #3
                 PHA
                 FGX2_FARCALL addr_of
                 PLY
-                TAX
                 CMP     #6
                 BEQ     _p33_soft_addr_L19
                 LDA     #1
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _p33_soft_addr_L19
                 LDA     #2
@@ -1023,29 +776,43 @@ _p33_soft_addr_L19
                 BEQ     _p33_soft_addr_L20
 _p33_soft_addr_L21
                 LDA     #2
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _p33_soft_addr_L20
                 LDA     #2
                 PHA
                 FGX2_FARCALL rowsum
                 PLY
-                TAX
                 CMP     #18
                 BEQ     _p33_soft_addr_L22
                 LDA     #3
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _p33_soft_addr_L22
                 LDA     #2
                 PHA
                 FGX2_FARCALL crosspath
                 PLY
-                TAX
                 CMP     #9
                 BEQ     _p33_soft_addr_L23
                 LDA     #4
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _p33_soft_addr_L23
                 LDA     #42
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

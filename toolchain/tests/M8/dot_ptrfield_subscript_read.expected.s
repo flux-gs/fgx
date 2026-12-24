@@ -7,12 +7,6 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #65
                 SEP     #$20
@@ -31,8 +25,6 @@ main_stkok
                 LDA     #vec
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -64,9 +56,7 @@ main_stkok
                 PLA
                 LDA     #vec
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -98,9 +88,7 @@ main_stkok
                 PLA
                 LDA     #vec
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -322,7 +310,6 @@ _dot_ptrfield_subscript_rea_L3
                 RTL
 _dot_ptrfield_subscript_rea_L4
                 LDA     #0
-                ASL
                 CLC
                 ADC     #B+8
                 STA     _fcc_fpr0

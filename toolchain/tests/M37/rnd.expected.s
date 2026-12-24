@@ -8,19 +8,12 @@
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #1
                 PHA
                 FGX2_FARCALL srand
                 PLY
                 FGX2_FARCALL rand
-                TAX
                 CMP     #16838
                 BEQ     _rnd_L0
                 LDA     #1
@@ -29,7 +22,6 @@ main_stkok
                 RTL
 _rnd_L0
                 FGX2_FARCALL rand
-                TAX
                 CMP     #5758
                 BEQ     _rnd_L1
                 LDA     #2
@@ -38,7 +30,6 @@ _rnd_L0
                 RTL
 _rnd_L1
                 FGX2_FARCALL rand
-                TAX
                 CMP     #10113
                 BEQ     _rnd_L2
                 LDA     #3
@@ -135,7 +126,6 @@ _rnd_L5
                 LDX     #80
                 STX     _fcc_tmp_b
                 JSR     _fcc_mods16
-                TAX
                 SEC
                 SBC     #80
                 BVC     _rnd_L8
@@ -151,7 +141,6 @@ _rnd_L7
                 PHA
                 FGX2_FARCALL abs
                 PLY
-                TAX
                 CMP     #7
                 BNE     _rnd_L10
                 LDA     #7

@@ -6,13 +6,11 @@
                 MX      %00
                 FGX2_EXPORT _row_rank2_arg_take
 _row_rank2_arg_take            ENT
-                DO      _row_rank2_arg_take_STKGUARD
-                BCC     _row_rank2_arg_take_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _row_rank2_arg_take_stkok
-_row_rank2_arg_take_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 _row_rank2_arg_take_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #_row_rank2_arg_seen
                 PHA
                 LDA     _row_rank2_arg_nseen
@@ -24,27 +22,9 @@ _row_rank2_arg_take_stkok
                 PLA
                 TYA
                 PHA
-                DO      8+_row_rank2_arg_take_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_row_rank2_arg_take_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
+                LDA     10+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_fpr0+2
-                DO      6+_row_rank2_arg_take_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_row_rank2_arg_take_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=2 b=4 fs
-                FIN
+                LDA     8+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=2 b=6 fs
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
@@ -71,27 +51,9 @@ _row_rank2_arg_take_stkok
                 PLA
                 TYA
                 PHA
-                DO      12+_row_rank2_arg_take_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_row_rank2_arg_take_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=2 b=10 fs
-                FIN
+                LDA     14+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=2 b=12 fs
                 STA     _fcc_long_hi
-                DO      10+_row_rank2_arg_take_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_row_rank2_arg_take_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
+                LDA     12+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=2 b=10 fs
                 TAY
                 LDA     1,S
                 TAX
@@ -99,27 +61,9 @@ _row_rank2_arg_take_stkok
                 STA:    $0000,X
                 PLA
                 INC     _row_rank2_arg_nseen
-                DO      6+_row_rank2_arg_take_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_row_rank2_arg_take_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     8+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_ptr+2
-                DO      4+_row_rank2_arg_take_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_row_rank2_arg_take_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+                LDA     6+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 PHA
                 LDA     #0
                 CLC
@@ -153,27 +97,9 @@ _row_rank2_arg_take_stkok
                 PLA
                 PLA
                 TYA
-                DO      6+_row_rank2_arg_take_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_row_rank2_arg_take_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     8+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_ptr+2
-                DO      4+_row_rank2_arg_take_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_row_rank2_arg_take_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+                LDA     6+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 PHA
                 LDA     #1
                 CLC
@@ -201,6 +127,10 @@ _row_rank2_arg_take_stkok
                 PLA
                 PLA
                 TYA
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _row_rank2_arg_take_FRAMESIZE   EQU     0
 _row_rank2_arg_take_STKGUARD    EQU     0
@@ -212,12 +142,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-6
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STZ     _fcc_long_hi
                 LDA     #$0948
@@ -271,24 +195,8 @@ _row_rank2_arg_L4
                 LDA     table+2
                 STA     _fcc_fpr0+2
                 LDA     table
-                STA     _fcc_fpr0
-                LDA     #6
-                STA     _fcc_tmp_b
-                ASL
                 CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                ADC     #1188
                 STA     _fcc_fpr0
                 LDX     _fcc_img18
                 LDA     #18
@@ -323,8 +231,7 @@ _row_rank2_arg_L5
                 BVC     _row_rank2_arg_L8
                 EOR     #$8000
 _row_rank2_arg_L8
-                BMI     *+5
-                BRL     _row_rank2_arg_L7
+                BPL     _row_rank2_arg_L7
                 LDA     _fcc_img18
                 ASL
                 ASL
@@ -341,24 +248,8 @@ _row_rank2_arg_L8
                 LDA     _fcc_img17
                 STA     _fcc_fpr1+2
                 LDA     _fcc_img16
-                STA     _fcc_fpr1
-                LDA     #6
-                STA     _fcc_tmp_b
-                ASL
                 CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_fpr1
+                ADC     #1188
                 STA     _fcc_fpr1
                 LDA     _fcc_img18
                 STA     _fcc_tmp_b
@@ -382,9 +273,9 @@ _row_rank2_arg_L8
                 MX      %00
                 BEQ     _row_rank2_arg_L9
 _row_rank2_arg_L10
-                LDA     #10
+                LDA     _fcc_img18
                 CLC
-                ADC     _fcc_img18
+                ADC     #10
                 TAY
                 BRL     main_bandx
 _row_rank2_arg_L9
@@ -395,9 +286,9 @@ _row_rank2_arg_L9
                 TAX
                 CMP     #18
                 BEQ     _row_rank2_arg_L11
-                LDA     #20
+                LDA     _fcc_img18
                 CLC
-                ADC     _fcc_img18
+                ADC     #20
                 TAY
                 BRL     main_bandx
 _row_rank2_arg_L11
@@ -412,33 +303,9 @@ _row_rank2_arg_L7
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
                 PHA
-                LDA     #6
-                STA     _fcc_tmp_b
-                ASL
+                LDA     #1188
                 CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                PHA
-                LDA     #3
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #3
-                ASL
-                STA     _fcc_tmp_b
-                PLA
-                CLC
-                ADC     _fcc_tmp_b
+                ADC     #54
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -447,7 +314,6 @@ _row_rank2_arg_L7
                 AND     #$00FF
                 PHA
                 LDA     #65
-                TAX
                 CLC
                 ADC     #4
                 STA     _fcc_tmp_b
@@ -456,7 +322,7 @@ _row_rank2_arg_L7
                 BEQ     _row_rank2_arg_L12
                 LDA     #30
                 TAY
-                BRL     main_bandx
+                BRA     main_bandx
 _row_rank2_arg_L12
                 LDA     #18
                 LDX     #0
@@ -469,24 +335,8 @@ _row_rank2_arg_L12
                 LDA     table+2
                 STA     _fcc_fpr0+2
                 LDA     table
-                STA     _fcc_fpr0
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
                 CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                ADC     #198
                 STA     _fcc_fpr0
                 LDX     #2
                 LDA     #18
@@ -502,9 +352,7 @@ _row_rank2_arg_L12
                 PLY
                 PLY
                 PLY
-                LDA     #4
-                ASL
-                ASL
+                LDA     #16
                 TAX
                 SEP     #$20
                 MX      %10
@@ -518,14 +366,10 @@ _row_rank2_arg_L12
                 LDA     _fcc_img17
                 STA     _fcc_fpr1+2
                 LDA     _fcc_img16
-                STA     _fcc_fpr1
-                LDA     #198
                 CLC
-                ADC     _fcc_fpr1
-                STA     _fcc_fpr1
-                LDA     #36
+                ADC     #198
                 CLC
-                ADC     _fcc_fpr1
+                ADC     #36
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1

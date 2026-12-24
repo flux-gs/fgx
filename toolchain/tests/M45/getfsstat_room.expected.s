@@ -9,12 +9,6 @@ main            ENT
                 PEI     _fcc_img16
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     _fcc_img16
@@ -23,7 +17,6 @@ _getfsstat_room_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #300
                 BVC     _getfsstat_room_L3
@@ -40,7 +33,6 @@ _getfsstat_room_L3
                 TYA
                 PHA
                 LDA     #170
-                AND     #$00FF
                 TAY
                 LDA     1,S
                 TAX
@@ -91,12 +83,7 @@ _getfsstat_room_L7
                 LDX     _fcc_img16
                 LDA:    gbuf,X
                 AND     #$00FF
-                PHA
-                LDA     #170
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #170
                 BEQ     _getfsstat_room_L8
                 LDA     #1
                 BRA     main_bandx

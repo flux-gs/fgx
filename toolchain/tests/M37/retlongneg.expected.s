@@ -6,58 +6,55 @@
                 MX      %00
                 FGX2_EXPORT retneg
 retneg            ENT
-                DO      retneg_STKGUARD
-                BCC     retneg_stkovf
-                CMP     _fcc_stkfloor
-                BCS     retneg_stkok
-retneg_stkovf       JMP     _fcc_stkoflow
-                FIN
-retneg_stkok
-                DO      4+retneg_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+retneg_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+retneg_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+retneg_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+retneg_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 CMP     #0
                 BEQ     _retlongneg_L0
                 LDA     #$FFFF
                 JSR     _fcc_long_from_int
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _retlongneg_L0
                 LDA     #65
                 JSR     _fcc_long_from_int
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 retneg_FRAMESIZE   EQU     0
 retneg_STKGUARD    EQU     0
                 FGX2_EXPORT retbig
 retbig            ENT
-                DO      retbig_STKGUARD
-                BCC     retbig_stkovf
-                CMP     _fcc_stkfloor
-                BCS     retbig_stkok
-retbig_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 retbig_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 retbig_FRAMESIZE   EQU     0
 retbig_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #1
                 PHA
                 FGX2_FARCALL retneg
@@ -73,6 +70,10 @@ main_stkok
                 BEQ     _retlongneg_L1
 _retlongneg_L2
                 LDA     #1
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _retlongneg_L1
                 LDA     #1
@@ -91,6 +92,10 @@ _retlongneg_L1
 _retlongneg_L4
                 BMI     _retlongneg_L3
                 LDA     #2
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _retlongneg_L3
                 LDA     #0
@@ -108,6 +113,10 @@ _retlongneg_L3
                 BEQ     _retlongneg_L5
 _retlongneg_L6
                 LDA     #3
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _retlongneg_L5
                 FGX2_FARCALL retbig
@@ -122,9 +131,17 @@ _retlongneg_L5
                 BEQ     _retlongneg_L7
 _retlongneg_L8
                 LDA     #4
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _retlongneg_L7
                 LDA     #42
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

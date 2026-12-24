@@ -6,14 +6,16 @@
                 MX      %00
                 FGX2_EXPORT uf_one
 uf_one            ENT
-                DO      uf_one_STKGUARD
-                BCC     uf_one_stkovf
-                CMP     _fcc_stkfloor
-                BCS     uf_one_stkok
-uf_one_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 uf_one_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #1
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 uf_one_FRAMESIZE   EQU     0
 uf_one_STKGUARD    EQU     0
@@ -22,12 +24,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
@@ -58,11 +58,9 @@ _unionfnptr_L0
                 STA     uf_g+4
                 TYA
                 LDA     uf_g+6
-                TAX
                 CMP     #5
                 BNE     _unionfnptr_L2
                 LDA     uf_g+0
-                TAX
                 CMP     #3
                 BNE     _unionfnptr_L2
                 LDA     uf_g+4
@@ -82,11 +80,9 @@ _unionfnptr_L0
                 PHA
                 RTL
 _unionfnptr_L3
-                TAX
                 CMP     #1
                 BNE     _unionfnptr_L2
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
@@ -136,11 +132,9 @@ _unionfnptr_L2
                 PHA
                 RTL
 _unionfnptr_L7
-                TAX
                 CMP     #1
                 BNE     _unionfnptr_L5
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1

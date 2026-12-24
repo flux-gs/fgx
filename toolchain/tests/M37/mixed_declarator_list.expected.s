@@ -6,27 +6,31 @@
                 MX      %00
                 FGX2_EXPORT seven
 seven            ENT
-                DO      seven_STKGUARD
-                BCC     seven_stkovf
-                CMP     _fcc_stkfloor
-                BCS     seven_stkok
-seven_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 seven_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #7
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 seven_FRAMESIZE   EQU     0
 seven_STKGUARD    EQU     0
                 FGX2_EXPORT eleven
 eleven            ENT
-                DO      eleven_STKGUARD
-                BCC     eleven_stkovf
-                CMP     _fcc_stkfloor
-                BCS     eleven_stkok
-eleven_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 eleven_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #11
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 eleven_FRAMESIZE   EQU     0
 eleven_STKGUARD    EQU     0
@@ -35,12 +39,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     _mixed_declarator_list_FA0+2
                 STA     15,S   ; fccstk d=0 b=15
@@ -88,23 +90,18 @@ _mixed_declarator_list_L3
                 ADC     #4
                 TCS
                 TYA
-                TAX
                 CMP     #11
                 BNE     _mixed_declarator_list_L2
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #1
                 BNE     _mixed_declarator_list_L2
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CMP     #2
                 BNE     _mixed_declarator_list_L2
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #3
                 BNE     _mixed_declarator_list_L2
                 LDA     19,S   ; fccstk d=0 b=19
-                TAX
                 CLC
                 ADC     #14
                 STA     19,S   ; fccstk d=0 b=19
@@ -141,19 +138,15 @@ _mixed_declarator_list_L5
                 ADC     #4
                 TCS
                 TYA
-                TAX
                 CMP     #7
                 BNE     _mixed_declarator_list_L4
                 LDA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #4
                 BNE     _mixed_declarator_list_L4
                 LDA     17,S   ; fccstk d=0 b=17
-                TAX
                 CMP     #5
                 BNE     _mixed_declarator_list_L4
                 LDA     19,S   ; fccstk d=0 b=19
-                TAX
                 CLC
                 ADC     #14
                 STA     19,S   ; fccstk d=0 b=19
@@ -206,7 +199,6 @@ _mixed_declarator_list_L11
                 ADC     #4
                 TCS
                 TYA
-                TAX
                 CMP     #7
                 BEQ     *+5
                 BRL     _mixed_declarator_list_L10
@@ -238,7 +230,6 @@ _mixed_declarator_list_L12
                 ADC     #4
                 TCS
                 TYA
-                TAX
                 CMP     #11
                 BEQ     *+5
                 BRL     _mixed_declarator_list_L10
@@ -270,7 +261,6 @@ _mixed_declarator_list_L13
                 ADC     #4
                 TCS
                 TYA
-                TAX
                 CMP     #7
                 BNE     _mixed_declarator_list_L10
                 LDA     gfb+2
@@ -301,19 +291,15 @@ _mixed_declarator_list_L14
                 ADC     #4
                 TCS
                 TYA
-                TAX
                 CMP     #11
                 BNE     _mixed_declarator_list_L10
                 LDA     gplain
-                TAX
                 CMP     #6
                 BNE     _mixed_declarator_list_L10
                 LDA     gplain2
-                TAX
                 CMP     #8
                 BNE     _mixed_declarator_list_L10
                 LDA     19,S   ; fccstk d=0 b=19
-                TAX
                 CLC
                 ADC     #14
                 STA     19,S   ; fccstk d=0 b=19

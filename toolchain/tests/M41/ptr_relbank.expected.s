@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #$0008
                 STA     _fcc_long_hi
@@ -111,7 +105,6 @@ _ptr_relbank_L2
                 MX      %00
                 BCC     _ptr_relbank_L3
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #12
                 STA     _fcc_img0

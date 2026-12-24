@@ -7,12 +7,6 @@
                 FGX2_EXPORT _arrelemdeepstore_clear
 _arrelemdeepstore_clear            ENT
                 PHA
-                DO      _arrelemdeepstore_clear_STKGUARD
-                BCC     _arrelemdeepstore_clear_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _arrelemdeepstore_clear_stkok
-_arrelemdeepstore_clear_stkovf       JMP     _fcc_stkoflow
-                FIN
 _arrelemdeepstore_clear_stkok
                 LDA     #0
                 STA     _fcc_img0
@@ -44,17 +38,17 @@ _arrelemdeepstore_L3
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #4096
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #4096
                 STA     [_fcc_fpr0]
                 LDA     _fcc_fpr0
                 INC
                 INC
                 STA     _fcc_fpr0
-                LDA     #8192
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #8192
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
@@ -75,9 +69,9 @@ _arrelemdeepstore_L3
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDA     #12288
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #12288
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
@@ -142,9 +136,9 @@ _arrelemdeepstore_L3
                 CLC
                 ADC     #10
                 STA     _fcc_fpr0
-                LDA     #20480
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #20480
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
@@ -165,9 +159,9 @@ _arrelemdeepstore_L3
                 CLC
                 ADC     #12
                 STA     _fcc_fpr0
-                LDA     #24576
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #24576
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
@@ -188,9 +182,9 @@ _arrelemdeepstore_L3
                 CLC
                 ADC     #14
                 STA     _fcc_fpr0
-                LDA     #28672
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #28672
                 STA     [_fcc_fpr0]
 _arrelemdeepstore_L1
                 INC     _fcc_img0
@@ -205,12 +199,6 @@ _arrelemdeepstore_clear_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 PHA
                 PHB
@@ -283,7 +271,6 @@ _arrelemdeepstore_L7
                 RTL
 _arrelemdeepstore_L8
                 LDA     gt+64
-                TAX
                 CMP     #32768
                 BEQ     _arrelemdeepstore_L9
                 LDA     #6
@@ -334,7 +321,6 @@ _arrelemdeepstore_L11
                 RTL
 _arrelemdeepstore_L12
                 LDA     gt+40
-                TAX
                 CMP     #4098
                 BEQ     _arrelemdeepstore_L13
                 LDA     #13
@@ -393,7 +379,6 @@ _arrelemdeepstore_L16
                 RTL
 _arrelemdeepstore_L17
                 LDA     gt+34
-                TAX
                 CMP     #28673
                 BEQ     _arrelemdeepstore_L18
                 LDA     #24
@@ -465,7 +450,6 @@ _arrelemdeepstore_L22
                 RTL
 _arrelemdeepstore_L21
                 LDA     gt+44
-                TAX
                 CMP     #12290
                 BEQ     _arrelemdeepstore_L23
                 LDA     #32

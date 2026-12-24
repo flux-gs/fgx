@@ -9,41 +9,15 @@ probe            ENT
                 TSC
                 SEC
                 SBC     #probe_FRAMESIZE
-                DO      probe_STKGUARD
-                BCC     probe_stkovf
-                CMP     _fcc_stkfloor
-                BCS     probe_stkok
-probe_stkovf       JMP     _fcc_stkoflow
-                FIN
 probe_stkok        TCS
-                DO      4+probe_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+probe_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+probe_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img0
-                DO      6+probe_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+probe_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+probe_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img1
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -56,7 +30,6 @@ probe_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BEQ     _deref_postfix_L0
                 LDA     #1
@@ -72,9 +45,7 @@ _deref_postfix_L0
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -87,7 +58,6 @@ _deref_postfix_L0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #66
                 BEQ     _deref_postfix_L1
                 LDA     #2
@@ -103,9 +73,7 @@ _deref_postfix_L1
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -129,7 +97,6 @@ _deref_postfix_L1
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #66
                 BEQ     _deref_postfix_L2
                 LDA     #3
@@ -153,18 +120,14 @@ probe_FRAMESIZE   EQU     6
 probe_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #tab
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -188,9 +151,7 @@ main_stkok
                 PLA
                 LDA     #tab
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -225,6 +186,10 @@ main_stkok
                 FGX2_FARCALL probe
                 PLY
                 PLY
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

@@ -9,18 +9,11 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STZ     _fcc_img0
                 LDA     #10
                 STA     _arrfield_incdec_obj+0
                 LDA     #0
-                ASL
                 CLC
                 ADC     #_arrfield_incdec_obj+6
                 STA     _fcc_fpr0
@@ -30,8 +23,7 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     #20
                 STA     [_fcc_fpr0]
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     #_arrfield_incdec_obj+6
                 STA     _fcc_fpr0
@@ -41,8 +33,7 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     #30
                 STA     [_fcc_fpr0]
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     #_arrfield_incdec_obj+6
                 STA     _fcc_fpr0
@@ -52,8 +43,7 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     #40
                 STA     [_fcc_fpr0]
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     #_arrfield_incdec_obj+6
                 STA     _fcc_fpr0
@@ -201,11 +191,6 @@ _arrfield_incdec_L2
                 CLC
                 ADC     #6
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 INC
                 STA     [_fcc_fpr0]
@@ -257,17 +242,7 @@ _arrfield_incdec_L3
                 ADC     #6
                 STA     _fcc_img0
 _arrfield_incdec_L4
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_arrfield_incdec_vs
+                LDA     #_arrfield_incdec_vs
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -276,25 +251,12 @@ _arrfield_incdec_L4
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     #100
                 STA     [_fcc_fpr0]
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_arrfield_incdec_vs
+                LDA     #_arrfield_incdec_vs
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -303,25 +265,12 @@ _arrfield_incdec_L4
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     #200
                 STA     [_fcc_fpr0]
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_arrfield_incdec_vs
+                LDA     #_arrfield_incdec_vs+14
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -330,11 +279,8 @@ _arrfield_incdec_L4
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     #300
                 STA     [_fcc_fpr0]
@@ -342,17 +288,7 @@ _arrfield_incdec_L4
                 CLC
                 ADC     #7
                 STA     _arrfield_incdec_vs+8
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_arrfield_incdec_vs
+                LDA     #_arrfield_incdec_vs
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -361,26 +297,13 @@ _arrfield_incdec_L4
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #107
                 BNE     _arrfield_incdec_L5
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_arrfield_incdec_vs
+                LDA     #_arrfield_incdec_vs
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -389,26 +312,13 @@ _arrfield_incdec_L4
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #200
                 BNE     _arrfield_incdec_L5
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_arrfield_incdec_vs
+                LDA     #_arrfield_incdec_vs+14
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -417,11 +327,8 @@ _arrfield_incdec_L4
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #300
@@ -458,17 +365,7 @@ _arrfield_incdec_L5
                 SEC
                 SBC     #50
                 STA     [_fcc_fpr0]
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_arrfield_incdec_vs
+                LDA     #_arrfield_incdec_vs+14
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -477,27 +374,13 @@ _arrfield_incdec_L5
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #250
                 BNE     _arrfield_incdec_L6
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_arrfield_incdec_vs
+                LDA     #_arrfield_incdec_vs
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -506,18 +389,13 @@ _arrfield_incdec_L5
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #107
                 BNE     _arrfield_incdec_L6
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #6
                 STA     _fcc_img0

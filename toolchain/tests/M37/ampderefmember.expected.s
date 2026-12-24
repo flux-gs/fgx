@@ -9,34 +9,10 @@ fill            ENT
                 TSC
                 SEC
                 SBC     #fill_FRAMESIZE
-                DO      fill_STKGUARD
-                BCC     fill_stkovf
-                CMP     _fcc_stkfloor
-                BCS     fill_stkok
-fill_stkovf       JMP     _fcc_stkoflow
-                FIN
 fill_stkok        TCS
-                DO      4+fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img2
-                DO      6+fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img3
                 LDA     [_fcc_img2]
                 PHA
@@ -140,22 +116,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-8
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #bufs
+                LDA     #bufs+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -209,20 +173,13 @@ main_stkok        TCS
                 LDX     #3
                 LDA:    data,X
                 AND     #$00FF
-                TAX
                 CMP     #77
                 BEQ     _ampderefmember_L0
                 LDA     #1
                 TAY
                 BRL     main_bandx
 _ampderefmember_L0
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #bufs
+                LDA     #bufs+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -250,21 +207,13 @@ _ampderefmember_L1
                 LDX     #5
                 LDA:    data,X
                 AND     #$00FF
-                TAX
                 CMP     #55
                 BEQ     _ampderefmember_L3
                 LDA     #3
                 TAY
                 BRL     main_bandx
 _ampderefmember_L3
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #bufs
+                LDA     #bufs
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -302,20 +251,13 @@ _ampderefmember_L4
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #9
                 STA     [_fcc_fpr0]
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #bufs
+                LDA     #bufs+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #9
                 BEQ     _ampderefmember_L6
                 LDA     #5
@@ -404,10 +346,8 @@ _ampderefmember_L7
                 LDA     [_fcc_img18],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #3
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #3
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     15,S   ; fccstk d=0 b=15
@@ -418,7 +358,6 @@ _ampderefmember_L7
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #77
                 BEQ     _ampderefmember_L9
                 LDA     #7

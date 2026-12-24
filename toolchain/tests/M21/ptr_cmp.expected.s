@@ -9,12 +9,6 @@ pcount            ENT
                 TSC
                 SEC
                 SBC     #pcount_FRAMESIZE
-                DO      pcount_STKGUARD
-                BCC     pcount_stkovf
-                CMP     _fcc_stkfloor
-                BCS     pcount_stkok
-pcount_stkovf       JMP     _fcc_stkoflow
-                FIN
 pcount_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
@@ -61,34 +55,10 @@ pcount_FRAMESIZE   EQU     6
 pcount_STKGUARD    EQU     0
                 FGX2_EXPORT icmp
 icmp            ENT
-                DO      icmp_STKGUARD
-                BCC     icmp_stkovf
-                CMP     _fcc_stkfloor
-                BCS     icmp_stkok
-icmp_stkovf       JMP     _fcc_stkoflow
-                FIN
 icmp_stkok
-                DO      4+icmp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+icmp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+icmp_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 TAX
-                DO      6+icmp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+icmp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+icmp_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_les16
@@ -98,12 +68,6 @@ icmp_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 PHA
                 PHB
@@ -183,7 +147,6 @@ _ptr_cmp_L6
                 FGX2_FARCALL icmp
                 PLY
                 PLY
-                TAX
                 CMP     #1
                 BEQ     _ptr_cmp_L7
                 LDA     #5

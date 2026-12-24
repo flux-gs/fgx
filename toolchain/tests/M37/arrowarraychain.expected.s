@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
@@ -31,14 +25,7 @@ _arrowarraychain_L0
 _arrowarraychain_L3
                 BMI     *+5
                 BRL     _arrowarraychain_L2
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #pool
+                LDA     #pool
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -52,23 +39,16 @@ _arrowarraychain_L3
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #16
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #16
                 AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #pool
+                LDA     #pool+32
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -82,23 +62,16 @@ _arrowarraychain_L3
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #32
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #32
                 AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #pool
+                LDA     #pool+64
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -112,9 +85,9 @@ _arrowarraychain_L3
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #48
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #48
                 AND     #$00FF
                 SEP     #$20
                 MX      %10
@@ -125,14 +98,7 @@ _arrowarraychain_L1
                 INC     _fcc_img0
                 BRL     _arrowarraychain_L0
 _arrowarraychain_L2
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #pool
+                LDA     #pool
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -156,14 +122,7 @@ _arrowarraychain_L2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #pool
+                LDA     #pool+32
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -187,12 +146,7 @@ _arrowarraychain_L2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     #64
                 CLC
                 ADC     #pool
                 STA     _fcc_fpr0
@@ -250,14 +204,7 @@ _arrowarraychain_L4
                 EOR     #$8000
 _arrowarraychain_L7
                 BPL     _arrowarraychain_L6
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #ipool
+                LDA     #ipool
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -272,17 +219,11 @@ _arrowarraychain_L7
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #256
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #256
                 STA     [_fcc_fpr0]
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #ipool
+                LDA     #ipool+12
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -297,22 +238,15 @@ _arrowarraychain_L7
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #512
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #512
                 STA     [_fcc_fpr0]
 _arrowarraychain_L5
                 INC     _fcc_img0
                 BRA     _arrowarraychain_L4
 _arrowarraychain_L6
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #ipool
+                LDA     #ipool
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -336,13 +270,7 @@ _arrowarraychain_L6
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #ipool
+                LDA     #ipool+12
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -403,12 +331,7 @@ _arrowarraychain_L8
                 STA     _fcc_img1
                 LDA     [_fcc_img1]
                 AND     #$00FF
-                PHA
-                LDA     #16
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #16
                 BEQ     _arrowarraychain_L9
                 LDA     #20
                 TAY
@@ -434,12 +357,7 @@ _arrowarraychain_L9
                 STA     _fcc_img1
                 LDA     [_fcc_img1]
                 AND     #$00FF
-                PHA
-                LDA     #32
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #32
                 BEQ     _arrowarraychain_L10
                 LDA     #21
                 TAY
@@ -461,12 +379,7 @@ _arrowarraychain_L10
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                PHA
-                LDA     #33
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #33
                 BEQ     _arrowarraychain_L11
                 LDA     #22
                 TAY
@@ -499,12 +412,7 @@ _arrowarraychain_L11
                 STA     _fcc_img1
                 LDA     [_fcc_img1]
                 AND     #$00FF
-                PHA
-                LDA     #48
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #48
                 BEQ     _arrowarraychain_L12
                 LDA     #23
                 TAY
@@ -534,12 +442,7 @@ _arrowarraychain_L12
                 STA     _fcc_img1
                 LDA     [_fcc_img1]
                 AND     #$00FF
-                PHA
-                LDA     #48
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #48
                 BEQ     _arrowarraychain_L13
                 LDA     #24
                 TAY
@@ -567,10 +470,6 @@ _arrowarraychain_L13
                 PLA
                 CLC
                 ADC     #4
-                STA     _fcc_fpr1
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr1
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
@@ -619,10 +518,6 @@ _arrowarraychain_L14
                 CLC
                 ADC     #4
                 STA     _fcc_fpr1
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr1
-                STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _arrowarraychain_L17
@@ -656,12 +551,7 @@ _arrowarraychain_L16
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                PHA
-                LDA     #35
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #35
                 BEQ     _arrowarraychain_L18
                 LDA     #27
                 TAY
@@ -698,7 +588,6 @@ _arrowarraychain_L18
                 LDA     _fcc_fpr0
                 STA     _fcc_img11
                 LDA     [_fcc_img11]
-                TAX
                 CMP     #512
                 BEQ     _arrowarraychain_L19
                 LDA     #28
@@ -746,20 +635,12 @@ _arrowarraychain_L20
                 ADC     #5
                 STA     _fcc_fpr0
                 LDA     #153
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #pool
+                LDA     #pool+32
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -768,19 +649,12 @@ _arrowarraychain_L20
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #5
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #5
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                PHA
-                LDA     #153
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #153
                 BEQ     _arrowarraychain_L21
                 LDA     #30
                 TAY
@@ -791,14 +665,7 @@ _arrowarraychain_L20
                 TYA
                 RTL
 _arrowarraychain_L21
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #pool
+                LDA     #pool+32
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -807,13 +674,10 @@ _arrowarraychain_L21
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #5
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #5
                 STA     _fcc_fpr0
                 LDA     #37
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -834,30 +698,14 @@ _arrowarraychain_L21
                 LDA     _fcc_img4
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img3
-                STA     _fcc_fpr0
-                LDA     #$FFFF
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #65504
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                PHA
-                LDA     #32
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #32
                 BEQ     _arrowarraychain_L22
                 LDA     #40
                 TAY
@@ -890,12 +738,7 @@ _arrowarraychain_L22
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                PHA
-                LDA     #32
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #32
                 BEQ     _arrowarraychain_L23
                 LDA     #41
                 TAY
@@ -968,12 +811,7 @@ _arrowarraychain_L24
                 STA     _fcc_img1
                 LDA     [_fcc_img1]
                 AND     #$00FF
-                PHA
-                LDA     #48
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #48
                 BEQ     _arrowarraychain_L26
                 LDA     #43
                 TAY
@@ -1006,12 +844,7 @@ _arrowarraychain_L26
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                PHA
-                LDA     #32
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #32
                 BEQ     _arrowarraychain_L27
                 LDA     #44
                 TAY
@@ -1032,12 +865,7 @@ _arrowarraychain_L27
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                PHA
-                LDA     #48
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #48
                 BEQ     _arrowarraychain_L28
                 LDA     #45
                 TAY
@@ -1056,12 +884,7 @@ _arrowarraychain_L28
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                PHA
-                LDA     #16
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #16
                 BEQ     _arrowarraychain_L29
                 LDA     #46
                 TAY
@@ -1092,12 +915,7 @@ _arrowarraychain_L29
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                PHA
-                LDA     #49
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #49
                 BEQ     _arrowarraychain_L30
                 LDA     #47
                 TAY
@@ -1111,15 +929,8 @@ _arrowarraychain_L30
                 LDA     _fcc_img6
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img5
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #32
                 STA     _fcc_fpr0
                 PHA
                 PHB

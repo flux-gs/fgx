@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHA
                 PHB
@@ -48,8 +42,7 @@ main_stkok        TCS
                 STA     _fcc_ptr+2
                 LDA     _fcc_img1
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 TAY
@@ -112,9 +105,7 @@ main_stkok        TCS
                 PLA
                 PLA
                 TYA
-                LDA     #1
-                ASL
-                TAX
+                LDX     #2
                 LDA:    wtab,X
                 CMP     #19
                 BNE     _ptrsub_L0
@@ -134,20 +125,10 @@ _ptrsub_L0
                 STA     _fcc_img0
 _ptrsub_L1
                 LDA     _fcc_img0
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _ptrsub_L3
-                EOR     #$8000
+                BMI     _ptrsub_L2
+                BEQ     _ptrsub_L2
 _ptrsub_L3
-                BPL     _ptrsub_L2
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #8
                 STA     _fcc_img0

@@ -10,27 +10,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-2
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
-                LDA     #2
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #g1
+                LDA     #g1+56
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -38,16 +21,7 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     #77
                 STA     [_fcc_fpr0]
-                LDA     #3
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
+                LDA     #84
                 CLC
                 ADC     #g1
                 STA     _fcc_fpr0
@@ -76,7 +50,6 @@ _fprloop_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #4
                 BVC     _fprloop_L3
@@ -102,7 +75,6 @@ _fprloop_L3
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
                 LDA     _fcc_img16
-                TAX
                 INC
                 STA     [_fcc_fpr0]
                 LDA     _fcc_fpr0
@@ -186,18 +158,7 @@ _fprloop_L1
                 INC     _fcc_img16
                 BRL     _fprloop_L0
 _fprloop_L2
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #g1
+                LDA     #g1
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -211,18 +172,7 @@ _fprloop_L2
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _fprloop_L6
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #g1
+                LDA     #g1+28
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -236,18 +186,7 @@ _fprloop_L6
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _fprloop_L7
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #g2
+                LDA     #g2
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -261,18 +200,7 @@ _fprloop_L7
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _fprloop_L8
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #g2
+                LDA     #g2+28
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -286,18 +214,7 @@ _fprloop_L8
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _fprloop_L9
-                LDA     #2
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #g1
+                LDA     #g1+56
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -311,45 +228,21 @@ _fprloop_L9
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _fprloop_L10
-                LDA     #3
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #g1
+                LDA     #g1+84
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #78
                 BNE     _fprloop_L11
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _fprloop_L11
-                LDA     #2
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #g2
+                LDA     #g2+56
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -358,7 +251,6 @@ _fprloop_L11
                 LDA     [_fcc_fpr0]
                 BNE     _fprloop_L12
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7

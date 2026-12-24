@@ -12,12 +12,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-6
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHA
                 PHB
@@ -314,7 +308,6 @@ _dbl_member_idx_L6
                 TYA
                 FGX2_FARCALL _fcc_dadd
                 FGX2_FARCALL _fcc_dtol
-                TAX
                 DEC
                 PHA
                 LDA     _fcc_img17

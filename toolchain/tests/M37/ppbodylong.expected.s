@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
 _ppbodylong_L0
                 LDAL    KFGX_YIELD_MIRROR
@@ -62,7 +56,6 @@ _ppbodylong_L1
                 BRA     _ppbodylong_L0
 _ppbodylong_L2
                 LDA     acc
-                TAX
                 CLC
                 ADC     #21
                 TAY

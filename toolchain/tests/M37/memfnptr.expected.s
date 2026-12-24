@@ -6,63 +6,50 @@
                 MX      %00
                 FGX2_EXPORT add3
 add3            ENT
-                DO      add3_STKGUARD
-                BCC     add3_stkovf
-                CMP     _fcc_stkfloor
-                BCS     add3_stkok
-add3_stkovf       JMP     _fcc_stkoflow
-                FIN
-add3_stkok
-                DO      4+add3_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+add3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+add3_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                TAX
+add3_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+add3_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 CLC
                 ADC     #3
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 add3_FRAMESIZE   EQU     0
 add3_STKGUARD    EQU     0
                 FGX2_EXPORT dbl
 dbl            ENT
-                DO      dbl_STKGUARD
-                BCC     dbl_stkovf
-                CMP     _fcc_stkfloor
-                BCS     dbl_stkok
-dbl_stkovf       JMP     _fcc_stkoflow
-                FIN
-dbl_stkok
-                DO      4+dbl_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+dbl_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+dbl_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+dbl_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+dbl_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 ASL
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 dbl_FRAMESIZE   EQU     0
 dbl_STKGUARD    EQU     0
                 FGX2_EXPORT setside
 setside            ENT
-                DO      setside_STKGUARD
-                BCC     setside_stkovf
-                CMP     _fcc_stkfloor
-                BCS     setside_stkok
-setside_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 setside_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #30
                 STA     g_side
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 setside_FRAMESIZE   EQU     0
 setside_STKGUARD    EQU     0
@@ -75,12 +62,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-8
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHA
                 PHB
@@ -194,11 +179,9 @@ _memfnptr_L4
                 ADC     #6
                 TCS
                 TYA
-                TAX
                 CMP     #10
                 BNE     _memfnptr_L3
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #10
                 STA     9,S   ; fccstk d=0 b=9
@@ -242,11 +225,9 @@ _memfnptr_L6
                 ADC     #6
                 TCS
                 TYA
-                TAX
                 CMP     #10
                 BNE     _memfnptr_L5
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #10
                 STA     9,S   ; fccstk d=0 b=9
@@ -322,11 +303,9 @@ _memfnptr_L8
                 TCS
                 TYA
                 LDA     g_side
-                TAX
                 CMP     #30
                 BNE     _memfnptr_L9
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #10
                 STA     9,S   ; fccstk d=0 b=9
@@ -396,11 +375,9 @@ _memfnptr_L10
                 STA     _fcc_fpr0
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #12
                 BNE     _memfnptr_L11
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #12
                 STA     9,S   ; fccstk d=0 b=9

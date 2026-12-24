@@ -6,23 +6,16 @@
                 MX      %00
                 FGX2_EXPORT _ternary_ptrint_iv
 _ternary_ptrint_iv            ENT
-                DO      _ternary_ptrint_iv_STKGUARD
-                BCC     _ternary_ptrint_iv_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _ternary_ptrint_iv_stkok
-_ternary_ptrint_iv_stkovf       JMP     _fcc_stkoflow
-                FIN
-_ternary_ptrint_iv_stkok
-                DO      4+_ternary_ptrint_iv_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+_ternary_ptrint_iv_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+_ternary_ptrint_iv_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+_ternary_ptrint_iv_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+_ternary_ptrint_iv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _ternary_ptrint_iv_FRAMESIZE   EQU     0
 _ternary_ptrint_iv_STKGUARD    EQU     0
@@ -32,12 +25,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -100,9 +87,7 @@ main_stkok        TCS
                 STA     _ternary_ptrint_cmd+2
                 LDA     #_ternary_ptrint_vec
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -166,7 +151,6 @@ _ternary_ptrint_L1
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #120
                 BEQ     _ternary_ptrint_L2
                 LDA     #1
@@ -181,7 +165,6 @@ _ternary_ptrint_L1
                 RTL
 _ternary_ptrint_L2
                 LDA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #5
                 BEQ     _ternary_ptrint_L3
                 LDA     #2
@@ -321,7 +304,6 @@ _ternary_ptrint_L12
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #120
                 BEQ     _ternary_ptrint_L13
                 LDA     #6
@@ -396,7 +378,6 @@ _ternary_ptrint_L15
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #120
                 BEQ     _ternary_ptrint_L19
                 LDA     #7
@@ -471,7 +452,6 @@ _ternary_ptrint_L21
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #120
                 BEQ     _ternary_ptrint_L25
                 LDA     #8

@@ -12,12 +12,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -179,9 +177,9 @@ _row_rank2_L10
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #97
+                LDA     _fcc_img16
                 CLC
-                ADC     _fcc_img16
+                ADC     #97
                 AND     #$00FF
                 SEP     #$20
                 MX      %10
@@ -237,19 +235,8 @@ _row_rank2_L5
                 LDA     sp+2
                 STA     _fcc_fpr0+2
                 LDA     sp
-                STA     _fcc_fpr0
-                LDA     #5
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #2560
                 STA     _fcc_fpr0
                 LDX     #1
                 LDA     #256
@@ -266,23 +253,10 @@ _row_rank2_L5
                 LDA     sp+2
                 STA     _fcc_fpr1+2
                 LDA     sp
-                STA     _fcc_fpr1
-                LDA     #5
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr1
-                STA     _fcc_fpr1
-                LDA     #256
+                ADC     #2560
                 CLC
-                ADC     _fcc_fpr1
+                ADC     #256
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
@@ -324,24 +298,12 @@ _row_rank2_L5
                 AND     #$00FF
                 TAX
                 CMP     #1
-                BEQ     *+5
-                BRL     _row_rank2_L11
+                BNE     _row_rank2_L11
                 LDA     sp+2
                 STA     _fcc_fpr0+2
                 LDA     sp
-                STA     _fcc_fpr0
-                LDA     #12
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #6144
                 STA     _fcc_fpr0
                 LDX     #0
                 LDA     #256
@@ -364,19 +326,8 @@ _row_rank2_L5
                 LDA     sp+2
                 STA     _fcc_fpr0+2
                 LDA     sp
-                STA     _fcc_fpr0
-                LDA     #12
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #6144
                 STA     _fcc_fpr0
                 LDX     #1
                 LDA     #256
@@ -491,25 +442,8 @@ _row_rank2_L14
                 LDA     _row_rank2_mp+2
                 STA     _fcc_fpr0+2
                 LDA     _row_rank2_mp
-                STA     _fcc_fpr0
-                LDA     #14
-                STA     _fcc_tmp_b
-                ASL
                 CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                ADC     #5544
                 STA     _fcc_fpr0
                 LDX     #10
                 LDA     #18
@@ -529,25 +463,8 @@ _row_rank2_L14
                 LDA     _row_rank2_mp+2
                 STA     _fcc_fpr0+2
                 LDA     _row_rank2_mp
-                STA     _fcc_fpr0
-                LDA     #3
-                STA     _fcc_tmp_b
-                ASL
                 CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                ADC     #1188
                 STA     _fcc_fpr0
                 LDX     #0
                 LDA     #18
@@ -573,24 +490,19 @@ _row_rank2_L14
                 LDA     _row_rank2_mp+2
                 STA     _fcc_fpr1+2
                 LDA     _row_rank2_mp
-                STA     _fcc_fpr1
-                LDA     #198
-                ASL
                 CLC
-                ADC     _fcc_fpr1
+                ADC     #396
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BEQ     *+5
-                BRL     _row_rank2_L20
+                BNE     _row_rank2_L20
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     *+5
-                BRL     _row_rank2_L20
+                BNE     _row_rank2_L20
                 LDA     _row_rank2_mp+2
                 STA     _fcc_fpr0+2
                 LDA     _row_rank2_mp
@@ -604,41 +516,12 @@ _row_rank2_L14
                 LDA     _row_rank2_mp+2
                 STA     _fcc_fpr1+2
                 LDA     _row_rank2_mp
-                STA     _fcc_fpr1
-                LDA     #2
-                STA     _fcc_tmp_b
-                ASL
                 CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                ASL
+                ADC     #792
                 CLC
-                ADC     _fcc_tmp_b
-                ASL
+                ADC     #108
                 CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr1
-                STA     _fcc_fpr1
-                LDA     #3
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #3
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr1
-                STA     _fcc_fpr1
-                LDA     #5
-                ASL
-                CLC
-                ADC     _fcc_fpr1
+                ADC     #10
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
@@ -654,33 +537,9 @@ _row_rank2_L14
                 STA     _fcc_fpr0+2
                 LDA     _row_rank2_mp
                 STA     _fcc_fpr0
-                LDA     #14
-                STA     _fcc_tmp_b
-                ASL
+                LDA     #2772
                 CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                TAX
-                LDA     #10
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #10
-                ASL
-                STA     _fcc_tmp_b
-                TXA
-                CLC
-                ADC     _fcc_tmp_b
+                ADC     #180
                 CLC
                 ADC     #17
                 ASL
@@ -722,26 +581,9 @@ _row_rank2_L20
                 CLC
                 ADC     #10
                 PHA
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     #1024
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     #256
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -756,11 +598,9 @@ _row_rank2_L20
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #122
                 BNE     _row_rank2_L21
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #18
                 STA     1,S   ; fccstk d=0 b=1

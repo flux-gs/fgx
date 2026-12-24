@@ -6,14 +6,16 @@
                 MX      %00
                 FGX2_EXPORT one
 one            ENT
-                DO      one_STKGUARD
-                BCC     one_stkovf
-                CMP     _fcc_stkfloor
-                BCS     one_stkok
-one_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 one_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #1
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 one_FRAMESIZE   EQU     0
 one_STKGUARD    EQU     0
@@ -21,12 +23,6 @@ one_STKGUARD    EQU     0
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     _g54_fnfield_null_FA0+2
                 STA     _fcc_ptr+2

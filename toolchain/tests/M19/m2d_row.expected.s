@@ -7,34 +7,10 @@
                 FGX2_EXPORT _m2d_row_rowlen
 _m2d_row_rowlen            ENT
                 PHA
-                DO      _m2d_row_rowlen_STKGUARD
-                BCC     _m2d_row_rowlen_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _m2d_row_rowlen_stkok
-_m2d_row_rowlen_stkovf       JMP     _fcc_stkoflow
-                FIN
 _m2d_row_rowlen_stkok
-                DO      4+_m2d_row_rowlen_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_m2d_row_rowlen_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+_m2d_row_rowlen_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img1
-                DO      6+_m2d_row_rowlen_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_m2d_row_rowlen_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_m2d_row_rowlen_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img2
                 LDA     #0
                 STA     _fcc_img0
@@ -68,12 +44,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #2
                 STA     1,S   ; fccstk d=0 b=1
@@ -158,9 +128,7 @@ _m2d_row_L2
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     #S3
+                LDA     #S3+2
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -207,9 +175,7 @@ _m2d_row_L2
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     #S3
+                LDA     #S3+2
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -466,11 +432,9 @@ _m2d_row_L6
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #113
                 BNE     _m2d_row_L7
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #32
                 STA     5,S   ; fccstk d=0 b=5
@@ -488,9 +452,7 @@ _m2d_row_L7
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     #S4
+                LDA     #S4+2
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -514,7 +476,6 @@ _m2d_row_L7
                 MX      %00
                 BNE     _m2d_row_L8
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #64
                 STA     5,S   ; fccstk d=0 b=5
@@ -588,15 +549,12 @@ _m2d_row_L8
                 FGX2_FARCALL _m2d_row_rowlen
                 PLY
                 PLY
-                TAX
                 CMP     #3
                 BNE     _m2d_row_L9
                 LDA     #6
-                TAX
                 CMP     #6
                 BNE     _m2d_row_L9
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #128
                 STA     5,S   ; fccstk d=0 b=5

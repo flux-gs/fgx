@@ -8,12 +8,6 @@
 f            ENT
                 PHA
                 PHA
-                DO      f_STKGUARD
-                BCC     f_stkovf
-                CMP     _fcc_stkfloor
-                BCS     f_stkok
-f_stkovf       JMP     _fcc_stkoflow
-                FIN
 f_stkok
                 STZ     _fcc_ptr+2
                 TSC
@@ -38,17 +32,19 @@ f_FRAMESIZE   EQU     4
 f_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #42
                 PHA
                 FGX2_FARCALL f
                 PLY
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

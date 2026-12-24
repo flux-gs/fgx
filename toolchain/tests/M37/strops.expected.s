@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -103,7 +97,6 @@ main_stkok        TCS
                 CMP     #0
                 BNE     _strops_L0
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #5
                 STA     1,S   ; fccstk d=0 b=1
@@ -121,11 +114,9 @@ _strops_L0
                 FGX2_FARCALL strlen
                 PLY
                 PLY
-                TAX
                 CMP     #5
                 BNE     _strops_L1
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #5
                 STA     1,S   ; fccstk d=0 b=1
@@ -158,7 +149,6 @@ _strops_L1
                 TYA
                 BNE     _strops_L2
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #5
                 STA     1,S   ; fccstk d=0 b=1
@@ -191,7 +181,6 @@ _strops_L2
                 TYA
                 BPL     _strops_L3
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #5
                 STA     1,S   ; fccstk d=0 b=1
@@ -232,7 +221,6 @@ _strops_L3
                 AND     #$00FF
                 BNE     _strops_L4
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #5
                 STA     1,S   ; fccstk d=0 b=1
@@ -268,7 +256,6 @@ _strops_L4
                 TYA
                 BNE     _strops_L5
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #5
                 STA     1,S   ; fccstk d=0 b=1
@@ -289,9 +276,7 @@ _strops_L5
                 PLY
                 PLY
                 PLY
-                LDA     #2
-                CLC
-                ADC     #g1
+                LDA     #g1+2
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -308,7 +293,6 @@ _strops_L5
                 MX      %00
                 BNE     _strops_L6
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #5
                 STA     1,S   ; fccstk d=0 b=1
@@ -329,9 +313,7 @@ _strops_L6
                 PLY
                 PLY
                 PLY
-                LDA     #3
-                CLC
-                ADC     #g1
+                LDA     #g1+3
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -348,7 +330,6 @@ _strops_L6
                 MX      %00
                 BNE     _strops_L7
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #4
                 STA     1,S   ; fccstk d=0 b=1
@@ -374,7 +355,6 @@ _strops_L7
                 ORA     _fcc_fpr0
                 BNE     _strops_L8
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 INC
                 INC
                 STA     1,S   ; fccstk d=0 b=1
@@ -395,9 +375,7 @@ _strops_L8
                 PLY
                 PLY
                 PLY
-                LDA     #5
-                CLC
-                ADC     #g1
+                LDA     #g1+5
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -414,7 +392,6 @@ _strops_L8
                 MX      %00
                 BNE     _strops_L9
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 INC
                 STA     1,S   ; fccstk d=0 b=1
 _strops_L9

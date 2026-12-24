@@ -6,34 +6,10 @@
                 MX      %00
                 FGX2_EXPORT sq
 sq            ENT
-                DO      sq_STKGUARD
-                BCC     sq_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sq_stkok
-sq_stkovf       JMP     _fcc_stkoflow
-                FIN
 sq_stkok
-                DO      4+sq_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+sq_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+sq_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 TAX
-                DO      4+sq_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+sq_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+sq_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_mul16
@@ -42,20 +18,21 @@ sq_FRAMESIZE   EQU     0
 sq_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #7
                 PHA
                 FGX2_FARCALL sq
                 PLY
-                TAX
                 SEC
                 SBC     #7
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

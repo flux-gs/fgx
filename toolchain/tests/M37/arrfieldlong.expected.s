@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHA
                 PHB
@@ -122,12 +116,8 @@ _arrfieldlong_L2
                 LDA     _fcc_img1
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     #$0A0B
                 STA     _fcc_long_hi
@@ -143,12 +133,8 @@ _arrfieldlong_L2
                 LDA     _fcc_img1
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -179,12 +165,6 @@ _arrfieldlong_L4
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
@@ -213,12 +193,8 @@ _arrfieldlong_L6
                 LDA     _fcc_img1
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -248,12 +224,8 @@ _arrfieldlong_L8
                 LDA     _fcc_img1
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -265,7 +237,6 @@ _arrfieldlong_L8
                 LDX     #$FFFF
 _arrfieldlong_L11
                 STX     _fcc_long_hi
-                TAX
                 CMP     #2571
                 BEQ     _arrfieldlong_L10
                 LDA     #53
@@ -282,19 +253,14 @@ _arrfieldlong_L10
                 LDA     _fcc_img1
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
                 STZ     _fcc_long_hi
-                TAX
                 CMP     #3085
                 BEQ     _arrfieldlong_L12
                 LDA     #54
@@ -334,12 +300,8 @@ _arrfieldlong_L12
                 LDA     _fcc_img1
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #3
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #12
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -369,12 +331,8 @@ _arrfieldlong_L13
                 LDA     _fcc_img1
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -408,8 +366,6 @@ _arrfieldlong_L15
                 ADC     #4
                 STA     _fcc_fpr0
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -426,12 +382,6 @@ _arrfieldlong_L15
                 LDA     _fcc_img1
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -462,12 +412,6 @@ _arrfieldlong_L17
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
@@ -496,12 +440,8 @@ _arrfieldlong_L19
                 LDA     _fcc_img1
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDA     _fcc_img0
                 JSR     _fcc_long_from_int
@@ -516,12 +456,8 @@ _arrfieldlong_L19
                 LDA     _fcc_img1
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -551,11 +487,8 @@ _arrfieldlong_L21
                 LDA     _fcc_img1
                 CLC
                 ADC     #20
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     #17185
                 STA     [_fcc_fpr0]
@@ -564,14 +497,10 @@ _arrfieldlong_L21
                 LDA     _fcc_img1
                 CLC
                 ADC     #20
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #17185
                 BEQ     _arrfieldlong_L23
                 LDA     #60
@@ -588,11 +517,8 @@ _arrfieldlong_L23
                 LDA     _fcc_img1
                 CLC
                 ADC     #20
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 BNE     _arrfieldlong_L25
@@ -601,11 +527,8 @@ _arrfieldlong_L23
                 LDA     _fcc_img1
                 CLC
                 ADC     #20
-                STA     _fcc_fpr0
-                LDA     #3
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #6
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 BEQ     _arrfieldlong_L24
@@ -624,13 +547,9 @@ _arrfieldlong_L24
                 LDA     _fcc_img1
                 CLC
                 ADC     #28
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     #90
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -641,19 +560,11 @@ _arrfieldlong_L24
                 LDA     _fcc_img1
                 CLC
                 ADC     #28
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                PHA
-                LDA     #90
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #90
                 BEQ     _arrfieldlong_L26
                 LDA     #62
                 TAY
@@ -670,10 +581,6 @@ _arrfieldlong_L26
                 CLC
                 ADC     #28
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 BNE     _arrfieldlong_L28
@@ -682,10 +589,8 @@ _arrfieldlong_L26
                 LDA     _fcc_img1
                 CLC
                 ADC     #28
-                STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
@@ -761,12 +666,6 @@ _arrfieldlong_L31
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
@@ -795,12 +694,8 @@ _arrfieldlong_L33
                 LDA     _fcc_img1
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -830,12 +725,8 @@ _arrfieldlong_L35
                 LDA     _fcc_img1
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -865,12 +756,8 @@ _arrfieldlong_L37
                 LDA     _fcc_img1
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #3
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #12
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y

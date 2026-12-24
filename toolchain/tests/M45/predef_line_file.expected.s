@@ -8,12 +8,6 @@
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     _fcc_img0
@@ -48,9 +42,8 @@ _predef_line_file_L3
                 STA     _fcc_img1
 _predef_line_file_L4
                 LDA     _fcc_img0
-                LDX     #6
                 STA     _fcc_tmp_b
-                TXA
+                LDA     #6
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _predef_line_file_L6

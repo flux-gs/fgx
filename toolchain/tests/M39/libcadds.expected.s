@@ -10,12 +10,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -90,9 +88,7 @@ _libcadds_L0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     #_libcadds_ov
+                LDA     #_libcadds_ov+2
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -112,9 +108,7 @@ _libcadds_L0
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     _fcc_fpr0
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     #2
-                CLC
-                ADC     #_libcadds_ov
+                LDA     #_libcadds_ov+2
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -178,9 +172,7 @@ _libcadds_L1
                 RTL
 _libcadds_L3
                 PEA     4
-                LDA     #2
-                CLC
-                ADC     #_libcadds_ov
+                LDA     #_libcadds_ov+2
                 STA     _fcc_fpr0
                 PHB
                 PHB

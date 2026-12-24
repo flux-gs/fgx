@@ -10,12 +10,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -69,7 +67,6 @@ _p33_promote_scalar_L2
                 CLC
                 ADC     _fcc_img2
                 STA     _fcc_img3
-                TAX
                 CMP     #300
                 BEQ     _p33_promote_scalar_L4
                 LDA     #1
@@ -96,7 +93,6 @@ _p33_promote_scalar_L4
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img3
-                TAX
                 CMP     #800
                 BEQ     _p33_promote_scalar_L5
                 LDA     #2
@@ -113,11 +109,9 @@ _p33_promote_scalar_L5
                 LDA     _fcc_img3
                 STA     _fcc_img2
                 STA     _fcc_img1
-                TAX
                 CMP     #800
                 BNE     _p33_promote_scalar_L7
                 LDA     _fcc_img2
-                TAX
                 CMP     #800
                 BEQ     _p33_promote_scalar_L6
 _p33_promote_scalar_L7

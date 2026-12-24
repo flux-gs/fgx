@@ -6,72 +6,22 @@
                 MX      %00
                 FGX2_EXPORT _structsrcdeep_fill
 _structsrcdeep_fill            ENT
-                DO      _structsrcdeep_fill_STKGUARD
-                BCC     _structsrcdeep_fill_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _structsrcdeep_fill_stkok
-_structsrcdeep_fill_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 _structsrcdeep_fill_stkok
-                DO      4+_structsrcdeep_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_structsrcdeep_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                STA     _fcc_img0
-                DO      6+_structsrcdeep_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_structsrcdeep_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     6+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_img0
+                LDA     8+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img1
-                LDA     _fcc_img0
-                DO      8+_structsrcdeep_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_structsrcdeep_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                LDA     10+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     [_fcc_img0]
-                LDA     _fcc_img0
-                DO      8+_structsrcdeep_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_structsrcdeep_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                LDA     10+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 INC
                 LDY     #2
                 STA     [_fcc_img0],Y
-                LDA     _fcc_img0
-                DO      8+_structsrcdeep_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_structsrcdeep_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                LDA     10+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 INC
                 INC
                 AND     #$00FF
@@ -85,17 +35,7 @@ _structsrcdeep_fill_stkok
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                DO      8+_structsrcdeep_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_structsrcdeep_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                TAX
+                LDA     10+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 CLC
                 ADC     #3
                 AND     #$00FF
@@ -106,60 +46,39 @@ _structsrcdeep_fill_stkok
                 REP     #$20
                 MX      %00
                 LDA     #0
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _structsrcdeep_fill_FRAMESIZE   EQU     0
 _structsrcdeep_fill_STKGUARD    EQU     0
                 FGX2_EXPORT _structsrcdeep_same
 _structsrcdeep_same            ENT
-                DO      _structsrcdeep_same_STKGUARD
-                BCC     _structsrcdeep_same_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _structsrcdeep_same_stkok
-_structsrcdeep_same_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 _structsrcdeep_same_stkok
-                DO      4+_structsrcdeep_same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_structsrcdeep_same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                STA     _fcc_img0
-                DO      6+_structsrcdeep_same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_structsrcdeep_same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     6+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_img0
+                LDA     8+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                DO      10+_structsrcdeep_same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_structsrcdeep_same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
+                LDA     12+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=10 fs
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
                 BEQ     _structsrcdeep_L0
                 LDA     #0
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _structsrcdeep_L0
                 LDA     _fcc_img1
@@ -169,23 +88,17 @@ _structsrcdeep_L0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 PHA
-                DO      10+_structsrcdeep_same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_structsrcdeep_same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
-                TAX
+                LDA     12+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=10 fs
                 INC
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
                 BEQ     _structsrcdeep_L1
                 LDA     #0
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _structsrcdeep_L1
                 LDA     _fcc_img1
@@ -196,17 +109,7 @@ _structsrcdeep_L1
                 LDA     [_fcc_fpr0],Y
                 AND     #$00FF
                 PHA
-                DO      10+_structsrcdeep_same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_structsrcdeep_same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
-                TAX
+                LDA     12+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=10 fs
                 INC
                 INC
                 AND     #$00FF
@@ -215,6 +118,10 @@ _structsrcdeep_L1
                 CMP     _fcc_tmp_b
                 BEQ     _structsrcdeep_L2
                 LDA     #0
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _structsrcdeep_L2
                 LDA     _fcc_img1
@@ -225,17 +132,7 @@ _structsrcdeep_L2
                 LDA     [_fcc_fpr0],Y
                 AND     #$00FF
                 PHA
-                DO      10+_structsrcdeep_same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_structsrcdeep_same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
-                TAX
+                LDA     12+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=10 fs
                 CLC
                 ADC     #3
                 AND     #$00FF
@@ -244,9 +141,17 @@ _structsrcdeep_L2
                 CMP     _fcc_tmp_b
                 BEQ     _structsrcdeep_L3
                 LDA     #0
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _structsrcdeep_L3
                 LDA     #1
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _structsrcdeep_same_FRAMESIZE   EQU     0
 _structsrcdeep_same_STKGUARD    EQU     0
@@ -261,12 +166,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-10
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -357,7 +256,6 @@ _structsrcdeep_L4
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #3
                 BVC     _structsrcdeep_L7
@@ -378,17 +276,17 @@ _structsrcdeep_L7
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #13056
+                LDA     _fcc_img20
                 CLC
-                ADC     _fcc_img20
+                ADC     #13056
                 STA     [_fcc_fpr0]
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #8
                 STA     _fcc_fpr0
-                LDA     #17408
+                LDA     _fcc_img20
                 CLC
-                ADC     _fcc_img20
+                ADC     #17408
                 STA     [_fcc_fpr0]
                 PEA     300
                 LDA     _fcc_img20
@@ -497,7 +395,6 @@ _structsrcdeep_L8
                 CMP     #0
                 BEQ     _structsrcdeep_L9
                 LDA     17,S   ; fccstk d=0 b=17
-                TAX
                 CLC
                 ADC     #6
                 STA     17,S   ; fccstk d=0 b=17
@@ -653,11 +550,9 @@ _structsrcdeep_L14
                 DEY
                 BPL     _structsrcdeep_L14
                 LDA     19,S   ; fccstk d=0 b=19
-                TAX
                 CMP     #13056
                 BNE     _structsrcdeep_L15
                 LDA     27,S   ; fccstk d=0 b=27
-                TAX
                 CMP     #17408
                 BNE     _structsrcdeep_L15
                 LDA     #300
@@ -678,7 +573,6 @@ _structsrcdeep_L14
                 CMP     #0
                 BEQ     _structsrcdeep_L15
                 LDA     17,S   ; fccstk d=0 b=17
-                TAX
                 CLC
                 ADC     #6
                 STA     17,S   ; fccstk d=0 b=17
@@ -869,15 +763,12 @@ _structsrcdeep_L20
                 CMP     #0
                 BEQ     _structsrcdeep_L21
                 LDA     gt+2
-                TAX
                 CMP     #4369
                 BNE     _structsrcdeep_L21
                 LDA     gt+0
-                TAX
                 CMP     #30583
                 BNE     _structsrcdeep_L21
                 LDA     17,S   ; fccstk d=0 b=17
-                TAX
                 CLC
                 ADC     #6
                 STA     17,S   ; fccstk d=0 b=17

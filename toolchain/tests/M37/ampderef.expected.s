@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     pp+2
                 STA     _fcc_fpr0+2
@@ -26,10 +20,7 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img1
@@ -37,7 +28,6 @@ main_stkok        TCS
                 STA     _fcc_img0
                 LDA     [_fcc_img0]
                 AND     #$00FF
-                TAX
                 CMP     #101
                 BEQ     _ampderef_L0
                 LDA     #1
@@ -59,10 +49,8 @@ _ampderef_L0
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #4
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img1
@@ -70,7 +58,6 @@ _ampderef_L0
                 STA     _fcc_img0
                 LDA     [_fcc_img0]
                 AND     #$00FF
-                TAX
                 CMP     #111
                 BEQ     _ampderef_L1
                 LDA     #2
@@ -82,13 +69,7 @@ _ampderef_L0
                 TYA
                 RTL
 _ampderef_L1
-                LDA     #2
-                ASL
-                INC
-                INC
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+12
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -107,14 +88,8 @@ _ampderef_L1
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                INC
-                INC
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #12
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img3
@@ -126,7 +101,6 @@ _ampderef_L1
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #30
                 BEQ     _ampderef_L2
                 LDA     #3
@@ -147,7 +121,6 @@ _ampderef_L2
                 ADC     _fcc_tmp_b
                 SEC
                 SBC     #111
-                TAX
                 CLC
                 ADC     #30
                 TAY

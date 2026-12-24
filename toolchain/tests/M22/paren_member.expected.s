@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #1
                 STA     1,S   ; fccstk d=0 b=1
@@ -25,7 +19,6 @@ main_stkok        TCS
                 LDA     #2
                 STA     g+2
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #1
                 BEQ     _paren_member_L0
                 LDA     #1
@@ -38,7 +31,6 @@ main_stkok        TCS
                 RTL
 _paren_member_L0
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CMP     #64
                 BEQ     _paren_member_L1
                 LDA     #2
@@ -52,7 +44,6 @@ _paren_member_L0
 _paren_member_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 AND     #240
-                TAX
                 CMP     #64
                 BEQ     _paren_member_L2
                 LDA     #3
@@ -65,7 +56,6 @@ _paren_member_L1
                 RTL
 _paren_member_L2
                 LDA     g+2
-                TAX
                 CMP     #2
                 BEQ     _paren_member_L3
                 LDA     #4

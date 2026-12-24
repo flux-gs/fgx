@@ -6,56 +6,14 @@
                 MX      %00
                 FGX2_EXPORT _deref_store_half
 _deref_store_half            ENT
-                DO      _deref_store_half_STKGUARD
-                BCC     _deref_store_half_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _deref_store_half_stkok
-_deref_store_half_stkovf       JMP     _fcc_stkoflow
-                FIN
 _deref_store_half_stkok
-                DO      10+_deref_store_half_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_deref_store_half_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+_deref_store_half_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     _fcc_q3
-                DO      8+_deref_store_half_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_deref_store_half_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_deref_store_half_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_q2
-                DO      6+_deref_store_half_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_deref_store_half_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_deref_store_half_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_long_hi
-                DO      4+_deref_store_half_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_deref_store_half_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+_deref_store_half_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 TAY
                 LDA     _fcc_q3
                 PHA
@@ -95,12 +53,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #16376
                 STA     _fcc_q3
@@ -196,13 +148,8 @@ _deref_store_L0
                 LDA     _deref_store_dp+2
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_dp
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDA     #16386
                 STA     _fcc_q3
@@ -550,12 +497,8 @@ _deref_store_L3
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_dp
                 STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #16
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     #16404
@@ -923,13 +866,8 @@ _deref_store_L8
                 LDA     _deref_store_qp+2
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_qp
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDA     23,S   ; fccstk d=0 b=23
                 STA     _fcc_q3
@@ -1047,14 +985,10 @@ _deref_store_L9
                 LDA     #7
                 STA     [_fcc_fpr0]
                 STA     25,S   ; fccstk d=0 b=25
-                TAX
                 CMP     #7
                 BNE     _deref_store_L11
-                LDA     #0
-                ASL
-                TAX
+                LDX     #0
                 LDA:    _deref_store_iv,X
-                TAX
                 CMP     #7
                 BEQ     _deref_store_L10
 _deref_store_L11
@@ -1065,23 +999,16 @@ _deref_store_L10
                 LDA     _deref_store_ip+2
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_ip
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     #9
                 STA     [_fcc_fpr0]
                 STA     25,S   ; fccstk d=0 b=25
-                TAX
                 CMP     #9
                 BNE     _deref_store_L13
-                LDA     #1
-                ASL
-                TAX
+                LDX     #2
                 LDA:    _deref_store_iv,X
-                TAX
                 CMP     #9
                 BEQ     _deref_store_L12
 _deref_store_L13
@@ -1092,12 +1019,8 @@ _deref_store_L12
                 LDA     _deref_store_lp+2
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_lp
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -1108,10 +1031,7 @@ _deref_store_L12
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #1
-                ASL
-                ASL
-                TAX
+                LDX     #4
                 LDA:    _deref_store_lv+2,X
                 STA     _fcc_long_hi
                 LDA:    _deref_store_lv,X
@@ -1132,12 +1052,8 @@ _deref_store_L14
                 LDA     _deref_store_fp+2
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_fp
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     #$3F00
                 STA     _fcc_long_hi
@@ -1202,11 +1118,8 @@ _deref_store_L16
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_fp
                 STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     #16392

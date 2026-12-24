@@ -6,24 +6,28 @@
                 MX      %00
                 FGX2_EXPORT feed
 feed            ENT
-                DO      feed_STKGUARD
-                BCC     feed_stkovf
-                CMP     _fcc_stkfloor
-                BCS     feed_stkok
-feed_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 feed_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     g_n
-                TAX
                 DEC
                 STA     g_n
                 BPL     _assign_in_while_L0
                 LDA     #0
-                TAX
                 DEC
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _assign_in_while_L0
                 LDA     g_n
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 feed_FRAMESIZE   EQU     0
 feed_STKGUARD    EQU     0
@@ -33,12 +37,6 @@ main            ENT
                 PEI     _fcc_img17
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #7
                 STA     g_n

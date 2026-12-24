@@ -12,12 +12,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-6
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #16
                 JSR     _fcc_long_from_int
@@ -280,7 +274,6 @@ _realloc_grow_L21
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #8
                 BVC     _realloc_grow_L24
@@ -419,7 +412,6 @@ _realloc_grow_L26
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #11
                 BEQ     _realloc_grow_L27
                 LDA     #8
@@ -438,7 +430,6 @@ _realloc_grow_L27
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #13
                 BEQ     _realloc_grow_L28
                 LDA     #9

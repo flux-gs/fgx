@@ -6,45 +6,15 @@
                 MX      %00
                 FGX2_EXPORT pop
 pop            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #pop_FRAMESIZE
-                DO      pop_STKGUARD
-                BCC     pop_stkovf
-                CMP     _fcc_stkfloor
-                BCS     pop_stkok
-pop_stkovf       JMP     _fcc_stkoflow
-                FIN
-pop_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+pop_stkok
                 LDA     #$FFFF
                 JSR     _fcc_long_from_int
                 STA     _fcc_long_b_lo
                 LDA     _fcc_long_hi
                 STA     _fcc_long_b_hi
-                DO      8+pop_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+pop_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+pop_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      6+pop_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+pop_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+pop_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     4+pop_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -57,10 +27,6 @@ pop_stkok        TCS
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 pop_FRAMESIZE   EQU     0
 pop_STKGUARD    EQU     0
@@ -71,12 +37,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHA
                 PHB

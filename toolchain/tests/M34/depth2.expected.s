@@ -7,12 +7,6 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     _fcc_img0
@@ -62,10 +56,6 @@ main_stkok
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
@@ -220,10 +210,6 @@ main_stkok
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 STA     _fcc_tmp_b
@@ -246,9 +232,7 @@ main_stkok
                 STA     _fcc_ptr+2
                 LDA     gpp
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -296,9 +280,7 @@ main_stkok
                 MX      %00
                 LDA     _fcc_img0
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 STA     _fcc_tmp_b
                 LDA     gpp+2
                 STA     _fcc_ptr+2
@@ -312,10 +294,6 @@ main_stkok
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 STA     _fcc_tmp_b
@@ -323,9 +301,7 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img0
-                LDA     #5
-                CLC
-                ADC     #gbuf
+                LDA     #gbuf+5
                 STA     _fcc_fpr0
                 PHB
                 PHB

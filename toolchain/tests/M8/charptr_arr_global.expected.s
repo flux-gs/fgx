@@ -7,12 +7,6 @@
                 FGX2_EXPORT scount
 scount            ENT
                 PHA
-                DO      scount_STKGUARD
-                BCC     scount_stkovf
-                CMP     _fcc_stkfloor
-                BCS     scount_stkok
-scount_stkovf       JMP     _fcc_stkoflow
-                FIN
 scount_stkok
                 LDA     #0
                 STA     _fcc_img0
@@ -48,19 +42,11 @@ scount_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -71,10 +57,6 @@ main_stkok
                 MX      %00
                 LDA:    tbl,X
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 STA     _fcc_tmp_b
@@ -83,9 +65,7 @@ main_stkok
                 ADC     _fcc_tmp_b
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #3
-                ASL
-                ASL
+                LDA     #12
                 TAX
                 SEP     #$20
                 MX      %10

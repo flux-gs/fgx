@@ -8,12 +8,6 @@
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     3,S   ; fccstk d=0 b=3
@@ -30,7 +24,6 @@ main_stkok
                 CMP     #0
                 BMI     _sockops_L0
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
@@ -57,7 +50,6 @@ _sockops_L0
                 CMP     #$FFFF
                 BNE     _sockops_L1
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
@@ -84,7 +76,6 @@ _sockops_L1
                 CMP     #$FFFF
                 BNE     _sockops_L2
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
@@ -115,7 +106,6 @@ _sockops_L2
                 CMP     #$FFFF
                 BNE     _sockops_L3
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
@@ -146,7 +136,6 @@ _sockops_L3
                 CMP     #$FFFF
                 BNE     _sockops_L4
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
@@ -179,7 +168,6 @@ _sockops_L4
                 CMP     #$FFFF
                 BNE     _sockops_L5
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
@@ -222,7 +210,6 @@ _sockops_L5
                 CMP     #$FFFF
                 BNE     _sockops_L6
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #4
                 STA     3,S   ; fccstk d=0 b=3
@@ -268,7 +255,6 @@ _sockops_L6
                 CMP     #$FFFF
                 BNE     _sockops_L7
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #4
                 STA     3,S   ; fccstk d=0 b=3
@@ -282,7 +268,6 @@ _sockops_L7
                 CMP     #$FFFF
                 BNE     _sockops_L8
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #4
                 STA     3,S   ; fccstk d=0 b=3
@@ -309,7 +294,6 @@ _sockops_L8
                 CMP     #$FFFF
                 BNE     _sockops_L9
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
@@ -336,7 +320,6 @@ _sockops_L9
                 CMP     #$FFFF
                 BNE     _sockops_L10
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3

@@ -6,34 +6,14 @@
                 MX      %00
                 FGX2_EXPORT touch
 touch            ENT
-                DO      touch_STKGUARD
-                BCC     touch_stkovf
-                CMP     _fcc_stkfloor
-                BCS     touch_stkok
-touch_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 touch_stkok
-                DO      6+touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     8+touch_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_ptr+2
-                DO      4+touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+                LDA     6+touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 PHA
                 LDA     #0
                 CLC
@@ -46,16 +26,7 @@ touch_stkok
                 PHA
                 TYA
                 PHA
-                DO      12+touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+touch_FRAMESIZE,S   ; fccstk d=4 b=8 fs
-                FIN
+                LDA     14+touch_FRAMESIZE,S   ; fccstk d=4 b=10 fs
                 AND     #$00FF
                 TAY
                 LDA     1,S
@@ -71,27 +42,9 @@ touch_stkok
                 PLA
                 PLA
                 TYA
-                DO      6+touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     8+touch_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_ptr+2
-                DO      4+touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+                LDA     6+touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 PHA
                 LDA     #0
                 CLC
@@ -100,6 +53,10 @@ touch_stkok
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 touch_FRAMESIZE   EQU     0
 touch_STKGUARD    EQU     0
@@ -114,102 +71,68 @@ kinds            ENT
                 TSC
                 SEC
                 SBC     #kinds_FRAMESIZE-10
-                DO      kinds_STKGUARD
                 BCC     kinds_stkovf
                 CMP     _fcc_stkfloor
                 BCS     kinds_stkok
 kinds_stkovf       JMP     _fcc_stkoflow
-                FIN
 kinds_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+kinds_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #6+kinds_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     6+kinds_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     1,S   ; fccstk d=0 b=1
-                DO      8+kinds_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #8+kinds_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     8+kinds_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     3,S   ; fccstk d=0 b=3
-                DO      10+kinds_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #10+kinds_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     10+kinds_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     5,S   ; fccstk d=0 b=5
-                DO      12+kinds_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #12+kinds_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     12+kinds_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
                 STA     7,S   ; fccstk d=0 b=7
-                DO      14+kinds_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #14+kinds_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     14+kinds_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                FIN
                 STA     9,S   ; fccstk d=0 b=9
-                DO      16+kinds_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #16+kinds_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     16+kinds_FRAMESIZE,S   ; fccstk d=0 b=16 fs
-                FIN
                 STA     11,S   ; fccstk d=0 b=11
-                DO      18+kinds_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #18+kinds_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     18+kinds_FRAMESIZE,S   ; fccstk d=0 b=18 fs
-                FIN
                 STA     13,S   ; fccstk d=0 b=13
-                DO      20+kinds_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #20+kinds_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     20+kinds_FRAMESIZE,S   ; fccstk d=0 b=20 fs
-                FIN
                 STA     15,S   ; fccstk d=0 b=15
                 LDA     9,S   ; fccstk d=0 b=9
                 STA     _fcc_img16
@@ -234,7 +157,6 @@ kinds_stkok        TCS
                 PLY
                 LDA     1,S   ; fccstk d=0 b=1
                 AND     #$00FF
-                TAX
                 CMP     #120
                 BNE     _parmhome_L1
                 LDA     3,S   ; fccstk d=0 b=3
@@ -293,11 +215,9 @@ _parmhome_L0
                 PLY
                 LDA     1,S   ; fccstk d=0 b=1
                 AND     #$00FF
-                TAX
                 CMP     #121
                 BNE     _parmhome_L4
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CMP     #5
                 BNE     _parmhome_L4
                 LDA     7,S   ; fccstk d=0 b=7
@@ -494,12 +414,10 @@ addr            ENT
                 TSC
                 SEC
                 SBC     #addr_FRAMESIZE
-                DO      addr_STKGUARD
                 BCC     addr_stkovf
                 CMP     _fcc_stkfloor
                 BCS     addr_stkok
 addr_stkovf       JMP     _fcc_stkoflow
-                FIN
 addr_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -528,12 +446,7 @@ addr_stkok        TCS
                 MX      %00
                 LDA     #2
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -543,12 +456,7 @@ addr_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #2
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -558,12 +466,7 @@ addr_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #2
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 STA     _fcc_tmp_b
                 LDA     _fcc_fpr0
                 SEC
@@ -579,16 +482,12 @@ addr_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
-                DO      6+addr_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #6+addr_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     6+addr_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_tmp_b
                 TXA
                 CLC
@@ -610,12 +509,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -755,10 +648,8 @@ _parmhome_L16
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
-                STA     _fcc_fpr1
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr1
+                INC
+                INC
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
@@ -788,7 +679,6 @@ _parmhome_L17
                 FGX2_FARCALL addr
                 PLY
                 PLY
-                TAX
                 CMP     #37
                 BEQ     _parmhome_L19
                 LDA     #7

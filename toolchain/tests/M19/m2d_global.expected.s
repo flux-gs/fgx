@@ -6,21 +6,14 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -29,32 +22,8 @@ main_stkok
                 LDA:    m,X
                 PHA
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                STA     1,S
-                PLA
-                TAX
-                LDA:    m,X
-                STA     _fcc_tmp_b
-                PLA
-                CLC
-                ADC     _fcc_tmp_b
-                PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 PHA
                 LDA     #2
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -65,14 +34,10 @@ main_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
                 PHA
                 LDA     #0
-                ASL
+                PHA
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -84,13 +49,9 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
-                LDA     #1
-                ASL
+                LDA     #0
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -102,13 +63,9 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
                 LDA     #2
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -119,6 +76,24 @@ main_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
+                PHA
+                LDA     #6
+                PHA
+                LDA     #4
+                CLC
+                ADC     1,S
+                STA     1,S
+                PLA
+                TAX
+                LDA:    m,X
+                STA     _fcc_tmp_b
+                PLA
+                CLC
+                ADC     _fcc_tmp_b
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

@@ -6,26 +6,22 @@
                 MX      %00
                 FGX2_EXPORT rhs_val
 rhs_val            ENT
-                DO      rhs_val_STKGUARD
-                BCC     rhs_val_stkovf
-                CMP     _fcc_stkfloor
-                BCS     rhs_val_stkok
-rhs_val_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 rhs_val_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #42
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 rhs_val_FRAMESIZE   EQU     0
 rhs_val_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 PHA
                 PHB

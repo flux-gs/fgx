@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #42
                 STA     storage+4
@@ -59,15 +53,9 @@ main_stkok        TCS
                 JSR     _fcc_eq16
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     np
-                TAX
                 ORA     #1
                 STA     np
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 STA     np
                 PHA
                 PHB

@@ -8,12 +8,6 @@
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #3
                 STA     idx
@@ -35,10 +29,6 @@ main_stkok
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     #_strsub_S0
-                STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
@@ -64,10 +54,8 @@ _strsub_L1
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     #_strsub_S1
-                STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF

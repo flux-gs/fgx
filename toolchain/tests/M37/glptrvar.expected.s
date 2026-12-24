@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHA
                 PHB
@@ -209,10 +203,7 @@ _glptrvar_L11
                 TYA
                 RTL
 _glptrvar_L10
-                LDA     #271
-                ASL
-                ASL
-                TAX
+                LDX     #1084
                 LDA:    storage+2,X
                 STA     _fcc_long_hi
                 LDA:    storage,X
@@ -306,10 +297,7 @@ _glptrvar_L14
                 STA     [_fcc_ptr],Y
                 PLA
                 PLA
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    storage+2,X
                 STA     _fcc_long_hi
                 LDA:    storage,X

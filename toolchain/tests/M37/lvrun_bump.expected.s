@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
@@ -33,7 +27,6 @@ main_stkok        TCS
                 LDA     #7
                 STA     _lvrun_bump_obj+0
                 LDA     #0
-                ASL
                 CLC
                 ADC     #_lvrun_bump_obj+6
                 STA     _fcc_fpr0
@@ -43,8 +36,7 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     #10
                 STA     [_fcc_fpr0]
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     #_lvrun_bump_obj+6
                 STA     _fcc_fpr0
@@ -54,8 +46,7 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     #20
                 STA     [_fcc_fpr0]
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     #_lvrun_bump_obj+6
                 STA     _fcc_fpr0
@@ -171,18 +162,7 @@ _lvrun_bump_L0
                 ADC     #3
                 STA     _fcc_img0
 _lvrun_bump_L1
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                LDA     #_lvrun_bump_vs
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -190,18 +170,7 @@ _lvrun_bump_L1
                 STA     _fcc_fpr0+2
                 LDA     #100
                 STA     [_fcc_fpr0]
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                LDA     #_lvrun_bump_vs+26
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -209,18 +178,7 @@ _lvrun_bump_L1
                 STA     _fcc_fpr0+2
                 LDA     #200
                 STA     [_fcc_fpr0]
-                LDA     #2
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                LDA     #_lvrun_bump_vs+52
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -253,20 +211,8 @@ _lvrun_bump_L1
                 LDA     _fcc_tmp_b
                 STA     _fcc_img1
                 CMP     #200
-                BEQ     *+5
-                BRL     _lvrun_bump_L2
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                BNE     _lvrun_bump_L2
+                LDA     #_lvrun_bump_vs+26
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -275,18 +221,7 @@ _lvrun_bump_L1
                 LDA     [_fcc_fpr0]
                 CMP     #201
                 BNE     _lvrun_bump_L2
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                LDA     #_lvrun_bump_vs
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -295,18 +230,7 @@ _lvrun_bump_L1
                 LDA     [_fcc_fpr0]
                 CMP     #100
                 BNE     _lvrun_bump_L2
-                LDA     #2
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                LDA     #_lvrun_bump_vs+52
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -352,18 +276,7 @@ _lvrun_bump_L2
                 ADC     #3
                 STA     _fcc_img0
 _lvrun_bump_L3
-                LDA     #2
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                LDA     #_lvrun_bump_vs+52
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -372,26 +285,12 @@ _lvrun_bump_L3
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     #60
                 STA     [_fcc_fpr0]
-                LDA     #2
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                LDA     #_lvrun_bump_vs+52
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -400,26 +299,12 @@ _lvrun_bump_L3
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     #70
                 STA     [_fcc_fpr0]
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                LDA     #_lvrun_bump_vs+26
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -428,11 +313,8 @@ _lvrun_bump_L3
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     #80
                 STA     [_fcc_fpr0]
@@ -467,20 +349,8 @@ _lvrun_bump_L3
                 LDA     _fcc_tmp_b
                 STA     _fcc_img1
                 CMP     #60
-                BEQ     *+5
-                BRL     _lvrun_bump_L4
-                LDA     #2
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                BNE     _lvrun_bump_L4
+                LDA     #_lvrun_bump_vs+52
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -489,27 +359,13 @@ _lvrun_bump_L3
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #59
                 BNE     _lvrun_bump_L4
-                LDA     #2
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                LDA     #_lvrun_bump_vs+52
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -518,27 +374,13 @@ _lvrun_bump_L3
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #70
                 BNE     _lvrun_bump_L4
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                LDA     #_lvrun_bump_vs+26
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -547,11 +389,8 @@ _lvrun_bump_L3
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #80
@@ -561,18 +400,7 @@ _lvrun_bump_L3
                 ADC     #3
                 STA     _fcc_img0
 _lvrun_bump_L4
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                LDA     #_lvrun_bump_vs
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -581,11 +409,8 @@ _lvrun_bump_L4
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #3
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #6
                 STA     _fcc_fpr0
                 LDA     #5
                 STA     [_fcc_fpr0]
@@ -593,18 +418,7 @@ _lvrun_bump_L4
                 STA     _fcc_tmp_b
                 INC
                 STA     _lvrun_bump_vs+12
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                LDA     #_lvrun_bump_vs
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -613,27 +427,13 @@ _lvrun_bump_L4
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #3
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #6
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #6
                 BNE     _lvrun_bump_L5
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                LDA     #_lvrun_bump_vs
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -642,11 +442,8 @@ _lvrun_bump_L4
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 BNE     _lvrun_bump_L5
@@ -813,18 +610,7 @@ _lvrun_bump_L7
                 ADC     #3
                 STA     _fcc_img0
 _lvrun_bump_L8
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_lvrun_bump_vs
+                LDA     #_lvrun_bump_vs+26
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -911,13 +697,8 @@ _lvrun_bump_L10
                 LDA     #_lvrun_bump_m2
                 PHA
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -937,13 +718,9 @@ _lvrun_bump_L10
                 PLA
                 LDA     #_lvrun_bump_m2
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -963,13 +740,9 @@ _lvrun_bump_L10
                 PLA
                 LDA     #_lvrun_bump_m2
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -995,13 +768,9 @@ _lvrun_bump_L10
                 STA     _fcc_img1
                 CMP     #3
                 BNE     _lvrun_bump_L11
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1011,13 +780,8 @@ _lvrun_bump_L10
                 CMP     #4
                 BNE     _lvrun_bump_L11
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1026,13 +790,9 @@ _lvrun_bump_L10
                 LDA:    _lvrun_bump_m2,X
                 CMP     #1
                 BNE     _lvrun_bump_L11
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1070,13 +830,9 @@ _lvrun_bump_L11
                 STA     _fcc_img1
                 CMP     #9
                 BNE     _lvrun_bump_L12
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1086,13 +842,8 @@ _lvrun_bump_L11
                 CMP     #8
                 BNE     _lvrun_bump_L12
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1101,13 +852,9 @@ _lvrun_bump_L11
                 LDA:    _lvrun_bump_m2,X
                 CMP     #0
                 BNE     _lvrun_bump_L12
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1126,30 +873,19 @@ _lvrun_bump_L12
                 INC
                 STA     _lvrun_bump_m2
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    _lvrun_bump_m2,X
-                TAX
                 CMP     #1
                 BNE     _lvrun_bump_L13
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1159,7 +895,6 @@ _lvrun_bump_L12
                 CMP     #0
                 BNE     _lvrun_bump_L13
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #3
                 STA     _fcc_img0

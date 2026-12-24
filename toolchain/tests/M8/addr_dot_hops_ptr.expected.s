@@ -10,24 +10,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #_addr_dot_hops_ptr_arr
+                LDA     #_addr_dot_hops_ptr_arr
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -36,14 +22,7 @@ main_stkok        TCS
                 LDA     #1
                 LDY     #16
                 STA     [_fcc_fpr0],Y
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #_addr_dot_hops_ptr_arr
+                LDA     #_addr_dot_hops_ptr_arr+18
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -52,15 +31,7 @@ main_stkok        TCS
                 LDA     #10
                 LDY     #16
                 STA     [_fcc_fpr0],Y
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                INC
-                INC
-                ASL
-                CLC
-                ADC     #_addr_dot_hops_ptr_arr
+                LDA     #_addr_dot_hops_ptr_arr+36
                 STA     _fcc_fpr0
                 PHB
                 PHB

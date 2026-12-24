@@ -7,56 +7,14 @@
                 FGX2_EXPORT nameis
 nameis            ENT
                 PHA
-                DO      nameis_STKGUARD
-                BCC     nameis_stkovf
-                CMP     _fcc_stkfloor
-                BCS     nameis_stkok
-nameis_stkovf       JMP     _fcc_stkoflow
-                FIN
 nameis_stkok
-                DO      4+nameis_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+nameis_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+nameis_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img1
-                DO      6+nameis_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+nameis_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+nameis_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img2
-                DO      8+nameis_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+nameis_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+nameis_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img3
-                DO      10+nameis_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+nameis_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+nameis_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     _fcc_img4
                 LDA     #0
                 STA     _fcc_img0
@@ -148,12 +106,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-14
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
                 STA     13,S   ; fccstk d=0 b=13
@@ -224,7 +176,6 @@ _dirops_L2
                 CMP     #0
                 BNE     _dirops_L4
                 LDA     21,S   ; fccstk d=0 b=21
-                TAX
                 CLC
                 ADC     #9
                 STA     21,S   ; fccstk d=0 b=21
@@ -340,9 +291,8 @@ _dirops_L11
                 BRL     _dirops_L5
 _dirops_L6
                 LDA     13,S   ; fccstk d=0 b=13
-                LDX     #10
                 STA     _fcc_tmp_b
-                TXA
+                LDA     #10
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _dirops_L13
@@ -350,7 +300,6 @@ _dirops_L6
 _dirops_L13
                 BPL     _dirops_L12
                 LDA     21,S   ; fccstk d=0 b=21
-                TAX
                 CLC
                 ADC     #8
                 STA     21,S   ; fccstk d=0 b=21
@@ -358,7 +307,6 @@ _dirops_L12
                 LDA     _fcc_img22
                 BEQ     _dirops_L14
                 LDA     21,S   ; fccstk d=0 b=21
-                TAX
                 CLC
                 ADC     #8
                 STA     21,S   ; fccstk d=0 b=21
@@ -368,7 +316,6 @@ _dirops_L14
                 LDA     17,S   ; fccstk d=0 b=17
                 BEQ     _dirops_L15
                 LDA     21,S   ; fccstk d=0 b=21
-                TAX
                 CLC
                 ADC     #8
                 STA     21,S   ; fccstk d=0 b=21
@@ -428,7 +375,6 @@ _dirops_L15
                 CMP     _fcc_tmp_b
                 BCS     _dirops_L18
                 LDA     21,S   ; fccstk d=0 b=21
-                TAX
                 CLC
                 ADC     #9
                 STA     21,S   ; fccstk d=0 b=21

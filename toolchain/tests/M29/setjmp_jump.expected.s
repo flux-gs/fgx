@@ -6,29 +6,14 @@
                 MX      %00
                 FGX2_EXPORT jump_from_deep
 jump_from_deep            ENT
-                DO      jump_from_deep_STKGUARD
-                BCC     jump_from_deep_stkovf
-                CMP     _fcc_stkfloor
-                BCS     jump_from_deep_stkok
-jump_from_deep_stkovf       JMP     _fcc_stkoflow
-                FIN
-jump_from_deep_stkok
-                LDA     marker
-                TAX
-                DO      4+jump_from_deep_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
+jump_from_deep_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     marker
                 CLC
-                ADC     #4+jump_from_deep_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+jump_from_deep_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
-                CLC
-                ADC     _fcc_tmp_b
+                ADC     6+jump_from_deep_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     marker
                 PHB
                 PHB
@@ -36,31 +21,20 @@ jump_from_deep_stkok
                 STA     _fcc_ptr+2
                 LDA     #env
                 PHA
-                DO      6+jump_from_deep_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+jump_from_deep_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+jump_from_deep_FRAMESIZE,S   ; fccstk d=2 b=4 fs
-                FIN
+                LDA     8+jump_from_deep_FRAMESIZE,S   ; fccstk d=2 b=6 fs
                 INC
                 PLX
                 FGX2_FARCALL longjmp
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 jump_from_deep_FRAMESIZE   EQU     0
 jump_from_deep_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     marker

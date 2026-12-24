@@ -6,34 +6,14 @@
                 MX      %00
                 FGX2_EXPORT _memberstructassign_fill
 _memberstructassign_fill            ENT
-                DO      _memberstructassign_fill_STKGUARD
-                BCC     _memberstructassign_fill_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _memberstructassign_fill_stkok
-_memberstructassign_fill_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 _memberstructassign_fill_stkok
-                DO      4+_memberstructassign_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_memberstructassign_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+_memberstructassign_fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                STA     _fcc_img0
-                DO      6+_memberstructassign_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_memberstructassign_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     6+_memberstructassign_fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_img0
+                LDA     8+_memberstructassign_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img1
                 LDA     #4660
                 STA     [_fcc_img0]
@@ -54,39 +34,23 @@ _memberstructassign_fill_stkok
                 LDA     #22136
                 LDY     #6
                 STA     [_fcc_fpr0],Y
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _memberstructassign_fill_FRAMESIZE   EQU     0
 _memberstructassign_fill_STKGUARD    EQU     0
                 FGX2_EXPORT _memberstructassign_clear
 _memberstructassign_clear            ENT
-                DO      _memberstructassign_clear_STKGUARD
-                BCC     _memberstructassign_clear_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _memberstructassign_clear_stkok
-_memberstructassign_clear_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 _memberstructassign_clear_stkok
-                DO      4+_memberstructassign_clear_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_memberstructassign_clear_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+_memberstructassign_clear_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                STA     _fcc_img0
-                DO      6+_memberstructassign_clear_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_memberstructassign_clear_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     6+_memberstructassign_clear_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_img0
+                LDA     8+_memberstructassign_clear_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img1
                 LDA     #43690
                 STA     [_fcc_img0]
@@ -127,39 +91,23 @@ _memberstructassign_clear_stkok
                 LDA     #48059
                 LDY     #10
                 STA     [_fcc_fpr0],Y
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _memberstructassign_clear_FRAMESIZE   EQU     0
 _memberstructassign_clear_STKGUARD    EQU     0
                 FGX2_EXPORT _memberstructassign_landed
 _memberstructassign_landed            ENT
-                DO      _memberstructassign_landed_STKGUARD
-                BCC     _memberstructassign_landed_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _memberstructassign_landed_stkok
-_memberstructassign_landed_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 _memberstructassign_landed_stkok
-                DO      4+_memberstructassign_landed_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_memberstructassign_landed_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+_memberstructassign_landed_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                STA     _fcc_img0
-                DO      6+_memberstructassign_landed_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_memberstructassign_landed_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     6+_memberstructassign_landed_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_img0
+                LDA     8+_memberstructassign_landed_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -167,10 +115,13 @@ _memberstructassign_landed_stkok
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #4660
                 BEQ     _memberstructassign_L0
                 LDA     #1
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _memberstructassign_L0
                 LDA     _fcc_img1
@@ -194,6 +145,10 @@ _memberstructassign_L0
                 BEQ     _memberstructassign_L1
 _memberstructassign_L2
                 LDA     #2
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _memberstructassign_L1
                 LDA     _fcc_img1
@@ -203,10 +158,13 @@ _memberstructassign_L1
                 ADC     #8
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #22136
                 BEQ     _memberstructassign_L3
                 LDA     #3
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _memberstructassign_L3
                 LDA     _fcc_img1
@@ -214,10 +172,13 @@ _memberstructassign_L3
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #43690
                 BEQ     _memberstructassign_L4
                 LDA     #4
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _memberstructassign_L4
                 LDA     _fcc_img1
@@ -226,13 +187,20 @@ _memberstructassign_L4
                 STA     _fcc_fpr0
                 LDY     #10
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #48059
                 BEQ     _memberstructassign_L5
                 LDA     #5
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _memberstructassign_L5
                 LDA     #0
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _memberstructassign_landed_FRAMESIZE   EQU     0
 _memberstructassign_landed_STKGUARD    EQU     0
@@ -251,12 +219,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-18
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -600,11 +562,7 @@ _memberstructassign_L17
                 FGX2_FARCALL _memberstructassign_clear
                 PLY
                 PLY
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
+                LDA     #12
                 CLC
                 ADC     #g_arr+2
                 STA     _fcc_fpr0
@@ -868,7 +826,6 @@ _memberstructassign_L30
                 BRL     main_bandx
 _memberstructassign_L29
                 LDA     19,S   ; fccstk d=0 b=19
-                TAX
                 CMP     #22136
                 BEQ     _memberstructassign_L31
                 LDA     #64
@@ -1267,7 +1224,6 @@ _memberstructassign_L46
                 BRL     main_bandx
 _memberstructassign_L47
                 LDA     g_nest+0
-                TAX
                 CMP     #52428
                 BEQ     _memberstructassign_L48
                 LDA     #108
@@ -1275,7 +1231,6 @@ _memberstructassign_L47
                 BRL     main_bandx
 _memberstructassign_L48
                 LDA     g_nest+14
-                TAX
                 CMP     #56797
                 BEQ     _memberstructassign_L49
                 LDA     #109
@@ -1361,7 +1316,6 @@ _memberstructassign_L50
                 BRL     main_bandx
 _memberstructassign_L51
                 LDA     g_nest+0
-                TAX
                 CMP     #52428
                 BEQ     _memberstructassign_L52
                 LDA     #118
@@ -1369,7 +1323,6 @@ _memberstructassign_L51
                 BRL     main_bandx
 _memberstructassign_L52
                 LDA     g_nest+14
-                TAX
                 CMP     #56797
                 BEQ     _memberstructassign_L53
                 LDA     #119
@@ -1457,7 +1410,6 @@ _memberstructassign_L58
                 LDA     _fcc_img16
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #43690
                 BEQ     _memberstructassign_L59
                 LDA     #123
@@ -1470,7 +1422,6 @@ _memberstructassign_L59
                 STA     _fcc_fpr0
                 LDY     #10
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #48059
                 BEQ     _memberstructassign_L60
                 LDA     #124

@@ -7,45 +7,12 @@
                 FGX2_EXPORT bo_sum
 bo_sum            ENT
                 PHA
-                DO      bo_sum_STKGUARD
-                BCC     bo_sum_stkovf
-                CMP     _fcc_stkfloor
-                BCS     bo_sum_stkok
-bo_sum_stkovf       JMP     _fcc_stkoflow
-                FIN
 bo_sum_stkok
-                DO      8+bo_sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+bo_sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+bo_sum_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img1
-                DO      4+bo_sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+bo_sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+bo_sum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img2
-                DO      6+bo_sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+bo_sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+bo_sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img3
                 LDA     #0
                 STA     _fcc_img0
@@ -94,25 +61,19 @@ bo_pick            ENT
                 TSC
                 SEC
                 SBC     #bo_pick_FRAMESIZE-2
-                DO      bo_pick_STKGUARD
                 BCC     bo_pick_stkovf
                 CMP     _fcc_stkfloor
                 BCS     bo_pick_stkok
 bo_pick_stkovf       JMP     _fcc_stkoflow
-                FIN
 bo_pick_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+bo_pick_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #6+bo_pick_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     6+bo_pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     1,S   ; fccstk d=0 b=1
                 CMP     #0
                 BEQ     _blkoverlay_L4
@@ -546,12 +507,10 @@ bo_nest            ENT
                 TSC
                 SEC
                 SBC     #bo_nest_FRAMESIZE-2
-                DO      bo_nest_STKGUARD
                 BCC     bo_nest_stkovf
                 CMP     _fcc_stkfloor
                 BCS     bo_nest_stkok
 bo_nest_stkovf       JMP     _fcc_stkoflow
-                FIN
 bo_nest_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -715,7 +674,6 @@ _blkoverlay_L30
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #64
                 BNE     _blkoverlay_L32
                 LDA     #1
@@ -738,7 +696,6 @@ _blkoverlay_L33
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #576
                 BNE     _blkoverlay_L34
                 LDA     #1
@@ -765,12 +722,6 @@ main            ENT
                 PEI     _fcc_img16
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
@@ -781,7 +732,6 @@ _blkoverlay_L36
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #8
                 BVC     _blkoverlay_L39
@@ -802,7 +752,6 @@ _blkoverlay_L37
                 BRA     _blkoverlay_L36
 _blkoverlay_L38
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
@@ -810,7 +759,6 @@ _blkoverlay_L38
                 CMP     #0
                 BEQ     _blkoverlay_L41
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1

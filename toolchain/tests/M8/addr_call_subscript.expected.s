@@ -6,13 +6,11 @@
                 MX      %00
                 FGX2_EXPORT pb
 pb            ENT
-                DO      pb_STKGUARD
-                BCC     pb_stkovf
-                CMP     _fcc_stkfloor
-                BCS     pb_stkok
-pb_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 pb_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -21,18 +19,20 @@ pb_stkok
                 LDA     #_addr_call_subscript_buf
                 STA     _fcc_fpr0
                 PLA
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 pb_FRAMESIZE   EQU     0
 pb_STKGUARD    EQU     0
                 FGX2_EXPORT ps
 ps            ENT
-                DO      ps_STKGUARD
-                BCC     ps_stkovf
-                CMP     _fcc_stkfloor
-                BCS     ps_stkok
-ps_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 ps_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -41,6 +41,10 @@ ps_stkok
                 LDA     #_addr_call_subscript_arr
                 STA     _fcc_fpr0
                 PLA
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 ps_FRAMESIZE   EQU     0
 ps_STKGUARD    EQU     0
@@ -51,12 +55,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 FGX2_FARCALL pb
                 LDA     _fcc_fpr0
@@ -109,11 +107,7 @@ main_stkok        TCS
                 LDA:    _addr_call_subscript_buf,X
                 AND     #$00FF
                 PHA
-                LDA     #2
-                ASL
-                ASL
-                CLC
-                ADC     #_addr_call_subscript_arr
+                LDA     #_addr_call_subscript_arr+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -125,11 +119,7 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #_addr_call_subscript_arr
+                LDA     #_addr_call_subscript_arr+4
                 STA     _fcc_fpr0
                 PHB
                 PHB

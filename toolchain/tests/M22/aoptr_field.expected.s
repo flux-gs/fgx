@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -47,12 +41,6 @@ main_stkok        TCS
                 LDA     _fcc_img4
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img3
-                STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     ga+2
                 STA     _fcc_fpr1+2
@@ -93,12 +81,8 @@ main_stkok        TCS
                 LDA     _fcc_img3
                 CLC
                 ADC     #12
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDA     ga+2
                 STA     _fcc_fpr1+2
@@ -118,12 +102,6 @@ main_stkok        TCS
                 LDA     _fcc_img4
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img3
-                STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -147,7 +125,6 @@ main_stkok        TCS
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BEQ     _aoptr_field_L0
                 LDA     #1
@@ -193,7 +170,6 @@ _aoptr_field_L0
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #66
                 BEQ     _aoptr_field_L1
                 LDA     #2
@@ -212,12 +188,8 @@ _aoptr_field_L1
                 LDA     _fcc_img3
                 CLC
                 ADC     #12
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -241,7 +213,6 @@ _aoptr_field_L1
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BEQ     _aoptr_field_L2
                 LDA     #3
@@ -261,7 +232,6 @@ _aoptr_field_L2
                 STA     _fcc_fpr0
                 LDY     #24
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #7
                 BEQ     _aoptr_field_L3
                 LDA     #4
@@ -280,12 +250,6 @@ _aoptr_field_L3
                 LDA     _fcc_img3
                 CLC
                 ADC     #12
-                STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     gb+2
                 STA     _fcc_fpr1+2
@@ -331,12 +295,6 @@ _aoptr_field_L4
                 CLC
                 ADC     #12
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
                 LDY     #2
@@ -359,7 +317,6 @@ _aoptr_field_L4
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #66
                 BEQ     _aoptr_field_L6
                 LDA     #6

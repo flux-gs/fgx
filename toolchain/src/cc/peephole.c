@@ -939,15 +939,20 @@ static int
 tmpb_block_local(Line *lines, size_t n)
 {
     size_t i;
-    int defined = 0;
+    int defined = 0, in_asm = 0;
     for (i = 0; i < n; i++) {
         Line *L = &lines[i];
         if (L->dead || L->raw[0] == '\0') continue;
-        if (L->label[0] != '\0') defined = 0;
+        if (strncmp(L->raw, ";__ASM", 6) == 0) {     /* __asm: a block, whose */
+            in_asm = strncmp(L->raw, ";__ASM_END", 10) != 0;   /* every line is labeled */
+            defined = 0;
+            continue;
+        }
+        if (L->label[0] != '\0' && !in_asm) defined = 0;
         if (L->mnem[0] == '\0') continue;
         if (reads_tmpb(L) && !defined) return 0;
         if (defines_tmpb(L)) defined = 1;
-        if (ends_block(L)) defined = 0;
+        if (ends_block(L) && !in_asm) defined = 0;
     }
     return 1;
 }
@@ -2312,11 +2317,14 @@ pat_density(Line *lines, size_t n)
             /* DO f_STKGUARD .. FIN, then the labeled TCS */
             j2 = (long)j1 + 1;
             while ((size_t)j2 < n && (lines[j2].dead || !lines[j2].mnem[0])) j2++;
-            if ((size_t)j2 >= n || strcmp(lines[j2].mnem, "DO")) continue;
-            j3 = j2;
-            while ((size_t)j3 < n && strcmp(lines[j3].mnem, "FIN")) j3++;
-            if ((size_t)j3 >= n) continue;
-            j5 = j3 + 1;
+            if ((size_t)j2 >= n) continue;
+            j5 = j2;
+            if (strcmp(lines[j2].mnem, "DO") == 0) {     /* else pat_frame_gates had it */
+                j3 = j2;
+                while ((size_t)j3 < n && strcmp(lines[j3].mnem, "FIN")) j3++;
+                if ((size_t)j3 >= n) continue;
+                j5 = j3 + 1;
+            }
             while ((size_t)j5 < n && (lines[j5].dead || !lines[j5].mnem[0])) j5++;
             if ((size_t)j5 >= n || strcmp(lines[j5].mnem, "TCS")) continue;
             {
@@ -2573,7 +2581,7 @@ fr_function(Line *lines, size_t n, size_t s, size_t e)
     /* the frees: each ADC #f_FRAMESIZE[-n], TSC / CLC before it, TCS after,
      * then the pulls of some return, or the shared tail's label */
     if (psbc >= 0) {
-        int nfree = 0;
+        int nfree = 0;                 /* a frame of no locals may have none */
         for (i = (size_t)inc + 1; i < e; i++) {
             long c, p, x, nx;
             if (lines[i].dead || strcmp(lines[i].mnem, "ADC") ||
@@ -2593,7 +2601,7 @@ fr_function(Line *lines, size_t n, size_t s, size_t e)
             r[t].tsc = p;
             nfree++;
         }
-        if (nfree != nr) return;
+        if (nfree != nr && !(sub == 0 && nfree == 0)) return;
     }
     /* the TAY of each: right before the free, or before the branch to the
      * shared tail */
@@ -2700,6 +2708,48 @@ fr_function(Line *lines, size_t n, size_t s, size_t e)
         }
 }
 
+/* A parameter access is written twice, near (n,S) and far, and the assembler
+ * picks: `DO N+f_FRAMESIZE/256 ... ELSE ... FIN'; so is the stack guard, `DO
+ * f_STKGUARD ... FIN'.  Both constants are in the text by now, so the choice
+ * is made here, and every pattern after this one reads straight code. */
+static void
+pat_frame_gates(Line *lines, size_t n)
+{
+    size_t i, j;
+    long   els, fin;
+    for (i = 0; i < n; i++) {
+        char fn[PH_TOK], *u, *e;
+        const char *o = lines[i].operand;
+        long v, k = 0;
+        if (lines[i].dead || lines[i].label[0] || strcmp(lines[i].mnem, "DO")) continue;
+        if (strlen(o) + 1 >= PH_TOK) continue;           /* cut short */
+        if (isdigit((unsigned char)o[0])) {
+            k = strtol(o, &e, 10);
+            if (*e != '+' || !(u = strstr(e, "_FRAMESIZE/256")) || strcmp(u, "_FRAMESIZE/256")) continue;
+            snprintf(fn, sizeof fn, "%.*s", (int)(u - e - 1), e + 1);
+            if ((v = frame_size_of(lines, n, fn, "FRAMESIZE")) < 0) continue;
+            v = (k + v) / 256;
+        } else {
+            if (!(u = strstr((char *)o, "_STKGUARD")) || strcmp(u, "_STKGUARD")) continue;
+            snprintf(fn, sizeof fn, "%.*s", (int)(u - o), o);
+            if ((v = frame_size_of(lines, n, fn, "STKGUARD")) < 0) continue;
+        }
+        els = fin = -1;
+        for (j = i + 1; j < n; j++) {
+            if (lines[j].dead) continue;
+            if (strcmp(lines[j].mnem, "DO") == 0) break;         /* they do not nest */
+            if (strcmp(lines[j].mnem, "ELSE") == 0) els = (long)j;
+            if (strcmp(lines[j].mnem, "FIN") == 0) { fin = (long)j; break; }
+        }
+        if (fin < 0) continue;
+        if (els < 0) els = fin;
+        for (j = i; j <= (size_t)fin; j++)
+            if (j == i || j == (size_t)els || j == (size_t)fin ||
+                (v ? j > (size_t)els : j < (size_t)els)) lines[j].dead = 1;
+        i = (size_t)fin;
+    }
+}
+
 static void
 pat_frames(Line *lines, size_t n)
 {
@@ -2713,6 +2763,305 @@ pat_frames(Line *lines, size_t n)
     }
 }
 
+
+/* === constants and the scratch cell =======================================
+ *
+ * Three shapes the walker leaves, all in one block with M clear:
+ *
+ *  - a constant put through a stride: `player[0].x' scales its 0 at run time,
+ *        LDA #7 / STA _fcc_tmp_b / ASL / ASL / CLC / ADC _fcc_tmp_b ...
+ *    becomes LDA #n (pat_const_chain); and LDA #n / CLC / ADC m, with m a
+ *    register, LDA m / CLC / ADC #n, or LDA m when n is 0;
+ *  - an operand that goes by way of the cell with A kept in X,
+ *        TAX / LDA m / STA _fcc_tmp_b / TXA / [CLC|SEC] / op _fcc_tmp_b
+ *    becomes [CLC|SEC] / op m (pat_tmpb_operand);
+ *  - the two operands changing places through the cell,
+ *        TAX / LDA m / STA _fcc_tmp_b / TXA / LDX _fcc_tmp_b / STA _fcc_tmp_b / TXA
+ *    is STA _fcc_tmp_b / LDA m, and STA _fcc_tmp_b / PLA / LDX _fcc_tmp_b /
+ *    STA _fcc_tmp_b / TXA is PLX / STX _fcc_tmp_b (pat_tmpb_swap).
+ *
+ * What they leave otherwise -- X, the cell, the flags -- must be dead. */
+
+/* `src's operand, comment and all (stack_check.py reads a slot's), on `L'. */
+static int
+set_insn_operand_of(Line *L, const char *mn, const Line *src)
+{
+    const char *p = src->raw;
+    char *buf;
+    size_t n;
+    while (*p == ' ' || *p == '\t') p++;
+    while (*p && *p != ' ' && *p != '\t') p++;
+    while (*p == ' ' || *p == '\t') p++;
+    n = strlen(p) + 40;
+    if ((buf = malloc(n)) == NULL) return 0;
+    snprintf(buf, n, "                %-7s %s", mn, p);
+    free(L->raw);
+    L->raw = buf;
+    parse_fields(L);
+    return 1;
+}
+
+/* As x_effect, but a return does not hand X on -- it is no part of a value,
+ * and an epilogue pulls through it (pat_frames) -- and a call of a C function,
+ * whose arguments are on the stack, loses it; setjmp and longjmp take theirs
+ * in X. */
+static int
+x_effect_ret(const Line *L)
+{
+    if (is_return(L->mnem)) return C_NONE;
+    if (strcmp(L->mnem, "FGX2_FARCALL") == 0 && !strstr(L->operand, "jmp")) return C_WRITE;
+    return x_effect(L);
+}
+
+static int
+x_dead_after(Line *lines, size_t n, size_t i)
+{
+    return dead_on_paths(lines, n, i + 1, 4, x_effect_ret);
+}
+
+static int
+no_skips_over(Line *lines, size_t n, size_t a, size_t b)
+{
+    size_t i;
+    for (i = a; i <= b; i++)
+        if (!lines[i].dead && lines[i].mnem[0] && !no_skip_across(lines, n, i)) return 0;
+    return 1;
+}
+
+static void
+pat_const_chain(Line *lines, size_t n, int tmpb_ok)
+{
+    size_t i;
+    for (i = 0; i < n; i++) {
+        long a, t = -1, j, last = -1, val = 0;
+        int  c = -1, ops = 0, uses_t = 0, last_c = 1;
+        size_t k;
+        char op[24];
+        if (lines[i].dead || lines[i].label[0] || strcmp(lines[i].mnem, "LDA") ||
+            (a = imm16(lines[i].operand)) < 0) continue;
+        if (!m_clear_before(lines, n, i)) continue;
+        for (j = next_real(lines, n, i + 1); j >= 0; j = next_real(lines, n, (size_t)j + 1)) {
+            const char *m = lines[j].mnem, *o = lines[j].operand;
+            long v;
+            int  arith = 1;
+            if (strcmp(m, "STA") == 0 && strcmp(o, "_fcc_tmp_b") == 0) {
+                t = a; uses_t = 1; continue;
+            }
+            if (strcmp(m, "CLC") == 0) { c = 0; last_c = 0; continue; }
+            if (strcmp(m, "SEC") == 0) { c = 1; last_c = 0; continue; }
+            if (!o[0] && strcmp(m, "ASL") == 0)      { c = (a >> 15) & 1; a = (a << 1) & 0xFFFF; }
+            else if (!o[0] && strcmp(m, "LSR") == 0) { c = a & 1; a >>= 1; }
+            else if (!o[0] && strcmp(m, "INC") == 0) { a = (a + 1) & 0xFFFF; arith = 0; }
+            else if (!o[0] && strcmp(m, "DEC") == 0) { a = (a - 1) & 0xFFFF; arith = 0; }
+            else {
+                v = strcmp(o, "_fcc_tmp_b") == 0 ? t : imm16(o);
+                if (v < 0) break;
+                if (strcmp(m, "ADC") == 0 && c >= 0)      { a += v + c; c = a > 0xFFFF; a &= 0xFFFF; }
+                else if (strcmp(m, "SBC") == 0 && c >= 0) { a += (v ^ 0xFFFF) + c; c = a > 0xFFFF; a &= 0xFFFF; }
+                else if (strcmp(m, "AND") == 0) { a &= v; arith = 0; }
+                else if (strcmp(m, "ORA") == 0) { a |= v; arith = 0; }
+                else if (strcmp(m, "EOR") == 0) { a ^= v; arith = 0; }
+                else break;
+            }
+            last = j; val = a; ops++;
+            if (arith) last_c = 0;                   /* the carry is the chain's */
+        }
+        if (ops == 0) goto add;
+        if (uses_t && !(tmpb_ok && tmpb_dead_after(lines, n, (size_t)last))) continue;
+        if (!last_c && !(carry_dead_after(lines, n, (size_t)last) ||
+                         dead_on_paths(lines, n, (size_t)last + 1, 4, carry_effect))) continue;
+        if (!v_dead_after(lines, n, (size_t)last)) continue;
+        if (!no_skips_over(lines, n, i, (size_t)last)) continue;
+        for (k = i + 1; k <= (size_t)last; k++)
+            if (lines[k].mnem[0]) lines[k].dead = 1;
+        snprintf(op, sizeof op, "#%ld", val);
+        set_insn(&lines[i], "LDA", op);
+        a = val;
+add:    {   /* LDA #n / CLC / ADC m */
+            long cl = next_real(lines, n, i + 1), ad, st;
+            unsigned r;
+            char reg[PH_TOK];
+            if (imm16(lines[i].operand) < 0) continue;
+            a = imm16(lines[i].operand);
+            if (cl < 0 || strcmp(lines[cl].mnem, "CLC")) continue;
+            ad = next_real(lines, n, (size_t)cl + 1);
+            if (ad < 0 || strcmp(lines[ad].mnem, "ADC")) continue;
+            snprintf(reg, sizeof reg, "%s", lines[ad].operand);
+            if (sscanf(reg, "_fcc_fpr%u", &r) != 1 && sscanf(reg, "_fcc_img%u", &r) != 1) continue;
+            if (strpbrk(reg, "+,[(")) continue;
+            if (!no_skips_over(lines, n, i, (size_t)ad)) continue;
+            if (a != 0) {
+                snprintf(op, sizeof op, "#%ld", a);
+                set_insn(&lines[i], "LDA", reg);
+                set_insn(&lines[ad], "ADC", op);
+                continue;
+            }
+            if (!(carry_dead_after(lines, n, (size_t)ad) ||
+                  dead_on_paths(lines, n, (size_t)ad + 1, 4, carry_effect)) ||
+                !v_dead_after(lines, n, (size_t)ad)) continue;
+            set_insn(&lines[i], "LDA", reg);
+            lines[cl].dead = lines[ad].dead = 1;
+            st = next_real(lines, n, (size_t)ad + 1);
+            if (st >= 0 && strcmp(lines[st].mnem, "STA") == 0 && strcmp(lines[st].operand, reg) == 0 &&
+                no_skip_across(lines, n, (size_t)st))
+                lines[st].dead = 1;                  /* back where it came from */
+        }
+    }
+}
+
+static void
+pat_tmpb_swap(Line *lines, size_t n)
+{
+    size_t i;
+    for (i = 0; i < n; i++) {
+        long s[7];
+        int  k;
+        if (lines[i].dead || lines[i].label[0]) continue;
+        if (strcmp(lines[i].mnem, "TAX") == 0) {
+            int z;
+            s[0] = (long)i;
+            for (k = 1; k < 6; k++)
+                if ((s[k] = next_real(lines, n, (size_t)s[k - 1] + 1)) < 0) break;
+            if (k < 6) continue;
+            z = strcmp(lines[s[1]].mnem, "STZ") == 0;
+            if (z) {
+                if (!fr_is(&lines[s[1]], "STZ", "_fcc_tmp_b")) continue;
+                s[6] = s[5]; s[5] = s[4]; s[4] = s[3]; s[3] = s[2]; s[2] = s[1];
+            } else {
+                if (strcmp(lines[s[1]].mnem, "LDA") || strstr(lines[s[1]].operand, "_fcc_tmp_b") ||
+                    strstr(lines[s[1]].operand, ",X") || !fr_is(&lines[s[2]], "STA", "_fcc_tmp_b") ||
+                    (s[6] = next_real(lines, n, (size_t)s[5] + 1)) < 0) continue;
+            }
+            if (!fr_is(&lines[s[3]], "TXA", "") || !fr_is(&lines[s[4]], "LDX", "_fcc_tmp_b") ||
+                !fr_is(&lines[s[5]], "STA", "_fcc_tmp_b") || !fr_is(&lines[s[6]], "TXA", "")) continue;
+            if (!m_clear_before(lines, n, i) || !x_dead_after(lines, n, (size_t)s[6]) ||
+                !no_skips_over(lines, n, i, (size_t)s[6])) continue;
+            if (z) {
+                set_insn(&lines[s[2]], "LDA", "#0");
+            } else {
+                lines[s[2]].dead = 1;                /* s[1], the LDA, stays */
+            }
+            set_insn(&lines[i], "STA", "_fcc_tmp_b");
+            lines[s[3]].dead = lines[s[4]].dead = lines[s[5]].dead = lines[s[6]].dead = 1;
+        } else if (fr_is(&lines[i], "STA", "_fcc_tmp_b")) {
+            s[0] = (long)i;
+            for (k = 1; k < 5; k++)
+                if ((s[k] = next_real(lines, n, (size_t)s[k - 1] + 1)) < 0) break;
+            if (k < 5 || !fr_is(&lines[s[1]], "PLA", "") || !fr_is(&lines[s[2]], "LDX", "_fcc_tmp_b") ||
+                !fr_is(&lines[s[3]], "STA", "_fcc_tmp_b") || !fr_is(&lines[s[4]], "TXA", "")) continue;
+            if (!m_clear_before(lines, n, i) || !x_dead_after(lines, n, (size_t)s[4]) ||
+                !nz_dead_after(lines, n, (size_t)s[4]) ||
+                !no_skips_over(lines, n, i, (size_t)s[4])) continue;
+            set_insn(&lines[i], "PLX", "");
+            set_insn(&lines[s[1]], "STX", "_fcc_tmp_b");
+            lines[s[2]].dead = lines[s[3]].dead = lines[s[4]].dead = 1;
+        }
+    }
+}
+
+/* `x > 0' of a signed x is 0 - x taken below zero, overflow and all:
+ *      STA _fcc_tmp_b / LDA #0 / SEC / SBC _fcc_tmp_b / BVC l / EOR #$8000 /
+ *      l / BPL t               ->   CMP #0 / BMI t / BEQ t
+ *                    BMI t     ->   CMP #0 / BEQ *+4 / BPL t
+ * with nothing left of the difference to read.  pat_cmp_zero_after_nz takes
+ * the CMP where the value was just loaded. */
+static void
+pat_above_zero(Line *lines, size_t n)
+{
+    size_t i, j;
+    for (i = 0; i < n; i++) {
+        long s[6], l, b, t;
+        int  k, refs = 0;
+        char tgt[PH_TOK], mn[8];
+        if (lines[i].dead || lines[i].label[0] || !fr_is(&lines[i], "STA", "_fcc_tmp_b")) continue;
+        s[0] = (long)i;
+        for (k = 1; k < 6; k++)
+            if ((s[k] = next_real(lines, n, (size_t)s[k - 1] + 1)) < 0) break;
+        if (k < 6 || strcmp(lines[s[1]].mnem, "LDA") || !is_zero_imm(lines[s[1]].operand) ||
+            strcmp(lines[s[2]].mnem, "SEC") || !fr_is(&lines[s[3]], "SBC", "_fcc_tmp_b") ||
+            strcmp(lines[s[4]].mnem, "BVC") || !fr_is(&lines[s[5]], "EOR", "#$8000")) continue;
+        l = label_line(lines[s[4]].operand);
+        for (j = (size_t)s[5] + 1; j < n && (lines[j].dead || (!lines[j].mnem[0] && !lines[j].label[0])); j++) ;
+        if (l < 0 || (size_t)l != j || lines[l].mnem[0]) continue;
+        for (j = 0; j < n; j++)
+            if (!lines[j].dead && strcmp(lines[j].operand, lines[l].label) == 0) refs++;
+        if (refs != 1) continue;
+        b = next_real(lines, n, (size_t)l + 1);
+        if (b < 0 || (strcmp(lines[b].mnem, "BPL") && strcmp(lines[b].mnem, "BMI")) ||
+            lines[b].operand[0] == '*' || (t = label_line(lines[b].operand)) < 0) continue;
+        if (!m_clear_before(lines, n, i) || !tmpb_dead_after(lines, n, (size_t)b) ||
+            !no_skips_over(lines, n, i, (size_t)b)) continue;
+        /* A, the carry and V on both ways out */
+        if (!dead_on_paths(lines, n, (size_t)b + 1, 4, a_effect) ||
+            !dead_on_paths(lines, n, (size_t)t, 4, a_effect) ||
+            !dead_on_paths(lines, n, (size_t)b + 1, 4, carry_effect) ||
+            !dead_on_paths(lines, n, (size_t)t, 4, carry_effect)) continue;
+        snprintf(tgt, sizeof tgt, "%s", lines[b].operand);
+        snprintf(mn, sizeof mn, "%s", lines[b].mnem);
+        set_insn(&lines[i], "CMP", "#0");
+        if (strcmp(mn, "BPL") == 0) {
+            set_insn(&lines[s[1]], "BMI", tgt);
+            set_insn(&lines[s[2]], "BEQ", tgt);
+        } else {
+            set_insn(&lines[s[1]], "BEQ", "*+4");
+            set_insn(&lines[s[2]], "BPL", tgt);
+        }
+        lines[s[3]].dead = lines[s[4]].dead = lines[s[5]].dead = lines[b].dead = 1;
+        i = (size_t)b;
+    }
+}
+
+/* LDA #n / CLC / ADC #sym -> LDA #sym+n.  Last: pat_elem_cse knows an
+ * element's address by the longer form. */
+static void
+pat_sym_offset(Line *lines, size_t n)
+{
+    size_t i;
+    for (i = 0; i < n; i++) {
+        long v, c, a;
+        char op[PH_TOK + 8];
+        if (lines[i].dead || lines[i].label[0] || strcmp(lines[i].mnem, "LDA") ||
+            (v = imm16(lines[i].operand)) < 0) continue;
+        if ((c = next_real(lines, n, i + 1)) < 0 || strcmp(lines[c].mnem, "CLC") ||
+            (a = next_real(lines, n, (size_t)c + 1)) < 0 || strcmp(lines[a].mnem, "ADC") ||
+            lines[a].operand[0] != '#' || !is_plain_symbol(lines[a].operand + 1)) continue;
+        if (!m_clear_before(lines, n, i) || !no_skips_over(lines, n, i, (size_t)a) ||
+            !(carry_dead_after(lines, n, (size_t)a) ||
+              dead_on_paths(lines, n, (size_t)a + 1, 4, carry_effect)) ||
+            !v_dead_after(lines, n, (size_t)a)) continue;
+        if (v) snprintf(op, sizeof op, "%s+%ld", lines[a].operand, v);
+        else   snprintf(op, sizeof op, "%s", lines[a].operand);
+        set_insn(&lines[i], "LDA", op);
+        lines[c].dead = lines[a].dead = 1;
+    }
+}
+
+static void
+pat_tmpb_operand(Line *lines, size_t n)
+{
+    static const char *const ops[] = { "CMP","SBC","ADC","AND","ORA","EOR", NULL };
+    size_t i;
+    for (i = 0; i < n; i++) {
+        long l, s, x, c, o;
+        if (lines[i].dead || lines[i].label[0] || strcmp(lines[i].mnem, "TAX")) continue;
+        if ((l = next_real(lines, n, i + 1)) < 0 || strcmp(lines[l].mnem, "LDA") ||
+            strstr(lines[l].operand, "_fcc_tmp_b") || strstr(lines[l].operand, ",X") ||
+            (s = next_real(lines, n, (size_t)l + 1)) < 0 || !fr_is(&lines[s], "STA", "_fcc_tmp_b") ||
+            (x = next_real(lines, n, (size_t)s + 1)) < 0 || !fr_is(&lines[x], "TXA", "") ||
+            (o = next_real(lines, n, (size_t)x + 1)) < 0) continue;
+        c = -1;
+        if (strcmp(lines[o].mnem, "CLC") == 0 || strcmp(lines[o].mnem, "SEC") == 0) {
+            c = o;
+            if ((o = next_real(lines, n, (size_t)o + 1)) < 0) continue;
+        }
+        if (!mn_is(lines[o].mnem, ops) || strcmp(lines[o].operand, "_fcc_tmp_b")) continue;
+        if (c >= 0 && strcmp(lines[o].mnem, strcmp(lines[c].mnem, "CLC") ? "SBC" : "ADC")) continue;
+        if (!m_clear_before(lines, n, i) || !tmpb_dead_after(lines, n, (size_t)o) ||
+            !x_dead_after(lines, n, (size_t)o) || !no_skips_over(lines, n, i, (size_t)o)) continue;
+        if (!set_insn_operand_of(&lines[o], lines[o].mnem, &lines[l])) continue;
+        lines[i].dead = lines[l].dead = lines[s].dead = lines[x].dead = 1;
+    }
+}
 
 /* === element-address CSE (OpenTyrian: `enemy[i].f' everywhere) =============
  *
@@ -3172,6 +3521,8 @@ peephole_optimize(const char *asm_text)
                 snprintf(lines[i].label, sizeof lines[i].label, "@__asm");
         }
     }
+    if (!getenv("FCC_NO_FRAMES"))
+        pat_frame_gates(lines, n);
     have_labels = labels_build(lines, n);
     if (have_labels) {
         pat_img_fpr_alias(lines, n);
@@ -3191,9 +3542,20 @@ peephole_optimize(const char *asm_text)
         pat_frames(lines, n);
     pat_bra_to_next(lines, n);
     pat_neg_const(lines, n);
-    if (tmpb_block_local(lines, n)) {
-        pat_tmpb_const(lines, n);
-        pat_tmpb_dead_store(lines, n);
+    {
+        int local = tmpb_block_local(lines, n);
+        if (have_labels) {
+            if (!getenv("FCC_NO_MULCONST")) pat_mul_const(lines, n);
+            pat_const_chain(lines, n, local);
+        }
+        if (local) {
+            if (have_labels) {
+                pat_tmpb_swap(lines, n);
+                pat_tmpb_operand(lines, n);
+            }
+            pat_tmpb_const(lines, n);
+            pat_tmpb_dead_store(lines, n);
+        }
     }
     pat_staload_forward(lines, n);
     pat_repsep_adjacent(lines, n);
@@ -3204,12 +3566,13 @@ peephole_optimize(const char *asm_text)
     pat_and_dup(lines, n);
     pat_ldx_index(lines, n);
     if (have_labels) {
-        if (!getenv("FCC_NO_MULCONST")) pat_mul_const(lines, n);
         pat_elem_cse(lines, n);
+        pat_sym_offset(lines, n);
         pat_inc_mem(lines, n);
         pat_tax_txa(lines, n);
         pat_dead_tax(lines, n);
         pat_relax_branches(lines, n);       /* the carry walk follows Bcc L */
+        if (tmpb_block_local(lines, n)) pat_above_zero(lines, n);
         pat_cmp_zero_after_nz(lines, n);
         pat_relax_branches(lines, n);
     }

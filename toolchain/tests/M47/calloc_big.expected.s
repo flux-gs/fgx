@@ -13,12 +13,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-8
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STZ     _fcc_long_hi
                 LDA     #$FA00
@@ -343,7 +337,6 @@ _calloc_big_L9
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
                 CMP     #16
                 BEQ     _calloc_big_L11
                 LDA     #7

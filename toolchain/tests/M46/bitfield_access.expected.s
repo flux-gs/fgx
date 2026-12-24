@@ -6,38 +6,17 @@
                 MX      %00
                 FGX2_EXPORT _bitfield_access_ok
 _bitfield_access_ok            ENT
-                DO      _bitfield_access_ok_STKGUARD
-                BCC     _bitfield_access_ok_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _bitfield_access_ok_stkok
-_bitfield_access_ok_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 _bitfield_access_ok_stkok
-                DO      6+_bitfield_access_ok_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_bitfield_access_ok_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_bitfield_access_ok_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     8+_bitfield_access_ok_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr0+2
-                DO      4+_bitfield_access_ok_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_bitfield_access_ok_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+_bitfield_access_ok_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+                LDA     6+_bitfield_access_ok_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$0007
-                TAX
                 CMP     #1
                 BNE     _bitfield_access_L0
                 LDA     [_fcc_fpr0]
@@ -50,7 +29,6 @@ _bitfield_access_ok_stkok
                 LSR
                 LSR
                 AND     #$00FF
-                TAX
                 CMP     #2
                 BNE     _bitfield_access_L0
                 LDA     #1
@@ -58,6 +36,10 @@ _bitfield_access_ok_stkok
 _bitfield_access_L0
                 LDA     #0
 _bitfield_access_L1
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _bitfield_access_ok_FRAMESIZE   EQU     0
 _bitfield_access_ok_STKGUARD    EQU     0
@@ -69,12 +51,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -153,28 +129,14 @@ main_stkok        TCS
                 ASL
                 ORA     gh+2
                 STA     gh+2
-                LDA     #1
-                AND     #$0007
-                STA     _fcc_tmp_b
                 LDA     gh+6
                 AND     #$FFF8
-                ORA     _fcc_tmp_b
+                ORA     #1
                 STA     gh+6
                 AND     #$0007
-                LDA     #2
-                AND     #$00FF
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                STA     _fcc_tmp_b
                 LDA     gh+6
                 AND     #$00FF
-                ORA     _fcc_tmp_b
+                ORA     #512
                 STA     gh+6
                 LSR
                 LSR
@@ -189,44 +151,24 @@ main_stkok        TCS
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
+                INC
+                INC
                 STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
-                LDA     #1
-                AND     #$0007
-                STA     _fcc_tmp_b
                 LDA     [_fcc_fpr0]
                 AND     #$FFF8
-                ORA     _fcc_tmp_b
+                ORA     #1
                 STA     [_fcc_fpr0]
                 AND     #$0007
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
+                INC
+                INC
                 STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
-                LDA     #2
-                AND     #$00FF
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                STA     _fcc_tmp_b
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                ORA     _fcc_tmp_b
+                ORA     #512
                 STA     [_fcc_fpr0]
                 LSR
                 LSR
@@ -251,7 +193,6 @@ main_stkok        TCS
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #3
                 BNE     _bitfield_access_L3
                 PHA
@@ -274,15 +215,9 @@ _bitfield_access_L3
                 TAY
                 BRL     main_bandx
 _bitfield_access_L2
-                LDA     #4
-                AND     #$001F
-                ASL
-                ASL
-                ASL
-                STA     _fcc_tmp_b
                 LDA     [_fcc_img16]
                 AND     #$FF07
-                ORA     _fcc_tmp_b
+                ORA     #32
                 STA     [_fcc_img16]
                 LSR
                 LSR
@@ -297,7 +232,6 @@ _bitfield_access_L2
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #4
                 BNE     _bitfield_access_L5
                 LDA     gh+2
@@ -305,7 +239,6 @@ _bitfield_access_L2
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #4
                 BNE     _bitfield_access_L5
                 PHA
@@ -334,15 +267,9 @@ _bitfield_access_L4
                 INC
                 INC
                 STA     _fcc_fpr0
-                LDA     #9
-                AND     #$001F
-                ASL
-                ASL
-                ASL
-                STA     _fcc_tmp_b
                 LDA     [_fcc_fpr0]
                 AND     #$FF07
-                ORA     _fcc_tmp_b
+                ORA     #72
                 STA     [_fcc_fpr0]
                 LSR
                 LSR
@@ -359,7 +286,6 @@ _bitfield_access_L4
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #9
                 BNE     _bitfield_access_L7
                 LDA     gh+2
@@ -367,7 +293,6 @@ _bitfield_access_L4
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #9
                 BNE     _bitfield_access_L7
                 PHA
@@ -405,15 +330,9 @@ _bitfield_access_L6
                 INC
                 INC
                 STA     _fcc_fpr0
-                LDA     #5
-                AND     #$001F
-                ASL
-                ASL
-                ASL
-                STA     _fcc_tmp_b
                 LDA     [_fcc_fpr0]
                 AND     #$FF07
-                ORA     _fcc_tmp_b
+                ORA     #40
                 STA     [_fcc_fpr0]
                 LSR
                 LSR
@@ -439,7 +358,6 @@ _bitfield_access_L6
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #5
                 BNE     _bitfield_access_L9
                 LDA     gh+2
@@ -447,7 +365,6 @@ _bitfield_access_L6
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #5
                 BNE     _bitfield_access_L9
                 PHA
@@ -476,15 +393,9 @@ _bitfield_access_L8
                 INC
                 INC
                 STA     _fcc_fpr0
-                LDA     #6
-                AND     #$001F
-                ASL
-                ASL
-                ASL
-                STA     _fcc_tmp_b
                 LDA     [_fcc_fpr0]
                 AND     #$FF07
-                ORA     _fcc_tmp_b
+                ORA     #48
                 STA     [_fcc_fpr0]
                 LSR
                 LSR
@@ -501,7 +412,6 @@ _bitfield_access_L8
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #6
                 BNE     _bitfield_access_L11
                 LDA     gh+2
@@ -509,7 +419,6 @@ _bitfield_access_L8
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #6
                 BNE     _bitfield_access_L11
                 PHA
@@ -542,15 +451,9 @@ _bitfield_access_L10
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #7
-                AND     #$001F
-                ASL
-                ASL
-                ASL
-                STA     _fcc_tmp_b
                 LDA     [_fcc_fpr0]
                 AND     #$FF07
-                ORA     _fcc_tmp_b
+                ORA     #56
                 STA     [_fcc_fpr0]
                 LSR
                 LSR
@@ -571,25 +474,20 @@ _bitfield_access_L10
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #7
                 BNE     _bitfield_access_L13
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 LSR
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #7
                 BNE     _bitfield_access_L13
                 STZ     _fcc_fpr0+2
@@ -622,15 +520,9 @@ _bitfield_access_L12
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #8
-                AND     #$001F
-                ASL
-                ASL
-                ASL
-                STA     _fcc_tmp_b
                 LDA     [_fcc_fpr0]
                 AND     #$FF07
-                ORA     _fcc_tmp_b
+                ORA     #64
                 STA     [_fcc_fpr0]
                 LSR
                 LSR
@@ -652,7 +544,6 @@ _bitfield_access_L12
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #8
                 BNE     _bitfield_access_L15
                 LDA     gh+6
@@ -660,11 +551,9 @@ _bitfield_access_L12
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #8
                 BNE     _bitfield_access_L15
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     #gh+4
                 STA     _fcc_fpr0
@@ -703,7 +592,6 @@ _bitfield_access_L14
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #31
                 BNE     _bitfield_access_L17
                 PHA
@@ -813,7 +701,6 @@ _bitfield_access_L18
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #1
                 BNE     _bitfield_access_L21
                 PHA
@@ -858,7 +745,6 @@ _bitfield_access_L20
                 AND     #$001F
                 PLA
                 STA     13,S   ; fccstk d=0 b=13
-                TAX
                 CMP     #1
                 BNE     _bitfield_access_L23
                 LDA     gh+2
@@ -921,7 +807,6 @@ _bitfield_access_L22
                 LSR
                 LSR
                 AND     #$001F
-                TAX
                 CMP     #31
                 BNE     _bitfield_access_L25
                 PHA

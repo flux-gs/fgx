@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHB
                 PHB
@@ -70,9 +64,7 @@ main_stkok        TCS
                 AND     #$00FF
                 CMP     #100
                 BEQ     _knr_strconcat_L0
-                LDA     _fcc_img0
-                INC
-                STA     _fcc_img0
+                INC     _fcc_img0
 _knr_strconcat_L0
                 LDA     _fcc_img4
                 STA     _fcc_ptr+2
@@ -156,11 +148,9 @@ _knr_strconcat_L4
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #50
                 BEQ     _knr_strconcat_L5
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #32
                 STA     _fcc_img0
@@ -178,7 +168,6 @@ _knr_strconcat_L5
                 AND     #$00FF
                 BEQ     _knr_strconcat_L6
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #64
                 STA     _fcc_img0

@@ -6,13 +6,11 @@
                 MX      %00
                 FGX2_EXPORT sjm_onint
 sjm_onint            ENT
-                DO      sjm_onint_STKGUARD
-                BCC     sjm_onint_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sjm_onint_stkok
-sjm_onint_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 sjm_onint_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     sjm_hits
                 INC
                 STA     sjm_hits
@@ -25,18 +23,16 @@ sjm_onint_stkok
                 LDA     #1
                 PLX
                 FGX2_FARCALL longjmp
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 sjm_onint_FRAMESIZE   EQU     0
 sjm_onint_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     _sigjmpmask_FA0+2
                 STA     _fcc_fpr0+2
@@ -57,7 +53,6 @@ main_stkok
                 TAX
                 FGX2_FARCALL setjmp
                 LDA     sjm_hits
-                TAX
                 SEC
                 SBC     #3
                 BVC     _sigjmpmask_L2
@@ -73,7 +68,6 @@ _sigjmpmask_L2
                 PLY
 _sigjmpmask_L1
                 LDA     sjm_hits
-                TAX
                 CMP     #3
                 BNE     _sigjmpmask_L3
                 LDA     #21

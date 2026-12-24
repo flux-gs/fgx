@@ -6,55 +6,31 @@
                 MX      %00
                 FGX2_EXPORT deref1
 deref1            ENT
-                DO      deref1_STKGUARD
-                BCC     deref1_stkovf
-                CMP     _fcc_stkfloor
-                BCS     deref1_stkok
-deref1_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 deref1_stkok
-                DO      4+deref1_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+deref1_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+deref1_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                STA     _fcc_ptr
-                DO      6+deref1_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+deref1_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     6+deref1_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_ptr
+                LDA     8+deref1_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 AND     #$00FF
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 deref1_FRAMESIZE   EQU     0
 deref1_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #tab
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -86,9 +62,7 @@ main_stkok
                 PLA
                 LDA     #tab
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -120,9 +94,7 @@ main_stkok
                 PLA
                 LDA     #tab
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY

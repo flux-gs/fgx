@@ -9,23 +9,8 @@ _arrmemberdecay_sumlong            ENT
                 TSC
                 SEC
                 SBC     #_arrmemberdecay_sumlong_FRAMESIZE
-                DO      _arrmemberdecay_sumlong_STKGUARD
-                BCC     _arrmemberdecay_sumlong_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _arrmemberdecay_sumlong_stkok
-_arrmemberdecay_sumlong_stkovf       JMP     _fcc_stkoflow
-                FIN
 _arrmemberdecay_sumlong_stkok        TCS
-                DO      8+_arrmemberdecay_sumlong_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_arrmemberdecay_sumlong_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_arrmemberdecay_sumlong_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img1
                 STZ     _fcc_long_hi
                 LDA     #$0000
@@ -40,12 +25,9 @@ _arrmemberdecay_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img0
-                LDA     _fcc_img1
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img1
                 BVC     _arrmemberdecay_L3
                 EOR     #$8000
 _arrmemberdecay_L3
@@ -55,27 +37,9 @@ _arrmemberdecay_L3
                 LDA     _fcc_img2
                 PEI     _fcc_long_hi
                 PHA
-                DO      10+_arrmemberdecay_sumlong_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_arrmemberdecay_sumlong_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+_arrmemberdecay_sumlong_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                FIN
                 STA     _fcc_ptr+2
-                DO      8+_arrmemberdecay_sumlong_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_arrmemberdecay_sumlong_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_arrmemberdecay_sumlong_FRAMESIZE,S   ; fccstk d=4 b=4 fs
-                FIN
                 PHA
                 LDA     _fcc_img0
                 ASL
@@ -133,12 +97,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-10
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #23130
                 STA     o+0
@@ -280,8 +238,6 @@ _arrmemberdecay_L6
                 LDA     _fcc_img18
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -313,9 +269,7 @@ _arrmemberdecay_L8
                 STA     _fcc_ptr+2
                 LDA     _fcc_img18
                 PHA
-                LDA     #3
-                ASL
-                ASL
+                LDA     #12
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -347,9 +301,7 @@ _arrmemberdecay_L10
                 STA     _fcc_ptr+2
                 LDA     _fcc_img18
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -395,9 +347,7 @@ _arrmemberdecay_L12
                 STA     _fcc_ptr+2
                 LDA     _fcc_img18
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -455,12 +405,6 @@ _arrmemberdecay_L14
                 INC
                 INC
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
@@ -484,12 +428,8 @@ _arrmemberdecay_L16
                 LDA     _fcc_img16
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -514,12 +454,8 @@ _arrmemberdecay_L18
                 LDA     _fcc_img16
                 CLC
                 ADC     #30
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -566,27 +502,23 @@ _arrmemberdecay_L20
                 LDA     9,S   ; fccstk d=0 b=9
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #10
                 BNE     _arrmemberdecay_L23
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_ptr+2
                 LDA     9,S   ; fccstk d=0 b=9
                 PHA
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #40
                 BEQ     _arrmemberdecay_L22
 _arrmemberdecay_L23
@@ -615,7 +547,6 @@ _arrmemberdecay_L22
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #1
                 BNE     _arrmemberdecay_L25
                 LDA     15,S   ; fccstk d=0 b=15
@@ -629,7 +560,6 @@ _arrmemberdecay_L22
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #4
                 BEQ     _arrmemberdecay_L24
 _arrmemberdecay_L25
@@ -642,14 +572,10 @@ _arrmemberdecay_L24
                 LDA     _fcc_img16
                 CLC
                 ADC     #18
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #30
                 BEQ     _arrmemberdecay_L26
                 LDA     #10
@@ -661,14 +587,11 @@ _arrmemberdecay_L26
                 LDA     _fcc_img16
                 CLC
                 ADC     #26
-                STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #3
                 BEQ     _arrmemberdecay_L27
                 LDA     #11
@@ -676,7 +599,6 @@ _arrmemberdecay_L26
                 BRA     main_bandx
 _arrmemberdecay_L27
                 LDA     o+0
-                TAX
                 CMP     #23130
                 BEQ     _arrmemberdecay_L28
                 LDA     #12

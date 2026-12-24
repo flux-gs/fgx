@@ -6,53 +6,25 @@
                 MX      %00
                 FGX2_EXPORT ident
 ident            ENT
-                DO      ident_STKGUARD
-                BCC     ident_stkovf
-                CMP     _fcc_stkfloor
-                BCS     ident_stkok
-ident_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 ident_stkok
-                DO      6+ident_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+ident_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+ident_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     8+ident_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr0+2
-                DO      4+ident_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+ident_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+ident_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+                LDA     6+ident_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr0
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 ident_FRAMESIZE   EQU     0
 ident_STKGUARD    EQU     0
                 FGX2_EXPORT pick
 pick            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #pick_FRAMESIZE
-                DO      pick_STKGUARD
-                BCC     pick_stkovf
-                CMP     _fcc_stkfloor
-                BCS     pick_stkok
-pick_stkovf       JMP     _fcc_stkoflow
-                FIN
-pick_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+pick_stkok
                 LDA     pick_sl_cached+2
                 AND     #$00FF
                 ORA     pick_sl_cached
@@ -67,17 +39,7 @@ pick_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     pick_sl_cached+2
 _nullptr_L0
-                DO      6+pick_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                CMP     #0
+                LDA     4+pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 BEQ     _nullptr_L1
                 LDA     pick_sl_cached+2
                 STA     _fcc_fpr0+2
@@ -93,10 +55,6 @@ _nullptr_L1
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
 _nullptr_L2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 pick_FRAMESIZE   EQU     0
 pick_STKGUARD    EQU     0
@@ -105,16 +63,8 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -129,9 +79,7 @@ main_stkok        TCS
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BEQ     _nullptr_L3
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 TAX
                 SEP     #$20
                 MX      %10
@@ -258,9 +206,7 @@ _nullptr_L6
                 ADC     _fcc_tmp_b
                 STA     5,S   ; fccstk d=0 b=5
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 TAX
                 SEP     #$20
                 MX      %10

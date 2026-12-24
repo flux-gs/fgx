@@ -10,20 +10,12 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #lg
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -44,8 +36,6 @@ main_stkok        TCS
                 LDA     #lg
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -78,10 +68,7 @@ main_stkok        TCS
                 LDA     _fcc_long_hi
                 STA:    $0002,X
                 PLA
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    lg+2,X
                 STA     _fcc_long_hi
                 LDA:    lg,X
@@ -108,9 +95,7 @@ _f_acompound_L1
 _f_acompound_L0
                 LDA     #lg
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -130,9 +115,7 @@ _f_acompound_L0
                 PLA
                 LDA     #lg
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -168,10 +151,7 @@ _f_acompound_L0
                 LDA     _fcc_long_hi
                 STA:    $0002,X
                 PLA
-                LDA     #1
-                ASL
-                ASL
-                TAX
+                LDX     #4
                 LDA:    lg+2,X
                 STA     _fcc_long_hi
                 LDA:    lg,X
@@ -256,10 +236,7 @@ _f_acompound_L2
                 LDA     _fcc_long_hi
                 STA:    $0002,X
                 PLA
-                LDA     #2
-                ASL
-                ASL
-                TAX
+                LDX     #8
                 LDA:    lg+2,X
                 STA     _fcc_long_hi
                 LDA:    lg,X
@@ -290,8 +267,6 @@ _f_acompound_L4
                 INC
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -320,8 +295,6 @@ _f_acompound_L4
                 INC
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -377,8 +350,6 @@ _f_acompound_L4
                 INC
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -419,9 +390,7 @@ _f_acompound_L6
                 INC
                 INC
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -449,9 +418,7 @@ _f_acompound_L6
                 INC
                 INC
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -508,9 +475,7 @@ _f_acompound_L6
                 INC
                 INC
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -549,8 +514,6 @@ _f_acompound_L8
                 LDA     #fg
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -644,10 +607,7 @@ _f_acompound_L8
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    fg+2,X
                 STA     _fcc_long_hi
                 LDA:    fg,X
@@ -683,7 +643,6 @@ _f_acompound_L8
                 TYA
                 FGX2_FARCALL _fcc_dmul
                 FGX2_FARCALL _fcc_dtol
-                TAX
                 CMP     #7
                 BEQ     _f_acompound_L10
                 LDA     #6
@@ -699,9 +658,7 @@ _f_acompound_L8
 _f_acompound_L10
                 LDA     #fg
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -803,7 +760,6 @@ _f_acompound_L10
                 STA     _fcc_long_hi
                 LDA:    fg,X
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #7
                 BEQ     _f_acompound_L11
                 LDA     #7
@@ -823,8 +779,6 @@ _f_acompound_L11
                 ADC     #14
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -927,8 +881,6 @@ _f_acompound_L11
                 ADC     #14
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -944,7 +896,6 @@ _f_acompound_L11
                 STA     _fcc_long_hi
                 LDA     _fcc_long_b_lo
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #6
                 BEQ     _f_acompound_L12
                 LDA     #8
@@ -963,9 +914,7 @@ _f_acompound_L12
                 CLC
                 ADC     #14
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -996,9 +945,7 @@ _f_acompound_L12
                 CLC
                 ADC     #14
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -1055,9 +1002,7 @@ _f_acompound_L12
                 CLC
                 ADC     #14
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1073,7 +1018,6 @@ _f_acompound_L12
                 STA     _fcc_long_hi
                 LDA     _fcc_long_b_lo
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #8
                 BEQ     _f_acompound_L13
                 LDA     #9

@@ -6,109 +6,69 @@
                 MX      %00
                 FGX2_EXPORT sl_ten
 sl_ten            ENT
-                DO      sl_ten_STKGUARD
-                BCC     sl_ten_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sl_ten_stkok
-sl_ten_stkovf       JMP     _fcc_stkoflow
-                FIN
-sl_ten_stkok
-                DO      4+sl_ten_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+sl_ten_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+sl_ten_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                TAX
+sl_ten_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+sl_ten_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 CLC
                 ADC     #10
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 sl_ten_FRAMESIZE   EQU     0
 sl_ten_STKGUARD    EQU     0
                 FGX2_EXPORT sl_twelve
 sl_twelve            ENT
-                DO      sl_twelve_STKGUARD
-                BCC     sl_twelve_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sl_twelve_stkok
-sl_twelve_stkovf       JMP     _fcc_stkoflow
-                FIN
-sl_twelve_stkok
-                DO      4+sl_twelve_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+sl_twelve_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+sl_twelve_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                TAX
+sl_twelve_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+sl_twelve_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 CLC
                 ADC     #12
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 sl_twelve_FRAMESIZE   EQU     0
 sl_twelve_STKGUARD    EQU     0
                 FGX2_EXPORT sl_twenty
 sl_twenty            ENT
-                DO      sl_twenty_STKGUARD
-                BCC     sl_twenty_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sl_twenty_stkok
-sl_twenty_stkovf       JMP     _fcc_stkoflow
-                FIN
-sl_twenty_stkok
-                DO      4+sl_twenty_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+sl_twenty_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+sl_twenty_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                TAX
+sl_twenty_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+sl_twenty_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 CLC
                 ADC     #20
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 sl_twenty_FRAMESIZE   EQU     0
 sl_twenty_STKGUARD    EQU     0
                 FGX2_EXPORT sl_run
 sl_run            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #sl_run_FRAMESIZE
-                DO      sl_run_STKGUARD
                 BCC     sl_run_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sl_run_stkok
 sl_run_stkovf       JMP     _fcc_stkoflow
-                FIN
 sl_run_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+sl_run_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+sl_run_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+sl_run_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+sl_run_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CMP     #3
                 BNE     _slfnptrarr_L0
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 TAX
                 SEP     #$20
                 MX      %10
@@ -124,8 +84,6 @@ sl_run_stkok        TCS
                 ORA     _fcc_fpr0
                 BNE     _slfnptrarr_L1
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -167,21 +125,10 @@ _slfnptrarr_L1
                 LDA     #$FFFF
 _slfnptrarr_L2
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _slfnptrarr_L0
-                DO      6+sl_run_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+sl_run_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+sl_run_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+sl_run_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 ASL
                 ASL
                 TAX
@@ -221,8 +168,6 @@ _slfnptrarr_L4
                 TCS
                 TYA
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 sl_run_FRAMESIZE   EQU     0
@@ -230,12 +175,6 @@ sl_run_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 PHA
@@ -255,7 +194,6 @@ main_stkok
                 PHA
                 FGX2_FARCALL sl_run
                 PLY
-                TAX
                 CMP     #12
                 BNE     _slfnptrarr_L5
                 LDA     1,S   ; fccstk d=0 b=1

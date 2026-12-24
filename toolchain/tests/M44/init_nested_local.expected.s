@@ -10,12 +10,6 @@ dirty            ENT
                 TSC
                 SEC
                 SBC     #dirty_FRAMESIZE
-                DO      dirty_STKGUARD
-                BCC     dirty_stkovf
-                CMP     _fcc_stkfloor
-                BCS     dirty_stkok
-dirty_stkovf       JMP     _fcc_stkoflow
-                FIN
 dirty_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -63,8 +57,7 @@ _init_nested_local_L2
                 INC
                 INC
                 PHA
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -87,12 +80,6 @@ check            ENT
                 TSC
                 SEC
                 SBC     #check_FRAMESIZE
-                DO      check_STKGUARD
-                BCC     check_stkovf
-                CMP     _fcc_stkfloor
-                BCS     check_stkok
-check_stkovf       JMP     _fcc_stkoflow
-                FIN
 check_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -317,7 +304,6 @@ _init_nested_local_L8
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #98
                 BNE     _init_nested_local_L11
                 STZ     _fcc_fpr0+2
@@ -340,7 +326,6 @@ _init_nested_local_L8
                 ADC     #6
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #6
                 BNE     _init_nested_local_L11
                 STZ     _fcc_fpr0+2
@@ -372,12 +357,6 @@ check_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 FGX2_FARCALL dirty
                 FGX2_FARCALL check

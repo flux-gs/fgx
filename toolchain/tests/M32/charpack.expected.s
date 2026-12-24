@@ -6,36 +6,27 @@
                 MX      %00
                 FGX2_EXPORT fret
 fret            ENT
-                DO      fret_STKGUARD
-                BCC     fret_stkovf
-                CMP     _fcc_stkfloor
-                BCS     fret_stkok
-fret_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 fret_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #7
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 fret_FRAMESIZE   EQU     0
 fret_STKGUARD    EQU     0
                 FGX2_EXPORT take
 take            ENT
-                DO      take_STKGUARD
-                BCC     take_stkovf
-                CMP     _fcc_stkfloor
-                BCS     take_stkok
-take_stkovf       JMP     _fcc_stkoflow
-                FIN
-take_stkok
-                DO      4+take_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+take_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+take_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+take_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+take_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 AND     #$00FF
                 STA     _fcc_tmp_b
                 ASL
@@ -44,21 +35,16 @@ take_stkok
                 ADC     _fcc_tmp_b
                 ASL
                 PHA
-                DO      7+take_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #7+take_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     7+take_FRAMESIZE,S   ; fccstk d=2 b=5 fs
-                FIN
+                LDA     9+take_FRAMESIZE,S   ; fccstk d=2 b=7 fs
                 AND     #$00FF
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 take_FRAMESIZE   EQU     0
 take_STKGUARD    EQU     0
@@ -68,17 +54,14 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #2
-                TAX
                 CMP     #2
                 BEQ     _charpack_L0
                 LDA     #1
@@ -93,7 +76,6 @@ main_stkok        TCS
                 RTL
 _charpack_L0
                 LDA     #4
-                TAX
                 CMP     #4
                 BEQ     _charpack_L1
                 LDA     #2
@@ -108,7 +90,6 @@ _charpack_L0
                 RTL
 _charpack_L1
                 LDA     #4
-                TAX
                 CMP     #4
                 BEQ     _charpack_L2
                 LDA     #3
@@ -123,7 +104,6 @@ _charpack_L1
                 RTL
 _charpack_L2
                 LDA     #8
-                TAX
                 CMP     #8
                 BEQ     _charpack_L3
                 LDA     #4
@@ -138,7 +118,6 @@ _charpack_L2
                 RTL
 _charpack_L3
                 LDA     #6
-                TAX
                 CMP     #6
                 BEQ     _charpack_L4
                 LDA     #5
@@ -166,12 +145,10 @@ _charpack_L4
                 MX      %00
                 LDA     1,S   ; fccstk d=0 b=1
                 AND     #$00FF
-                TAX
                 CMP     #17
                 BNE     _charpack_L6
                 LDA     2,S   ; fccstk d=0 b=2
                 AND     #$00FF
-                TAX
                 CMP     #34
                 BEQ     _charpack_L5
 _charpack_L6
@@ -194,7 +171,6 @@ _charpack_L5
                 MX      %00
                 LDA     1,S   ; fccstk d=0 b=1
                 AND     #$00FF
-                TAX
                 CMP     #17
                 BEQ     _charpack_L7
                 LDA     #7
@@ -210,12 +186,10 @@ _charpack_L5
 _charpack_L7
                 LDA     gcc+0
                 AND     #$00FF
-                TAX
                 CMP     #11
                 BNE     _charpack_L9
                 LDA     gcc+1
                 AND     #$00FF
-                TAX
                 CMP     #22
                 BEQ     _charpack_L8
 _charpack_L9
@@ -258,17 +232,14 @@ _charpack_L8
                 MX      %00
                 LDA     gb+0
                 AND     #$00FF
-                TAX
                 CMP     #1
                 BNE     _charpack_L11
                 LDA     gb+1
                 AND     #$00FF
-                TAX
                 CMP     #2
                 BNE     _charpack_L11
                 LDA     gb+6
                 AND     #$00FF
-                TAX
                 CMP     #3
                 BEQ     _charpack_L10
 _charpack_L11
@@ -307,10 +278,7 @@ _charpack_L13
                 TYA
                 RTL
 _charpack_L12
-                LDA     #0
-                ASL
-                CLC
-                ADC     #garr
+                LDA     #garr
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -329,10 +297,7 @@ _charpack_L12
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                CLC
-                ADC     #garr
+                LDA     #garr+2
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -351,10 +316,7 @@ _charpack_L12
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #2
-                ASL
-                CLC
-                ADC     #garr
+                LDA     #garr+4
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -366,10 +328,7 @@ _charpack_L12
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #0
-                ASL
-                CLC
-                ADC     #garr
+                LDA     #garr
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -378,13 +337,9 @@ _charpack_L12
                 LDY     #1
                 LDA     [_fcc_fpr0],Y
                 AND     #$00FF
-                TAX
                 CMP     #2
                 BNE     _charpack_L15
-                LDA     #1
-                ASL
-                CLC
-                ADC     #garr
+                LDA     #garr+2
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -392,13 +347,9 @@ _charpack_L12
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #3
                 BNE     _charpack_L15
-                LDA     #2
-                ASL
-                CLC
-                ADC     #garr
+                LDA     #garr+4
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -406,7 +357,6 @@ _charpack_L12
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #5
                 BEQ     _charpack_L14
 _charpack_L15
@@ -436,7 +386,6 @@ _charpack_L14
                 LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_fpr1
-                TAX
                 CMP     #2
                 BEQ     _charpack_L16
                 LDA     #11
@@ -469,7 +418,6 @@ _charpack_L16
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     3,S   ; fccstk d=0 b=3
                 AND     #$00FF
-                TAX
                 CMP     #9
                 BEQ     _charpack_L18
                 LDA     #12
@@ -544,13 +492,7 @@ _charpack_L22
                 FGX2_FARCALL take
                 PLY
                 PHA
-                LDA     #17
-                ASL
-                ASL
-                CLC
-                ADC     #17
-                ASL
-                TAX
+                LDA     #170
                 CLC
                 ADC     #51
                 STA     _fcc_tmp_b

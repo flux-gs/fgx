@@ -8,20 +8,9 @@
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STZ     _fcc_img0
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_elemdot_chain_vs
+                LDA     #_elemdot_chain_vs
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -46,12 +35,7 @@ main_stkok
 _elemdot_chain_L0
                 LDA     #1
                 STA     _fcc_img1
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_elemdot_chain_vs
+                LDA     #_elemdot_chain_vs+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -77,12 +61,7 @@ _elemdot_chain_L0
                 LDA     [_fcc_fpr0],Y
                 CMP     #44
                 BNE     _elemdot_chain_L1
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_elemdot_chain_vs
+                LDA     #_elemdot_chain_vs+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -91,12 +70,7 @@ _elemdot_chain_L0
                 LDA     [_fcc_fpr0]
                 CMP     #33
                 BNE     _elemdot_chain_L1
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_elemdot_chain_vs
+                LDA     #_elemdot_chain_vs
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -137,12 +111,7 @@ _elemdot_chain_L1
                 LDA     [_fcc_fpr0],Y
                 CMP     #47
                 BNE     _elemdot_chain_L2
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_elemdot_chain_vs
+                LDA     #_elemdot_chain_vs+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -156,12 +125,7 @@ _elemdot_chain_L1
                 ADC     #6
                 STA     _fcc_img0
 _elemdot_chain_L2
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_elemdot_chain_vs
+                LDA     #_elemdot_chain_vs+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -170,10 +134,6 @@ _elemdot_chain_L2
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     #65
                 SEP     #$20
@@ -181,12 +141,7 @@ _elemdot_chain_L2
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_elemdot_chain_vs
+                LDA     #_elemdot_chain_vs+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -195,10 +150,8 @@ _elemdot_chain_L2
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     #67
                 SEP     #$20
@@ -206,12 +159,7 @@ _elemdot_chain_L2
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_elemdot_chain_vs
+                LDA     #_elemdot_chain_vs+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -220,21 +168,12 @@ _elemdot_chain_L2
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 CMP     #65
                 BNE     _elemdot_chain_L3
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_elemdot_chain_vs
+                LDA     #_elemdot_chain_vs+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -243,21 +182,14 @@ _elemdot_chain_L2
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 CMP     #67
                 BNE     _elemdot_chain_L3
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_elemdot_chain_vs
+                LDA     #_elemdot_chain_vs+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -272,13 +204,7 @@ _elemdot_chain_L2
                 ADC     #6
                 STA     _fcc_img0
 _elemdot_chain_L3
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #_elemdot_chain_dp
+                LDA     #_elemdot_chain_dp+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -308,13 +234,7 @@ _elemdot_chain_L3
                 ADC     #6
                 STA     _fcc_img0
 _elemdot_chain_L4
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #_elemdot_chain_valstack
+                LDA     #_elemdot_chain_valstack
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -322,27 +242,10 @@ _elemdot_chain_L4
                 STA     _fcc_fpr0+2
                 LDA     #88
                 STA     [_fcc_fpr0]
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #_elemdot_chain_valstack
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #99
                 LDY     #2
                 STA     [_fcc_fpr0],Y
-                LDA     #1
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #_elemdot_chain_valstack
+                LDA     #_elemdot_chain_valstack+6
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -351,13 +254,7 @@ _elemdot_chain_L4
                 LDA     #100
                 LDY     #2
                 STA     [_fcc_fpr0],Y
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #_elemdot_chain_valstack
+                LDA     #_elemdot_chain_valstack
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -368,28 +265,11 @@ _elemdot_chain_L4
                 TAX
                 CMP     #99
                 BNE     _elemdot_chain_L5
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #_elemdot_chain_valstack
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #88
                 BNE     _elemdot_chain_L5
-                LDA     #1
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #_elemdot_chain_valstack
+                LDA     #_elemdot_chain_valstack+6
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -408,12 +288,7 @@ _elemdot_chain_L4
 _elemdot_chain_L5
                 LDA     #123
                 STA     _elemdot_chain_src+0
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_elemdot_chain_vs
+                LDA     #_elemdot_chain_vs+16
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -421,10 +296,7 @@ _elemdot_chain_L5
                 STA     _fcc_fpr0+2
                 LDA     #121
                 STA     [_fcc_fpr0]
-                LDA     #2
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 CLC
                 ADC     #_elemdot_chain_vs+2
                 STA     _fcc_fpr0
@@ -449,12 +321,7 @@ _elemdot_chain_L6
                 DEY
                 DEY
                 BPL     _elemdot_chain_L6
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_elemdot_chain_vs
+                LDA     #_elemdot_chain_vs+16
                 STA     _fcc_fpr0
                 PHB
                 PHB

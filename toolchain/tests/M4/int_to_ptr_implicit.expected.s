@@ -8,23 +8,8 @@
 pick            ENT
                 PHA
                 PHA
-                DO      pick_STKGUARD
-                BCC     pick_stkovf
-                CMP     _fcc_stkfloor
-                BCS     pick_stkok
-pick_stkovf       JMP     _fcc_stkoflow
-                FIN
 pick_stkok
-                DO      4+pick_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 CMP     #0
                 BNE     _int_to_ptr_implicit_L0
                 LDA     cmdadr+2
@@ -57,23 +42,8 @@ pick_STKGUARD    EQU     0
 bump            ENT
                 PHA
                 PHA
-                DO      bump_STKGUARD
-                BCC     bump_stkovf
-                CMP     _fcc_stkfloor
-                BCS     bump_stkok
-bump_stkovf       JMP     _fcc_stkoflow
-                FIN
 bump_stkok
-                DO      4+bump_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+bump_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+bump_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 TAX
                 STZ     _fcc_tmp_b
                 TXA
@@ -98,12 +68,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
                 STA     guard
@@ -130,7 +94,6 @@ main_stkok        TCS
                 LDA     #42
                 STA     [_fcc_fpr0]
                 LDA     g
-                TAX
                 CMP     #42
                 BEQ     _int_to_ptr_implicit_L2
                 LDA     #1
@@ -227,7 +190,6 @@ _int_to_ptr_implicit_L5
                 LDA     #7
                 STA     [_fcc_fpr0]
                 LDA     guard
-                TAX
                 CMP     #7
                 BEQ     _int_to_ptr_implicit_L7
                 LDA     #5

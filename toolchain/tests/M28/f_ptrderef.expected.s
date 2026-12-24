@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -124,7 +118,6 @@ _f_ptrderef_L2
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #2
                 BEQ     _f_ptrderef_L4
                 LDA     #3
@@ -176,7 +169,6 @@ _f_ptrderef_L4
                 TYA
                 FGX2_FARCALL _fcc_dadd
                 FGX2_FARCALL _fcc_dtol
-                TAX
                 CMP     #42
                 BEQ     _f_ptrderef_L5
                 LDA     #4
@@ -216,7 +208,6 @@ _f_ptrderef_L5
                 STA     _fcc_long_hi
                 LDA     gf
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #9
                 BEQ     _f_ptrderef_L6
                 LDA     #5
@@ -254,8 +245,6 @@ _f_ptrderef_L6
                 LDA     1,S   ; fccstk d=0 b=1
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -325,8 +314,6 @@ _f_ptrderef_L7
                 LDA     5,S   ; fccstk d=0 b=5
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -341,7 +328,6 @@ _f_ptrderef_L7
                 STA     _fcc_long_hi
                 LDA     _fcc_long_b_lo
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #42
                 BEQ     _f_ptrderef_L9
                 LDA     #7

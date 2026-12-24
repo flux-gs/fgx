@@ -6,34 +6,10 @@
                 MX      %00
                 FGX2_EXPORT same
 same            ENT
-                DO      same_STKGUARD
-                BCC     same_stkovf
-                CMP     _fcc_stkfloor
-                BCS     same_stkok
-same_stkovf       JMP     _fcc_stkoflow
-                FIN
 same_stkok
-                DO      6+same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+same_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      4+same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+same_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 PEI     _fcc_fpr0+2
                 PHA
                 PHA
@@ -61,17 +37,10 @@ same_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #$8001
-                TAX
                 DEC
                 PHA
                 PEA     65535
@@ -113,7 +82,6 @@ main_stkok
                 CMP     #0
                 BEQ     _pfdigits_L0
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -223,7 +191,6 @@ _pfdigits_L2
                 CMP     #0
                 BEQ     _pfdigits_L3
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -273,7 +240,6 @@ _pfdigits_L3
                 CMP     #0
                 BEQ     _pfdigits_L4
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -326,7 +292,6 @@ _pfdigits_L4
                 CMP     #0
                 BEQ     _pfdigits_L5
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -376,7 +341,6 @@ _pfdigits_L5
                 CMP     #0
                 BEQ     _pfdigits_L6
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1

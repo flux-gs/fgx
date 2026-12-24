@@ -207,8 +207,9 @@ def prologue_account(fn, err):
             in_do = True
         elif mn == "FIN":
             in_do = False
-        elif in_do:
-            pass
+        elif in_do or (mn, op) in (("BCC", fn.name + "_stkovf"), ("BCS", ok),
+                                   ("CMP", "_fcc_stkfloor"), ("JMP", "_fcc_stkoflow")):
+            pass                                  # the stack guard
         elif mn == "PEI" and op == "_fcc_fb":
             fb = True
         elif mn == "PEI" and op.startswith("_fcc_img"):

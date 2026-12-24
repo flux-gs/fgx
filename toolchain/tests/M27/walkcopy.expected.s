@@ -6,56 +6,14 @@
                 MX      %00
                 FGX2_EXPORT _walkcopy_ccopy
 _walkcopy_ccopy            ENT
-                DO      _walkcopy_ccopy_STKGUARD
-                BCC     _walkcopy_ccopy_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _walkcopy_ccopy_stkok
-_walkcopy_ccopy_stkovf       JMP     _fcc_stkoflow
-                FIN
 _walkcopy_ccopy_stkok
-                DO      8+_walkcopy_ccopy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_walkcopy_ccopy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_walkcopy_ccopy_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img0
-                DO      10+_walkcopy_ccopy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_walkcopy_ccopy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+_walkcopy_ccopy_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     _fcc_img1
-                DO      4+_walkcopy_ccopy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_walkcopy_ccopy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+_walkcopy_ccopy_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img2
-                DO      6+_walkcopy_ccopy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_walkcopy_ccopy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_walkcopy_ccopy_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img3
 _walkcopy_L0
                 LDAL    KFGX_YIELD_MIRROR
@@ -91,79 +49,24 @@ _walkcopy_ccopy_FRAMESIZE   EQU     0
 _walkcopy_ccopy_STKGUARD    EQU     0
                 FGX2_EXPORT _walkcopy_icopy
 _walkcopy_icopy            ENT
-                DO      _walkcopy_icopy_STKGUARD
-                BCC     _walkcopy_icopy_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _walkcopy_icopy_stkok
-_walkcopy_icopy_stkovf       JMP     _fcc_stkoflow
-                FIN
 _walkcopy_icopy_stkok
-                DO      12+_walkcopy_icopy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_walkcopy_icopy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     12+_walkcopy_icopy_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
                 STA     _fcc_img0
-                DO      4+_walkcopy_icopy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_walkcopy_icopy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+_walkcopy_icopy_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img1
-                DO      6+_walkcopy_icopy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_walkcopy_icopy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_walkcopy_icopy_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img2
-                DO      8+_walkcopy_icopy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_walkcopy_icopy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_walkcopy_icopy_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img3
-                DO      10+_walkcopy_icopy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_walkcopy_icopy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+_walkcopy_icopy_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     _fcc_img4
 _walkcopy_L2
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
-                TXA
+                LDA     #0
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _walkcopy_L4
@@ -194,13 +97,11 @@ _walkcopy_icopy_FRAMESIZE   EQU     0
 _walkcopy_icopy_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #65
                 SEP     #$20
                 MX      %10
@@ -287,23 +188,23 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #0
-                ASL
-                TAX
+                LDX     #0
                 LDA:    _walkcopy_idst,X
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #1
-                ASL
-                TAX
+                LDX     #2
                 LDA:    _walkcopy_idst,X
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

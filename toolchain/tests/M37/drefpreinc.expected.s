@@ -7,12 +7,6 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 PHA
                 PHB
@@ -51,10 +45,7 @@ main_stkok
                 LDA     [_fcc_fpr1],Y
                 STA     _fcc_fpr1+2
                 PLA
-                STA     _fcc_fpr1
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr1
+                INC
                 STA     _fcc_fpr1
                 STA     [_fcc_fpr0]
                 SEP     #$20
@@ -78,9 +69,7 @@ main_stkok
                 PLX
                 RTL
 _drefpreinc_L0
-                LDA     #1
-                CLC
-                ADC     #buf
+                LDA     #buf+1
                 STA     _fcc_fpr1
                 PHB
                 PHB

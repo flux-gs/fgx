@@ -12,12 +12,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-6
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
                 STA     5,S   ; fccstk d=0 b=5
@@ -28,7 +22,6 @@ _freadn_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #36
                 BVC     _freadn_L3
@@ -44,9 +37,9 @@ _freadn_L3
                 PLA
                 TYA
                 PHA
-                LDA     #97
+                LDA     _fcc_img18
                 CLC
-                ADC     _fcc_img18
+                ADC     #97
                 TAY
                 LDA     1,S
                 TAX
@@ -111,11 +104,9 @@ _freadn_L2
                 ADC     #12
                 TCS
                 TYA
-                TAX
                 CMP     #3
                 BNE     _freadn_L4
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -172,13 +163,11 @@ _freadn_L4
                 TCS
                 TYA
                 STA     7,S   ; fccstk d=0 b=7
-                TAX
                 CMP     #2
                 BNE     _freadn_L5
                 LDX     #0
                 LDA:    in,X
                 AND     #$00FF
-                TAX
                 CMP     #97
                 BNE     _freadn_L5
                 LDX     #23
@@ -186,7 +175,6 @@ _freadn_L4
                 AND     #$00FF
                 PHA
                 LDA     #97
-                TAX
                 CLC
                 ADC     #23
                 STA     _fcc_tmp_b
@@ -194,7 +182,6 @@ _freadn_L4
                 CMP     _fcc_tmp_b
                 BNE     _freadn_L5
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -223,11 +210,9 @@ _freadn_L5
                 TCS
                 TYA
                 STA     7,S   ; fccstk d=0 b=7
-                TAX
                 CMP     #1
                 BNE     _freadn_L6
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -258,7 +243,6 @@ _freadn_L6
                 STA     7,S   ; fccstk d=0 b=7
                 BNE     _freadn_L7
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
@@ -315,11 +299,9 @@ _freadn_L7
                 TCS
                 TYA
                 STA     7,S   ; fccstk d=0 b=7
-                TAX
                 CMP     #36
                 BNE     _freadn_L8
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #6
                 STA     5,S   ; fccstk d=0 b=5
@@ -384,17 +366,14 @@ _freadn_L8
                 TYA
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #97
                 BNE     _freadn_L9
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CMP     #2
                 BNE     _freadn_L9
                 LDX     #0
                 LDA:    in,X
                 AND     #$00FF
-                TAX
                 CMP     #98
                 BNE     _freadn_L9
                 LDX     #7
@@ -402,7 +381,6 @@ _freadn_L8
                 AND     #$00FF
                 PHA
                 LDA     #97
-                TAX
                 CLC
                 ADC     #8
                 STA     _fcc_tmp_b
@@ -410,7 +388,6 @@ _freadn_L8
                 CMP     _fcc_tmp_b
                 BNE     _freadn_L9
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5

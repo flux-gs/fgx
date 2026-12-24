@@ -7,45 +7,12 @@
                 FGX2_EXPORT dim
 dim            ENT
                 PHA
-                DO      dim_STKGUARD
-                BCC     dim_stkovf
-                CMP     _fcc_stkfloor
-                BCS     dim_stkok
-dim_stkovf       JMP     _fcc_stkoflow
-                FIN
 dim_stkok
-                DO      8+dim_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+dim_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+dim_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img1
-                DO      4+dim_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+dim_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+dim_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img2
-                DO      6+dim_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+dim_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+dim_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img3
                 LDA     #0
                 STA     _fcc_img0
@@ -112,12 +79,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-8
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
@@ -216,9 +177,7 @@ _array_typedefs_L5
                 INC     _fcc_img18
                 BRL     _array_typedefs_L4
 _array_typedefs_L6
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     #colors
                 STA     _fcc_fpr0
@@ -244,30 +203,20 @@ _array_typedefs_L12
                 BPL     _array_typedefs_L12
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #3
                 BNE     _array_typedefs_L13
                 LDY     #1
                 LDA     [_fcc_fpr0],Y
                 AND     #$00FF
-                TAX
                 CMP     #35
                 BNE     _array_typedefs_L13
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #5
                 STA     1,S   ; fccstk d=0 b=1
 _array_typedefs_L13
                 PEA     32
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #palettes
+                LDA     #palettes+32
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -291,11 +240,7 @@ _array_typedefs_L13
                 CLC
                 ADC     #10
                 TCS
-                LDA     #7
-                ASL
-                ASL
-                CLC
-                ADC     #colors
+                LDA     #colors+28
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -304,14 +249,9 @@ _array_typedefs_L13
                 LDY     #1
                 LDA     [_fcc_fpr0],Y
                 AND     #$00FF
-                TAX
                 CMP     #17
                 BNE     _array_typedefs_L14
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #colors
+                LDA     #colors
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -319,11 +259,9 @@ _array_typedefs_L13
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #1
                 BNE     _array_typedefs_L14
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #5
                 STA     1,S   ; fccstk d=0 b=1
@@ -344,11 +282,7 @@ _array_typedefs_L14
                 PLY
                 PLY
                 PLY
-                LDA     #7
-                ASL
-                ASL
-                CLC
-                ADC     #colors
+                LDA     #colors+28
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -360,11 +294,7 @@ _array_typedefs_L14
                 TAX
                 CMP     #15
                 BNE     _array_typedefs_L15
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #colors
+                LDA     #colors+4
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -376,14 +306,7 @@ _array_typedefs_L14
                 TAX
                 CMP     #99
                 BNE     _array_typedefs_L15
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #palettes
+                LDA     #palettes+32
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -455,9 +378,7 @@ _array_typedefs_L15
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 PHA
                 PHB
                 PHB
@@ -479,9 +400,7 @@ _array_typedefs_L15
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -615,11 +534,7 @@ _array_typedefs_L18
                 INC     _fcc_img18
                 BRA     _array_typedefs_L17
 _array_typedefs_L19
-                LDA     #2
-                ASL
-                INC
-                INC
-                ASL
+                LDA     #12
                 PHA
                 LDA     #5
                 CLC
@@ -631,10 +546,7 @@ _array_typedefs_L19
                 AND     #$00FF
                 CMP     #17
                 BNE     _array_typedefs_L25
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
                 LDA     #0
                 CLC
@@ -652,19 +564,15 @@ _array_typedefs_L19
                 STA     1,S   ; fccstk d=0 b=1
 _array_typedefs_L25
                 LDA     #32
-                TAX
                 CMP     #32
                 BNE     _array_typedefs_L26
                 LDA     #128
-                TAX
                 CMP     #128
                 BNE     _array_typedefs_L26
                 LDA     #60
-                TAX
                 CMP     #60
                 BNE     _array_typedefs_L26
                 LDA     #18
-                TAX
                 CMP     #18
                 BNE     _array_typedefs_L26
                 PEA     60
@@ -672,7 +580,6 @@ _array_typedefs_L25
                 CMP     #60
                 BNE     _array_typedefs_L26
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #17
                 STA     1,S   ; fccstk d=0 b=1

@@ -8,16 +8,8 @@
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
-                LDA     #3
-                CLC
-                ADC     #words
+                LDA     #words+3
                 STA     _fcc_fpr0
                 PHB
                 PHB

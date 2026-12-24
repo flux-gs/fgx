@@ -12,12 +12,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -90,7 +84,6 @@ _popen_L1
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #104
                 BNE     _popen_L3
                 STZ     _fcc_ptr+2
@@ -105,7 +98,6 @@ _popen_L1
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #105
                 BNE     _popen_L3
                 STZ     _fcc_ptr+2
@@ -120,7 +112,6 @@ _popen_L1
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #10
                 BEQ     _popen_L2
 _popen_L3
@@ -222,7 +213,7 @@ _popen_L6
                 BEQ     _popen_L7
                 LDA     #7
                 TAY
-                BRL     main_bandx
+                BRA     main_bandx
 _popen_L7
                 PHB
                 PHB
@@ -261,19 +252,7 @@ _popen_L8
                 FGX2_FARCALL pclose
                 PLY
                 PLY
-                PHA
-                LDA     #3
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #768
                 BEQ     _popen_L9
                 LDA     #9
                 TAY

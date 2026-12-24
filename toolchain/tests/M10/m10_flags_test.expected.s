@@ -7,25 +7,9 @@
                 FGX2_EXPORT score
 score            ENT
                 PHA
-                DO      score_STKGUARD
-                BCC     score_stkovf
-                CMP     _fcc_stkfloor
-                BCS     score_stkok
-score_stkovf       JMP     _fcc_stkoflow
-                FIN
 score_stkok
-                LDA     #0
-                STA     _fcc_img0
-                DO      4+score_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+score_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STZ     _fcc_img0
                 LDA     4+score_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 AND     #1
                 BEQ     _m10_flags_test_L0
                 LDA     _fcc_img0
@@ -33,44 +17,17 @@ score_stkok
                 ADC     #7
                 STA     _fcc_img0
 _m10_flags_test_L0
-                DO      4+score_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+score_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+score_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 AND     #2
                 BEQ     _m10_flags_test_L1
                 LDA     _fcc_img0
                 ORA     #14
                 STA     _fcc_img0
 _m10_flags_test_L1
-                DO      4+score_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+score_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+score_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 AND     #4
                 BEQ     _m10_flags_test_L2
-                DO      4+score_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+score_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+score_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 AND     #8
                 CMP     #0
                 BNE     _m10_flags_test_L2
@@ -93,16 +50,9 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STZ     _fcc_img17
-                LDA     #0
-                EOR     #$FFFF
+                LDA     #65535
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     #0
                 STA     _fcc_img16
@@ -111,7 +61,6 @@ _m10_flags_test_L3
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #4
                 BVC     _m10_flags_test_L6

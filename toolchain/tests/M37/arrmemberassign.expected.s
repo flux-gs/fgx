@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #4660
                 STA     g_src+0
@@ -154,7 +148,6 @@ _arrmemberassign_L4
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #4660
                 BEQ     _arrmemberassign_L5
                 LDA     #1
@@ -202,7 +195,6 @@ _arrmemberassign_L6
                 ADC     #8
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #22136
                 BEQ     _arrmemberassign_L8
                 LDA     #3
@@ -219,7 +211,6 @@ _arrmemberassign_L8
                 LDA     _fcc_img1
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #43690
                 BEQ     _arrmemberassign_L9
                 LDA     #4
@@ -237,7 +228,6 @@ _arrmemberassign_L9
                 STA     _fcc_fpr0
                 LDY     #10
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #48059
                 BEQ     _arrmemberassign_L10
                 LDA     #5

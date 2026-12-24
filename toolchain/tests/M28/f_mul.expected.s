@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #16376
                 STA     _fcc_q3
@@ -56,7 +50,6 @@ main_stkok        TCS
                 TYA
                 JSR     _fcc_fmul
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #3
                 BEQ     _f_mul_L0
                 LDA     #1
@@ -104,7 +97,6 @@ _f_mul_L0
                 TYA
                 FGX2_FARCALL _fcc_dmul
                 FGX2_FARCALL _fcc_dtol
-                TAX
                 CMP     #10
                 BEQ     _f_mul_L1
                 LDA     #2
@@ -174,7 +166,6 @@ _f_mul_L2
                 TYA
                 JSR     _fcc_fmul
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #6
                 BEQ     _f_mul_L3
                 LDA     #4
@@ -226,7 +217,6 @@ _f_mul_L3
                 TYA
                 JSR     _fcc_fmul
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #42
                 BNE     _f_mul_L4
                 LDA     #42

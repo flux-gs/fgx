@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STZ     _fcc_img0
                 LDA     #$FFFF
@@ -47,9 +41,7 @@ main_stkok        TCS
                 EOR     #$8000
 _uchar_promote_L1
                 BMI     _uchar_promote_L0
-                LDA     _fcc_img0
-                INC
-                STA     _fcc_img0
+                INC     _fcc_img0
 _uchar_promote_L0
                 LDA     _fcc_img2
                 AND     #$00FF
@@ -86,12 +78,8 @@ _uchar_promote_L4
                 LDX     #1
                 LDA:    A,X
                 AND     #$00FF
-                TAX
-                LDA     _fcc_img1
-                STA     _fcc_tmp_b
-                TXA
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img1
                 BVC     _uchar_promote_L6
                 EOR     #$8000
 _uchar_promote_L6
@@ -140,11 +128,9 @@ _uchar_promote_L9
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_gts16
-                TAX
                 CMP     #1
                 BNE     _uchar_promote_L10
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #64
                 STA     _fcc_img0
@@ -155,7 +141,6 @@ _uchar_promote_L10
                 INC
                 BPL     _uchar_promote_L11
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #128
                 STA     _fcc_img0

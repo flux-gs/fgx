@@ -7,12 +7,6 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     _fcc_img0
@@ -50,21 +44,15 @@ _static_ptr_disp_L0
                 STA     _fcc_fpr0
                 LDA     #4660
                 STA     [_fcc_fpr0]
-                LDA     #2
-                ASL
-                TAX
+                LDX     #4
                 LDA:    iarr,X
                 CMP     #4660
                 BNE     _static_ptr_disp_L1
-                LDA     #1
-                ASL
-                TAX
+                LDX     #2
                 LDA:    iarr,X
                 CMP     #0
                 BNE     _static_ptr_disp_L1
-                LDA     #3
-                ASL
-                TAX
+                LDX     #6
                 LDA:    iarr,X
                 CMP     #0
                 BNE     _static_ptr_disp_L1

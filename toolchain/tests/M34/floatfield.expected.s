@@ -11,12 +11,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHA
                 PHB
@@ -30,11 +24,7 @@ main_stkok        TCS
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #g
+                LDA     #g
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -60,9 +50,7 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     #g
                 STA     _fcc_fpr0
@@ -81,12 +69,8 @@ main_stkok        TCS
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDA     #16336
                 STA     _fcc_q3
@@ -156,8 +140,6 @@ _floatfield_L0
                 LDA     _fcc_img16
                 STA     _fcc_fpr0
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -216,12 +198,8 @@ _floatfield_L1
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -269,7 +247,6 @@ _floatfield_L1
 _floatfield_L2
                 LDA     #7
                 STA     g+12
-                TAX
                 CMP     #7
                 BEQ     _floatfield_L3
                 LDA     #4
@@ -327,12 +304,8 @@ _floatfield_L4
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y

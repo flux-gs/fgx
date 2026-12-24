@@ -9,45 +9,12 @@ lsum            ENT
                 TSC
                 SEC
                 SBC     #lsum_FRAMESIZE
-                DO      lsum_STKGUARD
-                BCC     lsum_stkovf
-                CMP     _fcc_stkfloor
-                BCS     lsum_stkok
-lsum_stkovf       JMP     _fcc_stkoflow
-                FIN
 lsum_stkok        TCS
-                DO      8+lsum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+lsum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+lsum_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img1
-                DO      4+lsum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+lsum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+lsum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img2
-                DO      6+lsum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+lsum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+lsum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img3
                 LDA     #0
                 STA     _fcc_img4
@@ -120,8 +87,6 @@ _param_array_L2
                 LDA     _fcc_img2
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -162,45 +127,12 @@ lsum_STKGUARD    EQU     0
 ptsum            ENT
                 PHA
                 PHA
-                DO      ptsum_STKGUARD
-                BCC     ptsum_stkovf
-                CMP     _fcc_stkfloor
-                BCS     ptsum_stkok
-ptsum_stkovf       JMP     _fcc_stkoflow
-                FIN
 ptsum_stkok
-                DO      8+ptsum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+ptsum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+ptsum_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img2
-                DO      4+ptsum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+ptsum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+ptsum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img3
-                DO      6+ptsum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+ptsum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+ptsum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img4
                 STZ     _fcc_img1
                 LDA     #0
@@ -277,12 +209,6 @@ ptsum_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
@@ -311,10 +237,7 @@ main_stkok
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _param_array_L8
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    gl+2,X
                 STA     _fcc_long_hi
                 LDA:    gl,X
@@ -328,7 +251,6 @@ main_stkok
                 CMP     _fcc_long_b_hi
                 BNE     _param_array_L8
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #20
                 STA     1,S   ; fccstk d=0 b=1
@@ -351,11 +273,7 @@ _param_array_L8
                 PLY
                 CMP     #10
                 BNE     _param_array_L9
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #gp
+                LDA     #gp+4
                 STA     _fcc_fpr0
                 PHB
                 PHB

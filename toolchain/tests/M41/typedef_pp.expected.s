@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHA
                 PHB
@@ -63,7 +57,6 @@ main_stkok        TCS
                 MX      %00
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #42
                 BEQ     _typedef_pp_L0
                 LDA     #1

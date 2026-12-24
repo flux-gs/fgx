@@ -7,12 +7,6 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #64
                 CMP     #64
@@ -101,9 +95,10 @@ _vfslayout_L3
                 SBC     _fcc_fpr1
                 CLC
                 ADC     #64
-                LDX     #100
-                STA     _fcc_tmp_b
-                TXA
+                PHA
+                LDA     #100
+                PLX
+                STX     _fcc_tmp_b
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _vfslayout_L5
@@ -1271,23 +1266,9 @@ _vfslayout_L69
                 PLX
                 RTL
 _vfslayout_L68
-                LDA     #32
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                LDX     #128
-                STA     _fcc_tmp_b
-                TXA
+                LDA     #128
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #960
                 BVC     _vfslayout_L71
                 EOR     #$8000
 _vfslayout_L71

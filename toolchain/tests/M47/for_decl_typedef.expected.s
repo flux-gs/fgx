@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #100
                 STA     1,S   ; fccstk d=0 b=1
@@ -221,9 +215,7 @@ _for_decl_typedef_L12
                 TXA
                 CMP     _fcc_tmp_b
                 BCS     _for_decl_typedef_L14
-                LDA     _fcc_img0
-                INC
-                STA     _fcc_img0
+                INC     _fcc_img0
 _for_decl_typedef_L13
                 LDA     _fcc_img2
                 TAX
@@ -305,11 +297,7 @@ _for_decl_typedef_L21
                 STA     _fcc_fpr0+2
                 LDA     33,S   ; fccstk d=0 b=33
                 STA     _fcc_fpr0
-                LDA     #3
-                ASL
-                ASL
-                CLC
-                ADC     #pts
+                LDA     #pts+12
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -365,11 +353,9 @@ _for_decl_typedef_L24
                 STA     _fcc_img0
 _for_decl_typedef_L25
                 LDA     _fcc_img6
-                TAX
                 CMP     #15
                 BNE     _for_decl_typedef_L26
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #9
                 STA     _fcc_img0

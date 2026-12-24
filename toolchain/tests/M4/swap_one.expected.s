@@ -7,104 +7,26 @@
                 FGX2_EXPORT swap
 swap            ENT
                 PHA
-                DO      swap_STKGUARD
-                BCC     swap_stkovf
-                CMP     _fcc_stkfloor
-                BCS     swap_stkok
-swap_stkovf       JMP     _fcc_stkoflow
-                FIN
 swap_stkok
-                DO      4+swap_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+swap_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+swap_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_ptr
-                DO      6+swap_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+swap_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+swap_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 STA     1,S   ; fccstk d=0 b=1
-                DO      6+swap_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+swap_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+swap_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      4+swap_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+swap_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+swap_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_fpr0
-                DO      8+swap_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+swap_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+swap_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_ptr
-                DO      10+swap_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+swap_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+swap_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 STA     [_fcc_fpr0]
-                DO      10+swap_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+swap_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+swap_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      8+swap_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+swap_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+swap_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_fpr0
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     [_fcc_fpr0]
@@ -119,12 +41,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb

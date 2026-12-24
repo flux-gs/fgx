@@ -12,12 +12,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -84,7 +78,6 @@ _memops_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #8
                 BVC     _memops_L3
@@ -159,7 +152,6 @@ _memops_L2
                 MX      %00
                 BNE     _memops_L5
                 LDA     _fcc_img17
-                TAX
                 INC
                 INC
                 STA     _fcc_img17

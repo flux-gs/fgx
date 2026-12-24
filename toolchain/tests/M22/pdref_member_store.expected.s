@@ -8,19 +8,8 @@
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #tbl
+                LDA     #tbl
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -59,12 +48,7 @@ main_stkok
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #tbl
+                LDA     #tbl+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -103,12 +87,7 @@ main_stkok
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #tbl
+                LDA     #tbl+16
                 STA     _fcc_fpr0
                 PHB
                 PHB

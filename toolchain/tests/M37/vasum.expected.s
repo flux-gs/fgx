@@ -9,12 +9,6 @@ vsum            ENT
                 TSC
                 SEC
                 SBC     #vsum_FRAMESIZE
-                DO      vsum_STKGUARD
-                BCC     vsum_stkovf
-                CMP     _fcc_stkfloor
-                BCS     vsum_stkok
-vsum_stkovf       JMP     _fcc_stkoflow
-                FIN
 vsum_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
@@ -32,12 +26,7 @@ vsum_stkok        TCS
                 LDA     #2
                 TAX
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -49,43 +38,14 @@ _vasum_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                DO      4+vsum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+vsum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+vsum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_tmp_b
                 DEC
-                DO      4+vsum_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #6+vsum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
                 STA     4+vsum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 LDA     _fcc_tmp_b
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _vasum_L2
-                EOR     #$8000
+                BMI     _vasum_L1
+                BEQ     _vasum_L1
 _vasum_L2
-                BPL     _vasum_L1
                 LDA     _fcc_img0
                 PHA
                 LDA     _fcc_img2
@@ -94,12 +54,7 @@ _vasum_L2
                 STA     _fcc_fpr0
                 LDA     #2
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -110,12 +65,7 @@ _vasum_L2
                 LDA     #2
                 TAX
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 STA     _fcc_tmp_b
                 LDA     _fcc_fpr0
                 SEC
@@ -127,7 +77,7 @@ _vasum_L2
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img0
-                BRL     _vasum_L0
+                BRA     _vasum_L0
 _vasum_L1
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
@@ -135,12 +85,7 @@ _vasum_L1
                 STA     _fcc_fpr0
                 LDA     #4
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -150,12 +95,7 @@ _vasum_L1
                 STA     _fcc_img1
                 LDA     #4
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 STA     _fcc_tmp_b
                 LDA     _fcc_fpr0
                 SEC
@@ -176,12 +116,7 @@ _vasum_L1
                 STA     _fcc_fpr0
                 LDA     #4
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -191,12 +126,7 @@ _vasum_L1
                 STA     _fcc_img1
                 LDA     #4
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 STA     _fcc_tmp_b
                 LDA     _fcc_fpr0
                 SEC
@@ -240,11 +170,9 @@ _vasum_L3
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #90
                 BNE     _vasum_L4
                 LDA     _fcc_img0
-                TAX
                 INC
                 INC
                 STA     _fcc_img0
@@ -267,13 +195,11 @@ vsum_FRAMESIZE   EQU     14
 vsum_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 PHB
                 PHB
                 PLA
@@ -297,6 +223,10 @@ main_stkok
                 CLC
                 ADC     #16
                 TCS
+                TYA
+                TAY
+                PLA
+                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     0

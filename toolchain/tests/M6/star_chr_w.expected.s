@@ -6,34 +6,14 @@
                 MX      %00
                 FGX2_EXPORT poke
 poke            ENT
-                DO      poke_STKGUARD
-                BCC     poke_stkovf
-                CMP     _fcc_stkfloor
-                BCS     poke_stkok
-poke_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 poke_stkok
-                DO      6+poke_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+poke_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+poke_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     8+poke_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr0+2
-                DO      4+poke_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+poke_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+poke_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+                LDA     6+poke_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr0
                 LDA     #65
                 SEP     #$20
@@ -42,6 +22,10 @@ poke_stkok
                 REP     #$20
                 MX      %00
                 LDA     #0
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 poke_FRAMESIZE   EQU     0
 poke_STKGUARD    EQU     0
@@ -51,12 +35,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb

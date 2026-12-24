@@ -7,12 +7,6 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     _fcc_img0
@@ -49,9 +43,7 @@ _castsubsto_L1
                 INC     _fcc_img0
                 BRA     _castsubsto_L0
 _castsubsto_L2
-                LDA     #0
-                CLC
-                ADC     #words
+                LDA     #words
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -65,9 +57,7 @@ _castsubsto_L2
                 PLX
                 RTL
 _castsubsto_L4
-                LDA     #7
-                CLC
-                ADC     #words
+                LDA     #words+7
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -81,9 +71,7 @@ _castsubsto_L4
                 PLX
                 RTL
 _castsubsto_L5
-                LDA     #5
-                CLC
-                ADC     #words
+                LDA     #words+5
                 STA     _fcc_fpr0
                 PHB
                 PHB

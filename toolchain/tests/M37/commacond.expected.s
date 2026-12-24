@@ -6,18 +6,20 @@
                 MX      %00
                 FGX2_EXPORT next
 next            ENT
-                DO      next_STKGUARD
-                BCC     next_stkovf
-                CMP     _fcc_stkfloor
-                BCS     next_stkok
-next_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 next_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     fed
                 STA     _fcc_tmp_b
                 INC
                 STA     fed
                 LDA     _fcc_tmp_b
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 next_FRAMESIZE   EQU     0
 next_STKGUARD    EQU     0
@@ -29,12 +31,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-6
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STZ     _fcc_img17
                 LDA     #3
@@ -104,11 +100,9 @@ _commacond_L4
                 BRA     _commacond_L3
 _commacond_L5
                 LDA     _fcc_img18
-                TAX
                 CMP     #104
                 BNE     _commacond_L6
                 LDA     _fcc_img17
-                TAX
                 CLC
                 ADC     #16
                 STA     _fcc_img17

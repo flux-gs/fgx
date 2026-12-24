@@ -6,26 +6,13 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok
-                LDA     args_argc
-                DO      4+main_FRAMESIZE/256
-                PHA
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #6+main_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
-                STA     4+main_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     args_argc
+                STA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 LDA     #0
                 SEP     #$20
                 MX      %10
@@ -33,31 +20,9 @@ main_stkok
                 PLA
                 REP     #$20
                 MX      %00
-                DO      8+main_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #10+main_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
-                STA     8+main_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                STA     10+main_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 LDA     #args_argv
-                DO      6+main_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #8+main_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
-                STA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     8+main_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 LDA     #23130
                 STA     guard
                 PHB
@@ -70,10 +35,13 @@ main_stkok
                 CMP     #0
                 BNE     _jmpbuf_width_L0
                 LDA     guard
-                TAX
                 CMP     #23130
                 BEQ     _jmpbuf_width_L1
                 LDA     #1
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _jmpbuf_width_L1
                 PHB
@@ -86,16 +54,27 @@ _jmpbuf_width_L1
                 PLX
                 FGX2_FARCALL longjmp
                 LDA     #2
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _jmpbuf_width_L0
                 LDA     guard
-                TAX
                 CMP     #23130
                 BEQ     _jmpbuf_width_L2
                 LDA     #3
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _jmpbuf_width_L2
                 LDA     #42
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

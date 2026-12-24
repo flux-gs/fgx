@@ -8,34 +8,10 @@
 strlen_            ENT
                 PHA
                 PHA
-                DO      strlen__STKGUARD
-                BCC     strlen__stkovf
-                CMP     _fcc_stkfloor
-                BCS     strlen__stkok
-strlen__stkovf       JMP     _fcc_stkoflow
-                FIN
 strlen__stkok
-                DO      6+strlen__FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+strlen__FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+strlen__FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      4+strlen__FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+strlen__FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+strlen__FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img1
@@ -60,27 +36,9 @@ _str_walk_L1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                DO      6+strlen__FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+strlen__FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+strlen__FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_fpr1+2
-                DO      4+strlen__FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+strlen__FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+strlen__FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 SEC
@@ -92,13 +50,11 @@ strlen__FRAMESIZE   EQU     4
 strlen__STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 PHB
                 PHB
                 PLA
@@ -109,6 +65,10 @@ main_stkok
                 FGX2_FARCALL strlen_
                 PLY
                 PLY
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

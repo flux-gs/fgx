@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #$FFFF
                 STA     _fcc_img0
@@ -85,9 +79,7 @@ main_stkok        TCS
                 TXA
                 LDA     #garr
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -286,10 +278,7 @@ _signext_L15
                 TYA
                 RTL
 _signext_L14
-                LDA     #1
-                ASL
-                ASL
-                TAX
+                LDX     #4
                 LDA:    garr+2,X
                 STA     _fcc_long_hi
                 LDA:    garr,X

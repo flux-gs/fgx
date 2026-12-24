@@ -6,34 +6,10 @@
                 MX      %00
                 FGX2_EXPORT _bfold_no_viacomplex
 _bfold_no_viacomplex            ENT
-                DO      _bfold_no_viacomplex_STKGUARD
-                BCC     _bfold_no_viacomplex_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _bfold_no_viacomplex_stkok
-_bfold_no_viacomplex_stkovf       JMP     _fcc_stkoflow
-                FIN
 _bfold_no_viacomplex_stkok
-                DO      4+_bfold_no_viacomplex_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_bfold_no_viacomplex_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+_bfold_no_viacomplex_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 PHA
-                DO      8+_bfold_no_viacomplex_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_bfold_no_viacomplex_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_bfold_no_viacomplex_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 PHA
                 LDA     gi
                 STA     _fcc_tmp_b
@@ -49,30 +25,11 @@ _bfold_no_viacomplex_STKGUARD    EQU     0
                 FGX2_EXPORT _bfold_no_viaparam
 _bfold_no_viaparam            ENT
                 PHA
-                DO      _bfold_no_viaparam_STKGUARD
-                BCC     _bfold_no_viaparam_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _bfold_no_viaparam_stkok
-_bfold_no_viaparam_stkovf       JMP     _fcc_stkoflow
-                FIN
 _bfold_no_viaparam_stkok
                 LDA     #5
                 STA     1,S   ; fccstk d=0 b=1
-                TAX
-                DO      4+_bfold_no_viaparam_FRAMESIZE/256
-                TSC
                 CLC
-                ADC     #4+_bfold_no_viaparam_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+_bfold_no_viaparam_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
-                CLC
-                ADC     _fcc_tmp_b
+                ADC     4+_bfold_no_viaparam_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PLX
                 RTL
 _bfold_no_viaparam_FRAMESIZE   EQU     2
@@ -81,12 +38,6 @@ _bfold_no_viaparam_STKGUARD    EQU     0
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #30
                 STA     1,S   ; fccstk d=0 b=1

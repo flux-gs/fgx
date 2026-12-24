@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
@@ -38,10 +32,7 @@ main_stkok        TCS
                 AND     #$00FF
                 ORA     gnull
                 BNE     _ss_nullcmp_L0
-                LDA     _fcc_img0
-                TAX
-                INC
-                STA     _fcc_img0
+                INC     _fcc_img0
 _ss_nullcmp_L0
                 LDA     gp+2
                 STA     _fcc_img2
@@ -52,7 +43,6 @@ _ss_nullcmp_L0
                 ORA     gp
                 BNE     _ss_nullcmp_L1
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #100
                 STA     _fcc_img0
@@ -66,7 +56,6 @@ _ss_nullcmp_L1
                 ORA     gp
                 BEQ     _ss_nullcmp_L2
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #41
                 STA     _fcc_img0

@@ -7,12 +7,6 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STZ     _fcc_img0
                 LDA     a+0
@@ -93,14 +87,7 @@ _init_nested_L6
 _init_nested_L9
                 INC     _fcc_img0
 _init_nested_L8
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -117,13 +104,7 @@ _init_nested_L8
                 LDA     [_fcc_fpr0]
                 CMP     #5
                 BNE     _init_nested_L11
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -141,13 +122,7 @@ _init_nested_L8
                 LDA     [_fcc_fpr0]
                 CMP     #8
                 BNE     _init_nested_L11
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+10
                 STA     _fcc_fpr0
                 PHB
                 PHB

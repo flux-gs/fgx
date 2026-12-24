@@ -6,77 +6,36 @@
                 MX      %00
                 FGX2_EXPORT g
 g            ENT
-                DO      g_STKGUARD
-                BCC     g_stkovf
-                CMP     _fcc_stkfloor
-                BCS     g_stkok
-g_stkovf       JMP     _fcc_stkoflow
-                FIN
-g_stkok
-                DO      4+g_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+g_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+g_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                TAX
+g_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+g_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 INC
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 g_FRAMESIZE   EQU     0
 g_STKGUARD    EQU     0
                 FGX2_EXPORT add3
 add3            ENT
-                DO      add3_STKGUARD
-                BCC     add3_stkovf
-                CMP     _fcc_stkfloor
-                BCS     add3_stkok
-add3_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 add3_stkok
-                DO      4+add3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+add3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+add3_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                TAX
-                DO      6+add3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+add3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     6+add3_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
                 CLC
-                ADC     _fcc_tmp_b
-                TAX
-                DO      8+add3_FRAMESIZE/256
-                TSC
+                ADC     8+add3_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 CLC
-                ADC     #8+add3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+add3_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
-                CLC
-                ADC     _fcc_tmp_b
+                ADC     10+add3_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 add3_FRAMESIZE   EQU     0
 add3_STKGUARD    EQU     0
@@ -85,12 +44,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #10
                 STA     1,S   ; fccstk d=0 b=1
@@ -116,7 +69,6 @@ main_stkok        TCS
                 PLY
                 PLY
                 STA     5,S   ; fccstk d=0 b=5
-                TAX
                 CMP     #33
                 BEQ     _p33_sdelta_L0
                 LDA     #1
@@ -147,7 +99,6 @@ _p33_sdelta_L0
                 CLC
                 ADC     _fcc_tmp_b
                 STA     5,S   ; fccstk d=0 b=5
-                TAX
                 CMP     #44
                 BEQ     _p33_sdelta_L1
                 LDA     #2
@@ -182,7 +133,6 @@ _p33_sdelta_L1
                 PLY
                 PLY
                 STA     5,S   ; fccstk d=0 b=5
-                TAX
                 CMP     #37
                 BEQ     _p33_sdelta_L2
                 LDA     #3
@@ -195,11 +145,9 @@ _p33_sdelta_L1
                 RTL
 _p33_sdelta_L2
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #10
                 BNE     _p33_sdelta_L4
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CMP     #3
                 BEQ     _p33_sdelta_L3
 _p33_sdelta_L4

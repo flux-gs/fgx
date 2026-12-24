@@ -8,12 +8,6 @@
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STZ     errno
                 LDA     #0
@@ -38,7 +32,6 @@ main_stkok
                 RTL
 _lc_errno_L0
                 LDA     errno
-                TAX
                 CMP     #2
                 BEQ     _lc_errno_L1
                 LDA     #2
@@ -76,7 +69,6 @@ _lc_errno_L1
                 RTL
 _lc_errno_L2
                 LDA     errno
-                TAX
                 CMP     #2
                 BEQ     _lc_errno_L3
                 LDA     #4

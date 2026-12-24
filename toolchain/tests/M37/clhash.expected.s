@@ -9,38 +9,14 @@ cl_hash_idiom            ENT
                 TSC
                 SEC
                 SBC     #cl_hash_idiom_FRAMESIZE
-                DO      cl_hash_idiom_STKGUARD
-                BCC     cl_hash_idiom_stkovf
-                CMP     _fcc_stkfloor
-                BCS     cl_hash_idiom_stkok
-cl_hash_idiom_stkovf       JMP     _fcc_stkoflow
-                FIN
 cl_hash_idiom_stkok        TCS
                 LDA     htab+2
                 STA     _fcc_fpr0+2
                 LDA     htab
                 STA     _fcc_fpr0
-                DO      6+cl_hash_idiom_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+cl_hash_idiom_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+cl_hash_idiom_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_long_hi
-                DO      4+cl_hash_idiom_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+cl_hash_idiom_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+cl_hash_idiom_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 ASL
                 ASL
                 CLC
@@ -57,27 +33,9 @@ cl_hash_idiom_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     _fcc_img1
                 TYA
-                DO      6+cl_hash_idiom_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+cl_hash_idiom_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+cl_hash_idiom_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_long_hi
-                DO      4+cl_hash_idiom_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+cl_hash_idiom_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+cl_hash_idiom_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 SEC
                 SBC     #16
                 BCS     _clhash_L0
@@ -95,14 +53,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #16
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #64
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -116,14 +68,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #15
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #60
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -137,14 +83,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #14
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #56
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -158,14 +98,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #13
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #52
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -179,14 +113,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #12
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #48
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -200,14 +128,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #11
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #44
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -221,14 +143,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #10
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #40
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -242,14 +158,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #9
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #36
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -263,14 +173,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #8
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #32
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -284,14 +188,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #7
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #28
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -305,14 +203,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #6
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #24
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -326,14 +218,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #5
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #20
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -347,14 +233,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #4
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #16
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -368,14 +248,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #3
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #12
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -389,14 +263,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #8
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -410,14 +278,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #4
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
@@ -431,14 +293,8 @@ _clhash_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #16
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #64
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     3,S   ; fccstk d=0 b=3
@@ -557,12 +413,6 @@ cl_hash_idiom_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_img16
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     _fcc_img16
@@ -571,7 +421,6 @@ _clhash_L9
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #5006
                 BVC     _clhash_L12
@@ -604,11 +453,7 @@ _clhash_L10
                 INC     _fcc_img16
                 BRA     _clhash_L9
 _clhash_L11
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+4
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -625,10 +470,7 @@ _clhash_L11
                 FGX2_FARCALL cl_hash_idiom
                 PLY
                 PLY
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    arr+2,X
                 STA     _fcc_long_hi
                 LDA:    arr,X
@@ -645,10 +487,7 @@ _clhash_L14
                 LDA     #1
                 BRL     main_bandx
 _clhash_L13
-                LDA     #5004
-                ASL
-                ASL
-                TAX
+                LDX     #20016
                 LDA:    arr+2,X
                 STA     _fcc_long_hi
                 LDA:    arr,X
@@ -665,10 +504,7 @@ _clhash_L16
                 LDA     #2
                 BRA     main_bandx
 _clhash_L15
-                LDA     #5005
-                ASL
-                ASL
-                TAX
+                LDX     #20020
                 LDA:    arr+2,X
                 STA     _fcc_long_hi
                 LDA:    arr,X
@@ -698,9 +534,8 @@ _clhash_L19
                 EOR     #$8000
 _clhash_L22
                 BPL     _clhash_L21
-                LDA     #1
-                CLC
-                ADC     _fcc_img16
+                LDA     _fcc_img16
+                INC
                 ASL
                 ASL
                 TAX

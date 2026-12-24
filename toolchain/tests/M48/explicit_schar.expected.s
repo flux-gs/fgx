@@ -6,23 +6,8 @@
                 MX      %00
                 FGX2_EXPORT _explicit_schar_brightness_test
 _explicit_schar_brightness_test            ENT
-                DO      _explicit_schar_brightness_test_STKGUARD
-                BCC     _explicit_schar_brightness_test_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _explicit_schar_brightness_test_stkok
-_explicit_schar_brightness_test_stkovf       JMP     _fcc_stkoflow
-                FIN
 _explicit_schar_brightness_test_stkok
-                DO      4+_explicit_schar_brightness_test_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_explicit_schar_brightness_test_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+_explicit_schar_brightness_test_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 AND     #$00FF
                 JSR     _fcc_sx8
                 PHA
@@ -31,16 +16,7 @@ _explicit_schar_brightness_test_stkok
                 PLA
                 JSR     _fcc_ne16
                 PHA
-                DO      8+_explicit_schar_brightness_test_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_explicit_schar_brightness_test_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_explicit_schar_brightness_test_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 AND     #$00FF
                 JSR     _fcc_sx8
                 PHA
@@ -62,12 +38,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-2
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHA
                 PHB
@@ -216,7 +186,6 @@ _explicit_schar_L8
                 BRL     main_bandx
 _explicit_schar_L9
                 LDA     #200
-                AND     #$00FF
                 JSR     _fcc_sx8
                 CMP     #$FFC8
                 BEQ     _explicit_schar_L10
@@ -226,7 +195,6 @@ _explicit_schar_L9
 _explicit_schar_L10
                 LDA     plain
                 AND     #$00FF
-                TAX
                 CMP     #240
                 BNE     _explicit_schar_L12
                 LDA     plain
@@ -240,17 +208,15 @@ _explicit_schar_L11
                 LDX     #0
                 LDA:    str,X
                 AND     #$00FF
-                TAX
                 CMP     #128
                 BEQ     _explicit_schar_L13
                 LDA     #11
                 TAY
-                BRL     main_bandx
+                BRA     main_bandx
 _explicit_schar_L13
                 LDA     #255
                 STA     3,S   ; fccstk d=0 b=3
                 AND     #$00FF
-                TAX
                 CMP     #255
                 BEQ     _explicit_schar_L14
                 LDA     #12
@@ -258,8 +224,6 @@ _explicit_schar_L13
                 BRA     main_bandx
 _explicit_schar_L14
                 LDA     #200
-                AND     #$00FF
-                TAX
                 CMP     #200
                 BEQ     _explicit_schar_L15
                 LDA     #13
@@ -268,7 +232,6 @@ _explicit_schar_L14
 _explicit_schar_L15
                 LDA     s+1
                 AND     #$00FF
-                TAX
                 CMP     #224
                 BEQ     _explicit_schar_L16
                 LDA     #14
@@ -285,7 +248,6 @@ _explicit_schar_L16
                 BRA     main_bandx
 _explicit_schar_L17
                 LDA     #250
-                AND     #$00FF
                 STA     _fcc_img16
 _explicit_schar_L18
                 LDAL    KFGX_YIELD_MIRROR
@@ -293,12 +255,7 @@ _explicit_schar_L18
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
                 AND     #$00FF
-                PHA
-                LDA     #252
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #252
                 BEQ     _explicit_schar_L20
                 LDA     _fcc_img16
                 AND     #$00FF

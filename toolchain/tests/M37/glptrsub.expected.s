@@ -7,12 +7,6 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     _fcc_img0
@@ -67,9 +61,7 @@ _glptrsub_L2
                 STA     _fcc_ptr+2
                 LDA     lp
                 PHA
-                LDA     #3
-                ASL
-                ASL
+                LDA     #12
                 CLC
                 ADC     1,S
                 TAY
@@ -98,9 +90,7 @@ _glptrsub_L2
                 STA     _fcc_ptr+2
                 LDA     lp
                 PHA
-                LDA     #7
-                ASL
-                ASL
+                LDA     #28
                 CLC
                 ADC     1,S
                 TAY
@@ -125,10 +115,7 @@ _glptrsub_L2
                 STA     [_fcc_ptr],Y
                 PLA
                 PLA
-                LDA     #3
-                ASL
-                ASL
-                TAX
+                LDX     #12
                 LDA:    larr+2,X
                 STA     _fcc_long_hi
                 LDA:    larr,X
@@ -146,10 +133,7 @@ _glptrsub_L5
                 PLX
                 RTL
 _glptrsub_L4
-                LDA     #7
-                ASL
-                ASL
-                TAX
+                LDX     #28
                 LDA:    larr+2,X
                 STA     _fcc_long_hi
                 LDA:    larr,X
@@ -169,9 +153,7 @@ _glptrsub_L7
 _glptrsub_L6
                 LDA     #larr
                 PHA
-                LDA     #5
-                ASL
-                ASL
+                LDA     #20
                 CLC
                 ADC     1,S
                 TAY
@@ -188,9 +170,7 @@ _glptrsub_L6
                 LDA     _fcc_long_hi
                 STA:    $0002,X
                 PLA
-                LDA     #5
-                ASL
-                ASL
+                LDA     #20
                 STA     _fcc_tmp_b
                 LDA     lp+2
                 STA     _fcc_ptr+2
@@ -216,9 +196,7 @@ _glptrsub_L9
                 PLX
                 RTL
 _glptrsub_L8
-                LDA     #3
-                ASL
-                ASL
+                LDA     #12
                 STA     _fcc_tmp_b
                 LDA     lp+2
                 STA     _fcc_ptr+2
@@ -244,9 +222,7 @@ _glptrsub_L11
                 PLX
                 RTL
 _glptrsub_L10
-                LDA     #7
-                ASL
-                ASL
+                LDA     #28
                 STA     _fcc_tmp_b
                 LDA     lp+2
                 STA     _fcc_ptr+2
@@ -272,9 +248,7 @@ _glptrsub_L13
                 PLX
                 RTL
 _glptrsub_L12
-                LDA     #5
-                ASL
-                ASL
+                LDA     #20
                 STA     _fcc_tmp_b
                 LDA     lp+2
                 STA     _fcc_ptr+2

@@ -6,37 +6,16 @@
                 MX      %00
                 FGX2_EXPORT third
 third            ENT
-                DO      third_STKGUARD
-                BCC     third_stkovf
-                CMP     _fcc_stkfloor
-                BCS     third_stkok
-third_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 third_stkok
-                DO      6+third_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+third_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+third_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     8+third_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_ptr+2
-                DO      4+third_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+third_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+third_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+                LDA     6+third_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -63,6 +42,10 @@ third_stkok
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_eq16
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 third_FRAMESIZE   EQU     0
 third_STKGUARD    EQU     0
@@ -72,25 +55,16 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #6
-                TAX
                 CMP     #6
                 BNE     _typedef_sized_array_L1
                 LDA     #8
-                TAX
                 CMP     #8
                 BNE     _typedef_sized_array_L1
                 LDA     #6
-                TAX
                 CMP     #6
                 BEQ     _typedef_sized_array_L0
 _typedef_sized_array_L1
@@ -110,8 +84,7 @@ _typedef_sized_array_L0
                 CLC
                 ADC     #0
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -128,11 +101,7 @@ _typedef_sized_array_L0
                 PLA
                 LDA     #11
                 STA     g+2
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #gp
+                LDA     #gp+4
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -141,11 +110,7 @@ _typedef_sized_array_L0
                 LDA     #12
                 LDY     #2
                 STA     [_fcc_fpr0],Y
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #gp
+                LDA     #gp
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -169,14 +134,12 @@ _typedef_sized_array_L0
                 CLC
                 ADC     #0
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #5
                 BEQ     _typedef_sized_array_L2
 _typedef_sized_array_L3
@@ -196,28 +159,21 @@ _typedef_sized_array_L2
                 CLC
                 ADC     #0
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
                 PHA
-                LDA     #1
-                ASL
-                TAX
+                LDX     #2
                 LDA:    g,X
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #gp
+                LDA     #gp+4
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -230,11 +186,7 @@ _typedef_sized_array_L2
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #gp
+                LDA     #gp
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -247,14 +199,8 @@ _typedef_sized_array_L2
                 ADC     _fcc_tmp_b
                 INC
                 STA     7,S   ; fccstk d=0 b=7
-                PHA
-                LDA     #4
-                ASL
-                STA     _fcc_tmp_b
-                PLA
                 CLC
-                ADC     _fcc_tmp_b
-                TAX
+                ADC     #8
                 INC
                 INC
                 TAY

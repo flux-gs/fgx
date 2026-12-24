@@ -8,45 +8,12 @@
 _pidx_char_csum            ENT
                 PHA
                 PHA
-                DO      _pidx_char_csum_STKGUARD
-                BCC     _pidx_char_csum_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _pidx_char_csum_stkok
-_pidx_char_csum_stkovf       JMP     _fcc_stkoflow
-                FIN
 _pidx_char_csum_stkok
-                DO      8+_pidx_char_csum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_pidx_char_csum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_pidx_char_csum_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img2
-                DO      4+_pidx_char_csum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_pidx_char_csum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+_pidx_char_csum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img3
-                DO      6+_pidx_char_csum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_pidx_char_csum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_pidx_char_csum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img4
                 STZ     _fcc_img1
                 LDA     #0
@@ -97,13 +64,11 @@ _pidx_char_csum_FRAMESIZE   EQU     4
 _pidx_char_csum_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #65
                 SEP     #$20
                 MX      %10
@@ -134,6 +99,10 @@ main_stkok
                 PLY
                 PLY
                 PLY
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

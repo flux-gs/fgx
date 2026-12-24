@@ -6,31 +6,24 @@
                 MX      %00
                 FGX2_EXPORT usj_deep
 usj_deep            ENT
-                DO      usj_deep_STKGUARD
-                BCC     usj_deep_stkovf
-                CMP     _fcc_stkfloor
-                BCS     usj_deep_stkok
-usj_deep_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 usj_deep_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
                 LDA     #usj_env
                 PHA
-                DO      6+usj_deep_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+usj_deep_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+usj_deep_FRAMESIZE,S   ; fccstk d=2 b=4 fs
-                FIN
+                LDA     8+usj_deep_FRAMESIZE,S   ; fccstk d=2 b=6 fs
                 PLX
                 FGX2_FARCALL _longjmp
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 usj_deep_FRAMESIZE   EQU     0
 usj_deep_STKGUARD    EQU     0
@@ -38,12 +31,6 @@ usj_deep_STKGUARD    EQU     0
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
@@ -148,7 +135,6 @@ _usetjmp_L5
                 RTL
 _usetjmp_L6
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
@@ -225,7 +211,6 @@ _usetjmp_L7
                 ORA     _fcc_long_hi
                 BEQ     _usetjmp_L8
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1

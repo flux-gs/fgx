@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -27,8 +21,6 @@ main_stkok        TCS
                 ADC     #24
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -62,9 +54,7 @@ main_stkok        TCS
                 CLC
                 ADC     #24
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -95,9 +85,7 @@ main_stkok        TCS
                 PLA
                 LDA     #gms
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -313,9 +301,7 @@ _store_index_arrow_L3
                 LDA     [_fcc_fpr0],Y
                 CMP     #9
                 BNE     _store_index_arrow_L6
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 TAX
                 SEP     #$20
                 MX      %10
@@ -328,12 +314,10 @@ _store_index_arrow_L3
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #7
                 BEQ     _store_index_arrow_L5
 _store_index_arrow_L6
                 LDA     _fcc_img0
-                TAX
                 ORA     #16
                 STA     _fcc_img0
 _store_index_arrow_L5

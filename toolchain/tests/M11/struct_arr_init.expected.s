@@ -10,12 +10,6 @@ main            ENT
                 PEI     _fcc_img17
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STZ     _fcc_img17
                 LDA     #0
@@ -25,7 +19,6 @@ _struct_arr_init_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #3
                 BVC     _struct_arr_init_L3
@@ -69,12 +62,7 @@ _struct_arr_init_L2
                 LDA     #_struct_arr_init_S1
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #items
+                LDA     #items+6
                 STA     _fcc_fpr0
                 PHB
                 PHB

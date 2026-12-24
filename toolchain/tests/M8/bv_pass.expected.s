@@ -6,38 +6,22 @@
                 MX      %00
                 FGX2_EXPORT sum
 sum            ENT
-                DO      sum_STKGUARD
-                BCC     sum_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sum_stkok
-sum_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 sum_stkok
-                DO      4+sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+sum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 PHA
-                DO      8+sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+sum_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
+                LDA     10+sum_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 sum_FRAMESIZE   EQU     0
 sum_STKGUARD    EQU     0
@@ -47,12 +31,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb

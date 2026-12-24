@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
@@ -45,12 +39,8 @@ main_stkok        TCS
                 LDA     _fcc_img4
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img3
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 PHA
                 PHB
@@ -79,12 +69,8 @@ main_stkok        TCS
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 PHA
                 PHB
@@ -120,9 +106,7 @@ main_stkok        TCS
                 STA     [_fcc_img1],Y
                 LDA     #ptrs
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -343,7 +327,6 @@ _chain_index_arrow_read_L1
                 BRA     _chain_index_arrow_read_L3
 _chain_index_arrow_read_L2
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #100
                 STA     _fcc_img0

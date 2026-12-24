@@ -7,12 +7,6 @@
                 FGX2_EXPORT _arrelemstructstore_seed
 _arrelemstructstore_seed            ENT
                 PHA
-                DO      _arrelemstructstore_seed_STKGUARD
-                BCC     _arrelemstructstore_seed_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _arrelemstructstore_seed_stkok
-_arrelemstructstore_seed_stkovf       JMP     _fcc_stkoflow
-                FIN
 _arrelemstructstore_seed_stkok
                 LDA     #4369
                 STA     g_src+0
@@ -90,9 +84,9 @@ _arrelemstructstore_L3
                 INC
                 INC
                 STA     _fcc_fpr0
-                LDA     #36864
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #36864
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
@@ -155,9 +149,9 @@ _arrelemstructstore_L3
                 CLC
                 ADC     #8
                 STA     _fcc_fpr0
-                LDA     #45056
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #45056
                 STA     [_fcc_fpr0]
 _arrelemstructstore_L1
                 INC     _fcc_img0
@@ -195,43 +189,26 @@ _arrelemstructstore_seed_FRAMESIZE   EQU     2
 _arrelemstructstore_seed_STKGUARD    EQU     0
                 FGX2_EXPORT _arrelemstructstore_landed
 _arrelemstructstore_landed            ENT
-                DO      _arrelemstructstore_landed_STKGUARD
-                BCC     _arrelemstructstore_landed_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _arrelemstructstore_landed_stkok
-_arrelemstructstore_landed_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 _arrelemstructstore_landed_stkok
-                DO      4+_arrelemstructstore_landed_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_arrelemstructstore_landed_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+_arrelemstructstore_landed_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                STA     _fcc_img0
-                DO      6+_arrelemstructstore_landed_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_arrelemstructstore_landed_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     6+_arrelemstructstore_landed_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_img0
+                LDA     8+_arrelemstructstore_landed_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #4369
                 BEQ     _arrelemstructstore_L4
                 LDA     #1
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _arrelemstructstore_L4
                 LDA     _fcc_img1
@@ -254,6 +231,10 @@ _arrelemstructstore_L4
                 BEQ     _arrelemstructstore_L5
 _arrelemstructstore_L6
                 LDA     #2
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _arrelemstructstore_L5
                 LDA     _fcc_img1
@@ -262,25 +243,26 @@ _arrelemstructstore_L5
                 STA     _fcc_fpr0
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #17476
                 BEQ     _arrelemstructstore_L7
                 LDA     #3
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _arrelemstructstore_L7
                 LDA     #0
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _arrelemstructstore_landed_FRAMESIZE   EQU     0
 _arrelemstructstore_landed_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 PHA
                 PHB
@@ -389,7 +371,6 @@ _arrelemstructstore_L11
                 RTL
 _arrelemstructstore_L12
                 LDA     gt+26
-                TAX
                 CMP     #36866
                 BEQ     _arrelemstructstore_L13
                 LDA     #8
@@ -483,7 +464,6 @@ _arrelemstructstore_L16
                 RTL
 _arrelemstructstore_L17
                 LDA     gt+14
-                TAX
                 CMP     #36865
                 BEQ     _arrelemstructstore_L18
                 LDA     #17
@@ -558,7 +538,6 @@ _arrelemstructstore_L21
                 RTL
 _arrelemstructstore_L23
                 LDA     gt+2
-                TAX
                 CMP     #36864
                 BEQ     _arrelemstructstore_L24
                 LDA     #23
@@ -653,7 +632,6 @@ _arrelemstructstore_L31
                 RTL
 _arrelemstructstore_L32
                 LDA     gt+14
-                TAX
                 CMP     #36865
                 BEQ     _arrelemstructstore_L33
                 LDA     #36

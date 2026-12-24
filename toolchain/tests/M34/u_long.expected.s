@@ -7,12 +7,6 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STZ     _fcc_img0
                 LDA     #$8000
@@ -52,9 +46,7 @@ main_stkok
                 LDA     _fcc_long_b_hi
                 SBC     _fcc_long_hi
                 BCS     _u_long_L0
-                LDA     _fcc_img0
-                INC
-                STA     _fcc_img0
+                INC     _fcc_img0
 _u_long_L0
                 LDA     ua+2
                 STA     _fcc_long_hi

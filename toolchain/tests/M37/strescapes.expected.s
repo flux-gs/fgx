@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHB
                 PHB
@@ -58,7 +52,6 @@ main_stkok        TCS
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #27
                 BEQ     _strescapes_L0
                 LDA     #1
@@ -81,7 +74,6 @@ _strescapes_L0
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #91
                 BEQ     _strescapes_L1
                 LDA     #2
@@ -104,7 +96,6 @@ _strescapes_L1
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #50
                 BEQ     _strescapes_L2
                 LDA     #3
@@ -127,7 +118,6 @@ _strescapes_L2
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #74
                 BEQ     _strescapes_L3
                 LDA     #4
@@ -151,7 +141,6 @@ _strescapes_L3
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #27
                 BEQ     _strescapes_L4
                 LDA     #5
@@ -174,7 +163,6 @@ _strescapes_L4
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #91
                 BEQ     _strescapes_L5
                 LDA     #6
@@ -197,7 +185,6 @@ _strescapes_L5
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #72
                 BEQ     _strescapes_L6
                 LDA     #7
@@ -242,7 +229,6 @@ _strescapes_L7
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #27
                 BEQ     _strescapes_L8
                 LDA     #9
@@ -265,7 +251,6 @@ _strescapes_L8
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #91
                 BEQ     _strescapes_L9
                 LDA     #10
@@ -289,7 +274,6 @@ _strescapes_L9
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #65
                 BEQ     _strescapes_L10
                 LDA     #11
@@ -313,7 +297,6 @@ _strescapes_L10
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #7
                 BEQ     _strescapes_L11
                 LDA     #12
@@ -337,7 +320,6 @@ _strescapes_L11
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #27
                 BEQ     _strescapes_L12
                 LDA     #13
@@ -361,7 +343,6 @@ _strescapes_L12
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #220
                 BEQ     _strescapes_L13
                 LDA     #14

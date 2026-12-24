@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #100
                 STA     _fcc_img2
@@ -64,7 +58,6 @@ main_stkok        TCS
                 PLA
                 SEC
                 SBC     _fcc_tmp_b
-                TAX
                 SEC
                 SBC     #16
                 TAY

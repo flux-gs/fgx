@@ -6,23 +6,8 @@
                 MX      %00
                 FGX2_EXPORT reconstitute
 reconstitute            ENT
-                DO      reconstitute_STKGUARD
-                BCC     reconstitute_stkovf
-                CMP     _fcc_stkfloor
-                BCS     reconstitute_stkok
-reconstitute_stkovf       JMP     _fcc_stkoflow
-                FIN
 reconstitute_stkok
-                DO      4+reconstitute_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+reconstitute_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+reconstitute_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_for_int
                 STA     _fcc_fpr0+2
@@ -35,12 +20,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHA
                 PHB

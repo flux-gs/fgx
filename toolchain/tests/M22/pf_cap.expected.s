@@ -7,56 +7,14 @@
                 FGX2_EXPORT streq
 streq            ENT
                 PHA
-                DO      streq_STKGUARD
-                BCC     streq_stkovf
-                CMP     _fcc_stkfloor
-                BCS     streq_stkok
-streq_stkovf       JMP     _fcc_stkoflow
-                FIN
 streq_stkok
-                DO      4+streq_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+streq_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+streq_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img1
-                DO      6+streq_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+streq_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+streq_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img2
-                DO      8+streq_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+streq_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+streq_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img3
-                DO      10+streq_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+streq_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+streq_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     _fcc_img4
                 LDA     #0
                 STA     _fcc_img0
@@ -140,12 +98,6 @@ streq_STKGUARD    EQU     0
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STZ     _fcc_long_hi
                 LDA     #$0000

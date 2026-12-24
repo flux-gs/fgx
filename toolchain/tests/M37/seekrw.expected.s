@@ -8,38 +8,14 @@
 _seekrw_filesize            ENT
                 PHA
                 PHA
-                DO      _seekrw_filesize_STKGUARD
-                BCC     _seekrw_filesize_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _seekrw_filesize_stkok
-_seekrw_filesize_stkovf       JMP     _fcc_stkoflow
-                FIN
 _seekrw_filesize_stkok
                 LDA     #0
                 PHA
                 LDA     #0
                 PHA
-                DO      10+_seekrw_filesize_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_seekrw_filesize_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+_seekrw_filesize_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      8+_seekrw_filesize_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_seekrw_filesize_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_seekrw_filesize_FRAMESIZE,S   ; fccstk d=4 b=4 fs
-                FIN
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL open
@@ -83,12 +59,6 @@ _seekrw_mk35            ENT
                 PEI     _fcc_img16
                 PHA
                 PHA
-                DO      _seekrw_mk35_STKGUARD
-                BCC     _seekrw_mk35_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _seekrw_mk35_stkok
-_seekrw_mk35_stkovf       JMP     _fcc_stkoflow
-                FIN
 _seekrw_mk35_stkok
                 LDA     #0
                 STA     _fcc_img16
@@ -97,7 +67,6 @@ _seekrw_L1
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #35
                 BVC     _seekrw_L4
@@ -129,29 +98,10 @@ _seekrw_L2
                 BRA     _seekrw_L1
 _seekrw_L3
                 PEA     420
-                LDA     #1537
-                PHA
-                DO      10+_seekrw_mk35_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_seekrw_mk35_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                PEA     1537
                 LDA     10+_seekrw_mk35_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      8+_seekrw_mk35_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_seekrw_mk35_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_seekrw_mk35_FRAMESIZE,S   ; fccstk d=4 b=4 fs
-                FIN
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL open
@@ -203,12 +153,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-2
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
@@ -339,7 +283,6 @@ _seekrw_L9
                 LDA     _fcc_img0
                 STA     11,S   ; fccstk d=0 b=11
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CMP     #35
                 BNE     _seekrw_L12
                 LDA     11,S   ; fccstk d=0 b=11
@@ -347,17 +290,14 @@ _seekrw_L9
                 LDX     #32
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #88
                 BNE     _seekrw_L12
                 LDX     #34
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #90
                 BNE     _seekrw_L12
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 INC
                 STA     1,S   ; fccstk d=0 b=1
 _seekrw_L12
@@ -473,29 +413,24 @@ _seekrw_L12
                 FGX2_FARCALL close
                 PLY
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CMP     #35
                 BNE     _seekrw_L13
                 LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #48
                 BNE     _seekrw_L13
                 LDX     #7
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #55
                 BNE     _seekrw_L13
                 LDX     #8
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #97
                 BNE     _seekrw_L13
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 INC
                 INC
                 STA     1,S   ; fccstk d=0 b=1
@@ -561,7 +496,6 @@ _seekrw_L13
                 PLY
                 PLY
                 LDA     _fcc_img16
-                TAX
                 CMP     #8
                 BNE     _seekrw_L14
                 LDA     #8
@@ -580,7 +514,6 @@ _seekrw_L13
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #8
                 BNE     _seekrw_L14
                 LDA     #1
@@ -649,29 +582,24 @@ _seekrw_L15
                 CMP     #0
                 BEQ     _seekrw_L16
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CMP     #35
                 BNE     _seekrw_L16
                 LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #56
                 BNE     _seekrw_L16
                 LDX     #7
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #102
                 BNE     _seekrw_L16
                 LDX     #8
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #97
                 BNE     _seekrw_L16
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #4
                 STA     1,S   ; fccstk d=0 b=1
@@ -803,7 +731,6 @@ _seekrw_L18
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #8
                 BEQ     _seekrw_L19
 _seekrw_L20
@@ -868,41 +795,34 @@ _seekrw_L19
                 LDA     _fcc_img16
                 BEQ     _seekrw_L21
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CMP     #35
                 BNE     _seekrw_L21
                 LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #48
                 BNE     _seekrw_L21
                 LDX     #7
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #55
                 BNE     _seekrw_L21
                 LDX     #8
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #73
                 BNE     _seekrw_L21
                 LDX     #15
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #80
                 BNE     _seekrw_L21
                 LDX     #16
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #97
                 BNE     _seekrw_L21
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #8
                 STA     1,S   ; fccstk d=0 b=1

@@ -7,12 +7,6 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     _fcc_img0
@@ -43,12 +37,8 @@ main_stkok
                 LDA     p+2
                 STA     _fcc_fpr0+2
                 LDA     p
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 PHA
                 PHB
@@ -72,10 +62,7 @@ main_stkok
                 LDA     p
                 CLC
                 ADC     #12
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     #7
                 SEP     #$20
@@ -88,23 +75,14 @@ main_stkok
                 LDA     p
                 CLC
                 ADC     #16
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     #9
                 STA     [_fcc_fpr0]
                 LDA     t+2
                 STA     _fcc_fpr0+2
                 LDA     t
-                STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 PHA
                 PHB
@@ -126,12 +104,8 @@ main_stkok
                 LDA     t+2
                 STA     _fcc_fpr0+2
                 LDA     t
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 PHA
                 PHB
@@ -213,10 +187,7 @@ _paren_base_chain_L0
                 LDA     p
                 CLC
                 ADC     #12
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
@@ -232,11 +203,8 @@ _paren_base_chain_L1
                 LDA     p
                 CLC
                 ADC     #16
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 TAX
@@ -251,12 +219,8 @@ _paren_base_chain_L2
                 LDA     p+2
                 STA     _fcc_fpr0+2
                 LDA     p
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -400,12 +364,8 @@ _paren_base_chain_L5
                 LDA     p+2
                 STA     _fcc_fpr0+2
                 LDA     p
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA

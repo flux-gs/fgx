@@ -10,25 +10,19 @@ layout            ENT
                 TSC
                 SEC
                 SBC     #layout_FRAMESIZE
-                DO      layout_STKGUARD
                 BCC     layout_stkovf
                 CMP     _fcc_stkfloor
                 BCS     layout_stkok
 layout_stkovf       JMP     _fcc_stkoflow
-                FIN
 layout_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+layout_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #6+layout_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     6+layout_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #0
                 STA     _fcc_img0
@@ -165,8 +159,7 @@ _g53_layout_L10
                 CLC
                 ADC     #520
                 PHA
-                LDA     #129
-                ASL
+                LDA     #258
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -243,7 +236,6 @@ _g53_layout_L10
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
                 SEC
                 SBC     #30
                 CLC
@@ -261,17 +253,19 @@ layout_FRAMESIZE   EQU     780
 layout_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #4
                 PHA
                 FGX2_FARCALL layout
                 PLY
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

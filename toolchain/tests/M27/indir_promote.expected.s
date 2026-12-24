@@ -8,23 +8,8 @@
 ip_callee            ENT
                 PHA
                 PHA
-                DO      ip_callee_STKGUARD
-                BCC     ip_callee_stkovf
-                CMP     _fcc_stkfloor
-                BCS     ip_callee_stkok
-ip_callee_stkovf       JMP     _fcc_stkoflow
-                FIN
 ip_callee_stkok
-                DO      4+ip_callee_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+ip_callee_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+ip_callee_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img2
                 STZ     _fcc_img1
                 LDA     #0
@@ -33,12 +18,9 @@ _indir_promote_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img0
-                LDA     _fcc_img2
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img2
                 BVC     _indir_promote_L3
                 EOR     #$8000
 _indir_promote_L3
@@ -65,12 +47,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     _indir_promote_FA4+2
                 STA     _fcc_fpr0+2
@@ -88,7 +68,6 @@ _indir_promote_L5
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #3
                 BVC     _indir_promote_L8

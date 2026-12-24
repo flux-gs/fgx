@@ -8,22 +8,11 @@
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STZ     _fcc_img0
                 LDA     #1
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
+                LDA     #player
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -47,12 +36,7 @@ main_stkok
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
+                LDA     #player+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -77,9 +61,6 @@ main_stkok
                 REP     #$20
                 MX      %00
                 LDA     #0
-                ASL
-                ASL
-                ASL
                 CLC
                 ADC     #player
                 STA     _fcc_fpr0
@@ -127,12 +108,7 @@ main_stkok
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
+                LDA     #player
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -200,12 +176,7 @@ main_stkok
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
+                LDA     #player
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -285,12 +256,7 @@ _incdec_deref_chain_L1
                 REP     #$20
                 MX      %00
                 BNE     _incdec_deref_chain_L2
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
+                LDA     #player+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -326,12 +292,7 @@ _incdec_deref_chain_L1
                 ADC     #7
                 STA     _fcc_img0
 _incdec_deref_chain_L2
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
+                LDA     #player
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -356,12 +317,7 @@ _incdec_deref_chain_L2
                 ADC     #7
                 STA     _fcc_img0
 _incdec_deref_chain_L3
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
+                LDA     #player+8
                 STA     _fcc_fpr0
                 PHB
                 PHB

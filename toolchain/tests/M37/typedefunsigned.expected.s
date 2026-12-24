@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STZ     _fcc_long_hi
                 LDA     #$8589
@@ -272,7 +266,6 @@ _typedefunsigned_L8
                 LDX     #100
                 STX     _fcc_tmp_b
                 JSR     _fcc_divu16
-                TAX
                 CMP     #400
                 BEQ     _typedefunsigned_L9
                 LDA     #50
@@ -317,7 +310,6 @@ _typedefunsigned_L10
                 LSR
                 LSR
                 LSR
-                TAX
                 CMP     #2048
                 BEQ     _typedefunsigned_L11
                 LDA     #52
@@ -437,7 +429,6 @@ _typedefunsigned_L15
 _typedefunsigned_L17
                 LDA     _fcc_img3
                 AND     #$00FF
-                TAX
                 CMP     #200
                 BEQ     _typedefunsigned_L18
                 LDA     #57

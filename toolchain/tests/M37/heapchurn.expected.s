@@ -15,12 +15,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-12
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #20
                 STA     _fcc_img20
@@ -296,9 +290,9 @@ _heapchurn_L11
                 TXA
                 CMP     _fcc_tmp_b
                 BEQ     _heapchurn_L12
-                LDA     #200
+                LDA     _fcc_img18
                 CLC
-                ADC     _fcc_img18
+                ADC     #200
                 TAY
                 BRL     main_bandx
 _heapchurn_L12
@@ -339,9 +333,9 @@ _heapchurn_L13
                 PLA
                 CMP     _fcc_tmp_b
                 BEQ     _heapchurn_L16
-                LDA     #100
+                LDA     _fcc_img18
                 CLC
-                ADC     _fcc_img18
+                ADC     #100
                 TAY
                 BRL     main_bandx
 _heapchurn_L16
@@ -369,9 +363,9 @@ _heapchurn_L15
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 BEQ     _heapchurn_L17
-                LDA     #100
+                LDA     _fcc_img18
                 CLC
-                ADC     _fcc_img18
+                ADC     #100
                 TAY
                 BRA     main_bandx
 _heapchurn_L17
@@ -400,7 +394,6 @@ _heapchurn_L18
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #46
                 BVC     _heapchurn_L21

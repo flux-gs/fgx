@@ -6,23 +6,8 @@
                 MX      %00
                 FGX2_EXPORT fill
 fill            ENT
-                DO      fill_STKGUARD
-                BCC     fill_stkovf
-                CMP     _fcc_stkfloor
-                BCS     fill_stkok
-fill_stkovf       JMP     _fcc_stkoflow
-                FIN
 fill_stkok
-                DO      8+fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img0
 _far_byte_field_L0
                 LDAL    KFGX_YIELD_MIRROR
@@ -34,27 +19,9 @@ _far_byte_field_L0
                 STA     _fcc_img0
                 LDA     _fcc_tmp_b
                 BEQ     _far_byte_field_L1
-                DO      6+fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_ptr+2
-                DO      4+fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 PHA
                 LDA     _fcc_img0
                 CLC
@@ -94,12 +61,10 @@ first            ENT
                 TSC
                 SEC
                 SBC     #first_FRAMESIZE
-                DO      first_STKGUARD
                 BCC     first_stkovf
                 CMP     _fcc_stkfloor
                 BCS     first_stkok
 first_stkovf       JMP     _fcc_stkoflow
-                FIN
 first_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -132,12 +97,10 @@ second            ENT
                 TSC
                 SEC
                 SBC     #second_FRAMESIZE
-                DO      second_STKGUARD
                 BCC     second_stkovf
                 CMP     _fcc_stkfloor
                 BCS     second_stkok
 second_stkovf       JMP     _fcc_stkoflow
-                FIN
 second_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -245,7 +208,6 @@ second_stkok        TCS
                 BNE     _far_byte_field_L3
                 LDA     10,S   ; fccstk d=0 b=10
                 AND     #$00FF
-                TAX
                 CMP     #3
                 BNE     _far_byte_field_L3
                 LDA     7,S   ; fccstk d=0 b=7
@@ -288,7 +250,6 @@ _far_byte_field_L2
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 AND     #$00FF
-                TAX
                 CMP     #4
                 BNE     _far_byte_field_L6
                 TSC
@@ -351,7 +312,6 @@ _far_byte_field_L5
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 AND     #$00FF
-                TAX
                 CMP     #5
                 BNE     _far_byte_field_L9
                 TSC
@@ -361,12 +321,10 @@ _far_byte_field_L5
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 AND     #$00FF
-                TAX
                 CMP     #4
                 BNE     _far_byte_field_L9
                 LDA     10,S   ; fccstk d=0 b=10
                 AND     #$00FF
-                TAX
                 CMP     #6
                 BNE     _far_byte_field_L9
                 LDA     9,S   ; fccstk d=0 b=9
@@ -396,7 +354,6 @@ _far_byte_field_L8
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #85
                 BNE     _far_byte_field_L11
                 STZ     _fcc_ptr+2
@@ -411,7 +368,6 @@ _far_byte_field_L8
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #85
                 BEQ     _far_byte_field_L10
 _far_byte_field_L11
@@ -441,12 +397,6 @@ second_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 FGX2_FARCALL first
                 FGX2_FARCALL second

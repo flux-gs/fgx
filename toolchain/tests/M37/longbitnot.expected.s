@@ -8,12 +8,6 @@
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #$0080
                 STA     _fcc_long_hi
@@ -295,12 +289,7 @@ _longbitnot_L15
 _longbitnot_L14
                 LDA     #240
                 STA     sh
-                PHA
-                LDA     #15
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65520
                 STA     sh
                 CMP     #240
                 BEQ     _longbitnot_L16

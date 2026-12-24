@@ -6,25 +6,17 @@
                 MX      %00
                 FGX2_EXPORT _loopreg_helper
 _loopreg_helper            ENT
-                DO      _loopreg_helper_STKGUARD
-                BCC     _loopreg_helper_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _loopreg_helper_stkok
-_loopreg_helper_stkovf       JMP     _fcc_stkoflow
-                FIN
-_loopreg_helper_stkok
-                DO      4+_loopreg_helper_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+_loopreg_helper_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+_loopreg_helper_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                TAX
+_loopreg_helper_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+_loopreg_helper_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 INC
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _loopreg_helper_FRAMESIZE   EQU     0
 _loopreg_helper_STKGUARD    EQU     0
@@ -34,12 +26,6 @@ _loopreg_sum_loop            ENT
                 PEI     _fcc_img17
                 PHA
                 PHA
-                DO      _loopreg_sum_loop_STKGUARD
-                BCC     _loopreg_sum_loop_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _loopreg_sum_loop_stkok
-_loopreg_sum_loop_stkovf       JMP     _fcc_stkoflow
-                FIN
 _loopreg_sum_loop_stkok
                 STZ     _fcc_img17
                 LDA     _fcc_img17
@@ -47,18 +33,8 @@ _loopreg_sum_loop_stkok
                 FGX2_FARCALL _loopreg_helper
                 PLY
                 STA     _fcc_img17
-                LDA     #0
-                STA     _fcc_img16
-                DO      4+_loopreg_sum_loop_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_loopreg_sum_loop_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STZ     _fcc_img16
                 LDA     4+_loopreg_sum_loop_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img0
 _loopreg_L0
                 LDAL    KFGX_YIELD_MIRROR
@@ -83,18 +59,7 @@ _loopreg_L1
                 BRA     _loopreg_L0
 _loopreg_L2
                 LDA     _fcc_img0
-                DO      4+_loopreg_sum_loop_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #6+_loopreg_sum_loop_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
                 STA     4+_loopreg_sum_loop_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 LDA     _fcc_img17
                 PLX
                 PLX
@@ -111,12 +76,6 @@ _loopreg_with_break            ENT
                 PEI     _fcc_img17
                 PHA
                 PHA
-                DO      _loopreg_with_break_STKGUARD
-                BCC     _loopreg_with_break_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _loopreg_with_break_stkok
-_loopreg_with_break_stkovf       JMP     _fcc_stkoflow
-                FIN
 _loopreg_with_break_stkok
                 STZ     _fcc_img17
                 LDA     _fcc_img17
@@ -124,29 +83,16 @@ _loopreg_with_break_stkok
                 FGX2_FARCALL _loopreg_helper
                 PLY
                 STA     _fcc_img17
-                LDA     #0
-                STA     _fcc_img16
-                DO      4+_loopreg_with_break_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_loopreg_with_break_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STZ     _fcc_img16
                 LDA     4+_loopreg_with_break_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img0
 _loopreg_L4
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img16
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img16
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img0
                 BVC     _loopreg_L7
                 EOR     #$8000
 _loopreg_L7
@@ -166,18 +112,7 @@ _loopreg_L5
                 BRA     _loopreg_L4
 _loopreg_L6
                 LDA     _fcc_img0
-                DO      4+_loopreg_with_break_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #6+_loopreg_with_break_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
                 STA     4+_loopreg_with_break_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 LDA     _fcc_img17
                 PLX
                 PLX
@@ -194,12 +129,6 @@ _loopreg_with_cont            ENT
                 PEI     _fcc_img17
                 PHA
                 PHA
-                DO      _loopreg_with_cont_STKGUARD
-                BCC     _loopreg_with_cont_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _loopreg_with_cont_stkok
-_loopreg_with_cont_stkovf       JMP     _fcc_stkoflow
-                FIN
 _loopreg_with_cont_stkok
                 STZ     _fcc_img17
                 LDA     _fcc_img17
@@ -207,29 +136,16 @@ _loopreg_with_cont_stkok
                 FGX2_FARCALL _loopreg_helper
                 PLY
                 STA     _fcc_img17
-                LDA     #0
-                STA     _fcc_img16
-                DO      4+_loopreg_with_cont_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_loopreg_with_cont_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STZ     _fcc_img16
                 LDA     4+_loopreg_with_cont_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img0
 _loopreg_L9
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img16
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img16
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img0
                 BVC     _loopreg_L12
                 EOR     #$8000
 _loopreg_L12
@@ -249,18 +165,7 @@ _loopreg_L10
                 BRA     _loopreg_L9
 _loopreg_L11
                 LDA     _fcc_img0
-                DO      4+_loopreg_with_cont_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #6+_loopreg_with_cont_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
                 STA     4+_loopreg_with_cont_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 LDA     _fcc_img17
                 PLX
                 PLX
@@ -277,12 +182,6 @@ _loopreg_with_goto            ENT
                 PEI     _fcc_img17
                 PHA
                 PHA
-                DO      _loopreg_with_goto_STKGUARD
-                BCC     _loopreg_with_goto_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _loopreg_with_goto_stkok
-_loopreg_with_goto_stkovf       JMP     _fcc_stkoflow
-                FIN
 _loopreg_with_goto_stkok
                 STZ     _fcc_img17
                 LDA     _fcc_img17
@@ -297,21 +196,8 @@ _loopreg_L14
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
-                DO      4+_loopreg_with_goto_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_loopreg_with_goto_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+_loopreg_with_goto_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     4+_loopreg_with_goto_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 BVC     _loopreg_L17
                 EOR     #$8000
 _loopreg_L17
@@ -344,12 +230,6 @@ _loopreg_with_goto_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 PHA

@@ -6,36 +6,20 @@
                 MX      %00
                 FGX2_EXPORT deref
 deref            ENT
-                DO      deref_STKGUARD
-                BCC     deref_stkovf
-                CMP     _fcc_stkfloor
-                BCS     deref_stkok
-deref_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 deref_stkok
-                DO      4+deref_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+deref_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+deref_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                STA     _fcc_ptr
-                DO      6+deref_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+deref_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     6+deref_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_ptr
+                LDA     8+deref_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 deref_FRAMESIZE   EQU     0
 deref_STKGUARD    EQU     0
@@ -45,12 +29,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb

@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STZ     _fcc_img2
                 STZ     _fcc_img1
@@ -70,10 +64,7 @@ _sizeofdiv_L5
                 ADC     #6
                 STA     _fcc_img1
 _sizeofdiv_L6
-                LDA     #26
-                ASL
-                CLC
-                ADC     #26
+                LDA     #78
                 TAX
                 CMP     #78
                 BNE     _sizeofdiv_L7
@@ -124,14 +115,12 @@ _sizeofdiv_L8
                 LDX     #7
                 STX     _fcc_tmp_b
                 JSR     _fcc_divs16
-                TAX
                 CMP     #14
                 BNE     _sizeofdiv_L13
                 LDA     #100
                 LDX     #7
                 STX     _fcc_tmp_b
                 JSR     _fcc_mods16
-                TAX
                 CMP     #2
                 BNE     _sizeofdiv_L13
                 LDA     #1024
@@ -142,11 +131,9 @@ _sizeofdiv_L8
                 ASL
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
                 CMP     #1023
                 BNE     _sizeofdiv_L13
                 LDA     _fcc_img1
-                TAX
                 CLC
                 ADC     #6
                 STA     _fcc_img1

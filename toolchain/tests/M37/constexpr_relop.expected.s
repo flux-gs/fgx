@@ -6,23 +6,12 @@
                 MX      %00
                 FGX2_EXPORT classify
 classify            ENT
-                DO      classify_STKGUARD
-                BCC     classify_stkovf
-                CMP     _fcc_stkfloor
-                BCS     classify_stkok
-classify_stkovf       JMP     _fcc_stkoflow
-                FIN
-classify_stkok
-                DO      4+classify_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+classify_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+classify_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+classify_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+classify_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 CMP     #10
                 BEQ     _constexpr_relop_L1
                 CMP     #20
@@ -30,27 +19,41 @@ classify_stkok
                 BRA     _constexpr_relop_L3
 _constexpr_relop_L1
                 LDA     #1
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _constexpr_relop_L2
                 LDA     #2
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _constexpr_relop_L3
                 LDA     #0
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _constexpr_relop_L0
                 LDA     #0
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 classify_FRAMESIZE   EQU     0
 classify_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDX     #0
                 LDA:    _sa_dinode_is_64,X
                 AND     #$00FF
@@ -81,6 +84,10 @@ main_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

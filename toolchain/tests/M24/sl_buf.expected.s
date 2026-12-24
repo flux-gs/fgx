@@ -6,13 +6,11 @@
                 MX      %00
                 FGX2_EXPORT getbuf
 getbuf            ENT
-                DO      getbuf_STKGUARD
-                BCC     getbuf_stkovf
-                CMP     _fcc_stkfloor
-                BCS     getbuf_stkok
-getbuf_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 getbuf_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #65
                 SEP     #$20
                 MX      %10
@@ -27,6 +25,10 @@ getbuf_stkok
                 LDA     #getbuf_sl_buf
                 STA     _fcc_fpr0
                 PLA
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 getbuf_FRAMESIZE   EQU     0
 getbuf_STKGUARD    EQU     0
@@ -34,12 +36,6 @@ getbuf_STKGUARD    EQU     0
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 FGX2_FARCALL getbuf
                 LDA     _fcc_fpr0+2

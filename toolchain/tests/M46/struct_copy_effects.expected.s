@@ -6,59 +6,19 @@
                 MX      %00
                 FGX2_EXPORT one
 one            ENT
-                DO      one_STKGUARD
-                BCC     one_stkovf
-                CMP     _fcc_stkfloor
-                BCS     one_stkok
-one_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 one_stkok
-                DO      6+one_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+one_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+one_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      4+one_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+one_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+one_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                STA     _fcc_fpr0
-                DO      8+one_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+one_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     8+one_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     6+one_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0
+                LDA     10+one_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_tmp_b
                 DEC
-                DO      8+one_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #10+one_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
-                STA     8+one_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                STA     10+one_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 LDA     _fcc_tmp_b
                 ASL
                 ASL
@@ -66,51 +26,13 @@ one_stkok
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                DO      6+one_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+one_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+one_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     8+one_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr1+2
-                DO      4+one_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+one_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+one_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+                LDA     6+one_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr1
-                DO      10+one_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+one_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+one_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     12+one_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 DEC
-                DO      10+one_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #12+one_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
-                STA     10+one_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                STA     12+one_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 ASL
                 ASL
                 ASL
@@ -124,37 +46,19 @@ _struct_copy_effects_L0
                 DEY
                 DEY
                 BPL     _struct_copy_effects_L0
-                DO      8+one_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+one_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+one_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                TAX
-                DO      10+one_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+one_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+one_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     _fcc_tmp_b
-                TXA
+                ASL
+                ASL
                 CLC
                 ADC     _fcc_tmp_b
+                ASL
+                CLC
+                ADC     12+one_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 one_FRAMESIZE   EQU     0
 one_STKGUARD    EQU     0
@@ -164,12 +68,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -212,12 +110,7 @@ main_stkok        TCS
                 TAX
                 CMP     #3
                 BNE     _struct_copy_effects_L1
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #v
+                LDA     #v+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -282,12 +175,7 @@ _struct_copy_effects_L2
                 TAX
                 CMP     #3
                 BNE     _struct_copy_effects_L3
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #v
+                LDA     #v+16
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -336,12 +224,7 @@ _struct_copy_effects_L4
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #v
+                LDA     #v+8
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -400,12 +283,7 @@ _struct_copy_effects_L6
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #v
+                LDA     #v+16
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -421,12 +299,7 @@ _struct_copy_effects_L6
                 REP     #$20
                 MX      %00
                 BNE     _struct_copy_effects_L7
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #v
+                LDA     #v+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -474,15 +347,12 @@ _struct_copy_effects_L8
                 DEY
                 BPL     _struct_copy_effects_L8
                 LDA     15,S   ; fccstk d=0 b=15
-                TAX
                 CMP     #4
                 BNE     _struct_copy_effects_L9
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CMP     #13
                 BNE     _struct_copy_effects_L9
                 LDA     17,S   ; fccstk d=0 b=17
-                TAX
                 INC
                 INC
                 STA     17,S   ; fccstk d=0 b=17

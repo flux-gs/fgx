@@ -13,12 +13,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-8
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #16376
                 STA     _fcc_q3
@@ -218,9 +212,7 @@ _ldouble_stmt_L0
 _ldouble_stmt_L1
                 LDA     #ga
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -660,7 +652,6 @@ _ldouble_stmt_L5
                 FGX2_FARCALL _fcc_dadd
                 FGX2_FARCALL _fcc_dtol
                 STA     33,S   ; fccstk d=0 b=33
-                TAX
                 CMP     #8
                 BEQ     _ldouble_stmt_L6
                 LDA     #7

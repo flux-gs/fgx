@@ -6,13 +6,11 @@
                 MX      %00
                 FGX2_EXPORT _chainincdec_setup
 _chainincdec_setup            ENT
-                DO      _chainincdec_setup_STKGUARD
-                BCC     _chainincdec_setup_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _chainincdec_setup_stkok
-_chainincdec_setup_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 _chainincdec_setup_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #1
                 STA     L+0
                 LDA     #10
@@ -119,6 +117,10 @@ _chainincdec_setup_stkok
                 MX      %00
                 LDA     #6
                 STA     T+18
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _chainincdec_setup_FRAMESIZE   EQU     0
 _chainincdec_setup_STKGUARD    EQU     0
@@ -132,12 +134,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-10
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 FGX2_FARCALL _chainincdec_setup
                 PHA
@@ -172,7 +168,6 @@ main_stkok        TCS
                 INC
                 STA     [_fcc_fpr0]
                 LDA     L+2
-                TAX
                 CMP     #11
                 BEQ     _chainincdec_L0
                 LDA     #50
@@ -180,11 +175,9 @@ main_stkok        TCS
                 BRL     main_bandx
 _chainincdec_L0
                 LDA     L+0
-                TAX
                 CMP     #1
                 BNE     _chainincdec_L2
                 LDA     L+10
-                TAX
                 CMP     #2
                 BEQ     _chainincdec_L1
 _chainincdec_L2
@@ -206,7 +199,6 @@ _chainincdec_L1
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #11
                 BEQ     _chainincdec_L3
                 LDA     #52
@@ -220,7 +212,6 @@ _chainincdec_L3
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #11
                 BEQ     _chainincdec_L4
                 LDA     #53
@@ -247,7 +238,6 @@ _chainincdec_L4
                 INC
                 STA     [_fcc_fpr0]
                 LDA     L+2
-                TAX
                 CMP     #12
                 BEQ     _chainincdec_L5
                 LDA     #54
@@ -293,7 +283,6 @@ _chainincdec_L5
                 DEC
                 STA     [_fcc_fpr0]
                 LDA     L+2
-                TAX
                 CMP     #10
                 BEQ     _chainincdec_L6
                 LDA     #55
@@ -301,7 +290,6 @@ _chainincdec_L5
                 BRL     main_bandx
 _chainincdec_L6
                 LDA     L+0
-                TAX
                 CMP     #1
                 BNE     _chainincdec_L8
                 LDA     L+10
@@ -493,7 +481,6 @@ _chainincdec_L13
                 MX      %00
                 LDA     L+8
                 AND     #$00FF
-                TAX
                 CMP     #66
                 BEQ     _chainincdec_L15
                 LDA     #60
@@ -501,7 +488,6 @@ _chainincdec_L13
                 BRL     main_bandx
 _chainincdec_L15
                 LDA     L+2
-                TAX
                 CMP     #10
                 BEQ     _chainincdec_L16
                 LDA     #61
@@ -521,7 +507,6 @@ _chainincdec_L16
                 INC
                 STA     [_fcc_fpr0]
                 LDA     M+6
-                TAX
                 CMP     #21
                 BEQ     _chainincdec_L17
                 LDA     #62
@@ -529,11 +514,9 @@ _chainincdec_L16
                 BRL     main_bandx
 _chainincdec_L17
                 LDA     M+4
-                TAX
                 CMP     #3
                 BNE     _chainincdec_L19
                 LDA     M+14
-                TAX
                 CMP     #4
                 BEQ     _chainincdec_L18
 _chainincdec_L19
@@ -554,7 +537,6 @@ _chainincdec_L18
                 INC
                 STA     [_fcc_fpr0]
                 LDA     M+6
-                TAX
                 CMP     #22
                 BEQ     _chainincdec_L20
                 LDA     #64
@@ -576,7 +558,6 @@ _chainincdec_L20
                 INC
                 STA     [_fcc_fpr0]
                 LDA     L+2
-                TAX
                 CMP     #11
                 BEQ     _chainincdec_L21
                 LDA     #65
@@ -586,7 +567,6 @@ _chainincdec_L21
                 LDA     T+8
                 INC
                 STA     T+8
-                TAX
                 CMP     #6
                 BEQ     _chainincdec_L22
                 LDA     #66
@@ -594,7 +574,6 @@ _chainincdec_L21
                 BRL     main_bandx
 _chainincdec_L22
                 LDA     T+10
-                TAX
                 CMP     #30
                 BEQ     _chainincdec_L23
                 LDA     #72
@@ -673,7 +652,6 @@ _chainincdec_L26
                 BRA     _chainincdec_L25
 _chainincdec_L27
                 LDA     L+2
-                TAX
                 CMP     #5
                 BEQ     _chainincdec_L29
                 LDA     #68
@@ -681,11 +659,9 @@ _chainincdec_L27
                 BRA     main_bandx
 _chainincdec_L29
                 LDA     L+0
-                TAX
                 CMP     #1
                 BNE     _chainincdec_L31
                 LDA     L+10
-                TAX
                 CMP     #2
                 BEQ     _chainincdec_L30
 _chainincdec_L31
@@ -714,7 +690,6 @@ _chainincdec_L30
                 LDA     M+6
                 INC
                 STA     M+6
-                TAX
                 CMP     #1
                 BEQ     _chainincdec_L32
                 LDA     #70
@@ -734,7 +709,6 @@ _chainincdec_L32
                 INC
                 STA     [_fcc_fpr0]
                 LDA     L+2
-                TAX
                 CMP     #1
                 BEQ     _chainincdec_L33
                 LDA     #71

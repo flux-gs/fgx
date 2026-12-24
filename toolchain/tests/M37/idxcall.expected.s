@@ -10,12 +10,6 @@ via            ENT
                 TSC
                 SEC
                 SBC     #via_FRAMESIZE
-                DO      via_STKGUARD
-                BCC     via_stkovf
-                CMP     _fcc_stkfloor
-                BCS     via_stkok
-via_stkovf       JMP     _fcc_stkoflow
-                FIN
 via_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -31,16 +25,7 @@ via_stkok        TCS
                 PLA
                 TYA
                 PHA
-                DO      8+via_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+via_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+via_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 AND     #$00FF
                 TAY
                 LDA     1,S
@@ -81,12 +66,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHA
                 PHB
@@ -154,11 +133,9 @@ main_stkok        TCS
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #55
                 BNE     _idxcall_L0
                 LDA     17,S   ; fccstk d=0 b=17
-                TAX
                 CLC
                 ADC     #10
                 STA     17,S   ; fccstk d=0 b=17
@@ -179,11 +156,9 @@ _idxcall_L0
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #12
                 BNE     _idxcall_L1
                 LDA     17,S   ; fccstk d=0 b=17
-                TAX
                 CLC
                 ADC     #10
                 STA     17,S   ; fccstk d=0 b=17
@@ -225,7 +200,6 @@ _idxcall_L1
                 CMP     _fcc_long_b_hi
                 BNE     _idxcall_L2
                 LDA     17,S   ; fccstk d=0 b=17
-                TAX
                 CLC
                 ADC     #10
                 STA     17,S   ; fccstk d=0 b=17
@@ -256,11 +230,9 @@ _idxcall_L2
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #99
                 BNE     _idxcall_L3
                 LDA     17,S   ; fccstk d=0 b=17
-                TAX
                 CLC
                 ADC     #5
                 STA     17,S   ; fccstk d=0 b=17
@@ -305,11 +277,9 @@ _idxcall_L3
                 LDX     #3
                 LDA:    _idxcall_digs,X
                 AND     #$00FF
-                TAX
                 CMP     #120
                 BNE     _idxcall_L4
                 LDA     17,S   ; fccstk d=0 b=17
-                TAX
                 CLC
                 ADC     #4
                 STA     17,S   ; fccstk d=0 b=17
@@ -354,11 +324,9 @@ _idxcall_L4
                 LDX     #4
                 LDA:    _idxcall_digs,X
                 AND     #$00FF
-                TAX
                 CMP     #121
                 BNE     _idxcall_L5
                 LDA     17,S   ; fccstk d=0 b=17
-                TAX
                 CLC
                 ADC     #3
                 STA     17,S   ; fccstk d=0 b=17

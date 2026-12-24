@@ -6,18 +6,12 @@
                 MX      %00
                 FGX2_EXPORT _static_struct_array_local_sized
 _static_struct_array_local_sized            ENT
-                DO      _static_struct_array_local_sized_STKGUARD
-                BCC     _static_struct_array_local_sized_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _static_struct_array_local_sized_stkok
-_static_struct_array_local_sized_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 _static_struct_array_local_sized_stkok
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #_static_struct_array_local_sized_sl_a
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     #_static_struct_array_local_sized_sl_a
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -32,11 +26,7 @@ _static_struct_array_local_sized_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #_static_struct_array_local_sized_sl_a
+                LDA     #_static_struct_array_local_sized_sl_a+4
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -54,6 +44,10 @@ _static_struct_array_local_sized_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _static_struct_array_local_sized_FRAMESIZE   EQU     0
 _static_struct_array_local_sized_STKGUARD    EQU     0
@@ -61,12 +55,6 @@ _static_struct_array_local_sized_STKGUARD    EQU     0
 _static_struct_array_local_from_init            ENT
                 PHA
                 PHA
-                DO      _static_struct_array_local_from_init_STKGUARD
-                BCC     _static_struct_array_local_from_init_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _static_struct_array_local_from_init_stkok
-_static_struct_array_local_from_init_stkovf       JMP     _fcc_stkoflow
-                FIN
 _static_struct_array_local_from_init_stkok
                 STZ     _fcc_img1
                 LDA     #0
@@ -121,21 +109,13 @@ _static_struct_array_local_from_init_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 FGX2_FARCALL _static_struct_array_local_sized
-                TAX
                 CMP     #10
                 BNE     _static_struct_array_local_L4
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #21
                 STA     1,S   ; fccstk d=0 b=1

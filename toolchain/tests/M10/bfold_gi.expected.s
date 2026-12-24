@@ -9,12 +9,6 @@ _bfold_gi_imgfold            ENT
                 TSC
                 SEC
                 SBC     #_bfold_gi_imgfold_FRAMESIZE
-                DO      _bfold_gi_imgfold_STKGUARD
-                BCC     _bfold_gi_imgfold_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _bfold_gi_imgfold_stkok
-_bfold_gi_imgfold_stkovf       JMP     _fcc_stkoflow
-                FIN
 _bfold_gi_imgfold_stkok        TCS
                 STZ     _fcc_img1
                 LDA     #7
@@ -54,12 +48,6 @@ _bfold_gi_imgfold_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #8
                 STA     1,S   ; fccstk d=0 b=1

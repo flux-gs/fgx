@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #$FFFF
                 STA     _fcc_long_hi
@@ -299,7 +293,6 @@ _ulong_lit_conv_L7
                 BEQ     _ulong_lit_conv_L8
 _ulong_lit_conv_L9
                 LDA     25,S   ; fccstk d=0 b=25
-                TAX
                 ORA     #64
                 STA     25,S   ; fccstk d=0 b=25
 _ulong_lit_conv_L8

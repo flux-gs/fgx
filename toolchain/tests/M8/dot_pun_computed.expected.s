@@ -8,12 +8,6 @@
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 PHA
                 PHB
@@ -43,11 +37,7 @@ main_stkok
                 LDA     [_fcc_fpr0]
                 ORA     #42
                 STA     [_fcc_fpr0]
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #arena
+                LDA     #arena+4
                 STA     _fcc_fpr0
                 PHB
                 PHB

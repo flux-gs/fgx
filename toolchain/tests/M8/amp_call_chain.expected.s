@@ -6,23 +6,12 @@
                 MX      %00
                 FGX2_EXPORT pick
 pick            ENT
-                DO      pick_STKGUARD
-                BCC     pick_stkovf
-                CMP     _fcc_stkfloor
-                BCS     pick_stkok
-pick_stkovf       JMP     _fcc_stkoflow
-                FIN
-pick_stkok
-                DO      4+pick_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+pick_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     slot+0
                 PHA
                 PHB
@@ -32,6 +21,10 @@ pick_stkok
                 LDA     #slot
                 STA     _fcc_fpr0
                 PLA
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 pick_FRAMESIZE   EQU     0
 pick_STKGUARD    EQU     0
@@ -42,12 +35,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
@@ -75,11 +62,9 @@ _amp_call_chain_L0
                 LDA     #15
                 STA     [_fcc_fpr0]
                 LDA     slot+0
-                TAX
                 CMP     #15
                 BNE     _amp_call_chain_L1
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #10
                 STA     9,S   ; fccstk d=0 b=9
@@ -118,9 +103,7 @@ _amp_call_chain_L1
 _amp_call_chain_L2
                 LDA     9,S   ; fccstk d=0 b=9
                 PHA
-                LDA     #0
-                ASL
-                TAX
+                LDX     #0
                 LDA:    table,X
                 STA     _fcc_tmp_b
                 PLA

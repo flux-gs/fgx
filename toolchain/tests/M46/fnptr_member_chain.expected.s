@@ -6,26 +6,18 @@
                 MX      %00
                 FGX2_EXPORT add20
 add20            ENT
-                DO      add20_STKGUARD
-                BCC     add20_stkovf
-                CMP     _fcc_stkfloor
-                BCS     add20_stkok
-add20_stkovf       JMP     _fcc_stkoflow
-                FIN
-add20_stkok
-                DO      4+add20_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+add20_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+add20_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                TAX
+add20_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+add20_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 CLC
                 ADC     #20
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 add20_FRAMESIZE   EQU     0
 add20_STKGUARD    EQU     0
@@ -37,12 +29,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -197,11 +187,9 @@ _fnptr_member_chain_L3
                 ADC     #6
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #9
                 BNE     _fnptr_member_chain_L5
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #7
                 BEQ     _fnptr_member_chain_L4
 _fnptr_member_chain_L5
@@ -210,7 +198,6 @@ _fnptr_member_chain_L5
                 BRA     main_bandx
 _fnptr_member_chain_L4
                 LDA     13,S   ; fccstk d=0 b=13
-                TAX
                 SEC
                 SBC     #21
                 TAY

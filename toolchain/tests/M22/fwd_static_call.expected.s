@@ -6,13 +6,11 @@
                 MX      %00
                 FGX2_EXPORT early
 early            ENT
-                DO      early_STKGUARD
-                BCC     early_stkovf
-                CMP     _fcc_stkfloor
-                BCS     early_stkok
-early_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 early_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #3
                 PHA
                 FGX2_FARCALL _fwd_static_call_helper
@@ -23,60 +21,61 @@ early_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 early_FRAMESIZE   EQU     0
 early_STKGUARD    EQU     0
                 FGX2_EXPORT _fwd_static_call_helper
 _fwd_static_call_helper            ENT
-                DO      _fwd_static_call_helper_STKGUARD
-                BCC     _fwd_static_call_helper_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _fwd_static_call_helper_stkok
-_fwd_static_call_helper_stkovf       JMP     _fcc_stkoflow
-                FIN
-_fwd_static_call_helper_stkok
-                DO      4+_fwd_static_call_helper_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+_fwd_static_call_helper_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+_fwd_static_call_helper_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+_fwd_static_call_helper_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+_fwd_static_call_helper_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_tmp_b
                 ASL
                 CLC
                 ADC     _fcc_tmp_b
                 ASL
                 ASL
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _fwd_static_call_helper_FRAMESIZE   EQU     0
 _fwd_static_call_helper_STKGUARD    EQU     0
                 FGX2_EXPORT _fwd_static_call_tail
 _fwd_static_call_tail            ENT
-                DO      _fwd_static_call_tail_STKGUARD
-                BCC     _fwd_static_call_tail_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _fwd_static_call_tail_stkok
-_fwd_static_call_tail_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 _fwd_static_call_tail_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 FGX2_FARCALL _fwd_static_call_again
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _fwd_static_call_tail_FRAMESIZE   EQU     0
 _fwd_static_call_tail_STKGUARD    EQU     0
                 FGX2_EXPORT _fwd_static_call_again
 _fwd_static_call_again            ENT
-                DO      _fwd_static_call_again_STKGUARD
-                BCC     _fwd_static_call_again_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _fwd_static_call_again_stkok
-_fwd_static_call_again_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 _fwd_static_call_again_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #6
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _fwd_static_call_again_FRAMESIZE   EQU     0
 _fwd_static_call_again_STKGUARD    EQU     0
@@ -84,12 +83,6 @@ _fwd_static_call_again_STKGUARD    EQU     0
 main            ENT
                 PHA
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 FGX2_FARCALL early
                 STA     1,S   ; fccstk d=0 b=1

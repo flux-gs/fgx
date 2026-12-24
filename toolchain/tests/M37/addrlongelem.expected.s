@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
@@ -78,9 +72,9 @@ _addrlongelem_L3
                 PLA
                 TYA
                 PHA
-                LDA     #256
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #256
                 TAY
                 LDA     1,S
                 TAX
@@ -138,10 +132,7 @@ _addrlongelem_L4
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #2
-                ASL
-                ASL
-                TAX
+                LDX     #8
                 LDA:    _addrlongelem_al+2,X
                 STA     _fcc_long_hi
                 LDA:    _addrlongelem_al,X
@@ -164,10 +155,7 @@ _addrlongelem_L7
                 TYA
                 RTL
 _addrlongelem_L6
-                LDA     #1
-                ASL
-                ASL
-                TAX
+                LDX     #4
                 LDA:    _addrlongelem_al+2,X
                 STA     _fcc_long_hi
                 LDA:    _addrlongelem_al,X
@@ -190,10 +178,7 @@ _addrlongelem_L9
                 TYA
                 RTL
 _addrlongelem_L8
-                LDA     #3
-                ASL
-                ASL
-                TAX
+                LDX     #12
                 LDA:    _addrlongelem_al+2,X
                 STA     _fcc_long_hi
                 LDA:    _addrlongelem_al,X
@@ -218,9 +203,7 @@ _addrlongelem_L11
 _addrlongelem_L10
                 LDA     #_addrlongelem_al
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -263,7 +246,6 @@ _addrlongelem_L10
                 LDX     #$FFFF
 _addrlongelem_L13
                 STX     _fcc_long_hi
-                TAX
                 CMP     #4369
                 BEQ     _addrlongelem_L12
                 LDA     #54
@@ -284,7 +266,6 @@ _addrlongelem_L12
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
                 STZ     _fcc_long_hi
-                TAX
                 CMP     #4
                 BEQ     _addrlongelem_L14
                 LDA     #55
@@ -429,7 +410,6 @@ _addrlongelem_L19
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
                 LDA     [_fcc_img2]
-                TAX
                 CMP     #258
                 BEQ     _addrlongelem_L21
                 LDA     #59
@@ -447,11 +427,8 @@ _addrlongelem_L21
                 STA     _fcc_fpr0
                 LDA     #819
                 STA     [_fcc_fpr0]
-                LDA     #2
-                ASL
-                TAX
+                LDX     #4
                 LDA:    _addrlongelem_ai,X
-                TAX
                 CMP     #819
                 BEQ     _addrlongelem_L22
                 LDA     #60
@@ -463,11 +440,8 @@ _addrlongelem_L21
                 TYA
                 RTL
 _addrlongelem_L22
-                LDA     #1
-                ASL
-                TAX
+                LDX     #2
                 LDA:    _addrlongelem_ai,X
-                TAX
                 CMP     #257
                 BEQ     _addrlongelem_L23
                 LDA     #61
@@ -479,11 +453,8 @@ _addrlongelem_L22
                 TYA
                 RTL
 _addrlongelem_L23
-                LDA     #3
-                ASL
-                TAX
+                LDX     #6
                 LDA:    _addrlongelem_ai,X
-                TAX
                 CMP     #259
                 BEQ     _addrlongelem_L24
                 LDA     #62

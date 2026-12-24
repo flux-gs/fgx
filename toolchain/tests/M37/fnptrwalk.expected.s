@@ -6,75 +6,51 @@
                 MX      %00
                 FGX2_EXPORT fw_one
 fw_one            ENT
-                DO      fw_one_STKGUARD
-                BCC     fw_one_stkovf
-                CMP     _fcc_stkfloor
-                BCS     fw_one_stkok
-fw_one_stkovf       JMP     _fcc_stkoflow
-                FIN
-fw_one_stkok
-                DO      4+fw_one_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+fw_one_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+fw_one_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                TAX
+fw_one_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+fw_one_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 INC
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 fw_one_FRAMESIZE   EQU     0
 fw_one_STKGUARD    EQU     0
                 FGX2_EXPORT fw_two
 fw_two            ENT
-                DO      fw_two_STKGUARD
-                BCC     fw_two_stkovf
-                CMP     _fcc_stkfloor
-                BCS     fw_two_stkok
-fw_two_stkovf       JMP     _fcc_stkoflow
-                FIN
-fw_two_stkok
-                DO      4+fw_two_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+fw_two_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+fw_two_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                TAX
+fw_two_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+fw_two_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 INC
                 INC
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 fw_two_FRAMESIZE   EQU     0
 fw_two_STKGUARD    EQU     0
                 FGX2_EXPORT fw_big
 fw_big            ENT
-                DO      fw_big_STKGUARD
-                BCC     fw_big_stkovf
-                CMP     _fcc_stkfloor
-                BCS     fw_big_stkok
-fw_big_stkovf       JMP     _fcc_stkoflow
-                FIN
-fw_big_stkok
-                DO      4+fw_big_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+fw_big_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+fw_big_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                TAX
+fw_big_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+fw_big_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 CLC
                 ADC     #39
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 fw_big_FRAMESIZE   EQU     0
 fw_big_STKGUARD    EQU     0
@@ -84,12 +60,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-2
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHA
                 PHB
@@ -201,11 +175,7 @@ _fnptrwalk_L1
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
-                LDA     #3
-                ASL
-                ASL
-                CLC
-                ADC     #fw_tab
+                LDA     #fw_tab+12
                 STA     _fcc_fpr1
                 PHB
                 PHB

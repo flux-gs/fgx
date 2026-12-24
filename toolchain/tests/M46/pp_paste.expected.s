@@ -6,56 +6,14 @@
                 MX      %00
                 FGX2_EXPORT _pp_paste_same
 _pp_paste_same            ENT
-                DO      _pp_paste_same_STKGUARD
-                BCC     _pp_paste_same_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _pp_paste_same_stkok
-_pp_paste_same_stkovf       JMP     _fcc_stkoflow
-                FIN
 _pp_paste_same_stkok
-                DO      4+_pp_paste_same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_pp_paste_same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+_pp_paste_same_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img0
-                DO      6+_pp_paste_same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_pp_paste_same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_pp_paste_same_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img1
-                DO      8+_pp_paste_same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_pp_paste_same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_pp_paste_same_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img2
-                DO      10+_pp_paste_same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_pp_paste_same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+_pp_paste_same_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     _fcc_img3
 _pp_paste_L0
                 LDAL    KFGX_YIELD_MIRROR
@@ -115,12 +73,6 @@ _pp_paste_same_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     var123
                 CLC

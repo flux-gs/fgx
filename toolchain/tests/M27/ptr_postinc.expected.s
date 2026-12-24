@@ -8,34 +8,10 @@
 _ptr_postinc_sum_fwd            ENT
                 PHA
                 PHA
-                DO      _ptr_postinc_sum_fwd_STKGUARD
-                BCC     _ptr_postinc_sum_fwd_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _ptr_postinc_sum_fwd_stkok
-_ptr_postinc_sum_fwd_stkovf       JMP     _fcc_stkoflow
-                FIN
 _ptr_postinc_sum_fwd_stkok
-                DO      4+_ptr_postinc_sum_fwd_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_ptr_postinc_sum_fwd_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+_ptr_postinc_sum_fwd_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img2
-                DO      6+_ptr_postinc_sum_fwd_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_ptr_postinc_sum_fwd_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_ptr_postinc_sum_fwd_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img3
                 LDA     #0
                 STA     _fcc_img0
@@ -63,45 +39,12 @@ _ptr_postinc_sum_fwd_STKGUARD    EQU     0
                 FGX2_EXPORT _ptr_postinc_sum_bwd
 _ptr_postinc_sum_bwd            ENT
                 PHA
-                DO      _ptr_postinc_sum_bwd_STKGUARD
-                BCC     _ptr_postinc_sum_bwd_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _ptr_postinc_sum_bwd_stkok
-_ptr_postinc_sum_bwd_stkovf       JMP     _fcc_stkoflow
-                FIN
 _ptr_postinc_sum_bwd_stkok
-                DO      8+_ptr_postinc_sum_bwd_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_ptr_postinc_sum_bwd_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_ptr_postinc_sum_bwd_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img0
-                DO      4+_ptr_postinc_sum_bwd_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_ptr_postinc_sum_bwd_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+_ptr_postinc_sum_bwd_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img2
-                DO      6+_ptr_postinc_sum_bwd_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_ptr_postinc_sum_bwd_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_ptr_postinc_sum_bwd_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img3
                 LDA     #0
                 STA     _fcc_img1
@@ -110,18 +53,9 @@ _ptr_postinc_L2
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _ptr_postinc_L4
-                EOR     #$8000
+                BMI     _ptr_postinc_L3
+                BEQ     _ptr_postinc_L3
 _ptr_postinc_L4
-                BPL     _ptr_postinc_L3
                 LDA     _fcc_img1
                 PHA
                 LDA     [_fcc_img2]
@@ -147,45 +81,12 @@ _ptr_postinc_sum_bwd_STKGUARD    EQU     0
                 FGX2_EXPORT _ptr_postinc_isum_bwd
 _ptr_postinc_isum_bwd            ENT
                 PHA
-                DO      _ptr_postinc_isum_bwd_STKGUARD
-                BCC     _ptr_postinc_isum_bwd_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _ptr_postinc_isum_bwd_stkok
-_ptr_postinc_isum_bwd_stkovf       JMP     _fcc_stkoflow
-                FIN
 _ptr_postinc_isum_bwd_stkok
-                DO      8+_ptr_postinc_isum_bwd_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_ptr_postinc_isum_bwd_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_ptr_postinc_isum_bwd_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img0
-                DO      4+_ptr_postinc_isum_bwd_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_ptr_postinc_isum_bwd_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+_ptr_postinc_isum_bwd_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img2
-                DO      6+_ptr_postinc_isum_bwd_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_ptr_postinc_isum_bwd_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_ptr_postinc_isum_bwd_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img3
                 LDA     #0
                 STA     _fcc_img1
@@ -194,18 +95,9 @@ _ptr_postinc_L5
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _ptr_postinc_L7
-                EOR     #$8000
+                BMI     _ptr_postinc_L6
+                BEQ     _ptr_postinc_L6
 _ptr_postinc_L7
-                BPL     _ptr_postinc_L6
                 LDA     _fcc_img1
                 PHA
                 LDA     [_fcc_img2]
@@ -234,13 +126,11 @@ _ptr_postinc_isum_bwd_FRAMESIZE   EQU     2
 _ptr_postinc_isum_bwd_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     #1
                 SEP     #$20
                 MX      %10
@@ -345,6 +235,10 @@ main_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

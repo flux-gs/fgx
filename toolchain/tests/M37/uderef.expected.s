@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #65528
                 STA     cell
@@ -120,13 +114,11 @@ _uderef_L2
                 LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #54
                 BNE     _uderef_L5
                 LDX     #4
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #56
                 BNE     _uderef_L5
                 LDX     #5

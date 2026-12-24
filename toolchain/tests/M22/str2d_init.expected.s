@@ -7,16 +7,8 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
-                ASL
-                ASL
                 PHA
                 LDA     #0
                 CLC
@@ -33,8 +25,6 @@ main_stkok
                 RTL
 _str2d_init_L0
                 LDA     #0
-                ASL
-                ASL
                 PHA
                 LDA     #1
                 CLC
@@ -51,8 +41,6 @@ _str2d_init_L0
                 RTL
 _str2d_init_L1
                 LDA     #0
-                ASL
-                ASL
                 PHA
                 LDA     #2
                 CLC
@@ -69,8 +57,6 @@ _str2d_init_L1
                 RTL
 _str2d_init_L2
                 LDA     #0
-                ASL
-                ASL
                 PHA
                 LDA     #3
                 CLC
@@ -85,9 +71,7 @@ _str2d_init_L2
                 PLX
                 RTL
 _str2d_init_L3
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 PHA
                 LDA     #0
                 CLC
@@ -103,9 +87,7 @@ _str2d_init_L3
                 PLX
                 RTL
 _str2d_init_L4
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 PHA
                 LDA     #2
                 CLC
@@ -120,9 +102,7 @@ _str2d_init_L4
                 PLX
                 RTL
 _str2d_init_L5
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 PHA
                 LDA     #0
                 CLC
@@ -137,9 +117,7 @@ _str2d_init_L5
                 PLX
                 RTL
 _str2d_init_L6
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 PHA
                 LDA     #0
                 CLC
@@ -150,9 +128,7 @@ _str2d_init_L6
                 LDA:    dig,X
                 AND     #$00FF
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 PHA
                 LDA     #1
                 CLC

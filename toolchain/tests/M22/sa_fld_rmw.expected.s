@@ -7,12 +7,6 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     _fcc_img0
@@ -66,14 +60,7 @@ _sa_fld_rmw_L1
                 INC     _fcc_img0
                 BRA     _sa_fld_rmw_L0
 _sa_fld_rmw_L2
-                LDA     #2
-                ASL
-                INC
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #blk
+                LDA     #blk+24
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -84,14 +71,7 @@ _sa_fld_rmw_L2
                 DEC
                 LDY     #8
                 STA     [_fcc_fpr0],Y
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #blk
+                LDA     #blk
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -102,13 +82,7 @@ _sa_fld_rmw_L2
                 INC
                 LDY     #8
                 STA     [_fcc_fpr0],Y
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #blk
+                LDA     #blk+12
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -120,14 +94,7 @@ _sa_fld_rmw_L2
                 ADC     #5
                 LDY     #8
                 STA     [_fcc_fpr0],Y
-                LDA     #3
-                ASL
-                CLC
-                ADC     #3
-                ASL
-                ASL
-                CLC
-                ADC     #blk
+                LDA     #blk+36
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -139,14 +106,7 @@ _sa_fld_rmw_L2
                 SBC     #3
                 LDY     #8
                 STA     [_fcc_fpr0],Y
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #blk
+                LDA     #blk
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -155,13 +115,7 @@ _sa_fld_rmw_L2
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #blk
+                LDA     #blk+12
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -174,14 +128,7 @@ _sa_fld_rmw_L2
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #2
-                ASL
-                INC
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #blk
+                LDA     #blk+24
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -194,14 +141,7 @@ _sa_fld_rmw_L2
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #3
-                ASL
-                CLC
-                ADC     #3
-                ASL
-                ASL
-                CLC
-                ADC     #blk
+                LDA     #blk+36
                 STA     _fcc_fpr0
                 PHB
                 PHB

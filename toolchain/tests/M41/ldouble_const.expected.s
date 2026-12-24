@@ -8,34 +8,10 @@
 _ldouble_const_is            ENT
                 PHA
                 PHA
-                DO      _ldouble_const_is_STKGUARD
-                BCC     _ldouble_const_is_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _ldouble_const_is_stkok
-_ldouble_const_is_stkovf       JMP     _fcc_stkoflow
-                FIN
 _ldouble_const_is_stkok
-                DO      6+_ldouble_const_is_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_ldouble_const_is_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_ldouble_const_is_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      4+_ldouble_const_is_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+_ldouble_const_is_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+_ldouble_const_is_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img1
@@ -46,8 +22,6 @@ _ldouble_const_is_stkok
                 LDA     _fcc_img0
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -63,27 +37,9 @@ _ldouble_const_is_stkok
                 LDA     _fcc_long_b_lo
                 PEI     _fcc_long_hi
                 PHA
-                DO      18+_ldouble_const_is_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #18+_ldouble_const_is_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     18+_ldouble_const_is_FRAMESIZE,S   ; fccstk d=4 b=14 fs
-                FIN
                 STA     _fcc_long_hi
-                DO      16+_ldouble_const_is_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+_ldouble_const_is_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     16+_ldouble_const_is_FRAMESIZE,S   ; fccstk d=4 b=12 fs
-                FIN
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
@@ -101,9 +57,7 @@ _ldouble_const_is_stkok
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -119,27 +73,9 @@ _ldouble_const_is_stkok
                 LDA     _fcc_long_b_lo
                 PEI     _fcc_long_hi
                 PHA
-                DO      14+_ldouble_const_is_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+_ldouble_const_is_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     14+_ldouble_const_is_FRAMESIZE,S   ; fccstk d=4 b=10 fs
-                FIN
                 STA     _fcc_long_hi
-                DO      12+_ldouble_const_is_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_ldouble_const_is_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     12+_ldouble_const_is_FRAMESIZE,S   ; fccstk d=4 b=8 fs
-                FIN
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
@@ -165,13 +101,11 @@ _ldouble_const_is_FRAMESIZE   EQU     4
 _ldouble_const_is_STKGUARD    EQU     0
                 FGX2_EXPORT _ldouble_const_local_static
 _ldouble_const_local_static            ENT
-                DO      _ldouble_const_local_static_STKGUARD
-                BCC     _ldouble_const_local_static_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _ldouble_const_local_static_stkok
-_ldouble_const_local_static_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 _ldouble_const_local_static_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     _ldouble_const_local_static_sl_sl+6
                 STA     _fcc_q3
                 LDA     _ldouble_const_local_static_sl_sl+4
@@ -179,6 +113,10 @@ _ldouble_const_local_static_stkok
                 LDA     _ldouble_const_local_static_sl_sl+2
                 STA     _fcc_long_hi
                 LDA     _ldouble_const_local_static_sl_sl
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _ldouble_const_local_static_FRAMESIZE   EQU     0
 _ldouble_const_local_static_STKGUARD    EQU     0
@@ -188,12 +126,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -690,7 +622,6 @@ _ldouble_const_L8
                 RTL
 _ldouble_const_L9
                 LDA     #8
-                TAX
                 CMP     #8
                 BNE     _ldouble_const_L11
                 PEA     8
@@ -710,7 +641,6 @@ _ldouble_const_L11
                 RTL
 _ldouble_const_L10
                 LDA     #4
-                TAX
                 CMP     #4
                 BEQ     _ldouble_const_L12
                 LDA     #9
@@ -1266,15 +1196,8 @@ _ldouble_const_L25
                 PEI     _fcc_long_hi
                 PHA
                 LDA     #0
-                ASL
-                ASL
-                ASL
-                ASL
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1317,16 +1240,9 @@ _ldouble_const_L26
                 LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1361,7 +1277,6 @@ _ldouble_const_L26
                 RTL
 _ldouble_const_L27
                 LDA     #24
-                TAX
                 CMP     #24
                 BNE     _ldouble_const_L29
                 STZ     _fcc_long_hi
@@ -1404,7 +1319,6 @@ _ldouble_const_L29
                 RTL
 _ldouble_const_L28
                 LDA     gs+0
-                TAX
                 CMP     #5
                 BNE     _ldouble_const_L31
                 LDA     #$9999
@@ -1493,7 +1407,6 @@ _ldouble_const_L30
                 RTL
 _ldouble_const_L32
                 LDA     gi
-                TAX
                 CMP     #2
                 BEQ     _ldouble_const_L33
                 LDA     #28

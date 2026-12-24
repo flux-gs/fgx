@@ -6,13 +6,11 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 main_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -28,9 +26,7 @@ main_stkok
                 STA     _fcc_ptr+2
                 LDA     lp
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -56,10 +52,7 @@ main_stkok
                 STA     [_fcc_ptr],Y
                 PLA
                 PLA
-                LDA     #2
-                ASL
-                ASL
-                TAX
+                LDX     #8
                 LDA:    larr+2,X
                 STA     _fcc_long_hi
                 LDA:    larr,X
@@ -74,11 +67,13 @@ main_stkok
                 BEQ     _glptrhi_L0
 _glptrhi_L1
                 LDA     #1
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _glptrhi_L0
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 STA     _fcc_tmp_b
                 LDA     lp+2
                 STA     _fcc_ptr+2
@@ -101,11 +96,13 @@ _glptrhi_L0
                 BEQ     _glptrhi_L2
 _glptrhi_L3
                 LDA     #2
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _glptrhi_L2
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 STA     _fcc_tmp_b
                 LDA     lp+2
                 STA     _fcc_ptr+2
@@ -127,13 +124,15 @@ _glptrhi_L2
                 CMP     _fcc_long_b_hi
                 BNE     _glptrhi_L4
                 LDA     #3
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _glptrhi_L4
                 LDA     #larr
                 PHA
-                LDA     #4
-                ASL
-                ASL
+                LDA     #16
                 CLC
                 ADC     1,S
                 TAY
@@ -151,9 +150,7 @@ _glptrhi_L4
                 LDA     _fcc_long_hi
                 STA:    $0002,X
                 PLA
-                LDA     #4
-                ASL
-                ASL
+                LDA     #16
                 STA     _fcc_tmp_b
                 LDA     lp+2
                 STA     _fcc_ptr+2
@@ -176,9 +173,17 @@ _glptrhi_L4
                 BEQ     _glptrhi_L5
 _glptrhi_L6
                 LDA     #4
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _glptrhi_L5
                 LDA     #42
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

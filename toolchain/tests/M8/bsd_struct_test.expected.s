@@ -6,74 +6,25 @@
                 MX      %00
                 FGX2_EXPORT set_point
 set_point            ENT
-                DO      set_point_STKGUARD
-                BCC     set_point_stkovf
-                CMP     _fcc_stkfloor
-                BCS     set_point_stkok
-set_point_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 set_point_stkok
-                DO      4+set_point_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+set_point_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+set_point_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                STA     _fcc_img0
-                DO      6+set_point_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+set_point_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     6+set_point_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_img1
-                LDA     _fcc_img0
-                DO      8+set_point_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+set_point_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_img0
                 LDA     8+set_point_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     [_fcc_img0]
-                LDA     _fcc_img0
-                DO      10+set_point_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+set_point_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_img1
                 LDA     10+set_point_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                STA     [_fcc_img0]
+                LDA     12+set_point_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 LDY     #2
                 STA     [_fcc_img0],Y
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                DO      12+set_point_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+set_point_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+set_point_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
+                LDA     14+set_point_FRAMESIZE,S   ; fccstk d=0 b=14 fs
                 AND     #$00FF
                 SEP     #$20
                 MX      %10
@@ -81,6 +32,10 @@ set_point_stkok
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 set_point_FRAMESIZE   EQU     0
 set_point_STKGUARD    EQU     0
@@ -88,45 +43,12 @@ set_point_STKGUARD    EQU     0
 sum_xys            ENT
                 PHA
                 PHA
-                DO      sum_xys_STKGUARD
-                BCC     sum_xys_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sum_xys_stkok
-sum_xys_stkovf       JMP     _fcc_stkoflow
-                FIN
 sum_xys_stkok
-                DO      8+sum_xys_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+sum_xys_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+sum_xys_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img2
-                DO      4+sum_xys_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+sum_xys_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+sum_xys_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     _fcc_img3
-                DO      6+sum_xys_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+sum_xys_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+sum_xys_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img4
                 STZ     _fcc_img1
                 LDA     #0
@@ -135,12 +57,9 @@ _bsd_struct_test_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img0
-                LDA     _fcc_img2
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img2
                 BVC     _bsd_struct_test_L2
                 EOR     #$8000
 _bsd_struct_test_L2
@@ -205,12 +124,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb

@@ -7,12 +7,6 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #7
                 SEP     #$20
@@ -40,9 +34,7 @@ main_stkok
                 PLX
                 RTL
 _sizeof_const_L0
-                LDA     #511
-                ASL
-                TAX
+                LDX     #1022
                 LDA:    hdr,X
                 CMP     #9
                 BEQ     _sizeof_const_L1
@@ -50,9 +42,7 @@ _sizeof_const_L0
                 PLX
                 RTL
 _sizeof_const_L1
-                LDA     #5
-                ASL
-                TAX
+                LDX     #10
                 LDA:    main_sl_sb,X
                 CMP     #5
                 BEQ     _sizeof_const_L2

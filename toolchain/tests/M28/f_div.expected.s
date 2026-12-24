@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #16392
                 STA     _fcc_q3
@@ -56,7 +50,6 @@ main_stkok        TCS
                 TYA
                 JSR     _fcc_fdiv
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #1
                 BEQ     _f_div_L0
                 LDA     #1
@@ -104,7 +97,6 @@ _f_div_L0
                 TYA
                 FGX2_FARCALL _fcc_ddiv
                 FGX2_FARCALL _fcc_dtol
-                TAX
                 CMP     #3
                 BEQ     _f_div_L1
                 LDA     #2
@@ -156,7 +148,6 @@ _f_div_L1
                 TYA
                 JSR     _fcc_fdiv
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #42
                 BEQ     _f_div_L2
                 LDA     #3
@@ -239,7 +230,6 @@ _f_div_L2
                 TYA
                 FGX2_FARCALL _fcc_dmul
                 FGX2_FARCALL _fcc_dtol
-                TAX
                 CMP     #2
                 BEQ     _f_div_L3
                 LDA     #4
@@ -280,7 +270,6 @@ _f_div_L3
                 TYA
                 JSR     _fcc_fdiv
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #1
                 BEQ     _f_div_L4
                 LDA     #5
@@ -332,7 +321,6 @@ _f_div_L4
                 TYA
                 JSR     _fcc_fdiv
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #12
                 BEQ     _f_div_L5
                 LDA     #6
@@ -384,7 +372,6 @@ _f_div_L5
                 TYA
                 JSR     _fcc_fdiv
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #42
                 BNE     _f_div_L6
                 LDA     #42

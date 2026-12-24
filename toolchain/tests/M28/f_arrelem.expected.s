@@ -7,18 +7,10 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #la
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -38,9 +30,7 @@ main_stkok
                 PLA
                 LDA     #la
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -58,10 +48,7 @@ main_stkok
                 LDA     _fcc_long_hi
                 STA:    $0002,X
                 PLA
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    la+2,X
                 STA     _fcc_long_hi
                 LDA:    la,X
@@ -79,10 +66,7 @@ _f_arrelem_L1
                 PLX
                 RTL
 _f_arrelem_L0
-                LDA     #2
-                ASL
-                ASL
-                TAX
+                LDX     #8
                 LDA:    la+2,X
                 STA     _fcc_long_hi
                 LDA:    la,X
@@ -103,8 +87,6 @@ _f_arrelem_L2
                 LDA     #fa
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -127,9 +109,7 @@ _f_arrelem_L2
                 PLA
                 LDA     #fa
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -152,9 +132,7 @@ _f_arrelem_L2
                 PLA
                 LDA     #fa
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -189,10 +167,7 @@ _f_arrelem_L2
                 PLX
                 RTL
 _f_arrelem_L4
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    fa+2,X
                 STA     _fcc_long_hi
                 LDA:    fa,X

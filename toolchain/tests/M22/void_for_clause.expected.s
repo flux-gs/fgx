@@ -6,34 +6,36 @@
                 MX      %00
                 FGX2_EXPORT vbefore
 vbefore            ENT
-                DO      vbefore_STKGUARD
-                BCC     vbefore_stkovf
-                CMP     _fcc_stkfloor
-                BCS     vbefore_stkok
-vbefore_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 vbefore_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     gtrace
-                TAX
                 INC
                 STA     gtrace
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 vbefore_FRAMESIZE   EQU     0
 vbefore_STKGUARD    EQU     0
                 FGX2_EXPORT vafter
 vafter            ENT
-                DO      vafter_STKGUARD
-                BCC     vafter_stkovf
-                CMP     _fcc_stkfloor
-                BCS     vafter_stkok
-vafter_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 vafter_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     gtrace
-                TAX
                 CLC
                 ADC     #10
                 STA     gtrace
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 vafter_FRAMESIZE   EQU     0
 vafter_STKGUARD    EQU     0
@@ -41,12 +43,6 @@ vafter_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_img16
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STZ     gtrace
                 LDA     #0
@@ -61,7 +57,6 @@ _void_for_clause_L0
                 LDA     bavar
                 BEQ     _void_for_clause_L2
                 LDA     _fcc_img16
-                TAX
                 CLC
                 ADC     #1
                 STA     _fcc_img16

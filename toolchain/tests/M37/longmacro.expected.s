@@ -7,21 +7,11 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
-                LDA     #0
-                ASL
-                TAX
+                LDX     #0
                 LDA:    lm_tab,X
                 PHA
-                LDA     #1
-                ASL
-                TAX
+                LDX     #2
                 LDA:    lm_tab,X
                 STA     _fcc_tmp_b
                 PLA
@@ -30,8 +20,7 @@ main_stkok
                 SEC
                 SBC     #41
                 STA     _fcc_img0
-                LDA     #21
-                ASL
+                LDA     #42
                 CMP     #42
                 BEQ     _longmacro_L0
                 LDA     #0

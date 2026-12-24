@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #10
                 SEP     #$20
@@ -71,9 +65,7 @@ main_stkok        TCS
                 STA     gi
                 INC
                 STA     gi
-                LDA     #1
-                CLC
-                ADC     #buf
+                LDA     #buf+1
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -100,7 +92,6 @@ _paren_preinc_L1
                 RTL
 _paren_preinc_L0
                 LDA     _fcc_img0
-                TAX
                 CMP     #41
                 BEQ     _paren_preinc_L2
                 LDA     #2
@@ -113,7 +104,6 @@ _paren_preinc_L0
                 RTL
 _paren_preinc_L2
                 LDA     gi
-                TAX
                 CMP     #2
                 BEQ     _paren_preinc_L3
                 LDA     #3

@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 PHA
                 PHB
@@ -72,7 +66,6 @@ main_stkok        TCS
                 LDA     #21845
                 STA     _arrowdotchain_md+0
                 LDA     #0
-                ASL
                 CLC
                 ADC     #_arrowdotchain_md+2
                 STA     _fcc_fpr0
@@ -82,8 +75,7 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     #26208
                 STA     [_fcc_fpr0]
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     #_arrowdotchain_md+2
                 STA     _fcc_fpr0
@@ -93,8 +85,7 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     #26209
                 STA     [_fcc_fpr0]
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     #_arrowdotchain_md+2
                 STA     _fcc_fpr0
@@ -104,8 +95,7 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     #26210
                 STA     [_fcc_fpr0]
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     #_arrowdotchain_md+2
                 STA     _fcc_fpr0
@@ -158,7 +148,6 @@ main_stkok        TCS
                 ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #8738
                 BEQ     _arrowdotchain_L0
                 LDA     #50
@@ -177,7 +166,6 @@ _arrowdotchain_L0
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #4369
                 BEQ     _arrowdotchain_L1
                 LDA     #51
@@ -197,7 +185,6 @@ _arrowdotchain_L1
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #8738
                 BEQ     _arrowdotchain_L2
                 LDA     #52
@@ -216,7 +203,6 @@ _arrowdotchain_L2
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #4369
                 BEQ     _arrowdotchain_L3
                 LDA     #53
@@ -248,7 +234,6 @@ _arrowdotchain_L3
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #8738
                 BEQ     _arrowdotchain_L4
                 LDA     #54
@@ -268,7 +253,6 @@ _arrowdotchain_L4
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #8738
                 BEQ     _arrowdotchain_L5
                 LDA     #55
@@ -285,7 +269,6 @@ _arrowdotchain_L5
                 LDA     _arrowdotchain_bx
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #1911
                 BEQ     _arrowdotchain_L6
                 LDA     #56
@@ -308,7 +291,6 @@ _arrowdotchain_L6
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #17476
                 BEQ     _arrowdotchain_L7
                 LDA     #57
@@ -330,7 +312,6 @@ _arrowdotchain_L7
                 PLA
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #13107
                 BEQ     _arrowdotchain_L8
                 LDA     #58
@@ -352,14 +333,10 @@ _arrowdotchain_L8
                 PLA
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #26210
                 BEQ     _arrowdotchain_L9
                 LDA     #59
@@ -381,7 +358,6 @@ _arrowdotchain_L9
                 PLA
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #21845
                 BEQ     _arrowdotchain_L10
                 LDA     #60
@@ -408,7 +384,6 @@ _arrowdotchain_L10
                 ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #2989
                 BEQ     _arrowdotchain_L11
                 LDA     #61
@@ -427,7 +402,6 @@ _arrowdotchain_L11
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #4369
                 BEQ     _arrowdotchain_L12
                 LDA     #62
@@ -444,7 +418,6 @@ _arrowdotchain_L12
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #1911
                 BEQ     _arrowdotchain_L13
                 LDA     #63
@@ -474,18 +447,14 @@ _arrowdotchain_L13
                 PLA
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
                 LDA     [_fcc_img2]
-                TAX
                 CMP     #26209
                 BEQ     _arrowdotchain_L14
                 LDA     #64
@@ -501,14 +470,12 @@ _arrowdotchain_L14
                 STA     _fcc_ptr+2
                 LDA     _fcc_img2
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #26210
                 BEQ     _arrowdotchain_L15
                 LDA     #65
@@ -527,7 +494,6 @@ _arrowdotchain_L15
                 LDA     #2748
                 STA     [_fcc_fpr0]
                 LDA     _arrowdotchain_md+4
-                TAX
                 CMP     #2748
                 BEQ     _arrowdotchain_L16
                 LDA     #66
@@ -540,7 +506,6 @@ _arrowdotchain_L15
                 RTL
 _arrowdotchain_L16
                 LDA     _arrowdotchain_md+2
-                TAX
                 CMP     #26208
                 BEQ     _arrowdotchain_L17
                 LDA     #67
@@ -553,7 +518,6 @@ _arrowdotchain_L16
                 RTL
 _arrowdotchain_L17
                 LDA     _arrowdotchain_md+6
-                TAX
                 CMP     #26210
                 BEQ     _arrowdotchain_L18
                 LDA     #68

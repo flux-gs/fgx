@@ -6,18 +6,19 @@
                 MX      %00
                 FGX2_EXPORT _comma_stmt_bump
 _comma_stmt_bump            ENT
-                DO      _comma_stmt_bump_STKGUARD
-                BCC     _comma_stmt_bump_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _comma_stmt_bump_stkok
-_comma_stmt_bump_stkovf       JMP     _fcc_stkoflow
-                FIN
+                PEI     _fcc_fb
+                TSC
 _comma_stmt_bump_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
                 LDA     g
-                TAX
                 CLC
                 ADC     #5
                 STA     g
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 _comma_stmt_bump_FRAMESIZE   EQU     0
 _comma_stmt_bump_STKGUARD    EQU     0
@@ -29,12 +30,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -97,7 +92,6 @@ main_stkok        TCS
                 ADC     #10
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -117,7 +111,6 @@ main_stkok        TCS
                 ADC     _fcc_tmp_b
                 CLC
                 ADC     g
-                TAX
                 SEC
                 SBC     #5
                 TAY

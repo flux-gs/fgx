@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STZ     _fcc_img2
                 STZ     _fcc_img0
@@ -24,23 +18,16 @@ _comma_for_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img0
-                LDA     _fcc_img1
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img1
                 BVC     _comma_for_L3
                 EOR     #$8000
 _comma_for_L3
                 BPL     _comma_for_L2
-                LDA     _fcc_img2
-                INC
-                STA     _fcc_img2
+                INC     _fcc_img2
 _comma_for_L1
-                LDA     _fcc_img0
-                INC
-                STA     _fcc_img0
+                INC     _fcc_img0
                 LDA     _fcc_img1
                 TAX
                 SEC

@@ -9,12 +9,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #9
                 STA     _fcc_img1
@@ -264,12 +258,8 @@ _lshiftvar_L17
                 DEC
                 STA     _fcc_img2
                 LDA     _fcc_tmp_b
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
-                TXA
+                LDA     #0
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _lshiftvar_L19
@@ -313,9 +303,9 @@ _lshiftvar_L18
                 CMP     _fcc_long_b_hi
                 BEQ     _lshiftvar_L20
 _lshiftvar_L21
-                LDA     #10
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #10
                 TAY
                 TSC
                 CLC
@@ -440,9 +430,9 @@ _lshiftvar_L27
                 CMP     _fcc_long_b_hi
                 BEQ     _lshiftvar_L29
 _lshiftvar_L30
-                LDA     #20
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #20
                 TAY
                 TSC
                 CLC

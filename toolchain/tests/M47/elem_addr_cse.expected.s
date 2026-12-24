@@ -6,24 +6,13 @@
                 MX      %00
                 FGX2_EXPORT touch
 touch            ENT
-                DO      touch_STKGUARD
-                BCC     touch_stkovf
-                CMP     _fcc_stkfloor
-                BCS     touch_stkok
-touch_stkovf       JMP     _fcc_stkoflow
-                FIN
-touch_stkok
-                INC     _elem_addr_cse_calls
-                DO      4+touch_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+touch_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                INC     _elem_addr_cse_calls
+                LDA     6+touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_tmp_b
                 ASL
                 ASL
@@ -45,33 +34,15 @@ touch_stkok
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     #900
-                TAX
-                DO      4+touch_FRAMESIZE/256
-                TSC
                 CLC
-                ADC     #4+touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
-                CLC
-                ADC     _fcc_tmp_b
+                ADC     6+touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 LDY     #86
                 STA     [_fcc_fpr0],Y
-                DO      4+touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+                LDA     6+touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 touch_FRAMESIZE   EQU     0
 touch_STKGUARD    EQU     0
@@ -82,12 +53,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STZ     _fcc_img17
                 LDA     #0
@@ -145,14 +110,14 @@ _elem_addr_cse_L3
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #100
+                LDA     _fcc_img16
                 CLC
-                ADC     _fcc_img16
+                ADC     #100
                 LDY     #86
                 STA     [_fcc_fpr0],Y
-                LDA     #1000
+                LDA     _fcc_img16
                 CLC
-                ADC     _fcc_img16
+                ADC     #1000
                 LDY     #88
                 STA     [_fcc_fpr0],Y
 _elem_addr_cse_L1
@@ -217,7 +182,6 @@ _elem_addr_cse_L4
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img17
-                TAX
                 CMP     #7
                 BEQ     _elem_addr_cse_L5
                 LDA     #1
@@ -317,7 +281,6 @@ _elem_addr_cse_L6
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img17
-                TAX
                 CMP     #120
                 BEQ     _elem_addr_cse_L7
                 LDA     #2
@@ -349,7 +312,6 @@ _elem_addr_cse_L7
                 LDY     #86
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_img17
-                TAX
                 CMP     #104
                 BNE     _elem_addr_cse_L8
                 LDA     _fcc_img16
@@ -604,11 +566,9 @@ _elem_addr_cse_L21
                 LDA     _fcc_img0
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     _fcc_img17
-                TAX
                 CMP     #49
                 BNE     _elem_addr_cse_L24
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CMP     #7
                 BEQ     _elem_addr_cse_L23
 _elem_addr_cse_L24
@@ -666,7 +626,6 @@ _elem_addr_cse_L26
                 BRA     main_uL_again
 _elem_addr_cse_L25
                 LDA     _fcc_img17
-                TAX
                 CMP     #60
                 BEQ     _elem_addr_cse_L27
                 LDA     #7
@@ -674,7 +633,6 @@ _elem_addr_cse_L25
                 BRA     main_bandx
 _elem_addr_cse_L27
                 LDA     _elem_addr_cse_calls
-                TAX
                 CMP     #1
                 BEQ     _elem_addr_cse_L28
                 LDA     #8

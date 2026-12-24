@@ -7,12 +7,6 @@
                 FGX2_EXPORT main
 main            ENT
                 PHA
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
@@ -28,9 +22,7 @@ main_stkok
                 STA     gp
                 LDA     _fcc_fpr0+2
                 STA     gp+2
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     #gs+2
                 STA     _fcc_fpr0
@@ -47,9 +39,7 @@ main_stkok
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     #gs+2
                 STA     _fcc_fpr0
@@ -85,12 +75,8 @@ main_stkok
                 LDA     gp
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -129,14 +115,11 @@ main_stkok
                 CMP     _fcc_long_b_hi
                 BNE     _arrfield_L0
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
 _arrfield_L0
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     #gs+14
                 STA     _fcc_fpr0
@@ -396,7 +379,6 @@ _arrfield_L1
                 STA     1,S   ; fccstk d=0 b=1
 _arrfield_L2
                 LDA     #0
-                ASL
                 CLC
                 ADC     #gs+26
                 STA     _fcc_fpr0
@@ -408,7 +390,6 @@ _arrfield_L2
                 LDA     #$9C40
                 STA     [_fcc_fpr0]
                 LDA     #0
-                ASL
                 CLC
                 ADC     #gs+26
                 STA     _fcc_fpr0
@@ -432,7 +413,6 @@ _arrfield_L2
                 ADC     _fcc_tmp_b
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #0
-                ASL
                 CLC
                 ADC     #gs+30
                 STA     _fcc_fpr0
@@ -443,7 +423,6 @@ _arrfield_L2
                 LDA     #3
                 STA     [_fcc_fpr0]
                 LDA     #0
-                ASL
                 CLC
                 ADC     #gs+30
                 STA     _fcc_fpr0
@@ -464,13 +443,7 @@ _arrfield_L2
                 CLC
                 ADC     #30
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 SEC
                 SBC     #9
                 STA     [_fcc_fpr0]

@@ -9,12 +9,6 @@ store            ENT
                 TSC
                 SEC
                 SBC     #store_FRAMESIZE
-                DO      store_STKGUARD
-                BCC     store_stkovf
-                CMP     _fcc_stkfloor
-                BCS     store_stkok
-store_stkovf       JMP     _fcc_stkoflow
-                FIN
 store_stkok        TCS
                 LDA     dol+2
                 STA     _fcc_fpr0+2
@@ -30,11 +24,8 @@ store_stkok        TCS
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img3
@@ -98,16 +89,7 @@ _gptr_heap_L1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img4
                 STA     _fcc_fpr0
-                DO      4+store_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+store_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+store_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 STA     [_fcc_fpr0]
                 LDA     #0
                 TAY
@@ -123,12 +105,6 @@ store_STKGUARD    EQU     0
 parse            ENT
                 PHA
                 PHA
-                DO      parse_STKGUARD
-                BCC     parse_stkovf
-                CMP     _fcc_stkfloor
-                BCS     parse_stkok
-parse_stkovf       JMP     _fcc_stkoflow
-                FIN
 parse_stkok
                 LDA     zero+2
                 STA     _fcc_img1
@@ -138,16 +114,7 @@ parse_stkok
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                DO      4+parse_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #4+parse_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     4+parse_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
                 ASL
                 CLC
                 ADC     _fcc_fpr0
@@ -193,23 +160,16 @@ parse_FRAMESIZE   EQU     4
 parse_STKGUARD    EQU     0
                 FGX2_EXPORT consume
 consume            ENT
-                DO      consume_STKGUARD
-                BCC     consume_stkovf
-                CMP     _fcc_stkfloor
-                BCS     consume_stkok
-consume_stkovf       JMP     _fcc_stkoflow
-                FIN
-consume_stkok
-                DO      4+consume_FRAMESIZE/256
+                PEI     _fcc_fb
                 TSC
-                CLC
-                ADC     #4+consume_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     4+consume_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                FIN
+consume_stkok
+                STA     _fcc_fb
+                INC     _fcc_fb
+                LDA     6+consume_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                TAY
+                PLA
+                STA     _fcc_fb
+                TYA
                 RTL
 consume_FRAMESIZE   EQU     0
 consume_STKGUARD    EQU     0
@@ -221,12 +181,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-6
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 LDA     #64
                 JSR     _fcc_long_from_int
@@ -340,11 +294,9 @@ _gptr_heap_L8
                 BRA     _gptr_heap_L7
 _gptr_heap_L9
                 LDA     _fcc_img18
-                TAX
                 CMP     #18
                 BEQ     _gptr_heap_L10
                 LDA     _fcc_img18
-                TAX
                 AND     #255
                 TAY
                 BRA     main_bandx
