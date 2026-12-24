@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from glptrhash.c
 ;---------------------------------------
@@ -20,13 +20,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #storage
                 STA     _fcc_fpr0
                 PLA
@@ -35,13 +32,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     htab+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #cstorage
                 STA     _fcc_fpr0
                 PLA
@@ -63,12 +57,8 @@ _glptrhash_L0
                 EOR     #$8000
 _glptrhash_L3
                 BPL     _glptrhash_L2
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 PHA
                 LDA     _fcc_img0
@@ -84,8 +74,7 @@ _glptrhash_L3
                 PHA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
                 STA     _fcc_tmp_b
@@ -100,12 +89,8 @@ _glptrhash_L3
                 STA     [_fcc_ptr],Y
                 PLA
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     codetab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     codetab
                 PHA
                 LDA     _fcc_img0
@@ -173,10 +158,7 @@ _glptrhash_L2
                 ROL     _fcc_long_hi
                 ASL
                 ROL     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img7
                 STA     _fcc_long_hi
@@ -195,8 +177,7 @@ _glptrhash_L2
                 LDA     _fcc_long_hi
                 STA     _fcc_img9
                 TYA
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     21,S   ; fccstk d=0 b=21
                 STA     _fcc_tmp_b
                 TXA
@@ -210,10 +191,7 @@ _glptrhash_L2
                 STX     _fcc_long_b_hi
                 PLA
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_long_b_lo
                 LDX     _fcc_long_b_hi
@@ -260,12 +238,8 @@ _glptrhash_L4
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 CLC
                 ADC     _fcc_tmp_b
@@ -299,12 +273,8 @@ _glptrhash_L6
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 CLC
                 ADC     _fcc_tmp_b
@@ -335,12 +305,8 @@ _glptrhash_L9
                 TYA
                 RTL
 _glptrhash_L8
-                SEP     #$20
-                MX      %10
                 LDA     codetab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     codetab
                 PHA
                 LDA     _fcc_img3
@@ -390,12 +356,8 @@ _glptrhash_L8
                 PLA
                 PLA
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 PHA
                 LDA     _fcc_img2
@@ -431,12 +393,8 @@ _glptrhash_L8
                 LDA     _fcc_img2
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     codetab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     codetab
                 CLC
                 ADC     _fcc_tmp_b
@@ -484,12 +442,8 @@ _glptrhash_L11
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 CLC
                 ADC     _fcc_tmp_b

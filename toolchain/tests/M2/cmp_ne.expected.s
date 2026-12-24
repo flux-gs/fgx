@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from cmp_ne.c
 ;---------------------------------------
@@ -19,17 +19,12 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #7
-                TAX
+                LDX     #7
                 LDA     #7
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_ne16
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

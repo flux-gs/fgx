@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from fn_param.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 triple_it            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #triple_it_FRAMESIZE
                 DO      triple_it_STKGUARD
                 BCC     triple_it_stkovf
                 CMP     _fcc_stkfloor
                 BCS     triple_it_stkok
 triple_it_stkovf       JMP     _fcc_stkoflow
                 FIN
-triple_it_stkok        TCS
+triple_it_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+triple_it_FRAMESIZE/256
@@ -34,10 +32,6 @@ triple_it_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #triple_it_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -107,10 +101,6 @@ apply_stkok        TCS
 _fn_param_L0
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #apply_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -121,38 +111,27 @@ apply_STKGUARD    EQU     1
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #14
                 PHA
-                SEP     #$20
-                MX      %10
                 LDA     _fn_param_FA1+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fn_param_FA1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL apply
                 PLY
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

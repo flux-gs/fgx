@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from heapops.c
 ;---------------------------------------
@@ -23,10 +23,7 @@ main_stkok        TCS
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #64
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL malloc
                 PLY
@@ -45,45 +42,35 @@ main_stkok        TCS
                 ADC     #8
                 STA     9,S   ; fccstk d=0 b=9
 _heapops_L0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_heapops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL strcpy
                 PLY
                 PLY
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_heapops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL strcmp
                 PLY
                 PLY
@@ -99,17 +86,13 @@ _heapops_L0
 _heapops_L1
                 LDA     #4096
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL realloc
                 PLY
                 PLY
@@ -129,23 +112,18 @@ _heapops_L1
                 ADC     #8
                 STA     9,S   ; fccstk d=0 b=9
 _heapops_L2
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_heapops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=4 b=5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL strcmp
                 PLY
                 PLY
@@ -162,18 +140,14 @@ _heapops_L3
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL free
                 PLY
                 PLY
                 LDA     #30000
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL malloc
                 PLY

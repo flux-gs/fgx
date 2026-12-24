@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from namecache.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 kc_panic            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #kc_panic_FRAMESIZE
                 DO      kc_panic_STKGUARD
                 BCC     kc_panic_stkovf
                 CMP     _fcc_stkfloor
                 BCS     kc_panic_stkok
 kc_panic_stkovf       JMP     _fcc_stkoflow
                 FIN
-kc_panic_stkok        TCS
+kc_panic_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #99
@@ -24,10 +22,6 @@ kc_panic_stkok        TCS
                 FGX2_FARCALL exit
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #kc_panic_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -38,22 +32,16 @@ kc_panic_STKGUARD    EQU     0
 kc_sleep            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #kc_sleep_FRAMESIZE
                 DO      kc_sleep_STKGUARD
                 BCC     kc_sleep_stkovf
                 CMP     _fcc_stkfloor
                 BCS     kc_sleep_stkok
 kc_sleep_stkovf       JMP     _fcc_stkoflow
                 FIN
-kc_sleep_stkok        TCS
+kc_sleep_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 TAY
-                TSC
-                CLC
-                ADC     #kc_sleep_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -64,22 +52,16 @@ kc_sleep_STKGUARD    EQU     0
 kc_wakeup            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #kc_wakeup_FRAMESIZE
                 DO      kc_wakeup_STKGUARD
                 BCC     kc_wakeup_stkovf
                 CMP     _fcc_stkfloor
                 BCS     kc_wakeup_stkok
 kc_wakeup_stkovf       JMP     _fcc_stkoflow
                 FIN
-kc_wakeup_stkok        TCS
+kc_wakeup_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 TAY
-                TSC
-                CLC
-                ADC     #kc_wakeup_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -90,23 +72,17 @@ kc_wakeup_STKGUARD    EQU     0
 kc_curpid            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #kc_curpid_FRAMESIZE
                 DO      kc_curpid_STKGUARD
                 BCC     kc_curpid_stkovf
                 CMP     _fcc_stkfloor
                 BCS     kc_curpid_stkok
 kc_curpid_stkovf       JMP     _fcc_stkoflow
                 FIN
-kc_curpid_stkok        TCS
+kc_curpid_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #kc_curpid_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -117,23 +93,17 @@ kc_curpid_STKGUARD    EQU     0
 vinvalbuf            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #vinvalbuf_FRAMESIZE
                 DO      vinvalbuf_STKGUARD
                 BCC     vinvalbuf_stkovf
                 CMP     _fcc_stkfloor
                 BCS     vinvalbuf_stkok
 vinvalbuf_stkovf       JMP     _fcc_stkoflow
                 FIN
-vinvalbuf_stkok        TCS
+vinvalbuf_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #vinvalbuf_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -144,23 +114,17 @@ vinvalbuf_STKGUARD    EQU     0
 _namecache_op_nop            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_namecache_op_nop_FRAMESIZE
                 DO      _namecache_op_nop_STKGUARD
                 BCC     _namecache_op_nop_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _namecache_op_nop_stkok
 _namecache_op_nop_stkovf       JMP     _fcc_stkoflow
                 FIN
-_namecache_op_nop_stkok        TCS
+_namecache_op_nop_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #_namecache_op_nop_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -171,15 +135,13 @@ _namecache_op_nop_STKGUARD    EQU     0
 chrtoblk            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #chrtoblk_FRAMESIZE
                 DO      chrtoblk_STKGUARD
                 BCC     chrtoblk_stkovf
                 CMP     _fcc_stkfloor
                 BCS     chrtoblk_stkok
 chrtoblk_stkovf       JMP     _fcc_stkoflow
                 FIN
-chrtoblk_stkok        TCS
+chrtoblk_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+chrtoblk_FRAMESIZE/256
@@ -197,10 +159,6 @@ chrtoblk_stkok        TCS
                 BNE     _namecache_L0
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #chrtoblk_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -221,10 +179,6 @@ _namecache_L0
                 BNE     _namecache_L1
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #chrtoblk_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -245,10 +199,6 @@ _namecache_L1
                 BNE     _namecache_L2
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #chrtoblk_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -269,10 +219,6 @@ _namecache_L2
                 BNE     _namecache_L3
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #chrtoblk_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -293,10 +239,6 @@ _namecache_L3
                 BNE     _namecache_L4
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #chrtoblk_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -317,10 +259,6 @@ _namecache_L4
                 BNE     _namecache_L5
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #chrtoblk_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -341,10 +279,6 @@ _namecache_L5
                 BNE     _namecache_L6
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #chrtoblk_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -365,10 +299,6 @@ _namecache_L6
                 BNE     _namecache_L7
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #chrtoblk_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -400,10 +330,6 @@ _namecache_L7
                 LDA     6+chrtoblk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #chrtoblk_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -411,10 +337,6 @@ _namecache_L7
 _namecache_L8
                 LDA     #65535
                 TAY
-                TSC
-                CLC
-                ADC     #chrtoblk_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -425,15 +347,13 @@ chrtoblk_STKGUARD    EQU     0
 vfs_setcacheops            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #vfs_setcacheops_FRAMESIZE
                 DO      vfs_setcacheops_STKGUARD
                 BCC     vfs_setcacheops_stkovf
                 CMP     _fcc_stkfloor
                 BCS     vfs_setcacheops_stkok
 vfs_setcacheops_stkovf       JMP     _fcc_stkoflow
                 FIN
-vfs_setcacheops_stkok        TCS
+vfs_setcacheops_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+vfs_setcacheops_FRAMESIZE/256
@@ -462,10 +382,6 @@ vfs_setcacheops_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     _namecache_vfs_cacheops+2
                 TAY
-                TSC
-                CLC
-                ADC     #vfs_setcacheops_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -476,15 +392,13 @@ vfs_setcacheops_STKGUARD    EQU     0
 vfs_setspecops            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #vfs_setspecops_FRAMESIZE
                 DO      vfs_setspecops_STKGUARD
                 BCC     vfs_setspecops_stkovf
                 CMP     _fcc_stkfloor
                 BCS     vfs_setspecops_stkok
 vfs_setspecops_stkovf       JMP     _fcc_stkoflow
                 FIN
-vfs_setspecops_stkok        TCS
+vfs_setspecops_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+vfs_setspecops_FRAMESIZE/256
@@ -513,10 +427,6 @@ vfs_setspecops_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     _namecache_vfs_specops+2
                 TAY
-                TSC
-                CLC
-                ADC     #vfs_setspecops_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -527,15 +437,13 @@ vfs_setspecops_STKGUARD    EQU     0
 _namecache_zerobytes            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_namecache_zerobytes_FRAMESIZE
                 DO      _namecache_zerobytes_STKGUARD
                 BCC     _namecache_zerobytes_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _namecache_zerobytes_stkok
 _namecache_zerobytes_stkovf       JMP     _fcc_stkoflow
                 FIN
-_namecache_zerobytes_stkok        TCS
+_namecache_zerobytes_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      10+_namecache_zerobytes_FRAMESIZE/256
@@ -580,7 +488,10 @@ _namecache_L9
                 DEC
                 STA     _fcc_img0
                 LDA     _fcc_tmp_b
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
@@ -595,10 +506,6 @@ _namecache_L9
                 BRA     _namecache_L9
 _namecache_L10
                 TAY
-                TSC
-                CLC
-                ADC     #_namecache_zerobytes_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -699,16 +606,11 @@ _namecache_L12
 _namecache_L13
                 LDA     #2800
                 PHA
-                SEP     #$20
-                MX      %10
                 LDA     specinfo_pool+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     specinfo_pool
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_zerobytes
                 PLY
                 PLY
@@ -716,17 +618,13 @@ _namecache_L13
                 LDA     #0
                 STA     vnode_free_head
                 TAY
-                LDA     #0
-                STA     vnode_free_head+2
+                STZ     vnode_free_head+2
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vnode_free_head
                 STA     _fcc_fpr0
                 PLA
@@ -737,17 +635,13 @@ _namecache_L13
                 LDA     #0
                 STA     vnode_hold_head
                 TAY
-                LDA     #0
-                STA     vnode_hold_head+2
+                STZ     vnode_hold_head+2
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vnode_hold_head
                 STA     _fcc_fpr0
                 PLA
@@ -755,24 +649,17 @@ _namecache_L13
                 STA     vnode_hold_tail
                 LDA     _fcc_fpr0+2
                 STA     vnode_hold_tail+2
-                LDA     #0
-                STA     numheld
+                STZ     numheld
                 LDA     #200
                 STA     numvnodes
-                LDA     #0
-                STA     freevnodes
+                STZ     freevnodes
                 LDA     #32800
                 PHA
-                SEP     #$20
-                MX      %10
                 LDA     vnode_pool+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     vnode_pool
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_zerobytes
                 PLY
                 PLY
@@ -791,12 +678,8 @@ _namecache_L15
                 EOR     #$8000
 _namecache_L18
                 BPL     _namecache_L17
-                SEP     #$20
-                MX      %10
                 LDA     vnode_pool+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     vnode_pool
                 STA     _fcc_fpr0
                 LDA     _fcc_img18
@@ -882,15 +765,13 @@ vntblinit_STKGUARD    EQU     0
 vfree            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #vfree_FRAMESIZE
                 DO      vfree_STKGUARD
                 BCC     vfree_stkovf
                 CMP     _fcc_stkfloor
                 BCS     vfree_stkok
 vfree_stkovf       JMP     _fcc_stkoflow
                 FIN
-vfree_stkok        TCS
+vfree_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+vfree_FRAMESIZE/256
@@ -915,8 +796,7 @@ vfree_stkok        TCS
                 LDA     8+vfree_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img1
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #26
@@ -953,20 +833,14 @@ vfree_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     *+5
-                BRL     _namecache_L19
+                BEQ     _namecache_L19
 _namecache_L20
                 LDA     [_fcc_img0]
                 TAX
                 ORA     #4096
                 STA     [_fcc_img0]
-                LDA     _fcc_img0
-                SEP     #$20
-                MX      %10
                 LDA     vnode_hold_tail+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     vnode_hold_tail
                 STA     _fcc_fpr1
                 LDY     #30
@@ -978,13 +852,8 @@ _namecache_L20
                 STA     [_fcc_img0],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr1+2
-                SEP     #$20
-                MX      %10
                 LDA     vnode_hold_tail+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     vnode_hold_tail
                 STA     _fcc_fpr0
                 LDA     _fcc_img0
@@ -1005,29 +874,18 @@ _namecache_L20
                 STA     vnode_hold_tail
                 LDA     _fcc_fpr0+2
                 STA     vnode_hold_tail+2
-                LDA     numheld
-                INC
-                STA     numheld
+                INC     numheld
                 LDA     freevnodes
                 INC
                 STA     freevnodes
                 TAY
-                TSC
-                CLC
-                ADC     #vfree_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _namecache_L19
-                LDA     _fcc_img0
-                SEP     #$20
-                MX      %10
                 LDA     vnode_free_tail+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     vnode_free_tail
                 STA     _fcc_fpr1
                 LDY     #30
@@ -1039,13 +897,8 @@ _namecache_L19
                 STA     [_fcc_img0],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr1+2
-                SEP     #$20
-                MX      %10
                 LDA     vnode_free_tail+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     vnode_free_tail
                 STA     _fcc_fpr0
                 LDA     _fcc_img0
@@ -1070,10 +923,6 @@ _namecache_L19
                 INC
                 STA     freevnodes
                 TAY
-                TSC
-                CLC
-                ADC     #vfree_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1084,15 +933,13 @@ vfree_STKGUARD    EQU     0
 vremfree            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #vremfree_FRAMESIZE
                 DO      vremfree_STKGUARD
                 BCC     vremfree_stkovf
                 CMP     _fcc_stkfloor
                 BCS     vremfree_stkok
 vremfree_stkovf       JMP     _fcc_stkoflow
                 FIN
-vremfree_stkok        TCS
+vremfree_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+vremfree_FRAMESIZE/256
@@ -1228,13 +1075,9 @@ _namecache_L22
                 PLA
                 AND     _fcc_tmp_b
                 STA     [_fcc_img0]
-                LDA     numheld
-                SEC
-                SBC     #1
-                STA     numheld
+                DEC     numheld
 _namecache_L25
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #26
@@ -1246,8 +1089,7 @@ _namecache_L25
                 STA     [_fcc_img0],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #30
@@ -1267,10 +1109,6 @@ _namecache_L25
                 DEC
                 STA     freevnodes
                 TAY
-                TSC
-                CLC
-                ADC     #vremfree_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1302,8 +1140,7 @@ getnewvnode_stkok        TCS
                 AND     #$00FF
                 ORA     _fcc_img16
                 BEQ     _namecache_L27
-                LDA     numheld
-                TAX
+                LDX     numheld
                 LDA     #20
                 ASL
                 CLC
@@ -1351,8 +1188,7 @@ _namecache_L26
                 LDA     16+getnewvnode_FRAMESIZE,S   ; fccstk d=0 b=16 fs
                 FIN
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -1374,17 +1210,13 @@ _namecache_L29
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 BEQ     _namecache_L30
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -1449,8 +1281,7 @@ _namecache_L31
                 LDA     #0
                 LDY     #8
                 STA     [_fcc_img16],Y
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #42
@@ -1462,8 +1293,7 @@ _namecache_L31
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #46
@@ -1475,8 +1305,7 @@ _namecache_L31
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #54
@@ -1520,8 +1349,7 @@ _namecache_L31
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #18
@@ -1541,12 +1369,8 @@ _namecache_L31
                 AND     #$00FF
                 ORA     _namecache_vfs_cacheops
                 BEQ     _namecache_L32
-                SEP     #$20
-                MX      %10
                 LDA     _namecache_vfs_cacheops+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _namecache_vfs_cacheops
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -1555,9 +1379,8 @@ _namecache_L31
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -1606,9 +1429,8 @@ _namecache_L32
                 ELSE
                 LDA     8+getnewvnode_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -1669,15 +1491,13 @@ getnewvnode_STKGUARD    EQU     1
 vref            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #vref_FRAMESIZE
                 DO      vref_STKGUARD
                 BCC     vref_stkovf
                 CMP     _fcc_stkfloor
                 BCS     vref_stkok
 vref_stkovf       JMP     _fcc_stkoflow
                 FIN
-vref_stkok        TCS
+vref_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+vref_FRAMESIZE/256
@@ -1704,7 +1524,10 @@ vref_stkok        TCS
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -1713,17 +1536,13 @@ vref_stkok        TCS
                 EOR     #$8000
 _namecache_L35
                 BMI     _namecache_L34
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -1756,10 +1575,6 @@ _namecache_L34
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TAY
-                TSC
-                CLC
-                ADC     #vref_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1904,7 +1719,10 @@ vrele_stkok        TCS
                 STA     _fcc_img17
                 LDY     #2
                 LDA     [_fcc_img16],Y
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -1913,17 +1731,13 @@ vrele_stkok        TCS
                 EOR     #$8000
 _namecache_L39
                 BMI     _namecache_L38
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -1939,7 +1753,10 @@ _namecache_L38
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -1978,9 +1795,8 @@ _namecache_L40
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -2027,15 +1843,13 @@ vrele_STKGUARD    EQU     1
 vhold            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #vhold_FRAMESIZE
                 DO      vhold_STKGUARD
                 BCC     vhold_stkovf
                 CMP     _fcc_stkfloor
                 BCS     vhold_stkok
 vhold_stkovf       JMP     _fcc_stkoflow
                 FIN
-vhold_stkok        TCS
+vhold_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+vhold_FRAMESIZE/256
@@ -2066,10 +1880,6 @@ vhold_stkok        TCS
                 LDY     #4
                 STA     [_fcc_fpr0],Y
                 TAY
-                TSC
-                CLC
-                ADC     #vhold_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2080,15 +1890,13 @@ vhold_STKGUARD    EQU     0
 holdrele            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #holdrele_FRAMESIZE
                 DO      holdrele_STKGUARD
                 BCC     holdrele_stkovf
                 CMP     _fcc_stkfloor
                 BCS     holdrele_stkok
 holdrele_stkovf       JMP     _fcc_stkoflow
                 FIN
-holdrele_stkok        TCS
+holdrele_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+holdrele_FRAMESIZE/256
@@ -2115,7 +1923,10 @@ holdrele_stkok        TCS
                 STA     _fcc_fpr0
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -2124,17 +1935,13 @@ holdrele_stkok        TCS
                 EOR     #$8000
 _namecache_L44
                 BMI     _namecache_L43
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S3
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -2167,10 +1974,6 @@ _namecache_L43
                 LDY     #4
                 STA     [_fcc_fpr0],Y
                 TAY
-                TSC
-                CLC
-                ADC     #holdrele_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2181,15 +1984,13 @@ holdrele_STKGUARD    EQU     0
 insmntque            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #insmntque_FRAMESIZE
                 DO      insmntque_STKGUARD
                 BCC     insmntque_stkovf
                 CMP     _fcc_stkfloor
                 BCS     insmntque_stkok
 insmntque_stkovf       JMP     _fcc_stkoflow
                 FIN
-insmntque_stkok        TCS
+insmntque_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+insmntque_FRAMESIZE/256
@@ -2317,8 +2118,7 @@ insmntque_stkok        TCS
                 MX      %00
 _namecache_L46
 _namecache_L45
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #34
@@ -2330,8 +2130,7 @@ _namecache_L45
                 STA     [_fcc_img0],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #38
@@ -2362,10 +2161,6 @@ _namecache_L45
                 ORA     _fcc_img2
                 BNE     _namecache_L47
                 TAY
-                TSC
-                CLC
-                ADC     #insmntque_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2457,10 +2252,6 @@ _namecache_L48
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
                 TAY
-                TSC
-                CLC
-                ADC     #insmntque_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2498,12 +2289,8 @@ _namecache_L49
 _namecache_L52
                 BMI     *+5
                 BRL     _namecache_L51
-                SEP     #$20
-                MX      %10
                 LDA     specinfo_pool+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     specinfo_pool
                 STA     _fcc_fpr0
                 LDA     _fcc_img16
@@ -2529,12 +2316,8 @@ _namecache_L52
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _namecache_L53
-                SEP     #$20
-                MX      %10
                 LDA     specinfo_pool+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     specinfo_pool
                 STA     _fcc_fpr0
                 LDA     _fcc_img16
@@ -2577,10 +2360,10 @@ _namecache_L52
                 LDA     _fcc_fpr1+2
                 LDY     #2
                 STA     [_fcc_fpr0],Y
-                LDA     specinfo_pool+2
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
+                LDA     specinfo_pool+2
+                STA     _fcc_fpr0+2
                 LDA     specinfo_pool
                 STA     _fcc_fpr0
                 LDA     _fcc_img16
@@ -2606,17 +2389,13 @@ _namecache_L50
                 INC     _fcc_img16
                 BRL     _namecache_L49
 _namecache_L51
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -2641,15 +2420,13 @@ _namecache_specalloc_STKGUARD    EQU     0
 _namecache_specfree            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_namecache_specfree_FRAMESIZE
                 DO      _namecache_specfree_STKGUARD
                 BCC     _namecache_specfree_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _namecache_specfree_stkok
 _namecache_specfree_stkovf       JMP     _fcc_stkoflow
                 FIN
-_namecache_specfree_stkok        TCS
+_namecache_specfree_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_namecache_specfree_FRAMESIZE/256
@@ -2674,8 +2451,7 @@ _namecache_specfree_stkok        TCS
                 LDA     8+_namecache_specfree_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img1
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 STA     [_fcc_img0]
@@ -2686,8 +2462,7 @@ _namecache_specfree_stkok        TCS
                 STA     [_fcc_img0],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #4
@@ -2720,10 +2495,6 @@ _namecache_specfree_stkok        TCS
                 LDY     #12
                 STA     [_fcc_fpr0],Y
                 TAY
-                TSC
-                CLC
-                ADC     #_namecache_specfree_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2833,13 +2604,10 @@ _namecache_L54
                 CLC
                 ADC     #speclisth
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     _fcc_fpr0
@@ -2987,9 +2755,8 @@ _namecache_L63
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_fpr1+2
                 LDA     9,S   ; fccstk d=4 b=5
-                STA     _fcc_fpr1
                 PEI     _fcc_fpr1+2
-                PEI     _fcc_fpr1
+                PHA
                 FGX2_FARCALL _namecache_specalloc
                 PLY
                 PLY
@@ -3160,6 +2927,8 @@ _namecache_L62
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
+                LDA     _fcc_fpr1
+                STA     _fcc_fpr0
                 LDY     #58
                 LDA     [_fcc_img18],Y
                 LDY     #58
@@ -3188,9 +2957,8 @@ _namecache_L62
                 ELSE
                 LDA     12+checkalias_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -3272,8 +3040,7 @@ bdevvp_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -3292,28 +3059,17 @@ bdevvp_stkok        TCS
                 TCS
                 BRL     bdevvp_bandx
 _namecache_L65
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
                 LDA     _namecache_vfs_specops+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _namecache_vfs_specops
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -3334,8 +3090,7 @@ _namecache_L65
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -3501,8 +3256,7 @@ vfinddev_stkok        TCS
                 LDA     #8
                 TAY
                 TYA
-                SEC
-                SBC     #1
+                DEC
                 STA     _fcc_tmp_b
                 TXA
                 AND     _fcc_tmp_b
@@ -3708,8 +3462,7 @@ _namecache_L75
                 LDA     #8
                 TAY
                 TYA
-                SEC
-                SBC     #1
+                DEC
                 STA     _fcc_tmp_b
                 TXA
                 AND     _fcc_tmp_b
@@ -3837,23 +3590,17 @@ spec_securechr_STKGUARD    EQU     0
 vfs_getsecurelevel            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #vfs_getsecurelevel_FRAMESIZE
                 DO      vfs_getsecurelevel_STKGUARD
                 BCC     vfs_getsecurelevel_stkovf
                 CMP     _fcc_stkfloor
                 BCS     vfs_getsecurelevel_stkok
 vfs_getsecurelevel_stkovf       JMP     _fcc_stkoflow
                 FIN
-vfs_getsecurelevel_stkok        TCS
+vfs_getsecurelevel_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     securelevel
                 TAY
-                TSC
-                CLC
-                ADC     #vfs_getsecurelevel_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -3864,15 +3611,13 @@ vfs_getsecurelevel_STKGUARD    EQU     0
 vfs_setsecurelevel            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #vfs_setsecurelevel_FRAMESIZE
                 DO      vfs_setsecurelevel_STKGUARD
                 BCC     vfs_setsecurelevel_stkovf
                 CMP     _fcc_stkfloor
                 BCS     vfs_setsecurelevel_stkok
 vfs_setsecurelevel_stkovf       JMP     _fcc_stkoflow
                 FIN
-vfs_setsecurelevel_stkok        TCS
+vfs_setsecurelevel_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+vfs_setsecurelevel_FRAMESIZE/256
@@ -3896,10 +3641,6 @@ _namecache_L83
                 BPL     _namecache_L82
                 LDA     #22
                 TAY
-                TSC
-                CLC
-                ADC     #vfs_setsecurelevel_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -3918,10 +3659,6 @@ _namecache_L82
                 STA     securelevel
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #vfs_setsecurelevel_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -3989,8 +3726,7 @@ vcount_stkok        TCS
                 BRL     vcount_bandx
 _namecache_L84
 vcount_uL_loop
-                LDA     #0
-                STA     _fcc_img20
+                STZ     _fcc_img20
                 LDY     #54
                 LDA     [_fcc_img18],Y
                 PHA
@@ -4194,9 +3930,8 @@ vput_stkok        TCS
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4300,17 +4035,13 @@ _namecache_L92
                 TAX
                 AND     #256
                 BEQ     _namecache_L93
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -4336,9 +4067,8 @@ _namecache_L93
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4378,8 +4108,7 @@ _namecache_L94
                 TAX
                 AND     #4
                 BEQ     _namecache_L95
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4403,13 +4132,10 @@ _namecache_L95
                 STA     _fcc_img18
                 LDA     _fcc_img16
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #dead_vnodeops
                 STA     _fcc_fpr1
                 PLA
@@ -4434,9 +4160,8 @@ _namecache_L95
                 LDA     [_fcc_img18],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4487,9 +4212,8 @@ _namecache_L96
                 LDA     [_fcc_img18],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -4532,9 +4256,8 @@ _namecache_L98
                 LDA     [_fcc_img18],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4570,9 +4293,8 @@ _namecache_L97
                 LDA     [_fcc_img18],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4600,17 +4322,13 @@ _namecache_L102
                 TCS
                 TYA
                 BEQ     _namecache_L101
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S6
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -4738,8 +4456,7 @@ vgone_stkok        TCS
                 TCS
                 BRL     vgone_bandx
 _namecache_L105
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4785,17 +4502,13 @@ _namecache_L107
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _namecache_L108
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S7
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -5010,17 +4723,13 @@ _namecache_L113
                 AND     #$00FF
                 ORA     _fcc_img18
                 BNE     _namecache_L116
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -5037,8 +4746,7 @@ _namecache_L110
                 LDA     #0
                 STA     _fcc_img20
                 TAY
-                LDA     #0
-                STA     _fcc_img21
+                STZ     _fcc_img21
                 TYA
                 LDY     #54
                 LDA     [_fcc_img16],Y
@@ -5150,17 +4858,13 @@ _namecache_L120
                 LDA     _fcc_img0
                 STA     9,S   ; fccstk d=0 b=9
                 BNE     _namecache_L123
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -5195,14 +4899,12 @@ _namecache_L117
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_specfree
                 PLY
                 PLY
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #54
@@ -5239,13 +4941,8 @@ _namecache_L106
                 FGX2_FARCALL vremfree
                 PLY
                 PLY
-                LDA     _fcc_img16
-                SEP     #$20
-                MX      %10
                 LDA     vnode_free_head+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     vnode_free_head
                 STA     _fcc_fpr1
                 LDY     #26
@@ -5259,13 +4956,10 @@ _namecache_L106
                 MX      %00
                 LDA     _fcc_img16
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #vnode_free_head
                 STA     _fcc_fpr1
                 PLA
@@ -5287,12 +4981,8 @@ _namecache_L106
                 AND     #$00FF
                 ORA     vnode_free_head
                 BEQ     _namecache_L126
-                SEP     #$20
-                MX      %10
                 LDA     vnode_free_head+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     vnode_free_head
                 STA     _fcc_fpr0
                 LDA     _fcc_img17
@@ -5330,10 +5020,7 @@ _namecache_L127
                 STA     vnode_free_head
                 LDA     _fcc_img17
                 STA     vnode_free_head+2
-                LDA     freevnodes
-                CLC
-                ADC     #1
-                STA     freevnodes
+                INC     freevnodes
 _namecache_L125
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
@@ -5441,17 +5128,13 @@ vflush_stkok        TCS
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _namecache_L128
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S10
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -5621,13 +5304,8 @@ _namecache_L138
                 PLY
                 BRA     _namecache_L130
 _namecache_L140
-                LDA     _fcc_img16
-                SEP     #$20
-                MX      %10
                 LDA     _namecache_vfs_specops+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _namecache_vfs_specops
                 STA     _fcc_fpr1
                 LDY     #22
@@ -5751,12 +5429,7 @@ ndinit_stkok        TCS
                 STA     nd_pool
                 LDA     _fcc_fpr0+2
                 STA     nd_pool+2
-                SEP     #$20
-                MX      %10
-                LDA     nd_pool+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     nd_pool
                 STA     _fcc_fpr0
                 LDA     _fcc_img0
@@ -5768,12 +5441,7 @@ ndinit_stkok        TCS
                 STA     nd_bufs
                 LDA     _fcc_fpr0+2
                 STA     nd_bufs+2
-                SEP     #$20
-                MX      %10
-                LDA     nd_bufs+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     nd_bufs
                 STA     _fcc_fpr0
                 LDA     _fcc_img0
@@ -5945,12 +5613,8 @@ _namecache_L149
                 CLC
                 ADC     _fcc_tmp_b
                 STA     5,S   ; fccstk d=0 b=5
-                SEP     #$20
-                MX      %10
                 LDA     nd_pool+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     nd_pool
                 STA     _fcc_fpr0
                 LDA     5,S   ; fccstk d=0 b=5
@@ -5964,8 +5628,7 @@ _namecache_L149
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                LDA     #158
-                PHA
+                PEA     158
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -5973,13 +5636,8 @@ _namecache_L149
                 PLY
                 PLY
                 PLY
-                LDA     _fcc_img16
-                SEP     #$20
-                MX      %10
                 LDA     nd_bufs+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     nd_bufs
                 STA     _fcc_fpr1
                 LDA     5,S   ; fccstk d=0 b=5
@@ -6003,13 +5661,8 @@ _namecache_L149
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_img16
-                SEP     #$20
-                MX      %10
                 LDA     nd_bufs+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     nd_bufs
                 STA     _fcc_fpr1
                 LDA     5,S   ; fccstk d=0 b=5
@@ -6123,15 +5776,13 @@ ndslot_STKGUARD    EQU     0
 ndget            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #ndget_FRAMESIZE
                 DO      ndget_STKGUARD
                 BCC     ndget_stkovf
                 CMP     _fcc_stkfloor
                 BCS     ndget_stkok
 ndget_stkovf       JMP     _fcc_stkoflow
                 FIN
-ndget_stkok        TCS
+ndget_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+ndget_FRAMESIZE/256
@@ -6151,10 +5802,6 @@ ndget_stkok        TCS
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #ndget_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -6246,15 +5893,11 @@ _namecache_L150
                 STA     _fcc_long_hi
                 LDY     #20
                 LDA     [_fcc_img16],Y
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0040
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -6274,12 +5917,8 @@ _namecache_L150
                 AND     #$00FF
                 ORA     _namecache_vfs_cacheops
                 BEQ     _namecache_L152
-                SEP     #$20
-                MX      %10
                 LDA     _namecache_vfs_cacheops+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _namecache_vfs_cacheops
                 STA     _fcc_fpr0
                 LDY     #4
@@ -6290,9 +5929,8 @@ _namecache_L150
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -6337,9 +5975,8 @@ _namecache_L152
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 DO      14+vfs_dounmount_FRAMESIZE/256
                 TSC
                 CLC
@@ -6486,6 +6123,7 @@ _namecache_L155
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr1+2
                 PLA
+                STA     _fcc_fpr1
                 LDY     #4
                 STA     [_fcc_fpr0],Y
                 SEP     #$20
@@ -6495,8 +6133,7 @@ _namecache_L155
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 STA     [_fcc_img16]
@@ -6507,8 +6144,7 @@ _namecache_L155
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #4
@@ -6529,8 +6165,7 @@ _namecache_L156
                 AND     #$00FF
                 ORA     _fcc_img18
                 BEQ     _namecache_L157
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #54
@@ -6542,8 +6177,7 @@ _namecache_L156
                 STA     [_fcc_img18],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #12
@@ -6625,15 +6259,13 @@ vfs_dounmount_STKGUARD    EQU     1
 _namecache_nchbucket            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_namecache_nchbucket_FRAMESIZE
                 DO      _namecache_nchbucket_STKGUARD
                 BCC     _namecache_nchbucket_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _namecache_nchbucket_stkok
 _namecache_nchbucket_stkovf       JMP     _fcc_stkoflow
                 FIN
-_namecache_nchbucket_stkok        TCS
+_namecache_nchbucket_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_namecache_nchbucket_FRAMESIZE/256
@@ -6665,19 +6297,12 @@ _namecache_nchbucket_stkok        TCS
                 CLC
                 ADC     #nchashtbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
-                TSC
-                CLC
-                ADC     #_namecache_nchbucket_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -6688,15 +6313,13 @@ _namecache_nchbucket_STKGUARD    EQU     0
 _namecache_ncinshash            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_namecache_ncinshash_FRAMESIZE
                 DO      _namecache_ncinshash_STKGUARD
                 BCC     _namecache_ncinshash_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _namecache_ncinshash_stkok
 _namecache_ncinshash_stkovf       JMP     _fcc_stkoflow
                 FIN
-_namecache_ncinshash_stkok        TCS
+_namecache_ncinshash_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_namecache_ncinshash_FRAMESIZE/256
@@ -6799,10 +6422,6 @@ _namecache_ncinshash_stkok        TCS
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 TAY
-                TSC
-                CLC
-                ADC     #_namecache_ncinshash_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -6813,15 +6432,13 @@ _namecache_ncinshash_STKGUARD    EQU     0
 _namecache_ncremhash            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_namecache_ncremhash_FRAMESIZE
                 DO      _namecache_ncremhash_STKGUARD
                 BCC     _namecache_ncremhash_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _namecache_ncremhash_stkok
 _namecache_ncremhash_stkovf       JMP     _fcc_stkoflow
                 FIN
-_namecache_ncremhash_stkok        TCS
+_namecache_ncremhash_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_namecache_ncremhash_FRAMESIZE/256
@@ -6895,10 +6512,6 @@ _namecache_ncremhash_stkok        TCS
                 REP     #$20
                 MX      %00
                 TAY
-                TSC
-                CLC
-                ADC     #_namecache_ncremhash_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -6909,15 +6522,13 @@ _namecache_ncremhash_STKGUARD    EQU     0
 _namecache_nclru_totail            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_namecache_nclru_totail_FRAMESIZE
                 DO      _namecache_nclru_totail_STKGUARD
                 BCC     _namecache_nclru_totail_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _namecache_nclru_totail_stkok
 _namecache_nclru_totail_stkovf       JMP     _fcc_stkoflow
                 FIN
-_namecache_nclru_totail_stkok        TCS
+_namecache_nclru_totail_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_namecache_nclru_totail_FRAMESIZE/256
@@ -6956,10 +6567,6 @@ _namecache_nclru_totail_stkok        TCS
                 ORA     _fcc_fpr0
                 BNE     _namecache_L158
                 TAY
-                TSC
-                CLC
-                ADC     #_namecache_nclru_totail_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -7007,6 +6614,7 @@ _namecache_L158
                 LDA     [_fcc_img0],Y
                 STA     _fcc_fpr1+2
                 PLA
+                STA     _fcc_fpr1
                 LDY     #12
                 STA     [_fcc_fpr0],Y
                 SEP     #$20
@@ -7016,8 +6624,7 @@ _namecache_L158
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #8
@@ -7029,13 +6636,8 @@ _namecache_L158
                 STA     [_fcc_img0],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_img0
-                SEP     #$20
-                MX      %10
                 LDA     nchtail+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     nchtail
                 STA     _fcc_fpr1
                 LDY     #12
@@ -7047,13 +6649,8 @@ _namecache_L158
                 STA     [_fcc_img0],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr1+2
-                SEP     #$20
-                MX      %10
                 LDA     nchtail+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     nchtail
                 STA     _fcc_fpr0
                 LDA     _fcc_img0
@@ -7075,10 +6672,6 @@ _namecache_L158
                 LDA     _fcc_fpr0+2
                 STA     nchtail+2
                 TAY
-                TSC
-                CLC
-                ADC     #_namecache_nclru_totail_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -7089,15 +6682,13 @@ _namecache_nclru_totail_STKGUARD    EQU     0
 _namecache_nclru_remove            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_namecache_nclru_remove_FRAMESIZE
                 DO      _namecache_nclru_remove_STKGUARD
                 BCC     _namecache_nclru_remove_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _namecache_nclru_remove_stkok
 _namecache_nclru_remove_stkovf       JMP     _fcc_stkoflow
                 FIN
-_namecache_nclru_remove_stkok        TCS
+_namecache_nclru_remove_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_namecache_nclru_remove_FRAMESIZE/256
@@ -7204,10 +6795,6 @@ _namecache_L159
                 STA     nchtail+2
 _namecache_L160
                 TAY
-                TSC
-                CLC
-                ADC     #_namecache_nclru_remove_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -7218,15 +6805,13 @@ _namecache_nclru_remove_STKGUARD    EQU     0
 _namecache_nclru_tohead            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_namecache_nclru_tohead_FRAMESIZE
                 DO      _namecache_nclru_tohead_STKGUARD
                 BCC     _namecache_nclru_tohead_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _namecache_nclru_tohead_stkok
 _namecache_nclru_tohead_stkovf       JMP     _fcc_stkoflow
                 FIN
-_namecache_nclru_tohead_stkok        TCS
+_namecache_nclru_tohead_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_namecache_nclru_tohead_FRAMESIZE/256
@@ -7251,13 +6836,8 @@ _namecache_nclru_tohead_stkok        TCS
                 LDA     8+_namecache_nclru_tohead_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img1
-                LDA     _fcc_img0
-                SEP     #$20
-                MX      %10
                 LDA     nchhead+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     nchhead
                 STA     _fcc_fpr1
                 LDY     #8
@@ -7271,13 +6851,10 @@ _namecache_nclru_tohead_stkok        TCS
                 MX      %00
                 LDA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #nchhead
                 STA     _fcc_fpr1
                 PLA
@@ -7299,12 +6876,8 @@ _namecache_nclru_tohead_stkok        TCS
                 AND     #$00FF
                 ORA     nchhead
                 BEQ     _namecache_L161
-                SEP     #$20
-                MX      %10
                 LDA     nchhead+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     nchhead
                 STA     _fcc_fpr0
                 LDA     _fcc_img1
@@ -7346,10 +6919,6 @@ _namecache_L162
                 LDA     _fcc_fpr0+2
                 STA     nchhead+2
                 TAY
-                TSC
-                CLC
-                ADC     #_namecache_nclru_tohead_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -7568,13 +7137,10 @@ _namecache_L166
                 CLC
                 ADC     #nchashtbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
@@ -7612,17 +7178,13 @@ _namecache_L165
                 LDA     #0
                 STA     nchhead
                 TAY
-                LDA     #0
-                STA     nchhead+2
+                STZ     nchhead+2
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nchhead
                 STA     _fcc_fpr0
                 PLA
@@ -7634,8 +7196,7 @@ _namecache_L165
                 AND     #$00FF
                 ORA     namecache_pool
                 BNE     _namecache_L167
-                LDA     #0
-                STA     doingcache
+                STZ     doingcache
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -7658,12 +7219,8 @@ _namecache_L168
                 LDA     _fcc_img20
                 BPL     *+5
                 BRL     _namecache_L170
-                SEP     #$20
-                MX      %10
                 LDA     namecache_pool+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     namecache_pool
                 STA     _fcc_fpr0
                 LDA     _fcc_img20
@@ -7680,8 +7237,7 @@ _namecache_L168
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #16
@@ -7693,8 +7249,7 @@ _namecache_L168
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #24
@@ -7768,12 +7323,8 @@ _namecache_L169
                 DEC     _fcc_img20
                 BRL     _namecache_L168
 _namecache_L170
-                SEP     #$20
-                MX      %10
                 LDA     namecache_pool+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     namecache_pool
                 STA     _fcc_fpr0
                 LDA     #200
@@ -7869,8 +7420,7 @@ _namecache_L171
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
@@ -7892,10 +7442,7 @@ _namecache_L174
                 ROL     _fcc_long_hi
                 ASL
                 ROL     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img5
                 STA     _fcc_long_hi
@@ -7937,10 +7484,7 @@ _namecache_L174
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_add
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img3
                 STA     _fcc_ptr+2
@@ -7952,7 +7496,6 @@ _namecache_L174
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                AND     #$00FF
                 AND     #$00FF
                 LDX     #0
                 STX     _fcc_long_hi
@@ -7992,15 +7535,13 @@ namehash_STKGUARD    EQU     0
 _namecache_namecmp            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_namecache_namecmp_FRAMESIZE
                 DO      _namecache_namecmp_STKGUARD
                 BCC     _namecache_namecmp_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _namecache_namecmp_stkok
 _namecache_namecmp_stkovf       JMP     _fcc_stkoflow
                 FIN
-_namecache_namecmp_stkok        TCS
+_namecache_namecmp_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      14+_namecache_namecmp_FRAMESIZE/256
@@ -8081,10 +7622,6 @@ _namecache_L175
                 BEQ     _namecache_L177
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #_namecache_namecmp_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -8094,10 +7631,6 @@ _namecache_L177
 _namecache_L176
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #_namecache_namecmp_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -8220,13 +7753,10 @@ _namecache_L183
                 CLC
                 ADC     #nchashtbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img6
                 LDA     _fcc_fpr0
@@ -8380,13 +7910,10 @@ _namecache_L191
                 CLC
                 ADC     #nchashtbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
@@ -8496,8 +8023,7 @@ _namecache_L198
 _namecache_L197
                 BRA     _namecache_L193
 _namecache_L196
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #24
@@ -8509,8 +8035,7 @@ _namecache_L196
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #16
@@ -8658,13 +8183,10 @@ _namecache_L199
 _namecache_L201
                 BPL     _namecache_L200
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nchstats+20
                 STA     _fcc_fpr0
                 PLA
@@ -8721,10 +8243,7 @@ _namecache_L200
                 STA     _fcc_long_hi
                 LDY     #38
                 LDA     [_fcc_img18],Y
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _namecache_nchbucket
                 PLY
@@ -8786,10 +8305,7 @@ _namecache_L205
                 STA     _fcc_long_hi
                 LDY     #20
                 LDA     [_fcc_img16],Y
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDY     #16
                 LDA     [_fcc_img22],Y
@@ -8831,17 +8347,16 @@ _namecache_L205
                 LDA     [_fcc_img18],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
+                STA     _fcc_fpr0
                 CLC
                 ADC     #33
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_namecmp
                 TAY
                 TSC
@@ -8878,13 +8393,10 @@ _namecache_L204
                 MX      %00
                 BNE     _namecache_L207
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nchstats+16
                 STA     _fcc_fpr0
                 PLA
@@ -8918,13 +8430,10 @@ _namecache_L207
                 CMP     #0
                 BNE     _namecache_L208
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nchstats+8
                 STA     _fcc_fpr0
                 PLA
@@ -8960,13 +8469,10 @@ _namecache_L208
                 ORA     _fcc_fpr0
                 BNE     _namecache_L210
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nchstats+4
                 STA     _fcc_fpr0
                 PLA
@@ -9006,10 +8512,7 @@ _namecache_L210
                 STA     _fcc_long_hi
                 LDY     #28
                 LDA     [_fcc_img16],Y
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDY     #24
                 LDA     [_fcc_img16],Y
@@ -9040,13 +8543,10 @@ _namecache_L210
                 BEQ     _namecache_L212
 _namecache_L213
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nchstats+12
                 STA     _fcc_fpr0
                 PLA
@@ -9069,13 +8569,10 @@ _namecache_L213
                 BRA     _namecache_L214
 _namecache_L212
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nchstats
                 STA     _fcc_fpr0
                 PLA
@@ -9452,8 +8949,7 @@ _namecache_L222
                 INC     _fcc_img20
                 BRA     _namecache_L221
 _namecache_L223
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #8
@@ -9465,13 +8961,8 @@ _namecache_L223
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_img16
-                SEP     #$20
-                MX      %10
                 LDA     nchtail+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     nchtail
                 STA     _fcc_fpr1
                 LDY     #12
@@ -9483,13 +8974,8 @@ _namecache_L223
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr1+2
-                SEP     #$20
-                MX      %10
                 LDA     nchtail+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     nchtail
                 STA     _fcc_fpr0
                 LDA     _fcc_img16
@@ -9515,10 +9001,7 @@ _namecache_L223
                 STA     _fcc_long_hi
                 LDY     #38
                 LDA     [_fcc_img18],Y
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _namecache_nchbucket
                 PLY
@@ -9639,12 +9122,8 @@ _namecache_L226
                 LDA     6+_namecache_seek_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     nd+52
                 TAY
@@ -9689,8 +9168,7 @@ _namecache_L226
                 LDA     #0
                 STA     nd+48
                 TAY
-                LDA     #0
-                STA     nd+50
+                STZ     nd+50
                 TYA
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -9726,8 +9204,7 @@ _namecache_hashed_stkovf       JMP     _fcc_stkoflow
 _namecache_hashed_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img1
+                STZ     _fcc_img1
                 LDA     #0
                 STA     _fcc_img0
 _namecache_L227
@@ -9750,13 +9227,10 @@ _namecache_L230
                 CLC
                 ADC     #nchashtbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img5
                 LDA     _fcc_fpr0
@@ -9863,12 +9337,8 @@ _namecache_lrulen_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
-                SEP     #$20
-                MX      %10
                 LDA     nchhead+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     nchhead
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
@@ -10009,13 +9479,10 @@ _namecache_reset_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_nc_arena
                 STA     _fcc_fpr0
                 PLA
@@ -10030,13 +9497,10 @@ _namecache_reset_stkok        TCS
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ufs_cacheops
                 STA     _fcc_fpr0
                 PLA
@@ -10048,8 +9512,7 @@ _namecache_reset_stkok        TCS
                 LDA     #0
                 STA     mnt_a+16
                 TAY
-                LDA     #0
-                STA     mnt_a+18
+                STZ     mnt_a+18
                 TYA
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -10063,8 +9526,7 @@ _namecache_reset_stkok        TCS
                 LDA     #0
                 STA     mnt_b+16
                 TAY
-                LDA     #0
-                STA     mnt_b+18
+                STZ     mnt_b+18
                 TYA
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -10076,10 +9538,6 @@ _namecache_reset_stkok        TCS
                 STA     mnt_b+22
                 TYA
                 TAY
-                TSC
-                CLC
-                ADC     #_namecache_reset_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -10114,12 +9572,8 @@ main_stkok        TCS
                 TCS
                 BRL     main_bandx
 _namecache_L245
-                SEP     #$20
-                MX      %10
                 LDA     namecache_pool+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     namecache_pool
                 STA     _fcc_fpr0
                 LDA     #0
@@ -10144,12 +9598,8 @@ _namecache_L245
                 TCS
                 BRL     main_bandx
 _namecache_L246
-                SEP     #$20
-                MX      %10
                 LDA     namecache_pool+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     namecache_pool
                 CLC
                 ADC     #4
@@ -10214,13 +9664,8 @@ _namecache_L249
                 TCS
                 BRL     main_bandx
 _namecache_L250
-                LDA     nchhead
-                SEP     #$20
-                MX      %10
                 LDA     namecache_pool+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     namecache_pool
                 STA     _fcc_fpr1
                 LDA     #0
@@ -10252,39 +9697,27 @@ _namecache_L252
                 TCS
                 BRL     main_bandx
 _namecache_L251
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -10315,39 +9748,27 @@ _namecache_L253
                 LDA     #2
                 LDY     #52
                 STA     [_fcc_fpr0],Y
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -10378,36 +9799,28 @@ _namecache_L254
                 LDA     #1
                 LDY     #52
                 STA     [_fcc_fpr0],Y
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S11
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -10451,12 +9864,8 @@ _namecache_L256
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     nd+48
                 TAY
@@ -10464,13 +9873,10 @@ _namecache_L256
                 STA     nd+50
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -10491,36 +9897,28 @@ _namecache_L256
                 TCS
                 BRL     main_bandx
 _namecache_L258
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S11
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -10587,39 +9985,27 @@ _namecache_L263
                 TCS
                 BRL     main_bandx
 _namecache_L262
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -10650,36 +10036,28 @@ _namecache_L264
                 LDA     #2
                 LDY     #52
                 STA     [_fcc_fpr0],Y
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S11
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     15,S   ; fccstk d=4 b=11
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=4 b=9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -10698,36 +10076,28 @@ _namecache_L264
                 TCS
                 BRL     main_bandx
 _namecache_L265
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S12
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -10746,36 +10116,28 @@ _namecache_L265
                 TCS
                 BRL     main_bandx
 _namecache_L266
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S13
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -10797,18 +10159,14 @@ _namecache_L267
                 LDA     #0
                 STA     nd+48
                 TAY
-                LDA     #0
-                STA     nd+50
+                STZ     nd+50
                 TYA
                 STZ     _fcc_fpr0+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -10817,23 +10175,18 @@ _namecache_L267
                 FGX2_FARCALL cache_enter
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S13
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
@@ -10844,13 +10197,10 @@ _namecache_L267
                 LDA     nchstats+4
                 STA     23,S   ; fccstk d=0 b=23
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -10906,39 +10256,27 @@ _namecache_L270
                 BRL     main_bandx
 _namecache_L269
                 FGX2_FARCALL _namecache_reset
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -10969,39 +10307,27 @@ _namecache_L271
                 LDA     #2
                 LDY     #52
                 STA     [_fcc_fpr0],Y
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -11032,23 +10358,18 @@ _namecache_L272
                 LDA     #1
                 LDY     #52
                 STA     [_fcc_fpr0],Y
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S14
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
@@ -11058,12 +10379,8 @@ _namecache_L272
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     nd+48
                 TAY
@@ -11071,13 +10388,10 @@ _namecache_L272
                 STA     nd+50
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -11089,54 +10403,40 @@ _namecache_L272
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL vrele
                 PLY
                 PLY
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL vgone
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -11198,36 +10498,28 @@ _namecache_L274
                 STA     _fcc_long_hi
                 LDA     nchstats+12
                 STA     23,S   ; fccstk d=0 b=23
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S14
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -11293,39 +10585,27 @@ _namecache_L277
                 BRL     main_bandx
 _namecache_L279
                 FGX2_FARCALL _namecache_reset
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -11356,39 +10636,27 @@ _namecache_L280
                 LDA     #2
                 LDY     #52
                 STA     [_fcc_fpr0],Y
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -11419,23 +10687,18 @@ _namecache_L281
                 LDA     #1
                 LDY     #52
                 STA     [_fcc_fpr0],Y
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S15
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
@@ -11445,12 +10708,8 @@ _namecache_L281
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     nd+48
                 TAY
@@ -11458,13 +10717,10 @@ _namecache_L281
                 STA     nd+50
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -11476,42 +10732,33 @@ _namecache_L281
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL cache_purge
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S15
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -11531,39 +10778,27 @@ _namecache_L281
                 BRL     main_bandx
 _namecache_L282
                 FGX2_FARCALL _namecache_reset
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -11600,9 +10835,8 @@ _namecache_L283
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL cache_purge
                 PLY
                 PLY
@@ -11630,39 +10864,27 @@ _namecache_L283
                 BRL     main_bandx
 _namecache_L284
                 FGX2_FARCALL _namecache_reset
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -11693,8 +10915,7 @@ _namecache_L286
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img16
-                TAX
+                LDX     _fcc_img16
                 LDA     #31
                 TAY
                 TYA
@@ -11732,40 +10953,20 @@ _namecache_L287
                 INC     _fcc_img16
                 BRA     _namecache_L286
 _namecache_L288
-                LDA     #main_sl_toolong
-                PHA
-                LDA     #31
-                CLC
-                ADC     #4
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #0
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STZ     main_sl_toolong+35
                 REP     #$20
                 MX      %00
-                PLA
                 LDA     nchstats+22
                 STA     _fcc_long_hi
                 LDA     nchstats+20
                 STA     23,S   ; fccstk d=0 b=23
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #main_sl_toolong
                 STA     _fcc_fpr0
                 PLA
@@ -11774,22 +10975,18 @@ _namecache_L288
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -11858,12 +11055,8 @@ _namecache_L293
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     nd+48
                 TAY
@@ -11871,13 +11064,10 @@ _namecache_L293
                 STA     nd+50
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -11898,39 +11088,27 @@ _namecache_L293
                 BRL     main_bandx
 _namecache_L294
                 FGX2_FARCALL _namecache_reset
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -11961,39 +11139,27 @@ _namecache_L295
                 LDA     #2
                 LDY     #52
                 STA     [_fcc_fpr0],Y
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -12008,6 +11174,7 @@ _namecache_L295
                 ADC     #14
                 TCS
                 TYA
+                CMP     #0
                 BEQ     _namecache_L296
                 LDA     #90
                 TAY
@@ -12017,46 +11184,13 @@ _namecache_L295
                 TCS
                 BRL     main_bandx
 _namecache_L296
-                LDA     #main_sl_nm
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #110
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     main_sl_nm+0
+                STZ     main_sl_nm+3
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #main_sl_nm
-                PHA
-                LDA     #3
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #0
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                SEP     #$20
-                MX      %10
-                STA:    $0000,X
-                REP     #$20
-                MX      %00
-                PLA
                 LDA     #0
                 STA     _fcc_img16
 _namecache_L297
@@ -12072,17 +11206,7 @@ _namecache_L297
 _namecache_L300
                 BMI     *+5
                 BRL     _namecache_L299
-                LDA     #main_sl_nm
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #97
-                PHA
+                PEA     97
                 LDA     _fcc_img16
                 LDX     #26
                 STX     _fcc_tmp_b
@@ -12092,27 +11216,12 @@ _namecache_L300
                 CLC
                 ADC     _fcc_tmp_b
                 AND     #$00FF
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     main_sl_nm+1
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #main_sl_nm
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #97
-                PHA
+                PEA     97
                 LDA     _fcc_img16
                 LDX     #26
                 STX     _fcc_tmp_b
@@ -12122,24 +11231,16 @@ _namecache_L300
                 CLC
                 ADC     _fcc_tmp_b
                 AND     #$00FF
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     main_sl_nm+2
                 REP     #$20
                 MX      %00
-                PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #main_sl_nm
                 STA     _fcc_fpr0
                 PLA
@@ -12148,9 +11249,8 @@ _namecache_L300
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
@@ -12160,12 +11260,8 @@ _namecache_L300
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     nd+48
                 TAY
@@ -12173,13 +11269,10 @@ _namecache_L300
                 STA     nd+50
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -12216,54 +11309,23 @@ _namecache_L301
                 TCS
                 BRL     main_bandx
 _namecache_L302
-                LDA     #main_sl_nm
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #97
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     main_sl_nm+1
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #main_sl_nm
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #97
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     main_sl_nm+2
                 REP     #$20
                 MX      %00
-                PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #main_sl_nm
                 STA     _fcc_fpr0
                 PLA
@@ -12272,22 +11334,18 @@ _namecache_L302
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -12306,23 +11364,18 @@ _namecache_L302
                 TCS
                 BRL     main_bandx
 _namecache_L303
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S16
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
@@ -12332,12 +11385,8 @@ _namecache_L303
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     nd+48
                 TAY
@@ -12345,13 +11394,10 @@ _namecache_L303
                 STA     nd+50
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -12360,54 +11406,23 @@ _namecache_L303
                 FGX2_FARCALL cache_enter
                 PLY
                 PLY
-                LDA     #main_sl_nm
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #97
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     main_sl_nm+1
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #main_sl_nm
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #97
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     main_sl_nm+2
                 REP     #$20
                 MX      %00
-                PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #main_sl_nm
                 STA     _fcc_fpr0
                 PLA
@@ -12416,22 +11431,18 @@ _namecache_L303
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -12450,54 +11461,23 @@ _namecache_L303
                 TCS
                 BRL     main_bandx
 _namecache_L304
-                LDA     #main_sl_nm
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #97
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     main_sl_nm+1
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #main_sl_nm
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #98
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     main_sl_nm+2
                 REP     #$20
                 MX      %00
-                PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #main_sl_nm
                 STA     _fcc_fpr0
                 PLA
@@ -12506,22 +11486,18 @@ _namecache_L304
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -12565,39 +11541,27 @@ _namecache_L306
                 BRL     main_bandx
 _namecache_L307
                 FGX2_FARCALL _namecache_reset
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -12628,39 +11592,27 @@ _namecache_L308
                 LDA     #2
                 LDY     #52
                 STA     [_fcc_fpr0],Y
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_b
                 STA     _fcc_fpr0
                 PLA
@@ -12691,39 +11643,27 @@ _namecache_L309
                 LDA     #2
                 LDY     #52
                 STA     [_fcc_fpr0],Y
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -12747,23 +11687,18 @@ _namecache_L309
                 TCS
                 BRL     main_bandx
 _namecache_L310
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S17
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
@@ -12773,12 +11708,8 @@ _namecache_L310
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     nd+48
                 TAY
@@ -12786,13 +11717,10 @@ _namecache_L310
                 STA     nd+50
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -12801,23 +11729,18 @@ _namecache_L310
                 FGX2_FARCALL cache_enter
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S18
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     15,S   ; fccstk d=4 b=11
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=4 b=9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
@@ -12827,12 +11750,8 @@ _namecache_L310
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     nd+48
                 TAY
@@ -12840,13 +11759,10 @@ _namecache_L310
                 STA     nd+50
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -12868,13 +11784,10 @@ _namecache_L310
                 BRL     main_bandx
 _namecache_L311
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -12895,36 +11808,28 @@ _namecache_L311
                 TCS
                 BRL     main_bandx
 _namecache_L312
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S17
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -12943,36 +11848,28 @@ _namecache_L312
                 TCS
                 BRL     main_bandx
 _namecache_L313
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S18
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     15,S   ; fccstk d=4 b=11
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=4 b=9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -13004,39 +11901,27 @@ _namecache_L314
                 BRL     main_bandx
 _namecache_L315
                 FGX2_FARCALL _namecache_reset
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -13060,39 +11945,27 @@ _namecache_L315
                 TCS
                 BRL     main_bandx
 _namecache_L316
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fsops
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mnt_a
                 STA     _fcc_fpr0
                 PLA
@@ -13116,23 +11989,18 @@ _namecache_L316
                 TCS
                 BRL     main_bandx
 _namecache_L317
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S19
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
@@ -13142,12 +12010,8 @@ _namecache_L317
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     nd+48
                 TAY
@@ -13155,13 +12019,10 @@ _namecache_L317
                 STA     nd+50
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -13172,36 +12033,28 @@ _namecache_L317
                 PLY
                 LDA     #0
                 STA     doingcache
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S19
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -13218,25 +12071,20 @@ _namecache_L317
                 CLC
                 ADC     #main_FRAMESIZE-2
                 TCS
-                BRL     main_bandx
+                BRA     main_bandx
 _namecache_L318
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_namecache_S20
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _namecache_seek
                 PLY
                 PLY
@@ -13246,12 +12094,8 @@ _namecache_L318
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     nd+48
                 TAY
@@ -13259,13 +12103,10 @@ _namecache_L318
                 STA     nd+50
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA

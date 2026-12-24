@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from gstarinc.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 test            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #test_FRAMESIZE
                 DO      test_STKGUARD
                 BCC     test_stkovf
                 CMP     _fcc_stkfloor
                 BCS     test_stkok
 test_stkovf       JMP     _fcc_stkoflow
                 FIN
-test_stkok        TCS
+test_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+test_FRAMESIZE/256
@@ -59,10 +57,6 @@ test_stkok        TCS
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 TAY
-                TSC
-                CLC
-                ADC     #test_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -73,35 +67,24 @@ test_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     g_msg+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     g_msg
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL test
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

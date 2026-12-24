@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from declinit_ptr.c
 ;---------------------------------------
@@ -8,23 +8,17 @@
 f7            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #f7_FRAMESIZE
                 DO      f7_STKGUARD
                 BCC     f7_stkovf
                 CMP     _fcc_stkfloor
                 BCS     f7_stkok
 f7_stkovf       JMP     _fcc_stkoflow
                 FIN
-f7_stkok        TCS
+f7_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #f7_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -49,13 +43,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gs1
                 STA     _fcc_fpr0
                 PLA
@@ -64,13 +55,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     27,S   ; fccstk d=0 b=27
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gs2
                 STA     _fcc_fpr0
                 PLA
@@ -85,13 +73,10 @@ main_stkok        TCS
                 STA     35,S   ; fccstk d=0 b=35
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gs1
                 STA     _fcc_fpr0
                 PLA
@@ -105,6 +90,7 @@ main_stkok        TCS
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     _declinit_ptr_FA0+2
                 STA     9,S   ; fccstk d=0 b=9
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -116,12 +102,7 @@ main_stkok        TCS
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
@@ -129,32 +110,24 @@ main_stkok        TCS
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gs1
                 STA     _fcc_fpr1
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BEQ     *+5
-                BRL     _declinit_ptr_L2
+                BNE     _declinit_ptr_L2
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     *+5
-                BRL     _declinit_ptr_L2
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                BNE     _declinit_ptr_L2
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -166,12 +139,7 @@ main_stkok        TCS
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
@@ -179,13 +147,10 @@ main_stkok        TCS
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gs2
                 STA     _fcc_fpr1
                 PLA
@@ -199,10 +164,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 BNE     _declinit_ptr_L2
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -214,12 +176,7 @@ main_stkok        TCS
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
@@ -239,10 +196,7 @@ _declinit_ptr_L2
                 TCS
                 BRL     main_bandx
 _declinit_ptr_L1
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -254,12 +208,7 @@ _declinit_ptr_L1
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
@@ -272,8 +221,7 @@ _declinit_ptr_L1
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    gs2,X
                 AND     #$00FF
                 TAX
@@ -292,13 +240,10 @@ _declinit_ptr_L3
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gs1
                 STA     _fcc_fpr1
                 PLA
@@ -335,8 +280,7 @@ _declinit_ptr_L4
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    gs1,X
                 AND     #$00FF
                 TAX
@@ -381,13 +325,10 @@ _declinit_ptr_L7
                 LDA     #10
                 STA     gi
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gi
                 STA     _fcc_fpr0
                 PLA
@@ -417,13 +358,10 @@ _declinit_ptr_L7
                 BRL     main_bandx
 _declinit_ptr_L9
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gs2
                 STA     _fcc_fpr0
                 PLA
@@ -455,8 +393,7 @@ _declinit_ptr_L9
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    gs2,X
                 AND     #$00FF
                 TAX
@@ -470,12 +407,7 @@ _declinit_ptr_L9
                 TCS
                 BRL     main_bandx
 _declinit_ptr_L10
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -487,6 +419,7 @@ _declinit_ptr_L10
                 LDA     [_fcc_img16]
                 INC
                 STA     [_fcc_img16]
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -498,12 +431,7 @@ _declinit_ptr_L10
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
@@ -514,13 +442,10 @@ _declinit_ptr_L10
                 CLC
                 ADC     #gs1
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _declinit_ptr_L12
@@ -540,10 +465,7 @@ _declinit_ptr_L12
                 TCS
                 BRL     main_bandx
 _declinit_ptr_L11
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -555,12 +477,7 @@ _declinit_ptr_L11
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
@@ -570,8 +487,7 @@ _declinit_ptr_L11
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 PHA
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    gs1,X
                 AND     #$00FF
                 STA     _fcc_tmp_b
@@ -597,13 +513,10 @@ _declinit_ptr_L13
                 CLC
                 ADC     #recs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -628,13 +541,10 @@ _declinit_ptr_L13
                 CLC
                 ADC     #recs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -654,13 +564,10 @@ _declinit_ptr_L13
                 CLC
                 ADC     #recs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -682,13 +589,10 @@ _declinit_ptr_L13
                 CLC
                 ADC     #recs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -711,12 +615,7 @@ _declinit_ptr_L15
                 TCS
                 BRL     main_bandx
 _declinit_ptr_L14
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #36
@@ -741,10 +640,9 @@ _declinit_ptr_L14
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
-                LDA     #0
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #36
@@ -768,12 +666,7 @@ _declinit_ptr_L14
                 STA     _fcc_fpr0
                 LDA     #250
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #36
@@ -797,12 +690,7 @@ _declinit_ptr_L14
                 TAX
                 CMP     #8
                 BNE     _declinit_ptr_L17
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #36

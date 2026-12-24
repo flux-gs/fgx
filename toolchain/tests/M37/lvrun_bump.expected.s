@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from lvrun_bump.c
 ;---------------------------------------
@@ -22,13 +22,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_lvrun_bump_obj
                 STA     _fcc_fpr0
                 PLA
@@ -43,13 +40,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_lvrun_bump_obj+6
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #10
                 STA     [_fcc_fpr0]
                 LDA     #1
@@ -57,13 +51,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_lvrun_bump_obj+6
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #20
                 STA     [_fcc_fpr0]
                 LDA     #2
@@ -71,13 +62,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_lvrun_bump_obj+6
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #30
                 STA     [_fcc_fpr0]
                 LDA     _lvrun_bump_obj+8
@@ -106,13 +94,10 @@ _lvrun_bump_L0
                 CLC
                 ADC     #_lvrun_bump_obj+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #97
                 SEP     #$20
                 MX      %10
@@ -123,13 +108,10 @@ _lvrun_bump_L0
                 CLC
                 ADC     #_lvrun_bump_obj+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #98
                 SEP     #$20
                 MX      %10
@@ -140,13 +122,10 @@ _lvrun_bump_L0
                 CLC
                 ADC     #_lvrun_bump_obj+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #99
                 SEP     #$20
                 MX      %10
@@ -208,13 +187,10 @@ _lvrun_bump_L1
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #100
                 STA     [_fcc_fpr0]
                 LDA     #1
@@ -230,13 +206,10 @@ _lvrun_bump_L1
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #200
                 STA     [_fcc_fpr0]
                 LDA     #2
@@ -252,13 +225,10 @@ _lvrun_bump_L1
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #300
                 STA     [_fcc_fpr0]
                 LDA     #1
@@ -275,13 +245,10 @@ _lvrun_bump_L1
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 INC
@@ -304,13 +271,10 @@ _lvrun_bump_L1
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #201
                 BNE     _lvrun_bump_L2
@@ -327,13 +291,10 @@ _lvrun_bump_L1
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #100
                 BNE     _lvrun_bump_L2
@@ -350,13 +311,10 @@ _lvrun_bump_L1
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #300
                 BNE     _lvrun_bump_L2
@@ -410,13 +368,10 @@ _lvrun_bump_L3
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -441,13 +396,10 @@ _lvrun_bump_L3
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -472,13 +424,10 @@ _lvrun_bump_L3
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -504,13 +453,10 @@ _lvrun_bump_L3
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -539,13 +485,10 @@ _lvrun_bump_L3
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -557,8 +500,7 @@ _lvrun_bump_L3
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #59
-                BEQ     *+5
-                BRL     _lvrun_bump_L4
+                BNE     _lvrun_bump_L4
                 LDA     #2
                 STA     _fcc_tmp_b
                 ASL
@@ -572,13 +514,10 @@ _lvrun_bump_L3
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -604,13 +543,10 @@ _lvrun_bump_L3
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -641,13 +577,10 @@ _lvrun_bump_L4
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -676,13 +609,10 @@ _lvrun_bump_L4
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -708,13 +638,10 @@ _lvrun_bump_L4
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -764,83 +691,34 @@ _lvrun_bump_L6
                 ADC     #3
                 STA     _fcc_img0
 _lvrun_bump_L7
-                LDA     #_lvrun_bump_buf
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #120
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _lvrun_bump_buf+0
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #_lvrun_bump_buf
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #121
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _lvrun_bump_buf+1
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #_lvrun_bump_buf
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #122
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _lvrun_bump_buf+2
                 REP     #$20
                 MX      %00
-                PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_lvrun_bump_buf
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _lvrun_bump_obj+14
                 TAY
@@ -888,8 +766,7 @@ _lvrun_bump_L7
                 MX      %00
                 LDA     _fcc_tmp_b
                 STA     _fcc_img1
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    _lvrun_bump_buf,X
                 AND     #$00FF
                 CMP     #120
@@ -897,8 +774,7 @@ _lvrun_bump_L7
                 LDA     _fcc_img1
                 CMP     #122
                 BNE     _lvrun_bump_L8
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    _lvrun_bump_buf,X
                 AND     #$00FF
                 PHA
@@ -908,8 +784,7 @@ _lvrun_bump_L7
                 PLA
                 CMP     _fcc_tmp_b
                 BNE     _lvrun_bump_L8
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    _lvrun_bump_buf,X
                 AND     #$00FF
                 CMP     #120
@@ -919,13 +794,10 @@ _lvrun_bump_L7
                 LDA     _lvrun_bump_obj+14
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_lvrun_bump_buf
                 STA     _fcc_fpr1
                 PLA
@@ -957,22 +829,16 @@ _lvrun_bump_L8
                 CLC
                 ADC     #_lvrun_bump_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_lvrun_bump_buf
                 STA     _fcc_fpr1
                 PLA
@@ -999,8 +865,7 @@ _lvrun_bump_L8
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    _lvrun_bump_buf,X
                 AND     #$00FF
                 PHA
@@ -1011,8 +876,7 @@ _lvrun_bump_L8
                 PLA
                 CMP     _fcc_tmp_b
                 BNE     _lvrun_bump_L9
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    _lvrun_bump_buf,X
                 AND     #$00FF
                 CMP     #120
@@ -1195,13 +1059,10 @@ _lvrun_bump_L11
                 CLC
                 ADC     #_lvrun_bump_m2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC

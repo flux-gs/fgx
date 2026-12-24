@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from od_probe2.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 f2            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #f2_FRAMESIZE
                 DO      f2_STKGUARD
                 BCC     f2_stkovf
                 CMP     _fcc_stkfloor
                 BCS     f2_stkok
 f2_stkovf       JMP     _fcc_stkoflow
                 FIN
-f2_stkok        TCS
+f2_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+f2_FRAMESIZE/256
@@ -78,10 +76,6 @@ f2_stkok        TCS
                 STA     g_result
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #f2_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -127,20 +121,16 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gs
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #5
-                PHA
+                PEA     5
                 LDA     9,S   ; fccstk d=6 b=3
                 STA     _fcc_fpr0+2
                 LDA     7,S   ; fccstk d=6 b=1

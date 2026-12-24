@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from asmblk.c
 ;---------------------------------------
@@ -28,10 +28,6 @@ main_stkok        TCS
 ;__ASM_END
                 LDA     gv
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

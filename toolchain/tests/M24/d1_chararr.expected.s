@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from d1_chararr.c
 ;---------------------------------------
@@ -35,10 +35,9 @@ main_stkok        TCS
                 SEP     #$20
                 MX      %10
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     #0
-                STA     _fcc_ptr+2
                 REP     #$20
                 MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

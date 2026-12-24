@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from sprintf_farbuf.c
 ;---------------------------------------
@@ -21,10 +21,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #16
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL malloc
                 PLY
@@ -110,45 +107,35 @@ _sprintf_farbuf_L0
                 TYA
                 LDA     #4242
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_sprintf_farbuf_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     9,S   ; fccstk d=6 b=3
                 STA     _fcc_fpr0+2
                 LDA     7,S   ; fccstk d=6 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL sprintf
                 TSC
                 CLC
                 ADC     #10
                 TCS
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_sprintf_farbuf_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL strcmp
                 PLY
                 PLY

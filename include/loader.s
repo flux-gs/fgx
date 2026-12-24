@@ -81,8 +81,9 @@ FGX2_OFF_SOFTBANK   EQU 15                  ; 1 byte: DEDICATED banks wanted for
 ;------------------------------------------------------------------------------
 FGX3_MAGIC      EQU     $33584746           ; 'FGX3' little-endian: $46 $47 $58 $33
 FGX3_OFF_ABI    EQU     13                  ; 1 byte: abi_version (MANDATORY)
-FGX_ABI_CURRENT EQU     2                   ; v2 = post-Phase-3 (32-bit ptr
-                                            ; model, hw stack, kernel ABI v2)
+FGX_ABI_CURRENT EQU     3                   ; v3 = v2 (32-bit ptr model, hw
+                                            ; stack) with long long's high words
+                                            ; and _fcc_tmp_b in the direct page
 
 FGX2_MAX_SEGS       EQU 8                   ; spec cap; honored at parse time.
                                             ; TCB_BankList has 8 rows, one per
@@ -881,7 +882,15 @@ SYS_EXECLOAD    EQU     136                 ; execload(): the caller's next exec
                                             ; status 0 where the image would
                                             ; have started.  C=1 + A = 0.  FGX's
                                             ; own, for preload(8).
-SYS_NUM_MAX     EQU     SYS_EXECLOAD        ; highest implemented (136)
+SYS_SOUND_TICK  EQU     137                 ; sound_tick(fn): claim the DOC, as
+                                            ; SYS_SOUND_CLAIM, and have the 60 Hz
+                                            ; tick JSL fn: A = its offset, X = its
+                                            ; bank, X = 0 for no more.  It is called
+                                            ; in the interrupt, native, MX %00, with
+                                            ; any D and B, and gives back D and the
+                                            ; stack.  Off when the caller exits or
+                                            ; execs.  C=1 + A = 0.  FGX's own.
+SYS_NUM_MAX     EQU     SYS_SOUND_TICK      ; highest implemented (137)
 
 ; fcntl(2)'s commands (Reno sys/fcntl.h:26-40), the flags it touches -- FNDELAY
 ; (Reno's O_NONBLOCK, src/kernel/vfs/file.h), FCNTLCANT (Reno sys/file.h:70:

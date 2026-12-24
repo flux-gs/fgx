@@ -89,8 +89,14 @@ int	puts(char *s);
 int	getw(FILE *iop);
 int	putw(int w, FILE *iop);
 int	ungetc(int c, FILE *iop);
-int	fread(void *ptr, int size, int count, FILE *iop);
-int	fwrite(void *ptr, int size, int count, FILE *iop);
+/* The item count back is UNSIGNED, as size_t's is in C89 (4.1.6) and as the
+ * K&R definitions' own `unsigned size, count' make it: declared int, a count
+ * over 32767 came back negative and widened to a size_t as 0xFFFFxxxx, so
+ * `fread(p, 1, n, f) == n' failed with every byte read (OpenTyrian's 61762-
+ * byte title picture).  The arguments stay 16-bit -- size_t is 32-bit here,
+ * and the definitions take one word each. */
+unsigned	fread(void *ptr, unsigned size, unsigned count, FILE *iop);
+unsigned	fwrite(void *ptr, unsigned size, unsigned count, FILE *iop);
 void	setbuf(FILE *iop, char *buf);
 void	setbuffer(FILE *iop, char *buf, int size);
 int	setlinebuf(FILE *iop);

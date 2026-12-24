@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from long_mods.c
 ;---------------------------------------
@@ -19,16 +19,14 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0064
                 STA     a
                 TAY
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 STA     b
                 TAY
@@ -38,10 +36,7 @@ main_stkok        TCS
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -75,10 +70,6 @@ main_stkok        TCS
 _long_mods_L1
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -92,8 +83,7 @@ _long_mods_L0
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 STA     b
                 TAY
@@ -103,10 +93,7 @@ _long_mods_L0
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -140,10 +127,6 @@ _long_mods_L0
 _long_mods_L3
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -157,8 +140,7 @@ _long_mods_L2
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$03E8
                 STA     b
                 TAY
@@ -168,10 +150,7 @@ _long_mods_L2
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -205,25 +184,19 @@ _long_mods_L2
 _long_mods_L5
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_mods_L4
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 STA     a
                 TAY
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0064
                 STA     b
                 TAY
@@ -233,10 +206,7 @@ _long_mods_L4
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -270,25 +240,19 @@ _long_mods_L4
 _long_mods_L7
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_mods_L6
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     a
                 TAY
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0005
                 STA     b
                 TAY
@@ -298,10 +262,7 @@ _long_mods_L6
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -335,10 +296,6 @@ _long_mods_L6
 _long_mods_L9
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -352,8 +309,7 @@ _long_mods_L8
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$03E8
                 STA     b
                 TAY
@@ -363,10 +319,7 @@ _long_mods_L8
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -400,25 +353,19 @@ _long_mods_L8
 _long_mods_L11
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_mods_L10
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0064
                 STA     a
                 TAY
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 JSR     _fcc_long_neg
                 STA     b
@@ -429,10 +376,7 @@ _long_mods_L10
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -466,10 +410,6 @@ _long_mods_L10
 _long_mods_L13
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -483,8 +423,7 @@ _long_mods_L12
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 JSR     _fcc_long_neg
                 STA     b
@@ -495,10 +434,7 @@ _long_mods_L12
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -532,10 +468,6 @@ _long_mods_L12
 _long_mods_L15
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -549,8 +481,7 @@ _long_mods_L14
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$03E8
                 JSR     _fcc_long_neg
                 STA     b
@@ -561,10 +492,7 @@ _long_mods_L14
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -598,17 +526,12 @@ _long_mods_L14
 _long_mods_L17
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_mods_L16
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0064
                 JSR     _fcc_long_neg
                 STA     a
@@ -616,8 +539,7 @@ _long_mods_L16
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 STA     b
                 TAY
@@ -627,10 +549,7 @@ _long_mods_L16
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -664,10 +583,6 @@ _long_mods_L16
 _long_mods_L19
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -682,8 +597,7 @@ _long_mods_L18
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 STA     b
                 TAY
@@ -693,10 +607,7 @@ _long_mods_L18
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -730,17 +641,12 @@ _long_mods_L18
 _long_mods_L21
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_mods_L20
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 JSR     _fcc_long_neg
                 STA     a
@@ -748,8 +654,7 @@ _long_mods_L20
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0064
                 STA     b
                 TAY
@@ -759,10 +664,7 @@ _long_mods_L20
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -796,17 +698,12 @@ _long_mods_L20
 _long_mods_L23
                 LDA     #12
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_mods_L22
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0064
                 JSR     _fcc_long_neg
                 STA     a
@@ -814,8 +711,7 @@ _long_mods_L22
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 JSR     _fcc_long_neg
                 STA     b
@@ -826,10 +722,7 @@ _long_mods_L22
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -863,10 +756,6 @@ _long_mods_L22
 _long_mods_L25
                 LDA     #13
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -881,8 +770,7 @@ _long_mods_L24
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 JSR     _fcc_long_neg
                 STA     b
@@ -893,10 +781,7 @@ _long_mods_L24
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -930,10 +815,6 @@ _long_mods_L24
 _long_mods_L27
                 LDA     #14
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -948,8 +829,7 @@ _long_mods_L26
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$03E8
                 JSR     _fcc_long_neg
                 STA     b
@@ -960,10 +840,7 @@ _long_mods_L26
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -997,10 +874,6 @@ _long_mods_L26
 _long_mods_L29
                 LDA     #15
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1014,8 +887,7 @@ _long_mods_L28
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0315
                 STA     b
                 TAY
@@ -1025,10 +897,7 @@ _long_mods_L28
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1050,10 +919,7 @@ _long_mods_L28
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1075,10 +941,7 @@ _long_mods_L28
                 LDA     q+2
                 STA     _fcc_long_hi
                 LDA     q
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1092,10 +955,7 @@ _long_mods_L28
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     r+2
                 STA     _fcc_long_hi
@@ -1109,10 +969,7 @@ _long_mods_L28
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_add
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     a+2
                 STA     _fcc_long_hi
@@ -1133,10 +990,6 @@ _long_mods_L28
 _long_mods_L31
                 LDA     #16
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1150,8 +1003,7 @@ _long_mods_L30
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0315
                 JSR     _fcc_long_neg
                 STA     b
@@ -1162,10 +1014,7 @@ _long_mods_L30
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1187,10 +1036,7 @@ _long_mods_L30
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1212,10 +1058,7 @@ _long_mods_L30
                 LDA     q+2
                 STA     _fcc_long_hi
                 LDA     q
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1229,10 +1072,7 @@ _long_mods_L30
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     r+2
                 STA     _fcc_long_hi
@@ -1246,10 +1086,7 @@ _long_mods_L30
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_add
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     a+2
                 STA     _fcc_long_hi
@@ -1270,10 +1107,6 @@ _long_mods_L30
 _long_mods_L33
                 LDA     #17
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1288,8 +1121,7 @@ _long_mods_L32
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0315
                 STA     b
                 TAY
@@ -1299,10 +1131,7 @@ _long_mods_L32
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1324,10 +1153,7 @@ _long_mods_L32
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1349,10 +1175,7 @@ _long_mods_L32
                 LDA     q+2
                 STA     _fcc_long_hi
                 LDA     q
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1366,10 +1189,7 @@ _long_mods_L32
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     r+2
                 STA     _fcc_long_hi
@@ -1383,10 +1203,7 @@ _long_mods_L32
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_add
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     a+2
                 STA     _fcc_long_hi
@@ -1407,10 +1224,6 @@ _long_mods_L32
 _long_mods_L35
                 LDA     #18
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1425,8 +1238,7 @@ _long_mods_L34
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0315
                 JSR     _fcc_long_neg
                 STA     b
@@ -1437,10 +1249,7 @@ _long_mods_L34
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1462,10 +1271,7 @@ _long_mods_L34
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1487,10 +1293,7 @@ _long_mods_L34
                 LDA     q+2
                 STA     _fcc_long_hi
                 LDA     q
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1504,10 +1307,7 @@ _long_mods_L34
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     r+2
                 STA     _fcc_long_hi
@@ -1521,10 +1321,7 @@ _long_mods_L34
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_add
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     a+2
                 STA     _fcc_long_hi
@@ -1545,10 +1342,6 @@ _long_mods_L34
 _long_mods_L37
                 LDA     #19
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1563,8 +1356,7 @@ _long_mods_L36
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0315
                 JSR     _fcc_long_neg
                 STA     b
@@ -1575,10 +1367,7 @@ _long_mods_L36
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1632,10 +1421,6 @@ _long_mods_L41
 _long_mods_L39
                 LDA     #20
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1649,8 +1434,7 @@ _long_mods_L38
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0315
                 JSR     _fcc_long_neg
                 STA     b
@@ -1661,10 +1445,7 @@ _long_mods_L38
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1714,10 +1495,6 @@ _long_mods_L45
 _long_mods_L43
                 LDA     #21
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1731,8 +1508,7 @@ _long_mods_L42
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     b
                 TAY
@@ -1742,10 +1518,7 @@ _long_mods_L42
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1779,10 +1552,6 @@ _long_mods_L42
 _long_mods_L47
                 LDA     #22
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1797,8 +1566,7 @@ _long_mods_L46
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     b
                 TAY
@@ -1808,10 +1576,7 @@ _long_mods_L46
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1845,10 +1610,6 @@ _long_mods_L46
 _long_mods_L49
                 LDA     #23
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1873,10 +1634,7 @@ _long_mods_L48
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1910,25 +1668,19 @@ _long_mods_L48
 _long_mods_L51
                 LDA     #24
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_mods_L50
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$3039
                 STA     a
                 TAY
                 LDA     _fcc_long_hi
                 STA     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     b
                 TAY
@@ -1938,10 +1690,7 @@ _long_mods_L50
                 LDA     a+2
                 STA     _fcc_long_hi
                 LDA     a
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     b+2
                 STA     _fcc_long_hi
@@ -1975,10 +1724,6 @@ _long_mods_L50
 _long_mods_L53
                 LDA     #25
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1986,10 +1731,6 @@ _long_mods_L53
 _long_mods_L52
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

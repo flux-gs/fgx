@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from assign_in_while.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 feed            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #feed_FRAMESIZE
                 DO      feed_STKGUARD
                 BCC     feed_stkovf
                 CMP     _fcc_stkfloor
                 BCS     feed_stkok
 feed_stkovf       JMP     _fcc_stkoflow
                 FIN
-feed_stkok        TCS
+feed_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     g_n
@@ -28,10 +26,6 @@ feed_stkok        TCS
                 TAX
                 DEC
                 TAY
-                TSC
-                CLC
-                ADC     #feed_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -39,10 +33,6 @@ feed_stkok        TCS
 _assign_in_while_L0
                 LDA     g_n
                 TAY
-                TSC
-                CLC
-                ADC     #feed_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

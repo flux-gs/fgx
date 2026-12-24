@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ptrptr_index_regptr.c
 ;---------------------------------------
@@ -27,21 +27,13 @@ base_stkok        TCS
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
                 TAY
-                TSC
-                CLC
-                ADC     #base_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptrptr_index_regptr_L0
-                SEP     #$20
-                MX      %10
                 LDA     ofile+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     ofile
                 STA     _fcc_fpr0
                 DO      6+base_FRAMESIZE/256
@@ -61,10 +53,6 @@ _ptrptr_index_regptr_L0
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 TAY
-                TSC
-                CLC
-                ADC     #base_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -123,7 +111,10 @@ f_stkok        TCS
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -152,12 +143,8 @@ _ptrptr_index_regptr_L3
                 EOR     #$8000
 _ptrptr_index_regptr_L4
                 BMI     _ptrptr_index_regptr_L1
-                SEP     #$20
-                MX      %10
                 LDA     pool_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     pool_p
                 STA     _fcc_fpr0
                 LDA     _fcc_img17
@@ -347,12 +334,8 @@ _ptrptr_index_regptr_L13
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     pool_p+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     pool_p
                 STA     _fcc_fpr1
                 LDA     _fcc_img20
@@ -402,8 +385,7 @@ _ptrptr_index_regptr_L5
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
@@ -458,13 +440,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #pool
                 STA     _fcc_fpr0
                 PLA
@@ -473,13 +452,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     pool_p+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #tab
                 STA     _fcc_fpr0
                 PLA
@@ -500,22 +476,15 @@ main_stkok        TCS
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #pool+48
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -529,6 +498,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -545,15 +515,11 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -570,27 +536,16 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #1
                 PHA
                 FGX2_FARCALL f

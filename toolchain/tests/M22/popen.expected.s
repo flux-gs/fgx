@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from popen.c
 ;---------------------------------------
@@ -21,28 +21,20 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_popen_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_popen_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL popen
                 PLY
                 PLY
@@ -69,18 +61,12 @@ _popen_L0
                 PEI     _fcc_img16
                 LDA     #16
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fgets
                 TAY
                 TSC
@@ -100,12 +86,7 @@ _popen_L0
                 TCS
                 BRL     main_bandx
 _popen_L1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -120,12 +101,7 @@ _popen_L1
                 TAX
                 CMP     #104
                 BNE     _popen_L3
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -140,12 +116,7 @@ _popen_L1
                 TAX
                 CMP     #105
                 BNE     _popen_L3
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -174,18 +145,12 @@ _popen_L2
                 PEI     _fcc_img16
                 LDA     #16
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fgets
                 TAY
                 TSC
@@ -221,28 +186,20 @@ _popen_L4
                 TCS
                 BRL     main_bandx
 _popen_L5
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_popen_S3
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_popen_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL popen
                 PLY
                 PLY
@@ -267,17 +224,13 @@ _popen_L6
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_popen_S4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fputs
                 PLY
                 PLY
@@ -299,28 +252,20 @@ _popen_L6
                 TCS
                 BRL     main_bandx
 _popen_L7
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_popen_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_popen_S5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL popen
                 PLY
                 PLY
@@ -371,13 +316,10 @@ _popen_L8
                 BRA     main_bandx
 _popen_L9
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_iob
                 STA     _fcc_fpr0
                 PLA

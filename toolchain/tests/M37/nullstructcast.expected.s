@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from nullstructcast.c
 ;---------------------------------------
@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     _nullstructcast_ns_zero+8
                 STA     _fcc_fpr0+2
                 LDA     _nullstructcast_ns_zero+6

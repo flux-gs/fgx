@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from krvararg.c
 ;---------------------------------------
@@ -8,29 +8,22 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #99
-                PHA
+                PEA     99
                 LDA     #42
                 PHA
                 FGX2_FARCALL knr
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -41,15 +34,13 @@ main_STKGUARD    EQU     0
 knr            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #knr_FRAMESIZE
                 DO      knr_STKGUARD
                 BCC     knr_stkovf
                 CMP     _fcc_stkfloor
                 BCS     knr_stkok
 knr_stkovf       JMP     _fcc_stkoflow
                 FIN
-knr_stkok        TCS
+knr_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+knr_FRAMESIZE/256
@@ -80,10 +71,6 @@ knr_stkok        TCS
                 BNE     _krvararg_L0
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #knr_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -91,10 +78,6 @@ knr_stkok        TCS
 _krvararg_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #knr_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

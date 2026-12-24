@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from arrfield.c
 ;---------------------------------------
@@ -22,13 +22,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gs
                 STA     _fcc_fpr0
                 PLA
@@ -42,13 +39,10 @@ main_stkok        TCS
                 CLC
                 ADC     #gs+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$1170
@@ -64,24 +58,17 @@ main_stkok        TCS
                 CLC
                 ADC     #gs+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0005
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
@@ -98,12 +85,8 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 INC
                 INC
@@ -118,10 +101,7 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -165,19 +145,14 @@ _arrfield_L0
                 CLC
                 ADC     #gs+14
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -198,13 +173,10 @@ _arrfield_L0
                 STA     _fcc_long_hi
                 LDA     gs+22
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gs+22
                 STA     _fcc_fpr0
                 PLA
@@ -228,12 +200,9 @@ _arrfield_L0
                 PHA
                 LDA     #16386
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -273,12 +242,8 @@ _arrfield_L0
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 CLC
                 ADC     #14
@@ -309,12 +274,9 @@ _arrfield_L0
                 PHA
                 LDA     #16352
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -369,12 +331,9 @@ _arrfield_L0
                 PHA
                 LDA     #16404
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -391,10 +350,13 @@ _arrfield_L0
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _arrfield_L2
                 LDA     #0
-                BRA     *+5
+                BRA     _arrfield_L3
+_arrfield_L2
                 LDA     #1
+_arrfield_L3
+                CMP     #0
                 BEQ     _arrfield_L1
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
@@ -405,28 +367,14 @@ _arrfield_L1
                 CLC
                 ADC     #gs+34
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #3
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
-                REP     #$20
-                MX      %00
-                LDA     #1
-                CLC
-                ADC     #gs+34
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
                 LDA     [_fcc_fpr0]
@@ -441,26 +389,22 @@ _arrfield_L1
                 LDA     gs+35
                 AND     #$00FF
                 CMP     #5
-                BNE     _arrfield_L2
+                BNE     _arrfield_L4
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #5
                 STA     1,S   ; fccstk d=0 b=1
-_arrfield_L2
+_arrfield_L4
                 LDA     #0
                 ASL
                 CLC
                 ADC     #gs+26
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     [_fcc_fpr0]
                 LDA     #0
@@ -468,13 +412,10 @@ _arrfield_L2
                 CLC
                 ADC     #gs+26
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 TAX
                 LDA     #10000
@@ -495,13 +436,10 @@ _arrfield_L2
                 CLC
                 ADC     #gs+30
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #3
                 STA     [_fcc_fpr0]
                 LDA     #0
@@ -509,13 +447,10 @@ _arrfield_L2
                 CLC
                 ADC     #gs+30
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 TAX
                 LDA     #4
@@ -523,12 +458,8 @@ _arrfield_L2
                 TXA
                 JSR     _fcc_mul16
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 CLC
                 ADC     #30
@@ -566,12 +497,9 @@ _arrfield_L2
                 PHA
                 LDA     #16388
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -588,16 +516,19 @@ _arrfield_L2
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _arrfield_L6
                 LDA     #0
-                BRA     *+5
+                BRA     _arrfield_L7
+_arrfield_L6
                 LDA     #1
-                BEQ     _arrfield_L3
+_arrfield_L7
+                CMP     #0
+                BEQ     _arrfield_L5
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #4
                 STA     1,S   ; fccstk d=0 b=1
-_arrfield_L3
+_arrfield_L5
                 LDA     ginit+6
                 STA     _fcc_long_hi
                 LDA     ginit+4
@@ -606,16 +537,16 @@ _arrfield_L3
                 LDX     #1
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _arrfield_L4
+                BNE     _arrfield_L8
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _arrfield_L4
+                BNE     _arrfield_L8
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #3
                 STA     1,S   ; fccstk d=0 b=1
-_arrfield_L4
+_arrfield_L8
                 LDA     1,S   ; fccstk d=0 b=1
                 PHA
                 LDA     ginit+8

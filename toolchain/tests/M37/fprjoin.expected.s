@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from fprjoin.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 pick            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #pick_FRAMESIZE
                 DO      pick_STKGUARD
                 BCC     pick_stkovf
                 CMP     _fcc_stkfloor
                 BCS     pick_stkok
 pick_stkovf       JMP     _fcc_stkoflow
                 FIN
-pick_stkok        TCS
+pick_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+pick_FRAMESIZE/256
@@ -112,10 +110,6 @@ _fprjoin_L0
                 LDA     [_fcc_fpr0],Y
 _fprjoin_L1
                 TAY
-                TSC
-                CLC
-                ADC     #pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -161,8 +155,7 @@ walk_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 TAX
-                SEC
-                SBC     #1
+                DEC
                 STA     _fcc_img0
 walk_uL_top
                 LDA     _fcc_img0
@@ -276,15 +269,13 @@ walk_STKGUARD    EQU     0
 sel            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #sel_FRAMESIZE
                 DO      sel_STKGUARD
                 BCC     sel_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sel_stkok
 sel_stkovf       JMP     _fcc_stkoflow
                 FIN
-sel_stkok        TCS
+sel_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+sel_FRAMESIZE/256
@@ -393,10 +384,6 @@ sel_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #sel_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -404,10 +391,6 @@ sel_stkok        TCS
 _fprjoin_L5
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #sel_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -432,26 +415,20 @@ main_stkok        TCS
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #x+4
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #x
                 STA     _fcc_fpr0
                 PLA
@@ -476,26 +453,20 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
 _fprjoin_L6
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #x+4
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #x
                 STA     _fcc_fpr0
                 PLA
@@ -522,13 +493,10 @@ _fprjoin_L7
                 LDA     #3
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #x
                 STA     _fcc_fpr0
                 PLA
@@ -548,26 +516,20 @@ _fprjoin_L7
                 STA     1,S   ; fccstk d=0 b=1
 _fprjoin_L8
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #x+4
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #x
                 STA     _fcc_fpr0
                 PLA
@@ -582,26 +544,20 @@ _fprjoin_L8
                 CMP     #22
                 BNE     _fprjoin_L9
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #x+4
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #x+4
                 STA     _fcc_fpr0
                 PLA

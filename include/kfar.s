@@ -76,10 +76,11 @@ KFAR_VT_STATE       EQU     $EC40           ; == FGX_KFAR_DATA offset; first ent
 ; 11,242 bytes free, rather than a slot at a time under pressure: slot 63 was
 ; the last of the original 64 and mount(2)/umount(2) needed two.  32 spare
 ; slots cost 128 bytes and restore the property the comment below describes.
-KFAR_SLOT_COUNT     EQU     96              ; reserved ahead, so adding
+; 104 since 2026-12-23, the 96 being used but for one.
+KFAR_SLOT_COUNT     EQU     104             ; reserved ahead, so adding
                                             ;   an export is never a layout change
 KFAR_SLOT0          EQU     KFAR_EXPORT_BASE+$06
-KFAR_TABLE_SZ       EQU     $06+4*KFAR_SLOT_COUNT   ; $186 -- code starts above this
+KFAR_TABLE_SZ       EQU     $06+4*KFAR_SLOT_COUNT   ; $1A6 -- code starts above this
 
 ;------------------------------------------------------------------------------
 ; Export slots.  Slot n = KFAR_SLOT0 + 4n.  Unassigned slots JMP to a red-border
@@ -95,7 +96,7 @@ KFAR_TABLE_SZ       EQU     $06+4*KFAR_SLOT_COUNT   ; $186 -- code starts above 
 ;------------------------------------------------------------------------------
 KFAR_INIT           EQU     KFAR_SLOT0+4*0  ; slot 0: Far_BankInit
 KFAR_SOUND_INIT     EQU     KFAR_SLOT0+4*1  ; slot 1: Sound_Init
-KFAR_SOUND_STOPDOC  EQU     KFAR_SLOT0+4*2  ; slot 2: Sound_StopDoc
+KFAR_SOUND_EXIT     EQU     KFAR_SLOT0+4*2  ; slot 2: Sound_Exit
 KFAR_SOUND_BEEP     EQU     KFAR_SLOT0+4*3  ; slot 3: Sound_Beep
 KFAR_CAPTURE_BOOTTIME EQU KFAR_SLOT0+4*4  ; slot 4: _KCaptureBootTime
 KFAR_SYS_UPTIME     EQU     KFAR_SLOT0+4*5  ; slot 5: _Sys_Uptime   (#51)
@@ -246,6 +247,12 @@ KFAR_CON_APPLYGEOM  EQU     KFAR_SLOT0+4*93
 ; slot 94: A = 0, HDMI to the IIgs's own video (a task claims the SHR); else
 ; the card's console again.  Nothing unless a card is the primary display.
 KFAR_CON_CARDVIDEO  EQU     KFAR_SLOT0+4*94
+; slots 95-97: SYS_SOUND_TICK (sound.s).  95: the heartbeat's call, an RTL when
+; there is no routine; 96: A = offset, X = bank (0 = none), for the running
+; task; 97: the running task execs, so its routine goes.
+KFAR_SOUND_TICK     EQU     KFAR_SLOT0+4*95
+KFAR_SOUND_TICKSET  EQU     KFAR_SLOT0+4*96
+KFAR_SOUND_TICKEXEC EQU     KFAR_SLOT0+4*97
 
 ; slot 46: root_stat(name, sb) -> 0 or errno.  The path-syscall conversion.
 ; root_open's sibling, and the FIRST of the nine Path_Resolve entry points to

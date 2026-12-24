@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from fn_call_in_expr.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 sq            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #sq_FRAMESIZE
                 DO      sq_STKGUARD
                 BCC     sq_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sq_stkok
 sq_stkovf       JMP     _fcc_stkoflow
                 FIN
-sq_stkok        TCS
+sq_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+sq_FRAMESIZE/256
@@ -44,10 +42,6 @@ sq_stkok        TCS
                 TXA
                 JSR     _fcc_mul16
                 TAY
-                TSC
-                CLC
-                ADC     #sq_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -58,15 +52,13 @@ sq_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #6
@@ -86,10 +78,6 @@ main_stkok        TCS
                 INC
                 INC
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

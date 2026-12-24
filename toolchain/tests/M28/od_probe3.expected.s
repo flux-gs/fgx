@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from od_probe3.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 getput            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #getput_FRAMESIZE
                 DO      getput_STKGUARD
                 BCC     getput_stkovf
                 CMP     _fcc_stkfloor
                 BCS     getput_stkok
 getput_stkovf       JMP     _fcc_stkoflow
                 FIN
-getput_stkok        TCS
+getput_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      10+getput_FRAMESIZE/256
@@ -61,10 +59,6 @@ getput_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #getput_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -75,15 +69,13 @@ getput_STKGUARD    EQU     0
 setit            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #setit_FRAMESIZE
                 DO      setit_STKGUARD
                 BCC     setit_stkovf
                 CMP     _fcc_stkfloor
                 BCS     setit_stkok
 setit_stkovf       JMP     _fcc_stkoflow
                 FIN
-setit_stkok        TCS
+setit_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+setit_FRAMESIZE/256
@@ -163,10 +155,6 @@ setit_stkok        TCS
                 LDY     #10
                 STA     [_fcc_fpr0],Y
                 TAY
-                TSC
-                CLC
-                ADC     #setit_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -192,20 +180,15 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 PHA
-                LDA     #8
-                PHA
-                LDA     #2
-                PHA
+                PEA     8
+                PEA     2
                 LDA     #6
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr0
                 PLA
@@ -263,13 +246,10 @@ _od_probe3_L2
                 BRL     main_bandx
 _od_probe3_L3
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vec
                 STA     _fcc_fpr0
                 PLA
@@ -292,13 +272,10 @@ _od_probe3_L3
                 ADC     #4
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr1
                 PLA
@@ -315,8 +292,7 @@ _od_probe3_L3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -328,13 +304,10 @@ _od_probe3_L3
                 REP     #$20
                 MX      %00
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vec
                 STA     _fcc_fpr0
                 PLA
@@ -367,13 +340,10 @@ _od_probe3_L3
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr1
                 PLA
@@ -450,18 +420,12 @@ _od_probe3_L7
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     19,S   ; fccstk d=8 b=11
                 STA     _fcc_fpr0+2
                 LDA     17,S   ; fccstk d=8 b=9

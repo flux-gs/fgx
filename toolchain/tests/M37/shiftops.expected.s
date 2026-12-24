@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from shiftops.c
 ;---------------------------------------
@@ -47,10 +47,8 @@ main_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     _fcc_img8
                 TYA
-                LDA     #0
-                STA     _fcc_img4
-                LDA     #0
-                STA     _fcc_img6
+                STZ     _fcc_img4
+                STZ     _fcc_img6
                 LDA     #0
                 STA     _fcc_img5
 _shiftops_L0
@@ -113,10 +111,7 @@ _shiftops_L7
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -159,10 +154,7 @@ _shiftops_L7
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -205,10 +197,7 @@ _shiftops_L7
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     27,S   ; fccstk d=4 b=23
                 STA     _fcc_long_hi
@@ -327,15 +316,13 @@ _shiftops_L14
                 STA     _fcc_img0
                 LDA     #1
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -351,10 +338,7 @@ _shiftops_L15
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0
@@ -381,15 +365,13 @@ _shiftops_L15
                 STA     _fcc_img0
                 LDA     #2
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -405,10 +387,7 @@ _shiftops_L16
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0
@@ -437,15 +416,13 @@ _shiftops_L16
                 STA     _fcc_img0
                 LDA     #3
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -461,10 +438,7 @@ _shiftops_L17
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0
@@ -495,15 +469,13 @@ _shiftops_L17
                 STA     _fcc_img0
                 LDA     #4
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -519,10 +491,7 @@ _shiftops_L18
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0
@@ -555,15 +524,13 @@ _shiftops_L18
                 STA     _fcc_img0
                 LDA     #5
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -579,10 +546,7 @@ _shiftops_L19
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0
@@ -617,15 +581,13 @@ _shiftops_L19
                 STA     _fcc_img0
                 LDA     #6
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -641,10 +603,7 @@ _shiftops_L20
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0
@@ -681,15 +640,13 @@ _shiftops_L20
                 STA     _fcc_img0
                 LDA     #7
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -705,10 +662,7 @@ _shiftops_L21
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0
@@ -736,15 +690,13 @@ _shiftops_L21
                 STA     _fcc_img0
                 LDA     #8
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -760,10 +712,7 @@ _shiftops_L22
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0
@@ -793,15 +742,13 @@ _shiftops_L22
                 STA     _fcc_img0
                 LDA     #9
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -817,10 +764,7 @@ _shiftops_L23
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0
@@ -852,15 +796,13 @@ _shiftops_L23
                 STA     _fcc_img0
                 LDA     #10
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -876,10 +818,7 @@ _shiftops_L24
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0
@@ -913,15 +852,13 @@ _shiftops_L24
                 STA     _fcc_img0
                 LDA     #11
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -937,10 +874,7 @@ _shiftops_L25
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0
@@ -976,15 +910,13 @@ _shiftops_L25
                 STA     _fcc_img0
                 LDA     #12
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -1000,10 +932,7 @@ _shiftops_L26
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0
@@ -1041,15 +970,13 @@ _shiftops_L26
                 STA     _fcc_img0
                 LDA     #13
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -1065,10 +992,7 @@ _shiftops_L27
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0
@@ -1108,15 +1032,13 @@ _shiftops_L27
                 STA     _fcc_img0
                 LDA     #14
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -1132,10 +1054,7 @@ _shiftops_L28
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0
@@ -1177,15 +1096,13 @@ _shiftops_L28
                 STA     _fcc_img0
                 LDA     #15
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA
@@ -1201,10 +1118,7 @@ _shiftops_L29
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img0
                 LDX     #0

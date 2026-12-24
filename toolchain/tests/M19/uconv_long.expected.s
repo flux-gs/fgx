@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from uconv_long.c
 ;---------------------------------------
@@ -19,14 +19,13 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     U
                 LDA     #3
                 STA     U2
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
                 STA     L
@@ -34,8 +33,7 @@ main_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     L+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0005
                 STA     L2
                 TAY
@@ -52,8 +50,7 @@ main_stkok        TCS
                 TYA
                 LDA     U
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
@@ -61,10 +58,7 @@ main_stkok        TCS
                 PLA
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_long_b_lo
                 LDX     _fcc_long_b_hi
@@ -83,17 +77,12 @@ main_stkok        TCS
                 CMP     _fcc_long_b_hi
                 BNE     _uconv_long_L0
                 LDA     _fcc_img0
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img0
 _uconv_long_L0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     U
                 LDX     #0
@@ -112,17 +101,14 @@ _uconv_long_L0
                 CMP     _fcc_long_b_hi
                 BNE     _uconv_long_L1
                 LDA     _fcc_img0
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_img0
 _uconv_long_L1
                 LDA     L+2
                 STA     _fcc_long_hi
                 LDA     L
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     U
                 LDX     #0
@@ -158,10 +144,7 @@ _uconv_long_L2
                 PLA
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_long_b_lo
                 LDX     _fcc_long_b_hi
@@ -197,10 +180,7 @@ _uconv_long_L4
                 PLA
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_long_b_lo
                 LDX     _fcc_long_b_hi
@@ -231,10 +211,7 @@ _uconv_long_L6
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$1170
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     U
                 LDX     #0
@@ -291,10 +268,7 @@ _uconv_long_L8
                 PLA
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_long_b_lo
                 LDX     _fcc_long_b_hi

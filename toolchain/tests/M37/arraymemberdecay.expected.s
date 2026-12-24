@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from arraymemberdecay.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 _arraymemberdecay_firstlong            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_arraymemberdecay_firstlong_FRAMESIZE
                 DO      _arraymemberdecay_firstlong_STKGUARD
                 BCC     _arraymemberdecay_firstlong_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _arraymemberdecay_firstlong_stkok
 _arraymemberdecay_firstlong_stkovf       JMP     _fcc_stkoflow
                 FIN
-_arraymemberdecay_firstlong_stkok        TCS
+_arraymemberdecay_firstlong_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_arraymemberdecay_firstlong_FRAMESIZE/256
@@ -46,10 +44,6 @@ _arraymemberdecay_firstlong_stkok        TCS
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
                 TAY
-                TSC
-                CLC
-                ADC     #_arraymemberdecay_firstlong_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -77,15 +71,11 @@ main_stkok        TCS
                 CLC
                 ADC     #vd+12
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$1234
                 STA     [_fcc_fpr0]
                 TAX
@@ -94,13 +84,10 @@ main_stkok        TCS
                 STA     [_fcc_fpr0],Y
                 TXA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vd+12
                 STA     _fcc_fpr0
                 PLA
@@ -142,15 +129,11 @@ _arraymemberdecay_L0
                 CLC
                 ADC     #vl+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$5678
                 STA     [_fcc_fpr0]
                 TAX
@@ -159,13 +142,10 @@ _arraymemberdecay_L0
                 STA     [_fcc_fpr0],Y
                 TXA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vl+2
                 STA     _fcc_fpr0
                 PLA
@@ -207,15 +187,11 @@ _arraymemberdecay_L2
                 CLC
                 ADC     #vu+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9ABC
                 STA     [_fcc_fpr0]
                 TAX
@@ -224,13 +200,10 @@ _arraymemberdecay_L2
                 STA     [_fcc_fpr0],Y
                 TXA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vu+2
                 STA     _fcc_fpr0
                 PLA
@@ -272,19 +245,14 @@ _arraymemberdecay_L4
                 CLC
                 ADC     #vf+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #16388
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -302,13 +270,10 @@ _arraymemberdecay_L4
                 STA     [_fcc_fpr0],Y
                 TXA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vf+2
                 STA     _fcc_fpr0
                 PLA
@@ -335,12 +300,9 @@ _arraymemberdecay_L4
                 PHA
                 LDA     #16388
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -357,10 +319,13 @@ _arraymemberdecay_L4
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _arraymemberdecay_L7
                 LDA     #0
-                BRA     *+5
+                BRA     _arraymemberdecay_L8
+_arraymemberdecay_L7
                 LDA     #1
+_arraymemberdecay_L8
+                CMP     #0
                 BEQ     _arraymemberdecay_L6
                 LDA     #46
                 TAY
@@ -373,23 +338,17 @@ _arraymemberdecay_L4
                 TYA
                 RTL
 _arraymemberdecay_L6
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_arraymemberdecay_S0
                 STA     _fcc_fpr1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vp+2
                 STA     _fcc_fpr0
                 PLA
@@ -404,13 +363,10 @@ _arraymemberdecay_L6
                 MX      %00
                 LDA     _fcc_fpr1+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vp+2
                 STA     _fcc_fpr0
                 PLA
@@ -444,15 +400,15 @@ _arraymemberdecay_L6
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _arraymemberdecay_L8
+                BNE     _arraymemberdecay_L10
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _arraymemberdecay_L7
-_arraymemberdecay_L8
+                BEQ     _arraymemberdecay_L9
+_arraymemberdecay_L10
                 LDA     #47
                 TAY
                 TSC
@@ -463,29 +419,23 @@ _arraymemberdecay_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L7
+_arraymemberdecay_L9
                 LDA     #0
                 ASL
                 CLC
                 ADC     #vi+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #4242
                 STA     [_fcc_fpr0]
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vi+2
                 STA     _fcc_fpr0
                 PLA
@@ -499,7 +449,7 @@ _arraymemberdecay_L7
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #4242
-                BEQ     _arraymemberdecay_L9
+                BEQ     _arraymemberdecay_L11
                 LDA     #48
                 TAY
                 TSC
@@ -510,18 +460,15 @@ _arraymemberdecay_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L9
+_arraymemberdecay_L11
                 LDA     #0
                 CLC
                 ADC     #vc+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #90
                 SEP     #$20
                 MX      %10
@@ -529,13 +476,10 @@ _arraymemberdecay_L9
                 REP     #$20
                 MX      %00
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vc+2
                 STA     _fcc_fpr0
                 PLA
@@ -550,7 +494,7 @@ _arraymemberdecay_L9
                 AND     #$00FF
                 TAX
                 CMP     #90
-                BEQ     _arraymemberdecay_L10
+                BEQ     _arraymemberdecay_L12
                 LDA     #49
                 TAY
                 TSC
@@ -561,15 +505,12 @@ _arraymemberdecay_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L10
+_arraymemberdecay_L12
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vl+2
                 STA     _fcc_fpr0
                 PLA
@@ -577,8 +518,7 @@ _arraymemberdecay_L10
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$4321
                 STA     [_fcc_fpr0]
                 TAX
@@ -594,71 +534,12 @@ _arraymemberdecay_L10
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _arraymemberdecay_L12
-                LDA     _fcc_long_hi
-                CMP     _fcc_long_b_hi
-                BEQ     _arraymemberdecay_L11
-_arraymemberdecay_L12
-                LDA     #50
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_arraymemberdecay_L11
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #vd+12
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0F0F
-                STA     [_fcc_fpr0]
-                TAX
-                LDA     _fcc_long_hi
-                LDY     #2
-                STA     [_fcc_fpr0],Y
-                TXA
-                PHA
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #vd+12
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _arraymemberdecay_firstlong
-                PLY
-                PLY
-                LDX     #3855
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                CMP     _fcc_long_b_lo
                 BNE     _arraymemberdecay_L14
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BEQ     _arraymemberdecay_L13
 _arraymemberdecay_L14
-                LDA     #51
+                LDA     #50
                 TAY
                 TSC
                 CLC
@@ -673,17 +554,65 @@ _arraymemberdecay_L13
                 ASL
                 ASL
                 CLC
-                ADC     #vl+2
+                ADC     #vd+12
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
+                LDA     #$0F0F
+                STA     [_fcc_fpr0]
+                TAX
+                LDA     _fcc_long_hi
+                LDY     #2
+                STA     [_fcc_fpr0],Y
+                TXA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #vd+12
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _arraymemberdecay_firstlong
+                PLY
+                PLY
+                LDX     #3855
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                BNE     _arraymemberdecay_L16
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arraymemberdecay_L15
+_arraymemberdecay_L16
+                LDA     #51
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_arraymemberdecay_L15
+                LDA     #0
+                ASL
+                ASL
+                CLC
+                ADC     #vl+2
+                STA     _fcc_fpr0
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                STZ     _fcc_long_hi
                 LDA     #$00FF
                 STA     [_fcc_fpr0]
                 TAX
@@ -692,13 +621,10 @@ _arraymemberdecay_L13
                 STA     [_fcc_fpr0],Y
                 TXA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vl+2
                 STA     _fcc_fpr0
                 PLA
@@ -712,11 +638,11 @@ _arraymemberdecay_L13
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _arraymemberdecay_L16
+                BNE     _arraymemberdecay_L18
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _arraymemberdecay_L15
-_arraymemberdecay_L16
+                BEQ     _arraymemberdecay_L17
+_arraymemberdecay_L18
                 LDA     #52
                 TAY
                 TSC
@@ -727,22 +653,18 @@ _arraymemberdecay_L16
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L15
+_arraymemberdecay_L17
                 LDA     #1
                 ASL
                 ASL
                 CLC
                 ADC     #vl+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$7777
                 STA     [_fcc_fpr0]
                 TAX
@@ -756,15 +678,11 @@ _arraymemberdecay_L15
                 CLC
                 ADC     #vl+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     [_fcc_fpr0]
                 TAX
@@ -773,13 +691,10 @@ _arraymemberdecay_L15
                 STA     [_fcc_fpr0],Y
                 TXA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vl+2
                 STA     _fcc_fpr0
                 PLA
@@ -812,11 +727,11 @@ _arraymemberdecay_L15
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _arraymemberdecay_L18
+                BNE     _arraymemberdecay_L20
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _arraymemberdecay_L17
-_arraymemberdecay_L18
+                BEQ     _arraymemberdecay_L19
+_arraymemberdecay_L20
                 LDA     #53
                 TAY
                 TSC
@@ -827,7 +742,7 @@ _arraymemberdecay_L18
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L17
+_arraymemberdecay_L19
                 LDA     #42
                 TAY
                 TSC

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from f_arrelem.c
 ;---------------------------------------
@@ -132,10 +132,8 @@ _f_arrelem_L2
                 PHA
                 LDA     #16376
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 TAY
@@ -159,10 +157,8 @@ _f_arrelem_L2
                 PHA
                 LDA     #16453
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 TAY
@@ -186,10 +182,8 @@ _f_arrelem_L2
                 PHA
                 LDA     #16418
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 TAY
@@ -241,12 +235,9 @@ _f_arrelem_L4
                 PHA
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2

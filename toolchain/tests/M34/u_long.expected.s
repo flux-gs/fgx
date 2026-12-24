@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from u_long.c
 ;---------------------------------------
@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #$8000
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -39,10 +38,7 @@ main_stkok        TCS
                 LDA     ua+2
                 STA     _fcc_long_hi
                 LDA     ua
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     ub+2
                 STA     _fcc_long_hi
@@ -62,8 +58,7 @@ main_stkok        TCS
                 SBC     _fcc_long_hi
                 BCS     _u_long_L0
                 LDA     _fcc_img0
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img0
 _u_long_L0
                 LDA     ua+2
@@ -85,10 +80,7 @@ _u_long_L1
                 LDA     ua+2
                 STA     _fcc_long_hi
                 LDA     ua
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     ub+2
                 STA     _fcc_long_hi
@@ -119,10 +111,7 @@ _u_long_L2
                 LDA     ua+2
                 STA     _fcc_long_hi
                 LDA     ua
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     ub+2
                 STA     _fcc_long_hi

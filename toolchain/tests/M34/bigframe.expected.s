@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from bigframe.c
 ;---------------------------------------
@@ -21,8 +21,7 @@ bigfield_stkok        TCS
                 INC     _fcc_fb
                 LDA     #2
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #20
-                PHA
+                PEA     20
                 TSC
                 CLC
                 ADC     #305
@@ -68,10 +67,7 @@ bigelem_stkovf       JMP     _fcc_stkoflow
 bigelem_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -87,12 +83,7 @@ bigelem_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -100,6 +91,7 @@ bigelem_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -115,12 +107,7 @@ bigelem_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -128,12 +115,7 @@ bigelem_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -146,12 +128,7 @@ bigelem_stkok        TCS
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -238,6 +215,7 @@ main_stkok        TCS
                 ELSE
                 STA     8+main_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -253,12 +231,7 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -291,12 +264,7 @@ main_stkok        TCS
                 EOR     #$8000
 _bigframe_L2
                 BMI     _bigframe_L0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from static_struct_array_local.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 _static_struct_array_local_sized            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_static_struct_array_local_sized_FRAMESIZE
                 DO      _static_struct_array_local_sized_STKGUARD
                 BCC     _static_struct_array_local_sized_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _static_struct_array_local_sized_stkok
 _static_struct_array_local_sized_stkovf       JMP     _fcc_stkoflow
                 FIN
-_static_struct_array_local_sized_stkok        TCS
+_static_struct_array_local_sized_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
@@ -25,28 +23,12 @@ _static_struct_array_local_sized_stkok        TCS
                 CLC
                 ADC     #_static_struct_array_local_sized_sl_a
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 PHA
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #_static_struct_array_local_sized_sl_a
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b
@@ -60,32 +42,16 @@ _static_struct_array_local_sized_stkok        TCS
                 CLC
                 ADC     #_static_struct_array_local_sized_sl_a
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #_static_struct_array_local_sized_sl_a
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b
@@ -93,10 +59,6 @@ _static_struct_array_local_sized_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #_static_struct_array_local_sized_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -118,8 +80,7 @@ _static_struct_array_local_from_init_stkovf       JMP     _fcc_stkoflow
 _static_struct_array_local_from_init_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img1
+                STZ     _fcc_img1
                 LDA     #0
                 STA     _fcc_img0
 _static_struct_array_local_L0
@@ -142,28 +103,12 @@ _static_struct_array_local_L3
                 CLC
                 ADC     #_static_struct_array_local_from_init_sl_b
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 PHA
-                LDA     _fcc_img0
-                ASL
-                ASL
-                CLC
-                ADC     #_static_struct_array_local_from_init_sl_b
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b

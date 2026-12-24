@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from getoptops.c
 ;---------------------------------------
@@ -167,8 +167,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #0
-                STA     _fcc_img17
+                STZ     _fcc_img17
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     #0
@@ -188,21 +187,14 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_getoptops_S0
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -227,21 +219,14 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_getoptops_S1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -266,21 +251,14 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_getoptops_S2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -305,21 +283,14 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_getoptops_S3
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -344,21 +315,14 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_getoptops_S4
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -383,21 +347,14 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_getoptops_S5
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -422,21 +379,14 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_getoptops_S6
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -480,25 +430,18 @@ _getoptops_L2
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_getoptops_S7
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #av
                 STA     _fcc_fpr0
                 PLA
@@ -539,27 +482,18 @@ _getoptops_L6
                 TAX
                 CMP     #111
                 BNE     _getoptops_L8
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_getoptops_S3
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
                 LDA     optarg+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     optarg
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL streq
                 PLY
                 PLY
@@ -576,27 +510,18 @@ _getoptops_L8
                 TAX
                 CMP     #102
                 BNE     _getoptops_L11
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_getoptops_S8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
                 LDA     optarg+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     optarg
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL streq
                 PLY
                 PLY
@@ -676,17 +601,13 @@ _getoptops_L21
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _getoptops_L22
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_getoptops_S6
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     optind
                 ASL
                 ASL
@@ -699,9 +620,8 @@ _getoptops_L22
                 REP     #$20
                 MX      %00
                 LDA:    av,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL streq
                 PLY
                 PLY

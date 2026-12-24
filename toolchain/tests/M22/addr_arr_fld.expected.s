@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from addr_arr_fld.c
 ;---------------------------------------
@@ -30,13 +30,10 @@ main_stkok        TCS
                 CLC
                 ADC     #arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #3
                 STA     [_fcc_fpr0]
                 LDA     #1
@@ -47,13 +44,10 @@ main_stkok        TCS
                 CLC
                 ADC     #arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #5
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img0
@@ -66,13 +60,10 @@ main_stkok        TCS
                 CLC
                 ADC     #arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
@@ -103,13 +94,10 @@ main_stkok        TCS
                 RTL
 _addr_arr_fld_L0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #arr
                 STA     _fcc_fpr0
                 PLA
@@ -143,24 +131,18 @@ _addr_arr_fld_L0
                 RTL
 _addr_arr_fld_L1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #arr+2
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #arr+12
                 STA     _fcc_fpr1
                 PLA
@@ -195,25 +177,19 @@ _addr_arr_fld_L2
                 CLC
                 ADC     #arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #arr+12
                 STA     _fcc_fpr1
                 PLA
@@ -239,8 +215,7 @@ _addr_arr_fld_L4
                 TYA
                 RTL
 _addr_arr_fld_L3
-                LDA     #37
-                PHA
+                PEA     37
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 ASL
@@ -251,13 +226,10 @@ _addr_arr_fld_L3
                 CLC
                 ADC     #arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA

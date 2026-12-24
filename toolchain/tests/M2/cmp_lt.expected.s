@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from cmp_lt.c
 ;---------------------------------------
@@ -21,15 +21,10 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #$FFFF
                 TAX
-                LDA     #0
-                STA     _fcc_tmp_b
+                STZ     _fcc_tmp_b
                 TXA
                 JSR     _fcc_lts16
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

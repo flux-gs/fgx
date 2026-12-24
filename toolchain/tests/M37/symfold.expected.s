@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from symfold.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 take            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #take_FRAMESIZE
                 DO      take_STKGUARD
                 BCC     take_stkovf
                 CMP     _fcc_stkfloor
                 BCS     take_stkok
 take_stkovf       JMP     _fcc_stkoflow
                 FIN
-take_stkok        TCS
+take_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+take_FRAMESIZE/256
@@ -60,10 +58,6 @@ take_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #take_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -74,15 +68,13 @@ take_STKGUARD    EQU     0
 addr            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #addr_FRAMESIZE
                 DO      addr_STKGUARD
                 BCC     addr_stkovf
                 CMP     _fcc_stkfloor
                 BCS     addr_stkok
 addr_stkovf       JMP     _fcc_stkoflow
                 FIN
-addr_stkok        TCS
+addr_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+addr_FRAMESIZE/256
@@ -112,10 +104,6 @@ addr_stkok        TCS
                 STA     _fcc_long_hi
                 LDA     _fcc_fpr0
                 TAY
-                TSC
-                CLC
-                ADC     #addr_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -126,15 +114,13 @@ addr_STKGUARD    EQU     0
 below            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #below_FRAMESIZE
                 DO      below_STKGUARD
                 BCC     below_stkovf
                 CMP     _fcc_stkfloor
                 BCS     below_stkok
 below_stkovf       JMP     _fcc_stkoflow
                 FIN
-below_stkok        TCS
+below_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+below_FRAMESIZE/256
@@ -163,10 +149,7 @@ below_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_long_hi
                 LDA     _fcc_fpr0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+below_FRAMESIZE/256
                 TSC
@@ -204,10 +187,6 @@ below_stkok        TCS
                 TYA
                 JSR     _fcc_long_ltu
                 TAY
-                TSC
-                CLC
-                ADC     #below_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -241,39 +220,18 @@ main_stkok        TCS
                 CLC
                 ADC     #tab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #3
                 STA     [_fcc_fpr0]
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #tab
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr1
                 PLA
@@ -285,21 +243,6 @@ main_stkok        TCS
                 LDA     _fcc_fpr1+2
                 LDY     #4
                 STA     [_fcc_fpr0],Y
-                REP     #$20
-                MX      %00
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #tab
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
                 LDA     #7
@@ -315,8 +258,7 @@ main_stkok        TCS
                 BMI     _symfold_L0
                 LDA     tab+18
                 STA     _fcc_tmp_b
-                CLC
-                ADC     #1
+                INC
                 STA     tab+18
                 LDA     tab+18+2
                 STA     _fcc_ptr+2
@@ -352,8 +294,7 @@ _symfold_L2
                 BMI     _symfold_L3
                 LDA     tab+18
                 STA     _fcc_tmp_b
-                CLC
-                ADC     #1
+                INC
                 STA     tab+18
                 LDA     tab+18+2
                 STA     _fcc_ptr+2
@@ -391,32 +332,14 @@ _symfold_L5
                 CLC
                 ADC     #tab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #1
                 BNE     _symfold_L7
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #tab
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -430,13 +353,10 @@ _symfold_L5
                 CLC
                 ADC     #buf
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _symfold_L8
@@ -473,13 +393,10 @@ _symfold_L6
                 CLC
                 ADC     #tab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 BEQ     _symfold_L9
 _symfold_L10
@@ -497,8 +414,7 @@ _symfold_L9
                 BMI     _symfold_L12
                 LDA     tab+18
                 STA     _fcc_tmp_b
-                CLC
-                ADC     #1
+                INC
                 STA     tab+18
                 LDA     tab+18+2
                 STA     _fcc_ptr+2
@@ -534,13 +450,10 @@ _symfold_L11
                 CLC
                 ADC     #tab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #120
                 SEP     #$20
                 MX      %10
@@ -593,39 +506,9 @@ _symfold_L14
                 TCS
                 BRL     main_bandx
 _symfold_L15
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #tab
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #4660
                 LDY     #12
                 STA     [_fcc_fpr0],Y
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #tab
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #12
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -642,13 +525,10 @@ _symfold_L16
                 LDA     #3
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #tab+16
                 STA     _fcc_fpr0
                 PLA
@@ -677,13 +557,10 @@ _symfold_L17
                 CLC
                 ADC     #tab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 BPL     _symfold_L18
                 LDA     #2
@@ -693,13 +570,10 @@ _symfold_L18
 _symfold_L19
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #tab+16
                 STA     _fcc_fpr0
                 PLA
@@ -730,13 +604,10 @@ _symfold_L20
                 CLC
                 ADC     #tab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #14
                 LDA     [_fcc_fpr0],Y
                 AND     #$00FF
@@ -753,13 +624,10 @@ _symfold_L21
                 CMP     #0
                 PHP
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #tab
                 STA     _fcc_fpr0
                 PLA
@@ -792,13 +660,10 @@ _symfold_L24
                 BRL     main_bandx
 _symfold_L22
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #tab
                 STA     _fcc_fpr0
                 PLA
@@ -807,19 +672,13 @@ _symfold_L22
                 FGX2_FARCALL addr
                 PLY
                 PLY
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #tab+16
                 STA     _fcc_fpr0
                 PLA
@@ -850,13 +709,10 @@ _symfold_L22
                 BRL     main_bandx
 _symfold_L25
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #tab+32
                 STA     _fcc_fpr0
                 PLA
@@ -864,19 +720,13 @@ _symfold_L25
                 AND     #$00FF
                 STA     _fcc_long_hi
                 LDA     _fcc_fpr0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #tab+16
                 STA     _fcc_fpr0
                 PLA
@@ -939,13 +789,10 @@ _symfold_L26
                 CLC
                 ADC     #lg+4
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
@@ -969,13 +816,10 @@ _symfold_L29
                 BRL     main_bandx
 _symfold_L28
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #tab+32
                 STA     _fcc_fpr0
                 PLA
@@ -986,13 +830,10 @@ _symfold_L28
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #tab+16
                 STA     _fcc_fpr0
                 PLA
@@ -1006,13 +847,10 @@ _symfold_L28
                 CMP     #0
                 BEQ     _symfold_L31
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #tab+16
                 STA     _fcc_fpr0
                 PLA
@@ -1051,13 +889,10 @@ _symfold_L30
                 CLC
                 ADC     #tab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #14
                 LDA     [_fcc_fpr0],Y
                 AND     #$00FF

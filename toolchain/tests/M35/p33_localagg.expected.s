@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from p33_localagg.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 mk            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #mk_FRAMESIZE
                 DO      mk_STKGUARD
                 BCC     mk_stkovf
                 CMP     _fcc_stkfloor
                 BCS     mk_stkok
 mk_stkovf       JMP     _fcc_stkoflow
                 FIN
-mk_stkok        TCS
+mk_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+mk_FRAMESIZE/256
@@ -66,10 +64,6 @@ mk_stkok        TCS
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TAY
-                TSC
-                CLC
-                ADC     #mk_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -80,15 +74,13 @@ mk_STKGUARD    EQU     0
 psum            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #psum_FRAMESIZE
                 DO      psum_STKGUARD
                 BCC     psum_stkovf
                 CMP     _fcc_stkfloor
                 BCS     psum_stkok
 psum_stkovf       JMP     _fcc_stkoflow
                 FIN
-psum_stkok        TCS
+psum_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+psum_FRAMESIZE/256
@@ -122,10 +114,6 @@ psum_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #psum_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -149,22 +137,15 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #3
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL mk
                 PLY
                 PLY
@@ -187,18 +168,12 @@ _p33_localagg_L1
                 TCS
                 BRL     main_bandx
 _p33_localagg_L0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL psum
                 PLY
                 PLY
@@ -241,10 +216,7 @@ _p33_localagg_L7
                 EOR     #$8000
 _p33_localagg_L10
                 BPL     _p33_localagg_L9
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -277,12 +249,7 @@ _p33_localagg_L10
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
@@ -294,12 +261,7 @@ _p33_localagg_L4
                 INC     _fcc_img16
                 BRA     _p33_localagg_L3
 _p33_localagg_L5
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -328,12 +290,7 @@ _p33_localagg_L5
                 TCS
                 BRA     main_bandx
 _p33_localagg_L11
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -364,12 +321,7 @@ _p33_localagg_L11
                 TCS
                 BRA     main_bandx
 _p33_localagg_L12
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8

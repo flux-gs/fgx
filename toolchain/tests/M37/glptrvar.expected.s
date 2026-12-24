@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from glptrvar.c
 ;---------------------------------------
@@ -20,13 +20,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #storage
                 STA     _fcc_fpr0
                 PLA
@@ -48,12 +45,8 @@ _glptrvar_L0
                 EOR     #$8000
 _glptrvar_L3
                 BPL     _glptrvar_L2
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 PHA
                 LDA     _fcc_img0
@@ -69,8 +62,7 @@ _glptrvar_L3
                 PHA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
                 STA     _fcc_tmp_b
@@ -107,12 +99,8 @@ _glptrvar_L7
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 CLC
                 ADC     _fcc_tmp_b
@@ -161,12 +149,8 @@ _glptrvar_L6
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 PHA
                 LDA     _fcc_img1
@@ -201,12 +185,8 @@ _glptrvar_L6
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 CLC
                 ADC     _fcc_tmp_b
@@ -268,12 +248,8 @@ _glptrvar_L12
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 CLC
                 ADC     _fcc_tmp_b
@@ -309,12 +285,8 @@ _glptrvar_L14
                 LDA     _fcc_long_hi
                 STA     _fcc_img2
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 PHA
                 LDA     _fcc_img1

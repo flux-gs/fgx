@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ptr_cmp_inplace.c
 ;---------------------------------------
@@ -45,8 +45,7 @@ lg_stkok        TCS
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     _fcc_img1
                 CMP     gq
                 SEP     #$20
@@ -156,8 +155,7 @@ gl_stkok        TCS
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     gp
                 CMP     _fcc_img1
                 SEP     #$20
@@ -241,8 +239,7 @@ gg_stkovf       JMP     _fcc_stkoflow
 gg_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     gp
                 CMP     gq
                 SEP     #$20
@@ -378,8 +375,7 @@ ll_stkok        TCS
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     _fcc_img1
                 CMP     _fcc_img3
                 SEP     #$20
@@ -477,13 +473,10 @@ fill_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -540,25 +533,20 @@ fill_STKGUARD    EQU     0
 bump            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #bump_FRAMESIZE
                 DO      bump_STKGUARD
                 BCC     bump_stkovf
                 CMP     _fcc_stkfloor
                 BCS     bump_stkok
 bump_stkovf       JMP     _fcc_stkoflow
                 FIN
-bump_stkok        TCS
+bump_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+9
                 STA     _fcc_fpr0
                 PLA
@@ -567,21 +555,14 @@ bump_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     gq+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+4
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #bump_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -592,25 +573,20 @@ bump_STKGUARD    EQU     0
 drop            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #drop_FRAMESIZE
                 DO      drop_STKGUARD
                 BCC     drop_stkovf
                 CMP     _fcc_stkfloor
                 BCS     drop_stkok
 drop_stkovf       JMP     _fcc_stkoflow
                 FIN
-drop_stkok        TCS
+drop_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -619,21 +595,14 @@ drop_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     gq+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+4
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #drop_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -718,25 +687,20 @@ after_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+2
                 STA     _fcc_fpr0
                 PLA
@@ -745,13 +709,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     gp+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+5
                 STA     _fcc_fpr0
                 PLA
@@ -760,13 +721,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     gq+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+1
                 STA     _fcc_fpr0
                 PLA
@@ -780,23 +738,16 @@ main_stkok        TCS
                 BEQ     _ptr_cmp_inplace_L20
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L20
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+5
                 STA     _fcc_fpr0
                 PLA
@@ -810,23 +761,16 @@ _ptr_cmp_inplace_L20
                 BEQ     _ptr_cmp_inplace_L21
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L21
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+7
                 STA     _fcc_fpr0
                 PLA
@@ -840,23 +784,16 @@ _ptr_cmp_inplace_L21
                 BEQ     _ptr_cmp_inplace_L22
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L22
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+3
                 STA     _fcc_fpr0
                 PLA
@@ -870,23 +807,16 @@ _ptr_cmp_inplace_L22
                 BEQ     _ptr_cmp_inplace_L23
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L23
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+2
                 STA     _fcc_fpr0
                 PLA
@@ -900,23 +830,16 @@ _ptr_cmp_inplace_L23
                 BEQ     _ptr_cmp_inplace_L24
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L24
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -930,10 +853,6 @@ _ptr_cmp_inplace_L24
                 BEQ     _ptr_cmp_inplace_L25
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -945,23 +864,16 @@ _ptr_cmp_inplace_L25
                 BEQ     _ptr_cmp_inplace_L26
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L26
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+5
                 STA     _fcc_fpr0
                 PLA
@@ -975,23 +887,16 @@ _ptr_cmp_inplace_L26
                 BEQ     _ptr_cmp_inplace_L27
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L27
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+6
                 STA     _fcc_fpr0
                 PLA
@@ -1005,36 +910,26 @@ _ptr_cmp_inplace_L27
                 BEQ     _ptr_cmp_inplace_L28
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L28
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+2
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+1
                 STA     _fcc_fpr0
                 PLA
@@ -1050,36 +945,26 @@ _ptr_cmp_inplace_L28
                 BEQ     _ptr_cmp_inplace_L29
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L29
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+2
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+2
                 STA     _fcc_fpr0
                 PLA
@@ -1095,36 +980,26 @@ _ptr_cmp_inplace_L29
                 BEQ     _ptr_cmp_inplace_L30
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L30
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+2
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+3
                 STA     _fcc_fpr0
                 PLA
@@ -1140,10 +1015,6 @@ _ptr_cmp_inplace_L30
                 BEQ     _ptr_cmp_inplace_L31
                 LDA     #12
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1185,10 +1056,6 @@ _ptr_cmp_inplace_L31
                 BEQ     _ptr_cmp_inplace_L32
                 LDA     #13
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1230,10 +1097,6 @@ _ptr_cmp_inplace_L32
                 BEQ     _ptr_cmp_inplace_L33
                 LDA     #14
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1275,10 +1138,6 @@ _ptr_cmp_inplace_L33
                 BEQ     _ptr_cmp_inplace_L34
                 LDA     #15
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1320,10 +1179,6 @@ _ptr_cmp_inplace_L34
                 BEQ     _ptr_cmp_inplace_L35
                 LDA     #16
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1365,32 +1220,21 @@ _ptr_cmp_inplace_L35
                 BEQ     _ptr_cmp_inplace_L36
                 LDA     #17
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L36
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+5
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     junk+0
                 TAY
@@ -1404,13 +1248,10 @@ _ptr_cmp_inplace_L36
                 REP     #$20
                 MX      %00
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+5
                 STA     _fcc_fpr0
                 PLA
@@ -1422,13 +1263,10 @@ _ptr_cmp_inplace_L36
                 CLC
                 ADC     #gq
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #85
                 SEP     #$20
                 MX      %10
@@ -1436,13 +1274,10 @@ _ptr_cmp_inplace_L36
                 REP     #$20
                 MX      %00
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+5
                 STA     _fcc_fpr0
                 PLA
@@ -1456,23 +1291,16 @@ _ptr_cmp_inplace_L36
                 BEQ     _ptr_cmp_inplace_L37
                 LDA     #18
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L37
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+6
                 STA     _fcc_fpr0
                 PLA
@@ -1486,23 +1314,16 @@ _ptr_cmp_inplace_L37
                 BEQ     _ptr_cmp_inplace_L38
                 LDA     #19
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L38
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+4
                 STA     _fcc_fpr0
                 PLA
@@ -1514,13 +1335,10 @@ _ptr_cmp_inplace_L38
                 CLC
                 ADC     #gp
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #102
                 SEP     #$20
                 MX      %10
@@ -1533,23 +1351,16 @@ _ptr_cmp_inplace_L38
                 BEQ     _ptr_cmp_inplace_L39
                 LDA     #20
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L39
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+11
                 STA     _fcc_fpr0
                 PLA
@@ -1566,47 +1377,34 @@ _ptr_cmp_inplace_L39
                 BEQ     _ptr_cmp_inplace_L40
                 LDA     #21
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L40
-                LDA     #10
-                TAX
+                LDX     #10
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #120
                 BNE     _ptr_cmp_inplace_L42
-                LDA     #11
-                TAX
+                LDX     #11
                 LDA:    buf,X
                 AND     #$00FF
                 BEQ     _ptr_cmp_inplace_L41
 _ptr_cmp_inplace_L42
                 LDA     #22
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L41
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -1622,23 +1420,16 @@ _ptr_cmp_inplace_L41
                 BEQ     _ptr_cmp_inplace_L43
                 LDA     #23
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L43
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+8
                 STA     _fcc_fpr0
                 PLA
@@ -1658,23 +1449,16 @@ _ptr_cmp_inplace_L43
                 BCC     _ptr_cmp_inplace_L44
                 LDA     #24
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L44
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+8
                 STA     _fcc_fpr0
                 PLA
@@ -1682,16 +1466,10 @@ _ptr_cmp_inplace_L44
                 STA     gq
                 LDA     _fcc_fpr0+2
                 STA     gq+2
-                SEP     #$20
-                MX      %10
-                LDA     gq+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gq
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bump
                 LDA     _fcc_fpr0
                 STA     _fcc_fpr1
@@ -1714,23 +1492,16 @@ _ptr_cmp_inplace_L44
                 BCC     _ptr_cmp_inplace_L45
                 LDA     #25
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L45
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+8
                 STA     _fcc_fpr0
                 PLA
@@ -1738,16 +1509,10 @@ _ptr_cmp_inplace_L45
                 STA     gq
                 LDA     _fcc_fpr0+2
                 STA     gq+2
-                SEP     #$20
-                MX      %10
-                LDA     gq+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gq
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL drop
                 LDA     _fcc_fpr0
                 STA     _fcc_fpr1
@@ -1770,23 +1535,16 @@ _ptr_cmp_inplace_L45
                 BCC     _ptr_cmp_inplace_L46
                 LDA     #28
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L46
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+11
                 STA     _fcc_fpr0
                 PLA
@@ -1795,13 +1553,10 @@ _ptr_cmp_inplace_L46
                 LDA     _fcc_fpr0+2
                 STA     gend+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+3
                 STA     _fcc_fpr0
                 PLA
@@ -1815,23 +1570,16 @@ _ptr_cmp_inplace_L46
                 BEQ     _ptr_cmp_inplace_L47
                 LDA     #26
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _ptr_cmp_inplace_L47
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+12
                 STA     _fcc_fpr0
                 PLA
@@ -1844,10 +1592,6 @@ _ptr_cmp_inplace_L47
                 BEQ     _ptr_cmp_inplace_L48
                 LDA     #27
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1855,10 +1599,6 @@ _ptr_cmp_inplace_L47
 _ptr_cmp_inplace_L48
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

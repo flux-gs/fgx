@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from long_arith.c
 ;---------------------------------------
@@ -19,14 +19,9 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #$0000
+                LDA     #$0001
                 STA     _fcc_long_hi
-                LDA     #$0064
-                LDX     #1000
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_mul
+                LDA     #$86A0
                 STA     _fcc_img0
                 TAY
                 LDA     _fcc_long_hi

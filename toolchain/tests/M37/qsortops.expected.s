@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from qsortops.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 icmp            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #icmp_FRAMESIZE
                 DO      icmp_STKGUARD
                 BCC     icmp_stkovf
                 CMP     _fcc_stkfloor
                 BCS     icmp_stkok
 icmp_stkovf       JMP     _fcc_stkoflow
                 FIN
-icmp_stkok        TCS
+icmp_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+icmp_FRAMESIZE/256
@@ -71,10 +69,6 @@ icmp_stkok        TCS
                 SEC
                 SBC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #icmp_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -85,15 +79,13 @@ icmp_STKGUARD    EQU     0
 rcmp            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #rcmp_FRAMESIZE
                 DO      rcmp_STKGUARD
                 BCC     rcmp_stkovf
                 CMP     _fcc_stkfloor
                 BCS     rcmp_stkok
 rcmp_stkovf       JMP     _fcc_stkoflow
                 FIN
-rcmp_stkok        TCS
+rcmp_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      12+rcmp_FRAMESIZE/256
@@ -148,10 +140,6 @@ rcmp_stkok        TCS
                 SEC
                 SBC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #rcmp_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -162,15 +150,13 @@ rcmp_STKGUARD    EQU     0
 scmp            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #scmp_FRAMESIZE
                 DO      scmp_STKGUARD
                 BCC     scmp_stkovf
                 CMP     _fcc_stkfloor
                 BCS     scmp_stkok
 scmp_stkovf       JMP     _fcc_stkoflow
                 FIN
-scmp_stkok        TCS
+scmp_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+scmp_FRAMESIZE/256
@@ -225,10 +211,6 @@ scmp_stkok        TCS
                 SEC
                 SBC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #scmp_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -239,15 +221,13 @@ scmp_STKGUARD    EQU     0
 bcmp_            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #bcmp__FRAMESIZE
                 DO      bcmp__STKGUARD
                 BCC     bcmp__stkovf
                 CMP     _fcc_stkfloor
                 BCS     bcmp__stkok
 bcmp__stkovf       JMP     _fcc_stkoflow
                 FIN
-bcmp__stkok        TCS
+bcmp__stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+bcmp__FRAMESIZE/256
@@ -302,10 +282,6 @@ bcmp__stkok        TCS
                 SEC
                 SBC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #bcmp__FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -337,147 +313,32 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #iv
-                PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #9
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #iv
-                PHA
+                STA     iv+0
                 LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #1
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #iv
-                PHA
-                LDA     #2
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STA     iv+2
                 LDA     #8
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #iv
-                PHA
-                LDA     #3
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #0
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #iv
-                PHA
-                LDA     #4
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STA     iv+4
+                STZ     iv+6
                 LDA     #5
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #iv
-                PHA
-                LDA     #5
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STA     iv+8
                 LDA     #3
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #iv
-                PHA
-                LDA     #6
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STA     iv+10
                 LDA     #7
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                SEP     #$20
-                MX      %10
+                STA     iv+12
                 LDA     _qsortops_FA0+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _qsortops_FA0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #2
                 PHA
+                PEA     2
                 LDA     #7
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #iv
                 STA     _fcc_fpr0
                 PLA
@@ -559,28 +420,12 @@ _qsortops_L7
                 CLC
                 ADC     #rv
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #3
                 STA     [_fcc_fpr0]
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #rv
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #30
                 LDY     #2
                 STA     [_fcc_fpr0],Y
@@ -590,28 +435,12 @@ _qsortops_L7
                 CLC
                 ADC     #rv
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #1
                 STA     [_fcc_fpr0]
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #rv
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #10
                 LDY     #2
                 STA     [_fcc_fpr0],Y
@@ -621,28 +450,12 @@ _qsortops_L7
                 CLC
                 ADC     #rv
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #2
                 STA     [_fcc_fpr0]
-                LDA     #2
-                ASL
-                ASL
-                CLC
-                ADC     #rv
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #20
                 LDY     #2
                 STA     [_fcc_fpr0],Y
@@ -652,53 +465,28 @@ _qsortops_L7
                 CLC
                 ADC     #rv
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #0
                 STA     [_fcc_fpr0]
-                LDA     #3
-                ASL
-                ASL
-                CLC
-                ADC     #rv
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #0
                 LDY     #2
                 STA     [_fcc_fpr0],Y
-                SEP     #$20
-                MX      %10
                 LDA     _qsortops_FA8+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _qsortops_FA8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
+                PEA     4
                 LDA     #4
                 PHA
-                LDA     #4
                 PHA
-                PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #rv
                 STA     _fcc_fpr0
                 PLA
@@ -715,13 +503,10 @@ _qsortops_L7
                 CLC
                 ADC     #rv
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 BNE     _qsortops_L9
@@ -731,13 +516,10 @@ _qsortops_L7
                 CLC
                 ADC     #rv
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -749,13 +531,10 @@ _qsortops_L7
                 CLC
                 ADC     #rv
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -767,13 +546,10 @@ _qsortops_L7
                 CLC
                 ADC     #rv
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -785,28 +561,19 @@ _qsortops_L7
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
 _qsortops_L9
-                SEP     #$20
-                MX      %10
                 LDA     _qsortops_FA10+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _qsortops_FA10
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #2
                 PHA
+                PEA     2
                 LDA     #7
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #iv
                 STA     _fcc_fpr0
                 PLA
@@ -926,28 +693,19 @@ _qsortops_L13
                 INC     _fcc_img20
                 BRA     _qsortops_L12
 _qsortops_L14
-                SEP     #$20
-                MX      %10
                 LDA     _qsortops_FA16+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _qsortops_FA16
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #2
                 PHA
+                PEA     2
                 LDA     #200
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #lv
                 STA     _fcc_fpr0
                 PLA
@@ -1002,7 +760,10 @@ _qsortops_L20
                 STA     _fcc_img19
                 TYA
                 LDA     _fcc_img20
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -1045,10 +806,7 @@ _qsortops_L19
                 LDA     _fcc_img17
                 STA     _fcc_long_hi
                 LDA     _fcc_img16
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img19
                 STA     _fcc_long_hi
@@ -1102,13 +860,10 @@ _qsortops_L28
                 CLC
                 ADC     #bv
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img20
                 STA     _fcc_tmp_b
                 ASL
@@ -1150,13 +905,10 @@ _qsortops_L32
                 CLC
                 ADC     #bv
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -1180,13 +932,10 @@ _qsortops_L32
                 CLC
                 ADC     #bv
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr1]
                 CLC
                 ADC     _fcc_img21
@@ -1204,28 +953,19 @@ _qsortops_L26
                 INC     _fcc_img20
                 BRL     _qsortops_L25
 _qsortops_L27
-                SEP     #$20
-                MX      %10
                 LDA     _qsortops_FA33+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _qsortops_FA33
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #70
                 PHA
+                PEA     70
                 LDA     #30
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bv
                 STA     _fcc_fpr0
                 PLA
@@ -1268,13 +1008,10 @@ _qsortops_L37
                 CLC
                 ADC     #bv
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_img20
@@ -1314,13 +1051,10 @@ _qsortops_L42
                 CLC
                 ADC     #bv
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -1397,28 +1131,19 @@ _qsortops_L46
                 INC     _fcc_img20
                 BRA     _qsortops_L45
 _qsortops_L47
-                SEP     #$20
-                MX      %10
                 LDA     _qsortops_FA49+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _qsortops_FA49
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #2
                 PHA
+                PEA     2
                 LDA     #200
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #lv
                 STA     _fcc_fpr0
                 PLA
@@ -1497,28 +1222,19 @@ _qsortops_L56
                 INC     _fcc_img20
                 BRA     _qsortops_L55
 _qsortops_L57
-                SEP     #$20
-                MX      %10
                 LDA     _qsortops_FA59+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _qsortops_FA59
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #2
                 PHA
+                PEA     2
                 LDA     #200
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #lv
                 STA     _fcc_fpr0
                 PLA
@@ -1595,28 +1311,19 @@ _qsortops_L66
                 INC     _fcc_img20
                 BRA     _qsortops_L65
 _qsortops_L67
-                SEP     #$20
-                MX      %10
                 LDA     _qsortops_FA69+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _qsortops_FA69
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #2
                 PHA
+                PEA     2
                 LDA     #200
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #lv
                 STA     _fcc_fpr0
                 PLA

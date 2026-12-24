@@ -1,7 +1,7 @@
 ;---------------------------------------
 ; fcc 0.0 — data segment for uresid.c
 ;---------------------------------------
-                FGX2_MODE 2
+                FGX2_MODE 3
 _uresid_FA0       FGX2_LONG_PTR _Fa;mk40k;0
 _uresid_FA1       FGX2_LONG_PTR _Fa;mk40k;0
 

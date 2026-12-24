@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ss_bufwrite.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 readc            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #readc_FRAMESIZE
                 DO      readc_STKGUARD
                 BCC     readc_stkovf
                 CMP     _fcc_stkfloor
                 BCS     readc_stkok
 readc_stkovf       JMP     _fcc_stkoflow
                 FIN
-readc_stkok        TCS
+readc_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+readc_FRAMESIZE/256
@@ -117,10 +115,6 @@ readc_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #readc_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -131,15 +125,13 @@ readc_STKGUARD    EQU     0
 readi            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #readi_FRAMESIZE
                 DO      readi_STKGUARD
                 BCC     readi_stkovf
                 CMP     _fcc_stkfloor
                 BCS     readi_stkok
 readi_stkovf       JMP     _fcc_stkoflow
                 FIN
-readi_stkok        TCS
+readi_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+readi_FRAMESIZE/256
@@ -206,10 +198,6 @@ readi_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #readi_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -231,10 +219,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -250,12 +235,7 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -263,6 +243,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -278,12 +259,7 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -291,6 +267,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -306,12 +283,7 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -319,6 +291,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -335,15 +308,11 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -360,43 +329,26 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL readc
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL readi
                 PLY
                 PLY

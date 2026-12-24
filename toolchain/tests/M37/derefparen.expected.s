@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from derefparen.c
 ;---------------------------------------
@@ -22,13 +22,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gs
                 STA     _fcc_fpr0
                 PLA
@@ -37,13 +34,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr1
                 PLA
@@ -72,8 +66,7 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 CMP     #120
@@ -88,13 +81,10 @@ main_stkok        TCS
                 PLA
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr1
                 PLA
@@ -137,8 +127,7 @@ _derefparen_L0
                 STA     _fcc_img1
                 CMP     #1
                 BNE     _derefparen_L1
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 CMP     #121
@@ -153,13 +142,10 @@ _derefparen_L0
                 PLA
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr1
                 PLA
@@ -202,8 +188,7 @@ _derefparen_L1
                 STA     _fcc_img1
                 CMP     #0
                 BNE     _derefparen_L2
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 CMP     #10
@@ -215,13 +200,10 @@ _derefparen_L1
 _derefparen_L2
                 LDA     _fcc_img2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #buf2
                 STA     _fcc_fpr1
                 PLA
@@ -255,13 +237,10 @@ _derefparen_L2
                 PLA
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #buf2
                 STA     _fcc_fpr1
                 PLA
@@ -275,8 +254,7 @@ _derefparen_L2
                 REP     #$20
                 MX      %00
                 BNE     _derefparen_L3
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf2,X
                 AND     #$00FF
                 CMP     #122
@@ -302,8 +280,7 @@ _derefparen_L3
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf2,X
                 AND     #$00FF
                 CMP     #119
@@ -321,13 +298,10 @@ _derefparen_L3
                 CLC
                 ADC     #buf2
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _derefparen_L4

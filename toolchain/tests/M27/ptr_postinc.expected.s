@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ptr_postinc.c
 ;---------------------------------------
@@ -125,7 +125,10 @@ _ptr_postinc_L2
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -218,7 +221,10 @@ _ptr_postinc_L5
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -264,236 +270,69 @@ _ptr_postinc_isum_bwd_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #_ptr_postinc_fwd
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #1
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _ptr_postinc_fwd+0
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #_ptr_postinc_fwd
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #2
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _ptr_postinc_fwd+1
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #_ptr_postinc_fwd
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #3
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _ptr_postinc_fwd+2
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #_ptr_postinc_fwd
-                PHA
-                LDA     #3
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #4
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _ptr_postinc_fwd+3
+                STZ     _ptr_postinc_fwd+4
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #_ptr_postinc_fwd
-                PHA
-                LDA     #4
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #0
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                SEP     #$20
-                MX      %10
-                STA:    $0000,X
-                REP     #$20
-                MX      %00
-                PLA
-                LDA     #_ptr_postinc_bwd
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #5
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _ptr_postinc_bwd+0
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #_ptr_postinc_bwd
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #6
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _ptr_postinc_bwd+1
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #_ptr_postinc_bwd
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #7
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _ptr_postinc_bwd+2
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #_ptr_postinc_v
-                PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #10
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #_ptr_postinc_v
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STA     _ptr_postinc_v+0
                 LDA     #20
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #_ptr_postinc_v
-                PHA
-                LDA     #2
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STA     _ptr_postinc_v+2
                 LDA     #30
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     _ptr_postinc_v+4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptr_postinc_fwd
                 STA     _fcc_fpr0
                 PLA
@@ -506,13 +345,10 @@ main_stkok        TCS
                 LDA     #3
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptr_postinc_bwd+2
                 STA     _fcc_fpr0
                 PLA
@@ -530,13 +366,10 @@ main_stkok        TCS
                 LDA     #3
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptr_postinc_v+4
                 STA     _fcc_fpr0
                 PLA
@@ -551,10 +384,6 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

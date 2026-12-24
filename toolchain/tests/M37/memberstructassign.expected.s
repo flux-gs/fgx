@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from memberstructassign.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 _memberstructassign_fill            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_memberstructassign_fill_FRAMESIZE
                 DO      _memberstructassign_fill_STKGUARD
                 BCC     _memberstructassign_fill_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _memberstructassign_fill_stkok
 _memberstructassign_fill_stkovf       JMP     _fcc_stkoflow
                 FIN
-_memberstructassign_fill_stkok        TCS
+_memberstructassign_fill_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_memberstructassign_fill_FRAMESIZE/256
@@ -61,10 +59,6 @@ _memberstructassign_fill_stkok        TCS
                 LDY     #6
                 STA     [_fcc_fpr0],Y
                 TAY
-                TSC
-                CLC
-                ADC     #_memberstructassign_fill_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -75,15 +69,13 @@ _memberstructassign_fill_STKGUARD    EQU     0
 _memberstructassign_clear            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_memberstructassign_clear_FRAMESIZE
                 DO      _memberstructassign_clear_STKGUARD
                 BCC     _memberstructassign_clear_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _memberstructassign_clear_stkok
 _memberstructassign_clear_stkovf       JMP     _fcc_stkoflow
                 FIN
-_memberstructassign_clear_stkok        TCS
+_memberstructassign_clear_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_memberstructassign_clear_FRAMESIZE/256
@@ -124,8 +116,7 @@ _memberstructassign_clear_stkok        TCS
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     [_fcc_fpr0]
                 TAX
@@ -149,10 +140,6 @@ _memberstructassign_clear_stkok        TCS
                 LDY     #10
                 STA     [_fcc_fpr0],Y
                 TAY
-                TSC
-                CLC
-                ADC     #_memberstructassign_clear_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -163,15 +150,13 @@ _memberstructassign_clear_STKGUARD    EQU     0
 _memberstructassign_landed            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_memberstructassign_landed_FRAMESIZE
                 DO      _memberstructassign_landed_STKGUARD
                 BCC     _memberstructassign_landed_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _memberstructassign_landed_stkok
 _memberstructassign_landed_stkovf       JMP     _fcc_stkoflow
                 FIN
-_memberstructassign_landed_stkok        TCS
+_memberstructassign_landed_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_memberstructassign_landed_FRAMESIZE/256
@@ -207,10 +192,6 @@ _memberstructassign_landed_stkok        TCS
                 BEQ     _memberstructassign_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #_memberstructassign_landed_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -238,10 +219,6 @@ _memberstructassign_L0
 _memberstructassign_L2
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #_memberstructassign_landed_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -259,10 +236,6 @@ _memberstructassign_L1
                 BEQ     _memberstructassign_L3
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #_memberstructassign_landed_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -278,10 +251,6 @@ _memberstructassign_L3
                 BEQ     _memberstructassign_L4
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #_memberstructassign_landed_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -298,10 +267,6 @@ _memberstructassign_L4
                 BEQ     _memberstructassign_L5
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #_memberstructassign_landed_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -309,10 +274,6 @@ _memberstructassign_L4
 _memberstructassign_L5
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #_memberstructassign_landed_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -344,13 +305,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr0
                 PLA
@@ -360,13 +318,10 @@ main_stkok        TCS
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_dst
                 STA     _fcc_fpr0
                 PLA
@@ -385,13 +340,10 @@ main_stkok        TCS
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -412,8 +364,7 @@ _memberstructassign_L6
                 PLY
                 CMP     #0
                 BEQ     _memberstructassign_L7
-                LDA     #10
-                PHA
+                PEA     10
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -432,13 +383,10 @@ _memberstructassign_L6
                 BRL     main_bandx
 _memberstructassign_L7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr0
                 PLA
@@ -477,8 +425,7 @@ _memberstructassign_L8
                 PLY
                 CMP     #0
                 BEQ     _memberstructassign_L9
-                LDA     #20
-                PHA
+                PEA     20
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -497,13 +444,10 @@ _memberstructassign_L8
                 BRL     main_bandx
 _memberstructassign_L9
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_dst2
                 STA     _fcc_fpr0
                 PLA
@@ -522,13 +466,10 @@ _memberstructassign_L9
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -574,8 +515,7 @@ _memberstructassign_L11
                 PLY
                 CMP     #0
                 BEQ     _memberstructassign_L12
-                LDA     #30
-                PHA
+                PEA     30
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -622,13 +562,10 @@ _memberstructassign_L14
                 BRL     main_bandx
 _memberstructassign_L13
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_dst2
                 STA     _fcc_fpr0
                 PLA
@@ -637,26 +574,20 @@ _memberstructassign_L13
                 FGX2_FARCALL _memberstructassign_clear
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_dst2+2
                 STA     _fcc_fpr0
                 PLA
@@ -680,13 +611,10 @@ _memberstructassign_L15
                 ADC     #2
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #g_dst2+2
                 STA     _fcc_fpr1
                 PLA
@@ -705,8 +633,7 @@ _memberstructassign_L16
                 PLY
                 CMP     #0
                 BEQ     _memberstructassign_L17
-                LDA     #40
-                PHA
+                PEA     40
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -725,13 +652,10 @@ _memberstructassign_L16
                 BRL     main_bandx
 _memberstructassign_L17
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_arr+12
                 STA     _fcc_fpr0
                 PLA
@@ -748,21 +672,15 @@ _memberstructassign_L17
                 CLC
                 ADC     #g_arr+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -799,13 +717,10 @@ _memberstructassign_L18
                 CLC
                 ADC     #g_arr+2
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr1
                 LDY     #6
 _memberstructassign_L19
@@ -822,8 +737,7 @@ _memberstructassign_L19
                 PLY
                 CMP     #0
                 BEQ     _memberstructassign_L20
-                LDA     #50
-                PHA
+                PEA     50
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -843,20 +757,14 @@ _memberstructassign_L19
 _memberstructassign_L20
                 LDA     #0
                 STA     13,S   ; fccstk d=0 b=13
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     15,S   ; fccstk d=0 b=15
                 LDA     _fcc_long_hi
                 STA     17,S   ; fccstk d=0 b=17
                 LDA     #0
                 STA     19,S   ; fccstk d=0 b=19
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -864,13 +772,10 @@ _memberstructassign_L20
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -916,10 +821,8 @@ _memberstructassign_L22
                 TCS
                 BRL     main_bandx
 _memberstructassign_L24
-                LDA     #0
-                STA     g_zero+0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     g_zero+0
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     g_zero+2
                 TAY
@@ -928,25 +831,19 @@ _memberstructassign_L24
                 TYA
                 LDA     #0
                 STA     g_zero+6
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_zero
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -980,10 +877,8 @@ _memberstructassign_L27
                 TCS
                 BRL     main_bandx
 _memberstructassign_L26
-                LDA     #0
-                STA     g_zero+0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     g_zero+0
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     g_zero+2
                 TAY
@@ -992,12 +887,7 @@ _memberstructassign_L26
                 TYA
                 LDA     #0
                 STA     g_zero+6
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -1008,8 +898,7 @@ _memberstructassign_L26
                 STA     _fcc_img20
                 LDA     #0
                 STA     [_fcc_img20]
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 LDY     #2
                 STA     [_fcc_img20],Y
@@ -1025,13 +914,10 @@ _memberstructassign_L26
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img20
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -1089,13 +975,10 @@ _memberstructassign_L31
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -1116,8 +999,7 @@ _memberstructassign_L32
                 PLY
                 CMP     #0
                 BEQ     _memberstructassign_L33
-                LDA     #70
-                PHA
+                PEA     70
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -1136,13 +1018,10 @@ _memberstructassign_L32
                 BRL     main_bandx
 _memberstructassign_L33
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_dst2
                 STA     _fcc_fpr0
                 PLA
@@ -1151,26 +1030,20 @@ _memberstructassign_L33
                 FGX2_FARCALL _memberstructassign_clear
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_dst2+2
                 STA     _fcc_fpr0
                 PLA
@@ -1182,13 +1055,10 @@ _memberstructassign_L34
                 DEY
                 BPL     _memberstructassign_L34
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_dst2
                 STA     _fcc_fpr0
                 PLA
@@ -1202,13 +1072,10 @@ _memberstructassign_L34
                 LDA     #80
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_dst2
                 STA     _fcc_fpr0
                 PLA
@@ -1252,13 +1119,10 @@ _memberstructassign_L39
                 CLC
                 ADC     #g_arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -1280,21 +1144,15 @@ _memberstructassign_L38
                 CLC
                 ADC     #g_arr+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -1308,13 +1166,10 @@ _memberstructassign_L40
                 DEY
                 BPL     _memberstructassign_L40
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_arr+12
                 STA     _fcc_fpr0
                 PLA
@@ -1328,13 +1183,10 @@ _memberstructassign_L40
                 LDA     #90
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_arr+12
                 STA     _fcc_fpr0
                 PLA
@@ -1355,13 +1207,10 @@ _memberstructassign_L40
                 BRL     main_bandx
 _memberstructassign_L41
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_arr
                 STA     _fcc_fpr0
                 PLA
@@ -1398,13 +1247,10 @@ _memberstructassign_L43
                 BRL     main_bandx
 _memberstructassign_L42
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_arr+24
                 STA     _fcc_fpr0
                 PLA
@@ -1445,13 +1291,10 @@ _memberstructassign_L44
                 LDA     #56797
                 STA     g_nest+14
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_nest+2
                 STA     _fcc_fpr0
                 PLA
@@ -1461,13 +1304,10 @@ _memberstructassign_L44
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_nest
                 STA     _fcc_fpr0
                 PLA
@@ -1481,13 +1321,10 @@ _memberstructassign_L44
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -1501,13 +1338,10 @@ _memberstructassign_L46
                 DEY
                 BPL     _memberstructassign_L46
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_nest+2
                 STA     _fcc_fpr0
                 PLA
@@ -1521,13 +1355,10 @@ _memberstructassign_L46
                 LDA     #100
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_nest+2
                 STA     _fcc_fpr0
                 PLA
@@ -1576,13 +1407,10 @@ _memberstructassign_L49
                 LDA     #56797
                 STA     g_nest+14
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_nest+2
                 STA     _fcc_fpr0
                 PLA
@@ -1591,26 +1419,20 @@ _memberstructassign_L49
                 FGX2_FARCALL _memberstructassign_clear
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_nest+4
                 STA     _fcc_fpr0
                 PLA
@@ -1622,13 +1444,10 @@ _memberstructassign_L50
                 DEY
                 BPL     _memberstructassign_L50
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_nest+2
                 STA     _fcc_fpr0
                 PLA
@@ -1642,13 +1461,10 @@ _memberstructassign_L50
                 LDA     #110
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_nest+2
                 STA     _fcc_fpr0
                 PLA
@@ -1704,13 +1520,10 @@ _memberstructassign_L53
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_zero
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from retlongneg.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 retneg            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #retneg_FRAMESIZE
                 DO      retneg_STKGUARD
                 BCC     retneg_stkovf
                 CMP     _fcc_stkfloor
                 BCS     retneg_stkok
 retneg_stkovf       JMP     _fcc_stkoflow
                 FIN
-retneg_stkok        TCS
+retneg_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+retneg_FRAMESIZE/256
@@ -34,10 +32,6 @@ retneg_stkok        TCS
                 LDA     #$FFFF
                 JSR     _fcc_long_from_int
                 TAY
-                TSC
-                CLC
-                ADC     #retneg_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -46,10 +40,6 @@ _retlongneg_L0
                 LDA     #65
                 JSR     _fcc_long_from_int
                 TAY
-                TSC
-                CLC
-                ADC     #retneg_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -60,25 +50,19 @@ retneg_STKGUARD    EQU     0
 retbig            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #retbig_FRAMESIZE
                 DO      retbig_STKGUARD
                 BCC     retbig_stkovf
                 CMP     _fcc_stkfloor
                 BCS     retbig_stkok
 retbig_stkovf       JMP     _fcc_stkoflow
                 FIN
-retbig_stkok        TCS
+retbig_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
                 TAY
-                TSC
-                CLC
-                ADC     #retbig_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -89,15 +73,13 @@ retbig_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #1
@@ -116,10 +98,6 @@ main_stkok        TCS
 _retlongneg_L2
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -142,10 +120,6 @@ _retlongneg_L4
                 BMI     _retlongneg_L3
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -167,10 +141,6 @@ _retlongneg_L3
 _retlongneg_L6
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -189,10 +159,6 @@ _retlongneg_L5
 _retlongneg_L8
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -200,10 +166,6 @@ _retlongneg_L8
 _retlongneg_L7
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

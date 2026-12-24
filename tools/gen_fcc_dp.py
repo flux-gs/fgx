@@ -30,6 +30,12 @@ EQU = re.compile(r"^(_fcc_[A-Za-z0-9_]+)\s+EQU\s+(\$[0-9A-Fa-f]+)\s*(;.*)?$")
 # the fpsim module assembles softdouble.s, pile code that uses the band on the
 # calling task's own direct page.
 BAND = re.compile(r"^_fcc_img(\d+)$")
+# DP slots that kernel C must NOT take from the userland map: name -> the
+# fcc_runtime_data.s word it uses instead (every kernel and module build PUTs
+# that file).  Not counted as slots, so the save band does not widen.
+DATA_ALIASES = {"_fcc_tmp_b": "_fcc_tmp_w",
+                "_fcc_q2": "_fcc_q2w", "_fcc_q3": "_fcc_q3w",
+                "_fcc_qb2": "_fcc_qb2w", "_fcc_qb3": "_fcc_qb3w"}
 
 
 def in_band(name):
@@ -66,6 +72,12 @@ def extract(text):
         # other kind of constant and must not be mistaken for one -- silently
         # copying it would put a non-slot into the kernel's map.
         if int(val[1:], 16) > 0xFF:
+            continue
+        # Userland's binop scratch is a DP cell below the band; on the
+        # kernel-C page that byte is outside the context switch's save range,
+        # so kernel and module C keep the data word fcc_runtime_data.s holds.
+        if name in DATA_ALIASES:
+            out.append(f"{name:<15} EQU     {DATA_ALIASES[name]}")
             continue
         out.append(f"{name:<15} EQU     {val}")
         names.append(name)
@@ -108,7 +120,7 @@ def main(argv):
     # anyway.  A guess at the widths already produced a wrong answer once: 102
     # bytes, because _fcc_ptr2 at $FC was taken for 2 bytes rather than 4.
     nslots = len(lines)
-    vals = {l.split()[0]: int(l.split("$")[1], 16) for l in lines}
+    vals = {l.split()[0]: int(l.split("$")[1], 16) for l in lines if "$" in l}
     lo = min(v for k, v in vals.items() if not in_band(k))
     band = 0x100 - lo
     lines.append("")

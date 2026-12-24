@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ldouble_stmt.c
 ;---------------------------------------
@@ -25,10 +25,8 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #16376
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 TAY
@@ -41,10 +39,8 @@ main_stkok        TCS
                 TYA
                 LDA     #16336
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
                 TAY
@@ -56,13 +52,10 @@ main_stkok        TCS
                 STA     15,S   ; fccstk d=0 b=15
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gs
                 STA     _fcc_fpr0
                 PLA
@@ -71,13 +64,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ga+8
                 STA     _fcc_fpr0
                 PLA
@@ -138,15 +128,11 @@ main_stkok        TCS
                 LDA     19,S   ; fccstk d=0 b=19
                 STA     _fcc_long_hi
                 LDA     17,S   ; fccstk d=0 b=17
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$4060
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -218,15 +204,11 @@ _ldouble_stmt_L0
                 LDA     gf+2
                 STA     _fcc_long_hi
                 LDA     gf
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$3FE0
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -270,13 +252,10 @@ _ldouble_stmt_L1
                 STA     _fcc_long_hi
                 LDA     ga+4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ga+4
                 STA     _fcc_fpr0
                 PLA
@@ -352,15 +331,11 @@ _ldouble_stmt_L1
                 LDA:    ga+2,X
                 STA     _fcc_long_hi
                 LDA:    ga,X
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$4040
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -432,15 +407,11 @@ _ldouble_stmt_L2
                 LDA     gs+4
                 STA     _fcc_long_hi
                 LDA     gs+2
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$4000
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -546,15 +517,11 @@ _ldouble_stmt_L3
                 LDA     gs+4
                 STA     _fcc_long_hi
                 LDA     gs+2
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$3FA0
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -657,15 +624,11 @@ _ldouble_stmt_L4
                 LDA:    ga+2,X
                 STA     _fcc_long_hi
                 LDA:    ga,X
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$4020
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -836,15 +799,11 @@ _ldouble_stmt_L7
                 LDA:    ga+2,X
                 STA     _fcc_long_hi
                 LDA:    ga,X
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$3FC0
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -889,15 +848,11 @@ _ldouble_stmt_L9
                 LDA     gs+4
                 STA     _fcc_long_hi
                 LDA     gs+2
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$3E80
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -924,13 +879,10 @@ _ldouble_stmt_L10
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ga
                 STA     _fcc_fpr0
                 PLA
@@ -956,15 +908,11 @@ _ldouble_stmt_L10
                 LDA:    ga+2,X
                 STA     _fcc_long_hi
                 LDA:    ga,X
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$3FC0
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -1013,15 +961,11 @@ _ldouble_stmt_L11
                 LDA     27,S   ; fccstk d=0 b=27
                 STA     _fcc_long_hi
                 LDA     25,S   ; fccstk d=0 b=25
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$3E80
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -1039,15 +983,11 @@ _ldouble_stmt_L11
                 LDA:    ga+2,X
                 STA     _fcc_long_hi
                 LDA:    ga,X
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$3E80
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -1098,15 +1038,11 @@ _ldouble_stmt_L12
                 LDA     27,S   ; fccstk d=0 b=27
                 STA     _fcc_long_hi
                 LDA     25,S   ; fccstk d=0 b=25
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$3FC0
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -1120,15 +1056,11 @@ _ldouble_stmt_L12
                 LDA     gs+4
                 STA     _fcc_long_hi
                 LDA     gs+2
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$3FC0
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA

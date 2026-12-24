@@ -1,7 +1,7 @@
 ;---------------------------------------
 ; fcc 0.0 — data segment for fnptr_drfcall.c
 ;---------------------------------------
-                FGX2_MODE 2
+                FGX2_MODE 3
 _fnptr_drfcall_FA0       FGX2_LONG_PTR _Fa;add3;0
 _fnptr_drfcall_FA1       FGX2_LONG_PTR _Fa;add3;0
 

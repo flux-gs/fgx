@@ -133,6 +133,7 @@ typedef struct {
     double   dval;
     /* A-1: literal had a U/u suffix (H2: `65528UL`-style constants). */
     int      is_unsigned;
+    int      has_u;         /* it is written with one */
     /* For IDENT: pointer into the source buffer (no NUL); len bytes. */
     const char *id_ptr;
     int         id_len;
@@ -155,6 +156,7 @@ typedef struct {
     Tok cur;    /* g_cur */
 } LexPeek;
 void lex_peek_save(LexPeek *p);
+int  lex_compound_literal_stmt(void);
 void lex_peek_restore(const LexPeek *p);
 /* Whole-TU token vector: g_cur == the last consumed token; g_tok_idx == index
  * of the NEXT token to consume (so peek_tok() == g_toks[g_tok_idx]). */
@@ -427,7 +429,9 @@ typedef struct {
     int        is_func;       /* names a FUNCTION type, `typedef T f(params)':
                                * fn_sig_id is its signature, and the name is
                                * usable only behind a `*' */
-    int        n_elems;
+    int        n_elems;       /* an array typedef: ALL its elements */
+    int        n_dims;        /* an array typedef: its dimensions (1 = `T[N]') */
+    int        dims[MAX_DIMS];
     int        is_unsigned;   /* apple/fgx#399.  base_type is a TWORD and a
                                * TWORD has no room for signedness, so without
                                * this `typedef unsigned int u_int' recorded
@@ -550,6 +554,7 @@ struct TypeSpec_s {
     int       is_unsigned;/* A-1: 'unsigned' qualifier seen (int/char/long) */
     int       is_register;/* 'register' storage class seen */
     int       ary_n;      /* an array typedef's element count; 0 = sizeless */
+    int       ary_td;     /* with ary_n: the typedef's index (its dims), or -1 */
 };
 
 /* Declarator — the result of the ONE recursive declarator parser
@@ -627,6 +632,8 @@ extern int         g_far_calls;
 extern int         g_pile;      /* T5-C C3: shared-libc pile TU */
 extern int         g_sections;  /* --sections: mark units for fgx_gc */
 extern int         g_signed_char; /* --signed-char: sign-extend non-unsigned chars */
+extern int         g_explicit_schar; /* --explicit-signed-char: only `signed char' is */
+extern int         g_saw_signed_kw;  /* the current type spec wrote `signed' */
 extern int         g_fltused;   /* this TU generated floating point code */
 /* apple/fgx#88: this TU is linked into a SINGLE-BANK image whose runtime bank
  * is not known at assembly (the far kernel bank).  Narrower than --pile on
@@ -970,6 +977,7 @@ int  ast_build_assign(void);
 int  build_syscall_builtin(const char *name_ptr, int name_len, int line, int col);
 int  ast_build_comma(void);
 int  ast_build_unary(void);
+int  ast_build_unary_operand(void);
 void ast_build_call_args(int *kid0, int *n_kids);
 void walk_stmt(int n);
 int  walk_cio(int kid0, int n_kids, int n_dims, const int *dims, int row_stride);
@@ -985,7 +993,8 @@ int  walk_cio(int kid0, int n_kids, int n_dims, const int *dims, int row_stride)
 #define AF_EL_PTR     128  /* N_STORE_ARR_ELEM: pointer base (load, not addr-of) */
 #define AF_STMT_DISCARD 256 /* call in statement context: discard-A cleanup */
 #define AF_SYSCALL_DB   512 /* N_SYSCALL: __syscall_db (DBR=bank around the call) */
-#define AF_ROW         1024 /* N_SAF_IDX: a rank-2 member's ROW -- its address, not a load */
+#define AF_ROW         1024 /* N_SAF_IDX: a rank-2 member's ROW -- its address, not a load.
+                             * N_CAST: `*p', p a pointer to a row (ast_row_decay) */
 
 
 int  ast_new(NodeKind kind, int line, int col);
@@ -1171,7 +1180,7 @@ emit_from_double(LocalType dst);      /* long double -> dst's form */
 void
 emit_d_call(const char *name);
 void
-emit_d_cmp(const char *br);
+emit_d_cmp(TokKind op);
 void
 emit_test_double_zero(void);
 void
@@ -1185,7 +1194,7 @@ emit_pop_llong(void);
 void
 emit_stash_llong_to_b(void);
 void
-emit_ll_cmp(const char *br);
+emit_ll_cmp(TokKind op);
 void
 emit_ll_call(const char *name);
 void
@@ -1535,6 +1544,13 @@ int
 ptr_stride(LocalType t);
 int
 elem_size_for(LocalType t, int struct_id);
+/* The bytes of a structure, and the step of a pointer to one. */
+int
+struct_bytes(int struct_id);
+/* The structure that stands for the array a pointer points to (parse_stmt.c). */
+int
+row_struct_intern_r(tword row_type, int elem_sid, int n, int inner,
+                    int is_unsigned, int line, int col);
 int
 type_size_bytes(LocalType t, int n_elems);
 /* sizeof(type) helpers (shared by the runtime and constant-expression paths). */

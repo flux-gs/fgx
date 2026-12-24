@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from sed_addrof.c
 ;---------------------------------------
@@ -19,12 +19,8 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     p
                 STA     _fcc_fpr0
                 LDA     #2
@@ -43,12 +39,8 @@ main_stkok        TCS
                 LDA     #9
                 LDY     #10
                 STA     [_fcc_img0],Y
-                SEP     #$20
-                MX      %10
                 LDA     p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     p
                 CLC
                 ADC     #10
@@ -59,12 +51,8 @@ main_stkok        TCS
                 STA     _fcc_img2
                 LDA     #4
                 STA     [_fcc_img2]
-                SEP     #$20
-                MX      %10
                 LDA     gpp+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gpp
                 CLC
                 ADC     #4
@@ -73,16 +61,11 @@ main_stkok        TCS
                 LDA     _fcc_ptr+2
                 STA     gpp+2
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     gpp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gpp
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -102,13 +85,10 @@ main_stkok        TCS
                 CLC
                 ADC     #tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #10
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -121,13 +101,10 @@ main_stkok        TCS
                 CLC
                 ADC     #tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #10
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b

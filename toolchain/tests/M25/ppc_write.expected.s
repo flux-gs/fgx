@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ppc_write.c
 ;---------------------------------------
@@ -20,13 +20,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr0
                 PLA
@@ -34,13 +31,8 @@ main_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     b+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     b
                 STA     _fcc_fpr1
                 STA     [_fcc_fpr0]

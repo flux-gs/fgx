@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ptr_held.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 bump            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #bump_FRAMESIZE
                 DO      bump_STKGUARD
                 BCC     bump_stkovf
                 CMP     _fcc_stkfloor
                 BCS     bump_stkok
 bump_stkovf       JMP     _fcc_stkoflow
                 FIN
-bump_stkok        TCS
+bump_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+bump_FRAMESIZE/256
@@ -32,10 +30,6 @@ bump_stkok        TCS
                 TAX
                 INC
                 TAY
-                TSC
-                CLC
-                ADC     #bump_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -152,15 +146,13 @@ sum_STKGUARD    EQU     0
 pick            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #pick_FRAMESIZE
                 DO      pick_STKGUARD
                 BCC     pick_stkovf
                 CMP     _fcc_stkfloor
                 BCS     pick_stkok
 pick_stkovf       JMP     _fcc_stkoflow
                 FIN
-pick_stkok        TCS
+pick_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+pick_FRAMESIZE/256
@@ -206,10 +198,6 @@ pick_stkok        TCS
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
                 TAY
-                TSC
-                CLC
-                ADC     #pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -263,10 +251,6 @@ _ptr_held_L2
                 PLA
                 STA     _fcc_fpr0
                 TAY
-                TSC
-                CLC
-                ADC     #pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -311,10 +295,6 @@ _ptr_held_L4
                 STA     _fcc_fpr0
 _ptr_held_L5
                 TAY
-                TSC
-                CLC
-                ADC     #pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -565,15 +545,13 @@ deep_STKGUARD    EQU     0
 walker            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #walker_FRAMESIZE
                 DO      walker_STKGUARD
                 BCC     walker_stkovf
                 CMP     _fcc_stkfloor
                 BCS     walker_stkok
 walker_stkovf       JMP     _fcc_stkoflow
                 FIN
-walker_stkok        TCS
+walker_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      10+walker_FRAMESIZE/256
@@ -679,10 +657,6 @@ _ptr_held_L6
                 LDA     #0
 _ptr_held_L7
                 TAY
-                TSC
-                CLC
-                ADC     #walker_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -707,13 +681,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #c1
                 STA     _fcc_fpr0
                 PLA
@@ -726,20 +697,16 @@ main_stkok        TCS
                 CMP     #69
                 BEQ     _ptr_held_L8
                 LDA     9,S   ; fccstk d=0 b=9
-                CLC
-                ADC     #1
+                INC
                 STA     9,S   ; fccstk d=0 b=9
 _ptr_held_L8
                 LDA     #2
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #c1
                 STA     _fcc_fpr0
                 PLA
@@ -750,20 +717,16 @@ _ptr_held_L8
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #c2
                 STA     _fcc_fpr1
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BEQ     *+5
-                BRL     _ptr_held_L10
+                BNE     _ptr_held_L10
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -774,13 +737,10 @@ _ptr_held_L8
                 LDA     #3
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #c1
                 STA     _fcc_fpr0
                 PLA
@@ -791,13 +751,10 @@ _ptr_held_L8
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #c3
                 STA     _fcc_fpr1
                 PLA
@@ -814,13 +771,10 @@ _ptr_held_L8
                 LDA     #1
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #c1
                 STA     _fcc_fpr0
                 PLA
@@ -831,13 +785,10 @@ _ptr_held_L8
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #c1
                 STA     _fcc_fpr1
                 PLA
@@ -854,18 +805,14 @@ _ptr_held_L8
 _ptr_held_L11
 _ptr_held_L10
                 LDA     9,S   ; fccstk d=0 b=9
-                CLC
-                ADC     #1
+                INC
                 STA     9,S   ; fccstk d=0 b=9
 _ptr_held_L9
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #c1
                 STA     _fcc_fpr0
                 PLA
@@ -873,18 +820,12 @@ _ptr_held_L9
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL deep
                 PLY
                 PLY
@@ -896,13 +837,10 @@ _ptr_held_L9
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #c2
                 STA     _fcc_fpr1
                 PLA
@@ -919,14 +857,10 @@ _ptr_held_L9
 _ptr_held_L14
 _ptr_held_L13
                 LDA     9,S   ; fccstk d=0 b=9
-                CLC
-                ADC     #1
+                INC
                 STA     9,S   ; fccstk d=0 b=9
 _ptr_held_L12
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -942,12 +876,7 @@ _ptr_held_L12
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -955,6 +884,7 @@ _ptr_held_L12
                 REP     #$20
                 MX      %00
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -970,12 +900,7 @@ _ptr_held_L12
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -983,6 +908,7 @@ _ptr_held_L12
                 REP     #$20
                 MX      %00
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -998,12 +924,7 @@ _ptr_held_L12
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -1012,30 +933,21 @@ _ptr_held_L12
                 MX      %00
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #c3
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL walker
                 PLY
                 PLY
@@ -1043,12 +955,7 @@ _ptr_held_L12
                 PLY
                 CMP     #0
                 BEQ     _ptr_held_L16
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -1069,8 +976,7 @@ _ptr_held_L12
                 BEQ     _ptr_held_L15
 _ptr_held_L16
                 LDA     9,S   ; fccstk d=0 b=9
-                CLC
-                ADC     #1
+                INC
                 STA     9,S   ; fccstk d=0 b=9
 _ptr_held_L15
                 LDA     #3
@@ -1078,13 +984,10 @@ _ptr_held_L15
                 LDA     #9
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #c1
                 STA     _fcc_fpr0
                 PLA
@@ -1113,13 +1016,10 @@ _ptr_held_L15
                 CMP     #116
                 BNE     _ptr_held_L18
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #c2
                 STA     _fcc_fpr0
                 PLA
@@ -1143,8 +1043,7 @@ _ptr_held_L15
                 BEQ     _ptr_held_L17
 _ptr_held_L18
                 LDA     9,S   ; fccstk d=0 b=9
-                CLC
-                ADC     #1
+                INC
                 STA     9,S   ; fccstk d=0 b=9
 _ptr_held_L17
                 LDA     9,S   ; fccstk d=0 b=9

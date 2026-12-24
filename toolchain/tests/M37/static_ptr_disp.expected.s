@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from static_ptr_disp.c
 ;---------------------------------------
@@ -21,12 +21,8 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
-                SEP     #$20
-                MX      %10
                 LDA     cp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     cp
                 STA     _fcc_fpr0
                 LDA     #81
@@ -35,19 +31,16 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #14
-                TAX
+                LDX     #14
                 LDA:    arr,X
                 AND     #$00FF
                 CMP     #81
                 BNE     _static_ptr_disp_L0
-                LDA     #13
-                TAX
+                LDX     #13
                 LDA:    arr,X
                 AND     #$00FF
                 BNE     _static_ptr_disp_L0
-                LDA     #15
-                TAX
+                LDX     #15
                 LDA:    arr,X
                 AND     #$00FF
                 BNE     _static_ptr_disp_L0
@@ -56,12 +49,8 @@ main_stkok        TCS
                 ADC     #14
                 STA     _fcc_img0
 _static_ptr_disp_L0
-                SEP     #$20
-                MX      %10
                 LDA     ip+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     ip
                 STA     _fcc_fpr0
                 LDA     #4660
@@ -101,12 +90,8 @@ _static_ptr_disp_L0
 _static_ptr_disp_L1
                 LDA     #4369
                 STA     obj+0
-                SEP     #$20
-                MX      %10
                 LDA     mp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     mp
                 STA     _fcc_fpr0
                 LDA     #8738
@@ -121,13 +106,10 @@ _static_ptr_disp_L1
                 BNE     _static_ptr_disp_L2
                 LDA     op
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #obj
                 STA     _fcc_fpr1
                 PLA

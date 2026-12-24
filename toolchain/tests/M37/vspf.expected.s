@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from vspf.c
 ;---------------------------------------
@@ -24,52 +24,37 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_vspf_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_vspf_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fmtit
                 TSC
                 CLC
                 ADC     #10
                 TCS
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_vspf_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gbuf
                 STA     _fcc_fpr0
                 PLA
@@ -128,30 +113,23 @@ _vspf_L2
                 INC     _fcc_img16
                 BRA     _vspf_L1
 _vspf_L3
-                LDA     #5
-                PHA
+                PEA     5
                 LDA     #2
                 CLC
                 ADC     #ov
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ov
                 STA     _fcc_fpr0
                 PLA
@@ -162,22 +140,19 @@ _vspf_L3
                 CLC
                 ADC     #10
                 TCS
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    ov,X
                 AND     #$00FF
                 TAX
                 CMP     #65
                 BNE     _vspf_L5
-                LDA     #6
-                TAX
+                LDX     #6
                 LDA:    ov,X
                 AND     #$00FF
                 TAX
                 CMP     #69
                 BNE     _vspf_L5
-                LDA     #7
-                TAX
+                LDX     #7
                 LDA:    ov,X
                 AND     #$00FF
                 TAX
@@ -192,13 +167,10 @@ _vspf_L5
                 LDA     #2
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ov
                 STA     _fcc_fpr0
                 PLA
@@ -208,13 +180,10 @@ _vspf_L5
                 CLC
                 ADC     #ov
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -223,15 +192,13 @@ _vspf_L5
                 CLC
                 ADC     #10
                 TCS
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    ov,X
                 AND     #$00FF
                 TAX
                 CMP     #68
                 BNE     _vspf_L6
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    ov,X
                 AND     #$00FF
                 TAX
@@ -261,23 +228,16 @@ main_STKGUARD    EQU     0
 fmtit            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #fmtit_FRAMESIZE
                 DO      fmtit_STKGUARD
                 BCC     fmtit_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fmtit_stkok
 fmtit_stkovf       JMP     _fcc_stkoflow
                 FIN
-fmtit_stkok        TCS
+fmtit_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TSC
                 CLC
                 ADC     #10+fmtit_FRAMESIZE
@@ -312,17 +272,13 @@ fmtit_stkok        TCS
                 ELSE
                 LDA     10+fmtit_FRAMESIZE,S   ; fccstk d=4 b=6 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gbuf
                 STA     _fcc_fpr0
                 PLA
@@ -336,10 +292,6 @@ fmtit_stkok        TCS
                 TCS
                 TYA
                 TAY
-                TSC
-                CLC
-                ADC     #fmtit_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

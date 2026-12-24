@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from tar_ctor.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 nullslot            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #nullslot_FRAMESIZE
                 DO      nullslot_STKGUARD
                 BCC     nullslot_stkovf
                 CMP     _fcc_stkfloor
                 BCS     nullslot_stkok
 nullslot_stkovf       JMP     _fcc_stkoflow
                 FIN
-nullslot_stkok        TCS
+nullslot_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+nullslot_FRAMESIZE/256
@@ -66,8 +64,7 @@ nullslot_stkok        TCS
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_tmp_b
+                STZ     _fcc_tmp_b
                 LDA     #0
                 PHA
                 LDA     3,S
@@ -154,10 +151,6 @@ _tar_ctor_L0
                 LDA     #0
 _tar_ctor_L1
                 TAY
-                TSC
-                CLC
-                ADC     #nullslot_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -238,13 +231,10 @@ _tar_ctor_L2
                 STA     7,S   ; fccstk d=0 b=7
 _tar_ctor_L4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk+4
                 STA     _fcc_fpr0
                 PLA
@@ -260,13 +250,10 @@ _tar_ctor_L5
                 CLC
                 ADC     #blk+4
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img16
                 CMP     _fcc_fpr1
                 SEP     #$20
@@ -314,12 +301,7 @@ _tar_ctor_L9
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
 _tar_ctor_L8
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -331,12 +313,7 @@ _tar_ctor_L8
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -364,12 +341,7 @@ _tar_ctor_L8
                 LDY     #6
                 STA     [_fcc_fpr0],Y
                 TXA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -395,12 +367,7 @@ _tar_ctor_L8
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _tar_ctor_L11
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -431,12 +398,7 @@ _tar_ctor_L11
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
 _tar_ctor_L10
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -448,12 +410,7 @@ _tar_ctor_L10
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -479,12 +436,7 @@ _tar_ctor_L10
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -509,12 +461,7 @@ _tar_ctor_L10
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _tar_ctor_L14
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -544,10 +491,7 @@ _tar_ctor_L14
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
 _tar_ctor_L13
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -561,21 +505,14 @@ _tar_ctor_L13
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_tar_ctor_S0
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     _fcc_ptr+2
@@ -584,18 +521,14 @@ _tar_ctor_L13
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 LDA     _fcc_tmp_b
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -609,21 +542,14 @@ _tar_ctor_L13
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_tar_ctor_S1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     _fcc_ptr+2
@@ -632,18 +558,14 @@ _tar_ctor_L13
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 LDA     _fcc_tmp_b
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -657,21 +579,14 @@ _tar_ctor_L13
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_tar_ctor_S2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     _fcc_ptr+2
@@ -680,18 +595,14 @@ _tar_ctor_L13
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 LDA     _fcc_tmp_b
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -705,21 +616,14 @@ _tar_ctor_L13
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_tar_ctor_S3
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     _fcc_ptr+2
@@ -728,12 +632,7 @@ _tar_ctor_L13
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 LDA     _fcc_tmp_b
@@ -742,12 +641,7 @@ _tar_ctor_L13
                 PLA
                 LDA     #2
                 STA     5,S   ; fccstk d=0 b=5
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -769,18 +663,14 @@ _tar_ctor_L13
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 LDA     _fcc_tmp_b
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -792,12 +682,7 @@ _tar_ctor_L13
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
@@ -811,10 +696,7 @@ _tar_ctor_L13
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
 _tar_ctor_L16
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -826,12 +708,7 @@ _tar_ctor_L16
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
@@ -842,10 +719,7 @@ _tar_ctor_L16
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BEQ     _tar_ctor_L18
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -857,12 +731,7 @@ _tar_ctor_L16
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
@@ -873,10 +742,7 @@ _tar_ctor_L16
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BEQ     _tar_ctor_L18
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -888,12 +754,7 @@ _tar_ctor_L16
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
@@ -908,10 +769,7 @@ _tar_ctor_L18
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
 _tar_ctor_L17
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -925,21 +783,14 @@ _tar_ctor_L17
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_tar_ctor_S0
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     _fcc_ptr+2
@@ -948,18 +799,14 @@ _tar_ctor_L17
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 LDA     _fcc_tmp_b
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -973,21 +820,14 @@ _tar_ctor_L17
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_tar_ctor_S1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     _fcc_ptr+2
@@ -996,18 +836,14 @@ _tar_ctor_L17
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 LDA     _fcc_tmp_b
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -1021,21 +857,14 @@ _tar_ctor_L17
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_tar_ctor_S2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     _fcc_ptr+2
@@ -1044,18 +873,14 @@ _tar_ctor_L17
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 LDA     _fcc_tmp_b
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -1069,21 +894,14 @@ _tar_ctor_L17
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_tar_ctor_S3
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     _fcc_ptr+2
@@ -1092,12 +910,7 @@ _tar_ctor_L17
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 LDA     _fcc_tmp_b
@@ -1106,18 +919,12 @@ _tar_ctor_L17
                 PLA
                 LDA     #2
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL nullslot
                 PLY
                 PLY
@@ -1127,10 +934,7 @@ _tar_ctor_L17
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
 _tar_ctor_L19
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -1142,12 +946,7 @@ _tar_ctor_L19
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF

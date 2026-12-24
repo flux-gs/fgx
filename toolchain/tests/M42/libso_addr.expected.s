@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from libso_addr.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 deref            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #deref_FRAMESIZE
                 DO      deref_STKGUARD
                 BCC     deref_stkovf
                 CMP     _fcc_stkfloor
                 BCS     deref_stkok
 deref_stkovf       JMP     _fcc_stkoflow
                 FIN
-deref_stkok        TCS
+deref_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+deref_FRAMESIZE/256
@@ -43,10 +41,6 @@ deref_stkok        TCS
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 TAY
-                TSC
-                CLC
-                ADC     #deref_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -57,30 +51,24 @@ deref_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_addr
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL deref
                 PLY
                 PLY
@@ -93,10 +81,6 @@ _libso_addr_L0
                 LDA     #1
 _libso_addr_L1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

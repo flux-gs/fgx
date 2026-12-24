@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from labelarm.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 probe            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #probe_FRAMESIZE
                 DO      probe_STKGUARD
                 BCC     probe_stkovf
                 CMP     _fcc_stkfloor
                 BCS     probe_stkok
 probe_stkovf       JMP     _fcc_stkoflow
                 FIN
-probe_stkok        TCS
+probe_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
@@ -102,10 +100,6 @@ _labelarm_L5
                 CLC
                 ADC     r2
                 TAY
-                TSC
-                CLC
-                ADC     #probe_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -116,21 +110,17 @@ probe_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #1
-                PHA
-                LDA     #1
-                PHA
+                PEA     1
+                PEA     1
                 LDA     #0
                 PHA
                 LDA     #1
@@ -145,17 +135,12 @@ main_stkok        TCS
                 BEQ     _labelarm_L8
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _labelarm_L8
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     #0
                 PHA
                 LDA     #0
@@ -172,17 +157,12 @@ _labelarm_L8
                 BEQ     _labelarm_L9
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _labelarm_L9
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     #0
                 PHA
                 LDA     #0
@@ -199,21 +179,15 @@ _labelarm_L9
                 BEQ     _labelarm_L10
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _labelarm_L10
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     #0
                 PHA
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     #1
                 PHA
                 FGX2_FARCALL probe
@@ -226,10 +200,6 @@ _labelarm_L10
                 BEQ     _labelarm_L11
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -237,10 +207,6 @@ _labelarm_L10
 _labelarm_L11
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

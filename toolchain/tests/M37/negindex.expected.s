@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from negindex.c
 ;---------------------------------------
@@ -79,13 +79,10 @@ _negindex_L1
                 BRA     _negindex_L0
 _negindex_L2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_negindex_ai+4
                 STA     _fcc_fpr0
                 PLA
@@ -378,31 +375,13 @@ _negindex_L13
                 TYA
                 RTL
 _negindex_L14
-                LDA     #_negindex_ai
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #257
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     _negindex_ai+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_negindex_ac+2
                 STA     _fcc_fpr0
                 PLA

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from macro_subscr.c
 ;---------------------------------------
@@ -78,114 +78,41 @@ _macro_subscr_L1
                 INC     _fcc_img0
                 BRA     _macro_subscr_L0
 _macro_subscr_L2
-                LDA     #up_tab
-                PHA
-                LDA     #97
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #65
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     up_tab+97
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #lo_tab
-                PHA
-                LDA     #65
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #97
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     lo_tab+65
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #sbuf
-                PHA
+                LDA     #97
+                SEP     #$20
+                MX      %10
+                STA     sbuf+0
+                REP     #$20
+                MX      %00
+                LDA     #65
+                SEP     #$20
+                MX      %10
+                STA     sbuf+1
+                REP     #$20
+                MX      %00
                 LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #97
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     sbuf+2
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #sbuf
                 PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #65
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                SEP     #$20
-                MX      %10
-                STA:    $0000,X
-                REP     #$20
-                MX      %00
-                PLA
-                LDA     #sbuf
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #0
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                SEP     #$20
-                MX      %10
-                STA:    $0000,X
-                REP     #$20
-                MX      %00
-                PLA
-                PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #dbuf
                 STA     _fcc_fpr0
                 PLA
@@ -194,13 +121,10 @@ _macro_subscr_L2
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #sbuf
                 STA     _fcc_fpr0
                 PLA
@@ -241,37 +165,20 @@ _macro_subscr_L2
                 PLA
                 PLA
                 TYA
-                LDA     #dbuf
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    sbuf,X
                 AND     #$00FF
                 AND     #255
                 TAX
                 LDA:    lo_tab,X
                 AND     #$00FF
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     dbuf+1
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #0
-                STA     _fcc_img1
-                LDA     #0
-                TAX
+                STZ     _fcc_img1
+                LDX     #0
                 LDA:    dbuf,X
                 AND     #$00FF
                 CMP     #65
@@ -281,8 +188,7 @@ _macro_subscr_L2
                 ADC     #20
                 STA     _fcc_img1
 _macro_subscr_L4
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    dbuf,X
                 AND     #$00FF
                 TAX

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from f_cmp.c
 ;---------------------------------------
@@ -21,10 +21,8 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #16376
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 STA     1,S   ; fccstk d=0 b=1
@@ -34,10 +32,8 @@ main_stkok        TCS
                 TYA
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 STA     5,S   ; fccstk d=0 b=5
@@ -48,10 +44,7 @@ main_stkok        TCS
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
@@ -81,10 +74,7 @@ _f_cmp_L0
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_long_hi
                 LDA     5,S   ; fccstk d=0 b=5
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_long_hi
@@ -114,10 +104,7 @@ _f_cmp_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
@@ -147,10 +134,7 @@ _f_cmp_L2
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
@@ -180,10 +164,7 @@ _f_cmp_L3
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_long_hi
                 LDA     5,S   ; fccstk d=0 b=5
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_long_hi
@@ -213,10 +194,7 @@ _f_cmp_L4
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
@@ -246,10 +224,7 @@ _f_cmp_L5
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
@@ -278,10 +253,8 @@ _f_cmp_L5
 _f_cmp_L6
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 STA     1,S   ; fccstk d=0 b=1
@@ -292,10 +265,7 @@ _f_cmp_L6
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
@@ -325,10 +295,7 @@ _f_cmp_L7
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
@@ -358,10 +325,7 @@ _f_cmp_L8
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
@@ -391,10 +355,7 @@ _f_cmp_L9
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
@@ -423,10 +384,8 @@ _f_cmp_L9
 _f_cmp_L10
                 LDA     #16368
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 TAY
                 LDA     _fcc_q3
@@ -441,10 +400,8 @@ _f_cmp_L10
                 TYA
                 LDA     #16368
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 STA     5,S   ; fccstk d=0 b=5
@@ -455,10 +412,7 @@ _f_cmp_L10
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
@@ -488,10 +442,7 @@ _f_cmp_L11
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
@@ -520,10 +471,8 @@ _f_cmp_L11
 _f_cmp_L12
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 TAY
                 LDA     _fcc_q3
@@ -538,10 +487,8 @@ _f_cmp_L12
                 TYA
                 LDA     #16368
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 TAY
                 LDA     _fcc_q3
@@ -557,10 +504,7 @@ _f_cmp_L12
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
@@ -590,10 +534,7 @@ _f_cmp_L13
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
@@ -622,10 +563,8 @@ _f_cmp_L13
 _f_cmp_L14
                 LDA     #16392
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 TAY
                 LDA     _fcc_q3
@@ -638,12 +577,9 @@ _f_cmp_L14
                 PHA
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -660,10 +596,13 @@ _f_cmp_L14
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BMI     *+7
+                BMI     _f_cmp_L16
                 LDA     #0
-                BRA     *+5
+                BRA     _f_cmp_L17
+_f_cmp_L16
                 LDA     #1
+_f_cmp_L17
+                CMP     #0
                 BEQ     _f_cmp_L15
                 LDA     #16
                 TAY

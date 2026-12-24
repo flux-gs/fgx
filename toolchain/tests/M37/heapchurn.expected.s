@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from heapchurn.c
 ;---------------------------------------
@@ -27,10 +27,8 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #20
                 STA     _fcc_img20
-                LDA     #0
-                STA     _fcc_img21
-                LDA     #30
-                PHA
+                STZ     _fcc_img21
+                PEA     30
                 LDA     _fcc_img20
                 PHA
                 FGX2_FARCALL calloc
@@ -77,25 +75,18 @@ _heapchurn_L4
                 BRL     _heapchurn_L3
                 LDA     _fcc_img18
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_heapchurn_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nbuf
                 STA     _fcc_fpr0
                 PLA
@@ -116,13 +107,10 @@ _heapchurn_L4
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #nbuf
                 STA     _fcc_fpr1
                 PLA
@@ -183,8 +171,7 @@ _heapchurn_L5
                 ADC     #30
                 STA     13,S   ; fccstk d=0 b=13
                 INC     _fcc_img21
-                LDA     _fcc_img21
-                TAX
+                LDX     _fcc_img21
                 LDA     _fcc_img20
                 STA     _fcc_tmp_b
                 TXA
@@ -204,11 +191,9 @@ _heapchurn_L5
                 CLC
                 ADC     _fcc_tmp_b
                 ASL
-                JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                LDX     #0
+                STX     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
@@ -257,8 +242,7 @@ _heapchurn_L7
                 STA     15,S   ; fccstk d=0 b=15
                 LDA     _fcc_fpr0
                 STA     13,S   ; fccstk d=0 b=13
-                LDA     _fcc_img20
-                TAX
+                LDX     _fcc_img20
                 LDA     #2
                 STA     _fcc_tmp_b
                 TXA
@@ -294,25 +278,18 @@ _heapchurn_L11
                 BRL     _heapchurn_L10
                 LDA     _fcc_img18
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_heapchurn_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nbuf
                 STA     _fcc_fpr0
                 PLA
@@ -350,8 +327,7 @@ _heapchurn_L13
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img19
-                TAX
+                LDX     _fcc_img19
                 LDA:    nbuf,X
                 AND     #$00FF
                 BEQ     _heapchurn_L15
@@ -375,8 +351,7 @@ _heapchurn_L13
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 PHA
-                LDA     _fcc_img19
-                TAX
+                LDX     _fcc_img19
                 LDA:    nbuf,X
                 AND     #$00FF
                 STA     _fcc_tmp_b
@@ -471,9 +446,8 @@ _heapchurn_L21
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL free
                 PLY
                 PLY

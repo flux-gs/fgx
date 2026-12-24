@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from comp_base_pun_read.c
 ;---------------------------------------
@@ -8,28 +8,23 @@
 setup            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #setup_FRAMESIZE
                 DO      setup_STKGUARD
                 BCC     setup_stkovf
                 CMP     _fcc_stkfloor
                 BCS     setup_stkok
 setup_stkovf       JMP     _fcc_stkoflow
                 FIN
-setup_stkok        TCS
+setup_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
                 CLC
                 ADC     #storage+4
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #42
                 SEP     #$20
                 MX      %10
@@ -37,21 +32,14 @@ setup_stkok        TCS
                 REP     #$20
                 MX      %00
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #storage
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #setup_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from blk_extern_struct.c
 ;---------------------------------------
@@ -38,13 +38,10 @@ pick_stkok        TCS
                 CLC
                 ADC     #cmdtab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 DO      6+pick_FRAMESIZE/256
                 TSC
@@ -89,27 +86,23 @@ pick_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     #0
                 PHA
                 FGX2_FARCALL pick
                 PLY
                 PLY
                 PHA
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     #1
                 PHA
                 FGX2_FARCALL pick
@@ -120,10 +113,6 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

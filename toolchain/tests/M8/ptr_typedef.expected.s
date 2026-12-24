@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ptr_typedef.c
 ;---------------------------------------
@@ -19,13 +19,10 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptr_typedef_S0
                 STA     ga
                 LDA     _fcc_fpr0+2
@@ -45,13 +42,8 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
-                LDA     gb
-                SEP     #$20
-                MX      %10
                 LDA     gb+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gb
                 TAY
                 LDA     1,S
@@ -98,10 +90,7 @@ main_stkok        TCS
                 TYA
                 RTL
 _ptr_typedef_L0
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -115,21 +104,14 @@ _ptr_typedef_L0
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptr_typedef_S1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     _fcc_ptr+2
@@ -138,24 +120,14 @@ _ptr_typedef_L0
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 LDA     _fcc_tmp_b
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -166,6 +138,8 @@ _ptr_typedef_L0
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
+                LDA     3,S   ; fccstk d=0 b=3
+                STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #4
@@ -174,6 +148,7 @@ _ptr_typedef_L0
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -185,12 +160,7 @@ _ptr_typedef_L0
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF

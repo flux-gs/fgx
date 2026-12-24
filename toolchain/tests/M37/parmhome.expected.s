@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from parmhome.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 touch            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #touch_FRAMESIZE
                 DO      touch_STKGUARD
                 BCC     touch_stkovf
                 CMP     _fcc_stkfloor
                 BCS     touch_stkok
 touch_stkovf       JMP     _fcc_stkoflow
                 FIN
-touch_stkok        TCS
+touch_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+touch_FRAMESIZE/256
@@ -107,10 +105,6 @@ touch_stkok        TCS
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 TAY
-                TSC
-                CLC
-                ADC     #touch_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -233,22 +227,15 @@ kinds_stkok        TCS
                 STA     _fcc_img18
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_img19
-                LDA     #0
-                STA     _fcc_img20
+                STZ     _fcc_img20
                 LDA     #1
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #18
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL touch
                 PLY
                 PLY
@@ -306,18 +293,12 @@ _parmhome_L0
                 TYA
                 LDA     #2
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #18
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL touch
                 PLY
                 PLY
@@ -372,8 +353,7 @@ _parmhome_L6
                 STA     _fcc_img20
                 BRA     _parmhome_L6
 _parmhome_L7
-                LDA     _fcc_img20
-                TAX
+                LDX     _fcc_img20
                 LDA     #97
                 TAY
                 TYA
@@ -450,8 +430,7 @@ _parmhome_L10
                 STA     _fcc_img20
                 BRA     _parmhome_L10
 _parmhome_L11
-                LDA     _fcc_img20
-                TAX
+                LDX     _fcc_img20
                 LDA     #97
                 TAY
                 TYA
@@ -488,23 +467,16 @@ _parmhome_L12
                 LDA     #0
                 STA     _fcc_img18
                 TAY
-                LDA     #0
-                STA     _fcc_img19
+                STZ     _fcc_img19
                 TYA
                 LDA     #3
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #18
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL touch
                 PLY
                 PLY
@@ -557,28 +529,17 @@ addr_stkok        TCS
                 INC     _fcc_fb
                 LDA     #4
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL touch
                 PLY
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TSC
                 CLC
                 ADC     #6+addr_FRAMESIZE
@@ -634,8 +595,7 @@ addr_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     #0
-                STA     _fcc_fpr0
+                STZ     _fcc_fpr0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fpr0+2
                 STA     3,S   ; fccstk d=0 b=3
@@ -683,10 +643,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
@@ -702,12 +659,7 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -715,6 +667,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
@@ -730,12 +683,7 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -743,6 +691,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
@@ -758,12 +707,7 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -773,58 +717,35 @@ main_stkok        TCS
                 PLA
                 LDA     #2
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _fcc_tmp_b
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_ptr+2
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_parmhome_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$1170
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$FFFB
                 PHA
@@ -854,12 +775,7 @@ _parmhome_L16
                 STA     _fcc_fpr0+2
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
@@ -890,8 +806,7 @@ _parmhome_L18
                 TYA
                 RTL
 _parmhome_L17
-                LDA     #36
-                PHA
+                PEA     36
                 LDA     #1
                 PHA
                 FGX2_FARCALL addr

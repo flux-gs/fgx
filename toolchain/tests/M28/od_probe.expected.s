@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from od_probe.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 f2            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #f2_FRAMESIZE
                 DO      f2_STKGUARD
                 BCC     f2_stkovf
                 CMP     _fcc_stkfloor
                 BCS     f2_stkok
 f2_stkovf       JMP     _fcc_stkoflow
                 FIN
-f2_stkok        TCS
+f2_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      10+f2_FRAMESIZE/256
@@ -95,10 +93,6 @@ f2_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #f2_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -120,26 +114,12 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #gbuf
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #5
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     gbuf+0
                 REP     #$20
                 MX      %00
-                PLA
                 LDA     #10
                 STA     gs+0
                 LDA     #20
@@ -164,26 +144,20 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gs
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gbuf
                 STA     _fcc_fpr0
                 PLA

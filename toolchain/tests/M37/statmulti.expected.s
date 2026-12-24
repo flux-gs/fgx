@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from statmulti.c
 ;---------------------------------------
@@ -8,27 +8,22 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
                 STA     main_sl_b
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #main_sl_buf
                 STA     _fcc_fpr0
                 PLA
@@ -36,12 +31,7 @@ main_stkok        TCS
                 STA     main_sl_p
                 LDA     _fcc_fpr0+2
                 STA     main_sl_p+2
-                SEP     #$20
-                MX      %10
-                LDA     main_sl_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     main_sl_p
                 STA     _fcc_fpr0
                 LDA     #7
@@ -65,21 +55,13 @@ main_stkok        TCS
 _statmulti_L1
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _statmulti_L0
-                SEP     #$20
-                MX      %10
                 LDA     main_sl_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     main_sl_p
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -89,10 +71,6 @@ _statmulti_L0
                 BEQ     _statmulti_L2
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -104,10 +82,6 @@ _statmulti_L2
                 CLC
                 ADC     main_sl_c
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from comp_base_member_store.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 lookup            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #lookup_FRAMESIZE
                 DO      lookup_STKGUARD
                 BCC     lookup_stkovf
                 CMP     _fcc_stkfloor
                 BCS     lookup_stkok
 lookup_stkovf       JMP     _fcc_stkoflow
                 FIN
-lookup_stkok        TCS
+lookup_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+lookup_FRAMESIZE/256
@@ -40,19 +38,12 @@ lookup_stkok        TCS
                 CLC
                 ADC     #nodes
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
-                TSC
-                CLC
-                ADC     #lookup_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -63,15 +54,13 @@ lookup_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #1
@@ -86,13 +75,10 @@ main_stkok        TCS
                 CLC
                 ADC     #nodes
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #8
                 LDY     #12
                 STA     [_fcc_fpr0],Y
@@ -128,10 +114,6 @@ main_stkok        TCS
                 LDY     #12
                 LDA     [_fcc_fpr0],Y
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

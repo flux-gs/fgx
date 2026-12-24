@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ptrlong_cast.c
 ;---------------------------------------
@@ -20,13 +20,10 @@ f_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b
                 STA     _fcc_fpr0
                 PLA
@@ -81,10 +78,7 @@ f_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_long_hi
                 LDA     _fcc_fpr0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img3
                 STA     _fcc_long_hi
@@ -112,8 +106,7 @@ f_stkok        TCS
                 LDA     _fcc_fpr0
                 BRA     _ptrlong_cast_L1
 _ptrlong_cast_L0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
 _ptrlong_cast_L1
                 TAY
@@ -131,15 +124,13 @@ f_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 FGX2_FARCALL f
@@ -156,10 +147,7 @@ _ptrlong_cast_L4
                 LDA     g+2
                 STA     _fcc_long_hi
                 LDA     g
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL f
                 STA     _fcc_long_b_lo
@@ -182,10 +170,7 @@ _ptrlong_cast_L4
                 LDA     q+2
                 STA     _fcc_long_hi
                 LDA     q
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     g+2
                 STA     _fcc_long_hi
@@ -209,10 +194,6 @@ _ptrlong_cast_L2
                 LDA     #7
 _ptrlong_cast_L3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

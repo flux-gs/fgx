@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from arr_postop.c
 ;---------------------------------------
@@ -19,35 +19,17 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #giw
-                PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #5
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     giw+0
                 LDA     #0
                 ASL
                 CLC
                 ADC     #giw
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 DEC
@@ -86,10 +68,7 @@ _arr_postop_L0
                 TYA
                 RTL
 _arr_postop_L1
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -106,21 +85,11 @@ _arr_postop_L1
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -150,12 +119,7 @@ _arr_postop_L1
                 TYA
                 RTL
 _arr_postop_L2
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -181,37 +145,20 @@ _arr_postop_L2
                 TYA
                 RTL
 _arr_postop_L3
-                LDA     #gcb
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #200
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     gcb+2
                 REP     #$20
                 MX      %00
-                PLA
                 LDA     #2
                 CLC
                 ADC     #gcb
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 STA     _fcc_tmp_b
@@ -237,8 +184,7 @@ _arr_postop_L3
                 TYA
                 RTL
 _arr_postop_L4
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    gcb,X
                 AND     #$00FF
                 TAX
@@ -255,23 +201,8 @@ _arr_postop_L4
                 TYA
                 RTL
 _arr_postop_L5
-                LDA     #giw
-                PHA
                 LDA     #3
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #3
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     giw+6
                 LDA     #0
                 STA     _fcc_img0
 _arr_postop_L6
@@ -283,19 +214,19 @@ _arr_postop_L6
                 CLC
                 ADC     #giw
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 DEC
                 STA     [_fcc_fpr0]
                 LDA     _fcc_tmp_b
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC

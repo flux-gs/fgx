@@ -19,6 +19,7 @@ Run: fgx_dyn.py --name N --dir D --code a.s --data a.data.s
                 [--pack b.s,c.s,...]   (packed into segment 0's room, then
                                         into further code segments: fgx_pack)
                 [--stack-pad BYTES]    (fgx_ld's stack_pad)
+                [--order FILE]         (where the packed units go: ordered)
                 [--split]              (the --code file's functions packed
                                         one by one: fgx_pack.split_code)
      fgx_dyn.py --self-test
@@ -51,7 +52,7 @@ CRT0_DYN = os.path.join(LIB, "crt0_dyn.s")
 # number, since a link that packs more segments than fgx_ld accepts writes them
 # before the refusal, and the rerun has to clear them.
 OUTPUT = re.compile(r"^(?:(?:seg\d+|seg\d+_rt|rt|inits|dyn\.data|prog\.data|imports_layout|"
-                    r"dataptr_mac|seg1_layout|pack_rt|rt_data|m\d+|\w+_reach)(?:\.s|\.link\.s|_Output\.txt)?|"
+                    r"dataptr_mac|seg1_layout|pack_rt|repack|repack_rt|rt_data|m\d+|\w+_reach)(?:\.s|\.link\.s|_Output\.txt)?|"
                     r"dyn\.json|shift|move|prog\.bin|error_output\.txt|_FileInformation\.txt)$")
 
 
@@ -269,7 +270,103 @@ def seg0_puts(code):
     return LAYOUT + [CRT0_DYN, fgx_static.CRT0] + list(code) + ["rt.s", "inits.s"]
 
 
-def pack_tus(d, code, tus):
+# --order's units by bank: {bank: [unit, ...]}, set by main.
+ORDER = {}
+
+
+def read_order(path):
+    """An --order file: a line `bank N' starts the list of units that open
+    bank N (0: segment 0, after the entry file; 1, 2, ...: the further code
+    segments), in order; a unit is a function split out of its file (its
+    label) or a file's stem.  `#' starts a comment."""
+    order, cur = {}, None
+    for ln in read(path):
+        t = ln.split("#")[0].split()
+        if t[:1] == ["bank"] and len(t) == 2 and t[1].isdigit():
+            cur = order.setdefault(int(t[1]), [])
+        elif t and cur is None:
+            die("%s: %s comes before the first `bank' line" % (path, t[0]))
+        else:
+            for u in t:
+                cur.append(u)
+    names = sum(order.values(), [])
+    if len(names) != len(set(names)):
+        die("%s names a unit twice" % path)
+    return order
+
+
+def unit_name(path):
+    """What an --order file calls a packed file."""
+    for ln in read(path):
+        t = ln.split()
+        if t[:1] == ["FGX_SECT"]:
+            return t[1]
+    return os.path.splitext(os.path.basename(path))[0]
+
+
+def ordered(d, code, sizes, order):
+    """The packed groups with the units of `order' first in their banks, and
+    every other unit after them, largest first, in the first bank with room.
+    An accelerator's cache is indexed by the low bits of the address, so where
+    a function sits decides what it evicts (docs/fgx2-linker.md).  A bank's
+    room is what is left beside the units it opens with, assembled.  None when
+    the banks `order' names cannot hold the program."""
+    by_name = {}
+    for t in sizes:
+        by_name.setdefault(unit_name(t), t)
+    groups, left, gone = [[] for _ in range(max(order) + 1)], dict(sizes), []
+    for i in sorted(order):
+        for u in order[i]:
+            t = by_name.get(u)
+            if t is None:
+                gone.append(u)
+            else:
+                left.pop(t)
+                groups[i].append(t)
+    if gone:
+        sys.stderr.write("fgx_dyn: --order names %d unit(s) the program does "
+                         "not have: %s\n" % (len(gone), " ".join(gone[:8])))
+
+    def used(i):
+        if i:
+            return bank_bytes(d, groups[i])
+        b = fgx_libso.run_merlin(d, fgx_libso.write_link(
+            d, "seg0", 0, SEG0_EQUS, seg0_puts(list(code) + groups[0])))
+        return None if b is None else len(b)
+    room = []
+    for i in range(len(groups)):
+        n, moved = used(i), 0
+        while n is None or n > fgx_libso.CAP:
+            # the units have grown since the file was made: the last ones go
+            # wherever there is room
+            if not groups[i]:
+                die("bank %d is over 64 KB before any --order unit joins it" % i)
+            t = groups[i].pop()
+            left[t] = sizes[t]
+            n, moved = used(i), moved + 1
+        if moved:
+            sys.stderr.write("fgx_dyn: --order: bank %d is full; %d unit(s) "
+                             "placed elsewhere\n" % (i, moved))
+        room.append(fgx_libso.CAP - n)
+    for t in sorted(left, key=lambda t: (-sizes[t], t)):
+        # a unit may bring in helpers its bank did not reach: assemble it
+        for i in range(len(groups)):
+            if sizes[t] > room[i]:
+                continue
+            groups[i].append(t)
+            n = used(i)
+            if n is not None and n <= fgx_libso.CAP - (REPACK_MARGIN if i else 0):
+                room[i] = fgx_libso.CAP - n
+                break
+            groups[i].pop()
+        else:
+            sys.stderr.write("fgx_dyn: --order: no room is left for %s; packed "
+                             "by size instead\n" % unit_name(t))
+            return None
+    return groups
+
+
+def pack_tus(d, code, tus, reserve=0):
     """fgx_pack's groups for `tus' in d, after link_data: the first joins
     segment 0, each later one is a code segment.  A bank's overhead is the
     whole thunked runtime, an upper bound on the part its TUs reach."""
@@ -282,7 +379,102 @@ def pack_tus(d, code, tus):
                                                      seg0_puts(code)))
     if b is None:
         die("segment 0 is over 64 KB before any --pack file joins it")
-    return fgx_pack.pack(sizes, fgx_libso.CAP - len(b), fgx_libso.CAP, per_bank)
+    if ORDER:
+        groups = ordered(d, code, sizes, ORDER)
+        if groups:
+            return groups
+    groups = fgx_pack.pack(sizes, fgx_libso.CAP - len(b), fgx_libso.CAP, per_bank)
+    groups = repack_last(d, groups, sizes)
+    return make_room(d, groups, sizes, reserve) if reserve else groups
+
+
+# Room left in a repacked bank: the binder's tables go at the tail of the code
+# segment with the most room (with_tables), and a bank filled to the byte would
+# push them into a segment of their own -- the one this pass exists to save.
+REPACK_MARGIN = 256
+
+
+def bank_bytes(d, files):
+    """A further code segment's assembled size: `files' and the thunked
+    runtime they reach, exactly as link_code builds it.  None if over 64 KB."""
+    rt = "\n".join(thunked_runtime(far_helpers(),
+                                   "\n".join(sum((read(f) for f in files), []))))
+    with open(os.path.join(d, "repack_rt.s"), "w") as f:
+        f.write(rt + "\n")
+    b = fgx_libso.run_merlin(d, fgx_libso.write_link(
+        d, "repack", 0, SEG0_EQUS, LAYOUT + list(files) + ["repack_rt.s"]))
+    return None if b is None else len(b)
+
+
+def repack_last(d, groups, sizes):
+    """Empty the last code bank into the others when they have the room.
+    fgx_pack charges every bank the WHOLE thunked runtime (per_bank, an upper
+    bound), but a bank carries only the helpers its files reach, so each one
+    ends with a few hundred bytes the packer never offers.  OpenTyrian spilled
+    a ninth segment of small functions while six banks had 500-1,000 bytes
+    free.  Each move is checked by assembling the real bank; unless the last
+    bank empties completely the packing is left as it was, so a program that
+    fits is linked exactly as before."""
+    if len(groups) < 3:                 # segment 0's group and one bank: nothing to fold
+        return groups
+    trial = [list(g) for g in groups]
+    last = trial.pop()
+    for tu in sorted(last, key=lambda t: (-sizes[t], t)):
+        for g in trial[1:]:
+            n = bank_bytes(d, g + [tu])
+            if n is not None and n <= fgx_libso.CAP - REPACK_MARGIN:
+                g.append(tu)
+                break
+        else:
+            return groups               # one unit fits nowhere: keep fgx_pack's answer
+    sys.stderr.write("fgx_dyn: repacked %d unit(s) of the last bank into the "
+                     "others; %d code banks\n" % (len(last), len(trial) - 1))
+    return trial
+
+
+class NoTableRoom(Exception):
+    """with_tables found no code segment with room for the binder's tables
+    and no ninth segment to add; `size' is what they need."""
+    def __init__(self, size):
+        Exception.__init__(self, size)
+        self.size = size
+
+
+def make_room(d, groups, sizes, reserve):
+    """Leave `reserve' bytes free at the tail of one code bank, for the
+    binder's tables (with_tables), by moving units out of the roomiest bank
+    into the others' slack.  The packing spreads the free space across every
+    bank, a few hundred bytes each, and the tables need theirs in one piece:
+    OpenTyrian had 5.3 KB free in all and 1.1 KB in its best bank against
+    4.5 KB of tables.  Every move is checked by assembling the receiving bank;
+    if the reserve cannot be reached the packing is left as it was."""
+    trial = [list(g) for g in groups]
+    banks = list(range(1, len(trial)))
+    if not banks:
+        return groups
+    used = {i: bank_bytes(d, trial[i]) for i in banks}
+    if any(v is None for v in used.values()):
+        return groups
+    tgt = min(banks, key=lambda i: (used[i], i))
+    for tu in sorted(trial[tgt], key=lambda t: (-sizes[t], t)):
+        if fgx_libso.CAP - used[tgt] >= reserve:
+            break
+        for o in sorted((i for i in banks if i != tgt), key=lambda i: (used[i], i)):
+            if used[o] + sizes[tu] > fgx_libso.CAP - REPACK_MARGIN:
+                continue                # the estimate already says no
+            n = bank_bytes(d, trial[o] + [tu])
+            if n is None or n > fgx_libso.CAP - REPACK_MARGIN:
+                continue
+            trial[o].append(tu)
+            trial[tgt].remove(tu)
+            used[o] = n
+            used[tgt] = bank_bytes(d, trial[tgt])
+            break
+    if fgx_libso.CAP - used[tgt] < reserve:
+        return groups
+    sys.stderr.write("fgx_dyn: made %d bytes of room in code bank %d for the "
+                     "binder's tables\n" % (fgx_libso.CAP - used[tgt], tgt + 1))
+    return trial
 
 
 def code_seg(d, nm, puts, offsets):
@@ -347,13 +539,13 @@ def link_code(d, code, libs, frames=None, extra=(), stack_pad=None, offsets=True
 
 
 def link_once(d, code, data_rows, libs, shift, shadowed, gen, frames=None, extra=(),
-              pack=(), stack_pad=None, offsets=True):
+              pack=(), stack_pad=None, offsets=True, reserve=0):
     """link_data, fgx_pack's groups for the `pack' files (the first joins
     `code', the rest follow `extra'), then link_code.  (seg0, seg1, code,
     extra) -- the last two with the packed files placed."""
     seg1 = link_data(d, data_rows, libs, shift, shadowed, gen)
     if pack:
-        groups = pack_tus(d, code, pack)
+        groups = pack_tus(d, code, pack, reserve)
         code = list(code) + groups[0]
         extra = list(extra) + groups[1:]
     seg0 = link_code(d, code, libs, frames, extra, stack_pad, offsets)
@@ -385,8 +577,7 @@ def with_tables(a, end_a, imps, dseg=1, tseg=None):
         # TCB_BankList has room for eight banks of the program's own
         # (fgx_ld), so a program with eight segments has nowhere to add one.
         if n >= 8:
-            die("no code segment has room for the binder's tables (%d bytes) "
-                "and the program has eight segments" % size)
+            raise NoTableRoom(size)
         segs.append(bytearray())
         bss.append(0)
         kinds.append(fgx_ld.KIND_MAP["CODE"])
@@ -472,7 +663,7 @@ def init_text(libs, need=None):
 
 
 def build(name, d, code, data, out, lib_names, override=None, extra=(), pack=(),
-          stack_pad=None):
+          stack_pad=None, reserve=0):
     libs = Libs(lib_names, override)
     code_rows = sum((read(p) for p in list(code) + sum((list(x) for x in extra), [])
                      + list(pack)), [])
@@ -522,12 +713,12 @@ def build(name, d, code, data, out, lib_names, override=None, extra=(), pack=(),
     fgx_libso.clear_outputs(d, OUTPUT)
     reach = {}
     for n in libs.names:
-        reach["%s_reach.s" % n] = "                FGX2_MODE 2\n" + "".join(
+        reach["%s_reach.s" % n] = "                FGX2_MODE 3\n" + "".join(
             "\n".join(sect) + "\n" for sect in live[n])
         frames.append(os.path.join(d, "%s_reach.s" % n))
     seg0, seg1, code, extra = link_once(d, code, rows, libs, 0, shadowed,
                                         dict(gen, **reach), frames, extra, pack,
-                                        stack_pad)
+                                        stack_pad, reserve=reserve)
     sd = os.path.join(d, "shift")
     s0, s1, _c, _x = link_once(sd, code, rows, libs, fgx_sites.DELTA, shadowed, gen,
                                extra=extra, offsets=False)
@@ -594,11 +785,12 @@ def build(name, d, code, data, out, lib_names, override=None, extra=(), pack=(),
 
 def self_test():
     # A refused over-cap link leaves seg9 behind; it is still this driver's.
-    for nm in ("seg0.s", "seg9", "seg9.link.s", "seg9_Output.txt", "seg10_rt.s"):
+    for nm in ("seg0.s", "seg9", "seg9.link.s", "seg9_Output.txt", "seg10_rt.s",
+               "repack", "repack_rt.s", "repack_Output.txt"):   # repack_last's trials
         assert OUTPUT.match(nm), nm
     assert not OUTPUT.match("notes.txt")
     far = far_helpers()
-    assert "_fcc_fdiv" in far and "_fcc_fsub" not in far and len(far) == 9, far
+    assert "_fcc_fdiv" in far and "_fcc_fsub" not in far and len(far) == 10, far
     rows = thunked_runtime(far)
     text = "\n".join(rows)
     i = rows.index("_fcc_fdiv       MX      %00")
@@ -672,7 +864,12 @@ def main():
     ap.add_argument("--pack-split", action="append", default=[],
                     help="comma-separated --pack files, each fcc --sections "
                     "output too big for a bank: packed function by function")
+    ap.add_argument("--order", metavar="FILE",
+                    help="the packed units that open each bank, in order "
+                    "(read_order); the rest are packed after them")
     a = ap.parse_args()
+    if a.order:
+        ORDER.update(read_order(a.order))
     code = [os.path.abspath(p) for p in a.code.split(",")]
     pack = [os.path.abspath(p) for x in a.pack for p in x.split(",")]
     for x in a.pack_split:
@@ -686,13 +883,27 @@ def main():
         seg0, rest = fgx_pack.split_code(code[0],
                                          os.path.abspath(a.dir) + ".split")
         code, pack = [seg0], pack + rest
-    build(a.name, os.path.abspath(a.dir),
-          code,
-          [os.path.abspath(p) for p in a.data.split(",")],
-          os.path.abspath(a.out), a.lib.split(","),
-          {k: os.path.abspath(v) for k, v in (x.split("=", 1) for x in a.so)},
-          [[os.path.abspath(p) for p in s.split(",")] for s in a.code_seg],
-          pack, a.stack_pad)
+    args = (a.name, os.path.abspath(a.dir),
+            code,
+            [os.path.abspath(p) for p in a.data.split(",")],
+            os.path.abspath(a.out), a.lib.split(","),
+            {k: os.path.abspath(v) for k, v in (x.split("=", 1) for x in a.so)},
+            [[os.path.abspath(p) for p in s.split(",")] for s in a.code_seg],
+            pack, a.stack_pad)
+    try:
+        build(*args)
+    except NoTableRoom as e:
+        # Only packed files can move; with none, nothing would change.
+        if not pack:
+            die("no code segment has room for the binder's tables (%d bytes) "
+                "and the program has eight segments" % e.size)
+        sys.stderr.write("fgx_dyn: no room for the binder's tables (%d bytes); "
+                         "relinking with that much reserved\n" % e.size)
+        try:
+            build(*args, reserve=e.size + REPACK_MARGIN)
+        except NoTableRoom as e2:
+            die("no code segment has room for the binder's tables (%d bytes) "
+                "and the program has eight segments" % e2.size)
     return 0
 
 

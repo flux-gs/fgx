@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from bv_pass.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 sum            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #sum_FRAMESIZE
                 DO      sum_STKGUARD
                 BCC     sum_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sum_stkok
 sum_stkovf       JMP     _fcc_stkoflow
                 FIN
-sum_stkok        TCS
+sum_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+sum_FRAMESIZE/256
@@ -45,10 +43,6 @@ sum_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #sum_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -74,12 +68,7 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #12
                 STA     3,S   ; fccstk d=0 b=3
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from pp_adv4.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 take2            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #take2_FRAMESIZE
                 DO      take2_STKGUARD
                 BCC     take2_stkovf
                 CMP     _fcc_stkfloor
                 BCS     take2_stkok
 take2_stkovf       JMP     _fcc_stkoflow
                 FIN
-take2_stkok        TCS
+take2_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+take2_FRAMESIZE/256
@@ -45,10 +43,6 @@ take2_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #take2_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -103,7 +97,10 @@ _pp_adv4_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -155,13 +152,10 @@ _pp_adv4_L1
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
 _pp_adv4_L3
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pp_adv4_S0
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
@@ -198,8 +192,7 @@ _pp_adv4_L4
                 ADC     _fcc_tmp_b
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #3
-                PHA
+                PEA     3
                 LDA     #3
                 PHA
                 FGX2_FARCALL take2

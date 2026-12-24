@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ptee_unsigned.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 viaptr            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #viaptr_FRAMESIZE
                 DO      viaptr_STKGUARD
                 BCC     viaptr_stkovf
                 CMP     _fcc_stkfloor
                 BCS     viaptr_stkok
 viaptr_stkovf       JMP     _fcc_stkoflow
                 FIN
-viaptr_stkok        TCS
+viaptr_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+viaptr_FRAMESIZE/256
@@ -60,10 +58,6 @@ viaptr_stkok        TCS
                 LDX     #0
                 STX     _fcc_long_hi
                 TAY
-                TSC
-                CLC
-                ADC     #viaptr_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -86,13 +80,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr0
                 PLA
@@ -195,9 +186,8 @@ _ptee_unsigned_L2
                 LDA     5,S   ; fccstk d=2 b=3
                 STA     _fcc_fpr0+2
                 LDA     3,S   ; fccstk d=2 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL viaptr
                 PLY
                 PLY

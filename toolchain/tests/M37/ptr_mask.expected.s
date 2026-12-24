@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ptr_mask.c
 ;---------------------------------------
@@ -22,13 +22,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptr_mask_buf+21
                 STA     _fcc_fpr0
                 PLA
@@ -88,8 +85,7 @@ _ptr_mask_L1
                 ADC     #6
                 STA     _fcc_img0
 _ptr_mask_L2
-                LDA     #90
-                PHA
+                PEA     90
                 LDA     _fcc_img4
                 STA     _fcc_tmp_b
                 PLA
@@ -123,13 +119,10 @@ _ptr_mask_L3
 _ptr_mask_L4
                 LDA     _fcc_img4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptr_mask_buf+21
                 STA     _fcc_fpr1
                 PLA

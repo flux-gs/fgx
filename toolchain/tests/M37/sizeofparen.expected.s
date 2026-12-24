@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from sizeofparen.c
 ;---------------------------------------
@@ -22,13 +22,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #recs
                 STA     _fcc_fpr0
                 PLA
@@ -66,7 +63,8 @@ _sizeofparen_L1
                 ADC     #6
                 STA     _fcc_img0
 _sizeofparen_L2
-                LDA     #10
+                PEA     10
+                PLA
                 CMP     #10
                 BNE     _sizeofparen_L3
                 LDA     _fcc_img0

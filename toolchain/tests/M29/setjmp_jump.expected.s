@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from setjmp_jump.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 jump_from_deep            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #jump_from_deep_FRAMESIZE
                 DO      jump_from_deep_STKGUARD
                 BCC     jump_from_deep_stkovf
                 CMP     _fcc_stkfloor
                 BCS     jump_from_deep_stkok
 jump_from_deep_stkovf       JMP     _fcc_stkoflow
                 FIN
-jump_from_deep_stkok        TCS
+jump_from_deep_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     marker
@@ -36,13 +34,10 @@ jump_from_deep_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 STA     marker
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #env
                 PHA
                 DO      8+jump_from_deep_FRAMESIZE/256
@@ -59,10 +54,6 @@ jump_from_deep_stkok        TCS
                 PLX
                 FGX2_FARCALL longjmp
                 TAY
-                TSC
-                CLC
-                ADC     #jump_from_deep_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -86,13 +77,10 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     marker
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #env
                 TAX
                 FGX2_FARCALL setjmp
@@ -144,26 +132,20 @@ _setjmp_jump_L1
                 TYA
                 RTL
 _setjmp_jump_L2
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #env
                 TAX
                 FGX2_FARCALL setjmp
                 STA     1,S   ; fccstk d=0 b=1
                 CMP     #0
                 BNE     _setjmp_jump_L3
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #env
                 PHA
                 LDA     #0
@@ -195,13 +177,10 @@ _setjmp_jump_L3
                 TYA
                 RTL
 _setjmp_jump_L4
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #env
                 TAX
                 FGX2_FARCALL setjmp
@@ -211,13 +190,10 @@ _setjmp_jump_L4
                 BEQ     _setjmp_jump_L7
                 BRA     _setjmp_jump_L8
 _setjmp_jump_L6
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #env
                 PHA
                 LDA     #7

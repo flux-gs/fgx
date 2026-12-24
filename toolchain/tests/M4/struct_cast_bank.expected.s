@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from struct_cast_bank.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 copyout            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #copyout_FRAMESIZE
                 DO      copyout_STKGUARD
                 BCC     copyout_stkovf
                 CMP     _fcc_stkfloor
                 BCS     copyout_stkok
 copyout_stkovf       JMP     _fcc_stkoflow
                 FIN
-copyout_stkok        TCS
+copyout_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      14+copyout_FRAMESIZE/256
@@ -83,7 +81,10 @@ _struct_cast_bank_L0
                 DEC
                 STA     _fcc_img0
                 LDA     _fcc_tmp_b
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -105,10 +106,6 @@ _struct_cast_bank_L2
 _struct_cast_bank_L1
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #copyout_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -132,13 +129,10 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #12
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #gjb
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
@@ -146,12 +140,7 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #2
@@ -169,30 +158,21 @@ main_stkok        TCS
                 LDA     #12
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #sink
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL copyout
                 TSC
                 CLC
@@ -201,30 +181,21 @@ main_stkok        TCS
                 LDA     #2
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #sink
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL copyout
                 TSC
                 CLC

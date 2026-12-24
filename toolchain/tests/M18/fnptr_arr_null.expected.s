@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from fnptr_arr_null.c
 ;---------------------------------------
@@ -8,23 +8,17 @@
 _fnptr_arr_null_f0            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_fnptr_arr_null_f0_FRAMESIZE
                 DO      _fnptr_arr_null_f0_STKGUARD
                 BCC     _fnptr_arr_null_f0_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _fnptr_arr_null_f0_stkok
 _fnptr_arr_null_f0_stkovf       JMP     _fcc_stkoflow
                 FIN
-_fnptr_arr_null_f0_stkok        TCS
+_fnptr_arr_null_f0_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #30
                 TAY
-                TSC
-                CLC
-                ADC     #_fnptr_arr_null_f0_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -35,23 +29,17 @@ _fnptr_arr_null_f0_STKGUARD    EQU     0
 _fnptr_arr_null_f1            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_fnptr_arr_null_f1_FRAMESIZE
                 DO      _fnptr_arr_null_f1_STKGUARD
                 BCC     _fnptr_arr_null_f1_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _fnptr_arr_null_f1_stkok
 _fnptr_arr_null_f1_stkovf       JMP     _fcc_stkoflow
                 FIN
-_fnptr_arr_null_f1_stkok        TCS
+_fnptr_arr_null_f1_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #12
                 TAY
-                TSC
-                CLC
-                ADC     #_fnptr_arr_null_f1_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

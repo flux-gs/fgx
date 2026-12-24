@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from fnptrvoid.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 _fnptrvoid_f0            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_fnptrvoid_f0_FRAMESIZE
                 DO      _fnptrvoid_f0_STKGUARD
                 BCC     _fnptrvoid_f0_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _fnptrvoid_f0_stkok
 _fnptrvoid_f0_stkovf       JMP     _fcc_stkoflow
                 FIN
-_fnptrvoid_f0_stkok        TCS
+_fnptrvoid_f0_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     _fnptrvoid_hits
@@ -24,10 +22,6 @@ _fnptrvoid_f0_stkok        TCS
                 INC
                 STA     _fnptrvoid_hits
                 TAY
-                TSC
-                CLC
-                ADC     #_fnptrvoid_f0_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -38,15 +32,13 @@ _fnptrvoid_f0_STKGUARD    EQU     0
 _fnptrvoid_f1            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_fnptrvoid_f1_FRAMESIZE
                 DO      _fnptrvoid_f1_STKGUARD
                 BCC     _fnptrvoid_f1_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _fnptrvoid_f1_stkok
 _fnptrvoid_f1_stkovf       JMP     _fcc_stkoflow
                 FIN
-_fnptrvoid_f1_stkok        TCS
+_fnptrvoid_f1_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     _fnptrvoid_hits
@@ -55,10 +47,6 @@ _fnptrvoid_f1_stkok        TCS
                 ADC     #40
                 STA     _fnptrvoid_hits
                 TAY
-                TSC
-                CLC
-                ADC     #_fnptrvoid_f1_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -81,8 +69,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fnptrvoid_hits
+                STZ     _fnptrvoid_hits
                 LDA     #0
                 ASL
                 ASL
@@ -95,9 +82,8 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA:    tab,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     1,S
                 STA     _fcc_fpr0
                 LDA     3,S
@@ -146,9 +132,8 @@ _fnptrvoid_L4
                 REP     #$20
                 MX      %00
                 LDA:    tab,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     1,S
                 STA     _fcc_fpr0
                 LDA     3,S
@@ -188,9 +173,8 @@ _fnptrvoid_L3
                 REP     #$20
                 MX      %00
                 LDA:    tab,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     1,S
                 STA     _fcc_fpr0
                 LDA     3,S

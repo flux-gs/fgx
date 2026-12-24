@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from amp_call_chain.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 pick            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #pick_FRAMESIZE
                 DO      pick_STKGUARD
                 BCC     pick_stkovf
                 CMP     _fcc_stkfloor
                 BCS     pick_stkok
 pick_stkovf       JMP     _fcc_stkoflow
                 FIN
-pick_stkok        TCS
+pick_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+pick_FRAMESIZE/256
@@ -31,21 +29,14 @@ pick_stkok        TCS
                 FIN
                 STA     slot+0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #slot
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -71,23 +62,8 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
-                LDA     #table
-                PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #4
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     table+0
                 LDA     #3
                 PHA
                 FGX2_FARCALL pick

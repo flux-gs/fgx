@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from clhash.c
 ;---------------------------------------
@@ -19,12 +19,8 @@ cl_hash_idiom_stkovf       JMP     _fcc_stkoflow
 cl_hash_idiom_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 STA     _fcc_fpr0
                 DO      8+cl_hash_idiom_FRAMESIZE/256
@@ -624,24 +620,17 @@ _clhash_L11
                 CLC
                 ADC     #arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     htab
                 LDA     _fcc_fpr0+2
                 STA     htab+2
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$138B
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL cl_hash_idiom
                 PLY

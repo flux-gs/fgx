@@ -1,4 +1,7 @@
+#include <stdlib.h>
 #include "fcc.h"
+
+static int g_sl_image = 0;   /* build_decl: parse_static_local builds an array image */
 
 static int init_group_open(int (*nest)[INIT_NEST], int n_leaves, int f,
                            int n_grp, const int *grp_lvl, int *end);
@@ -96,8 +99,12 @@ parse_struct_def(const char *tag_ptr, int tag_len, int is_union)
                 continue;
             }
         }
-        /* M18: typedef-resolved fn-ptr field: cb_t handler; */
+        /* M18: typedef-resolved fn-ptr field: cb_t handler;  ...and a list
+         * of them, `ScalerFunction scaler16, scaler32;' (OpenTyrian's
+         * video_scale.h): the declarators share the specifier (K&R A.8.3,
+         * struct-declarator-list), each its own 4-byte field. */
         if (t.base == LT_FN_PTR) {
+          for (;;) {
             if (g_cur.kind != TOK_IDENT)
                 die(g_cur.line, g_cur.col, "expected fn-ptr field name");
             if (s->n_fields >= MAX_FIELDS_PER_STRUCT)
@@ -123,6 +130,9 @@ parse_struct_def(const char *tag_ptr, int tag_len, int is_union)
             ff->bit_width   = 0;
             bf_container = -1;
             next_tok();
+            if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
+            break;
+          }
             expect(TOK_SEMI, "';' after fn-ptr field");
             continue;
         }
@@ -283,7 +293,7 @@ parse_struct_def(const char *tag_ptr, int tag_len, int is_union)
                         die(g_cur.line, g_cur.col,
                             "by-value struct field requires complete type");
                     align = 2;
-                    size = (g_structs[f->struct_id].total_size + 1) & ~1;
+                    size = struct_bytes(f->struct_id);
                     break;
                 }
                 case LT_STRUCT_ARRAY: {
@@ -291,7 +301,7 @@ parse_struct_def(const char *tag_ptr, int tag_len, int is_union)
                         die(g_cur.line, g_cur.col,
                             "array of incomplete struct not allowed");
                     align = 2;
-                    int es = (g_structs[f->struct_id].total_size + 1) & ~1;
+                    int es = struct_bytes(f->struct_id);
                     size = es * n_elems;
                     break;
                 }
@@ -465,6 +475,8 @@ consume_trailing_specifiers(LocalType *base, int *is_unsigned)
             ((g_cur.id_len == 8 && memcmp(g_cur.id_ptr, "unsigned", 8) == 0) ||
              (g_cur.id_len == 6 && memcmp(g_cur.id_ptr, "signed", 6) == 0))) {
             *is_unsigned = (g_cur.id_len == 8);
+            if (g_cur.id_len == 6)
+                g_saw_signed_kw = 1;
         } else if (g_cur.kind == TOK_IDENT && *base == LT_INT &&
                    g_cur.id_len == 5 && memcmp(g_cur.id_ptr, "short", 5) == 0) {
             ;                                   /* short is int here */
@@ -540,8 +552,10 @@ parse_type_spec_base(void)
     t.is_unsigned = 0;
     t.is_register = 0;
     t.ary_n = 0;
+    t.ary_td = -1;
     g_decl_is_register = 0;
     int had_modifier = 0;
+    int saw_signed = 0;         /* --explicit-signed-char: `signed' was written */
     /* multi-TU: 'static' (TOK_STATIC_KW) and 'extern' (TOK_IDENT) may
      * appear interleaved with other type-modifiers.  Consume them all. */
     for (;;) {
@@ -559,8 +573,10 @@ parse_type_spec_base(void)
                 t.is_unsigned = 1;
             else if (g_cur.id_len == 8 && memcmp(g_cur.id_ptr, "register", 8) == 0)
                 t.is_register = g_decl_is_register = 1;
-            else if (g_cur.id_len == 6 && memcmp(g_cur.id_ptr, "signed", 6) == 0)
+            else if (g_cur.id_len == 6 && memcmp(g_cur.id_ptr, "signed", 6) == 0) {
                 t.is_unsigned = 0;
+                saw_signed = 1;
+            }
             had_modifier = 1;
             next_tok();
             continue;
@@ -609,7 +625,13 @@ parse_type_spec_base(void)
     } else if (g_cur.kind == TOK_CHAR_KW) {
         t.base = LT_CHAR;
         next_tok();
+        g_saw_signed_kw = saw_signed;
         consume_trailing_specifiers(&t.base, &t.is_unsigned);
+        /* --explicit-signed-char: a plain char is an unsigned char (its
+         * load zero-extends as always, and promotes to a signed int --
+         * promoted_unsigned); one written `signed' is the signed kind. */
+        if (g_explicit_schar && !t.is_unsigned && !g_saw_signed_kw)
+            t.is_unsigned = 1;
     } else if (g_cur.kind == TOK_VOID_KW) {
         t.base = LT_VOID;
         next_tok();
@@ -687,7 +709,10 @@ parse_type_spec_base(void)
         t.base = td->base_type;
         t.struct_id = td->struct_id;
         t.is_unsigned = td->is_unsigned;
-        if (ISARY(td->base_type)) t.ary_n = td->n_elems;
+        if (ISARY(td->base_type)) {
+            t.ary_n  = td->n_elems;
+            t.ary_td = (int)(td - g_typedefs);
+        }
         next_tok();
     } else if (g_cur.kind == TOK_ENUM_KW) {
         /* enum as a TYPE: `typedef enum {..} T;` (tcsh tw.h COMMAND), plus
@@ -728,36 +753,47 @@ parse_type_spec_base(void)
  * member is `T __row[N]' has that size and that stride, and every operation
  * on a pointer to a structure is already built.  So the declarator is given
  * that type, and `p[i]' is read as `p[i].__row' (lex_row_subscript), whose
- * array member decays as the row should.  Rows of an odd number of bytes are
- * refused: a structure's size is rounded to an even one and the stride would
- * be a byte long.
+ * array member decays as the row should.  A row of an odd number
+ * of bytes keeps its size (struct_bytes), which no other structure has.
  *
  * One structure serves every declarator of the same row, so a cast to
- * `T (*)[N]' and the object it is assigned to have one type. */
+ * `T (*)[N]' and the object it is assigned to have one type.
+ *
+ * A row may itself be two-dimensional, `T (*p)[N][M]' (OpenTyrian's text
+ * tables moved off the data bank, `char (*)[2][256]'): its member is then
+ * `T __row[N][M]', N*M elements stored by rows of M (A.8.6.2), the rank-2
+ * member every struct path already reads.  `inner' is M, or 0 for a rank-1
+ * row (a member's row_stride is that row in bytes). */
 static int
 row_struct_intern(tword row_type, int elem_sid, int n, int is_unsigned,
                   int line, int col)
+{
+    return row_struct_intern_r(row_type, elem_sid, n, 0, is_unsigned, line, col);
+}
+
+int
+row_struct_intern_r(tword row_type, int elem_sid, int n, int inner,
+                    int is_unsigned, int line, int col)
 {
     int     i, size;
     tword   elem = DECREF(row_type);
     Struct *s;
     Field  *f;
 
+    if (BTYPE(elem) == BT_STRUCT && !ISPTR(elem))
+        size = elem_size_for(row_type, elem_sid) * n;
+    else
+        size = type_size_bytes(row_type, n);
+    inner = inner ? inner * (size / n) : 0;   /* a member's row_stride: bytes */
     for (i = 0; i < g_n_structs; i++) {
         s = &g_structs[i];
         if (s->is_row && s->fields[0].type == row_type &&
             s->fields[0].struct_id == elem_sid &&
             s->fields[0].n_elems == n &&
+            s->fields[0].row_stride == inner &&
             s->fields[0].is_unsigned == is_unsigned)
             return i;
     }
-    if (BTYPE(elem) == BT_STRUCT && !ISPTR(elem))
-        size = elem_size_for(row_type, elem_sid) * n;
-    else
-        size = type_size_bytes(row_type, n);
-    if (size & 1)
-        die(line, col,
-            "a pointer to an array of an odd number of bytes is not supported");
     if (g_n_structs >= MAX_STRUCTS)
         die(line, col, "too many structs (max " FCC_STR(MAX_STRUCTS) ")");
     s = &g_structs[g_n_structs];
@@ -775,8 +811,8 @@ row_struct_intern(tword row_type, int elem_sid, int n, int is_unsigned,
     f->struct_id    = elem_sid;
     f->fn_sig_id    = -1;
     f->n_elems      = n;
-    f->n_dims       = 1;
-    f->row_stride   = 0;
+    f->n_dims       = inner ? 2 : 1;
+    f->row_stride   = inner;
     f->byte_offset  = 0;
     f->byte_size    = size;
     f->is_bit_field = 0;
@@ -938,25 +974,108 @@ parse_declarator(TypeSpec base, int allow_abstract)
      * Bourne source and falls through to the normal merge below. */
     /* A pointer to, or an array of, an array typedef has no type here
      * (Declarator carries one array derivation); refused, not mis-sized. */
+    /* The array typedef's own dimensions: one, or all of a multi-dimensional
+     * one's. */
+    int td_nd = 1, td_dims[MAX_DIMS];
+    td_dims[0] = base.ary_n;
+    if (ISARY(base.base) && base.ary_n != 0 && base.ary_td >= 0 &&
+        g_typedefs[base.ary_td].n_dims > 1) {
+        td_nd = g_typedefs[base.ary_td].n_dims;
+        for (int i = 0; i < td_nd; i++)
+            td_dims[i] = g_typedefs[base.ary_td].dims[i];
+    }
+    /* AN ARRAY OF AN ARRAY TYPEDEF (K&R A.8.6.2: "array of array of T").
+     * Scalar and pointer elements take the typedef's dimensions after the
+     * declarator's, the same object as `T x[n][a]...' written out
+     * (`JE_PItemsType x[3]' is `JE_byte x[3][12]').  An array of STRUCTS
+     * has no multi-dimensional form here (M19), so its rows are row
+     * structures, the type a pointer to an array already uses, and
+     * lex_row_subscript reads `a[i]' as `a[i].__row' for it as well
+     * (OpenTyrian's `Palette palettes[23]', Palette an SDL_Color[256]). */
+    if (is_array && stars == 0 && ISARY(base.base) && base.ary_n != 0 &&
+        ptr_to_arr == 0) {
+        tword elem = DECREF(base.base);
+        if (BTYPE(elem) == BT_STRUCT && !ISPTR(elem)) {
+            if (td_nd != 1)
+                die(d.name_line, d.name_col,
+                    "an array of a multi-dimensional struct array typedef "
+                    "is not supported");
+            TypeSpec rs = base;
+            int rsid = row_struct_intern(base.base, base.struct_id,
+                                         base.ary_n, base.is_unsigned,
+                                         d.name_line, d.name_col);
+            rs.base = LT_STRUCT; rs.struct_id = rsid;
+            rs.is_unsigned = 0; rs.ary_n = 0; rs.ary_td = -1;
+            d.type      = type_for_decl(rs, 0, 1);
+            d.struct_id = rsid;
+            d.row_sid   = rsid;     /* callers take the row as the struct */
+            d.is_unsigned = 0;
+            if (d.n_dims > 1) {
+                int inner = 1;
+                for (int i = 1; i < d.n_dims; i++) inner *= d.dims[i];
+                d.row_stride = inner;
+            }
+            return d;
+        }
+        if (d.n_dims + td_nd > MAX_DIMS)
+            die(d.name_line, d.name_col, "too many array dimensions");
+        for (int i = 0; i < td_nd; i++) d.dims[d.n_dims++] = td_dims[i];
+        int inner = 1;
+        for (int i = 1; i < d.n_dims; i++) inner *= d.dims[i];
+        d.row_stride = inner;
+        d.type = base.base;                 /* the element's array tword */
+        return d;
+    }
+    /* A POINTER TO AN ARRAY TYPEDEF, `Palette *cb': a pointer to its row,
+     * as `T (*cb)[N]' declares (below). */
+    if (!is_array && stars == 1 && ISARY(base.base) && base.ary_n != 0 &&
+        td_nd == 1 && ptr_to_arr == 0) {
+        TypeSpec rs = base;
+        d.row_sid = row_struct_intern(base.base, base.struct_id, base.ary_n,
+                                      base.is_unsigned,
+                                      d.name_line, d.name_col);
+        rs.base = LT_STRUCT; rs.struct_id = d.row_sid;
+        rs.is_unsigned = 0; rs.ary_n = 0; rs.ary_td = -1;
+        d.type        = type_for_decl(rs, 1, 0);
+        d.struct_id   = d.row_sid;
+        d.fn_sig_id   = -1;
+        d.n_dims      = 0;
+        d.dims[0]     = 0;
+        d.row_stride  = 0;
+        d.is_unsigned = 0;
+        return d;
+    }
     if ((is_array || stars) && ISARY(base.base))
         die(d.name_line, d.name_col,
             "a pointer to or an array of an array typedef is not supported");
     if (!is_array && stars == 0 && ISARY(base.base)) {
-        d.n_dims   = 1;
-        d.dims[0]  = base.ary_n;
+        d.n_dims   = td_nd;
+        for (int i = 0; i < td_nd; i++) d.dims[i] = td_dims[i];
         d.sizeless = (base.ary_n == 0);
+        if (td_nd > 1) {
+            int inner = 1;
+            for (int i = 1; i < td_nd; i++) inner *= td_dims[i];
+            d.row_stride = inner;
+        }
         d.type     = base.base;             /* already the array tword */
         return d;
     }
 
     if (ptr_to_arr) {
         TypeSpec rs = base;
-        if (d.n_dims != 1 || d.sizeless)
+        if (d.n_dims < 1 || d.n_dims > 2 || d.sizeless)
             die(d.name_line, d.name_col,
-                "a pointer to an array needs one dimension, with its size");
-        d.row_sid = row_struct_intern(type_for_decl(base, stars, 1),
-                                      d.struct_id, d.dims[0], base.is_unsigned,
-                                      d.name_line, d.name_col);
+                "a pointer to an array needs one or two dimensions, with sizes");
+        if (d.n_dims == 2 && stars == 0 && BTYPE(base.base) == BT_STRUCT)
+            die(d.name_line, d.name_col,
+                "a pointer to a two-dimensional array of structs is not supported");
+        d.row_sid = row_struct_intern_r(type_for_decl(base, stars, 1),
+                                        d.struct_id,
+                                        d.n_dims == 2 ? d.dims[0] * d.dims[1]
+                                                      : d.dims[0],
+                                        d.n_dims == 2 ? d.dims[1] : 0,
+                                        base.is_unsigned,
+                                        d.name_line, d.name_col);
         rs.base        = LT_STRUCT;
         rs.struct_id   = d.row_sid;
         rs.is_unsigned = 0;
@@ -978,6 +1097,118 @@ parse_declarator(TypeSpec base, int allow_abstract)
                  ? (tword)base.base
                  : type_for_decl(base, stars, is_array);
     return d;
+}
+
+/* A PARAMETER THAT IS AN ARRAY OF ARRAYS, OR A POINTER TO AN ARRAY.
+ *
+ * K&R A.10.1: "Parameters declared as ``array of type'' are adjusted to
+ * ``pointer to type''", and with `T p[][N]', `A p[]' and `A *p' (A an array
+ * typedef) or `T (*p)[N]' that is a pointer to an array: the pointer to a
+ * row that parse_declarator makes (row_struct_intern).  g_cur is the first
+ * token after the type specifier BASE, of a parameter list or of an old-style
+ * definition's declarations.  Returns 0, nothing read, when the parameter is
+ * none of these; else the declarator is read, its name in *D (NULL without
+ * one), with the adjusted type and the row's structure. */
+static int
+parse_row_param(TypeSpec base, Declarator *d)
+{
+    LexPeek pk;
+    int     dims[2 * MAX_DIMS], nd, nb = 0, stars = 0, skip, i;
+    int     is_ary = ISARY(base.base), more, inner, n;
+    tword   elem;
+    TypeSpec rs = base;
+
+    lex_peek_save(&pk);
+    d->name      = NULL;
+    d->name_len  = 0;
+    d->name_line = g_cur.line;
+    d->name_col  = g_cur.col;
+    while (g_cur.kind == TOK_STAR) { stars++; next_tok(); }
+    if (g_cur.kind == TOK_LPAREN && !is_ary) {     /* `T (*p)[N]' */
+        next_tok();
+        if (g_cur.kind != TOK_STAR) goto no;
+        next_tok();
+        if (g_cur.kind == TOK_IDENT) next_tok();
+        if (g_cur.kind != TOK_RPAREN) goto no;
+        next_tok();
+        if (g_cur.kind != TOK_LBRACKET) goto no;
+        lex_peek_restore(&pk);
+        *d = parse_declarator(base, /*allow_abstract=*/1);
+        return 1;
+    }
+    if (g_cur.kind == TOK_IDENT) {
+        d->name      = g_cur.id_ptr;
+        d->name_len  = g_cur.id_len;
+        d->name_line = g_cur.line;
+        d->name_col  = g_cur.col;
+        next_tok();
+    }
+    while (g_cur.kind == TOK_LBRACKET) {
+        next_tok();
+        if (nb >= MAX_DIMS)
+            die(d->name_line, d->name_col, "too many array dimensions");
+        dims[nb] = 0;
+        if (g_cur.kind != TOK_RBRACKET)
+            dims[nb] = (int)parse_const_bin(0);
+        nb++;
+        expect(TOK_RBRACKET, "']'");
+    }
+    /* The typedef's own dimensions are inside the declarator's, unless a `*'
+     * is between them: then the brackets are of an array of pointers. */
+    nd = is_ary && stars ? 0 : nb;
+    if (is_ary && base.ary_td >= 0 && g_typedefs[base.ary_td].n_dims > 1) {
+        for (i = 0; i < g_typedefs[base.ary_td].n_dims; i++)
+            dims[nd++] = g_typedefs[base.ary_td].dims[i];
+    } else if (is_ary)
+        dims[nd++] = base.ary_n;
+    /* `T p', `T p[N]' and `A p' of one dimension: a pointer to an element. */
+    if (is_ary ? stars == 0 && nd < 2 : nb < 2)
+        goto no;
+    /* The outermost dimension is the one adjusted away, unless a `*' has made
+     * the pointer already: then `A **p' and `A *p[]' add another. */
+    skip = !(is_ary && stars);
+    more = is_ary && stars ? stars - 1 + nb : 0;
+    if (more > 1)
+        die(d->name_line, d->name_col,
+            "a pointer to or an array of an array typedef is not supported");
+    for (i = skip; i < nd; i++)
+        if (dims[i] <= 0)
+            die(d->name_line, d->name_col,
+                "only a parameter's first dimension may be without a size");
+    elem = is_ary ? base.base : type_for_decl(base, stars, 1);
+    n = nd - skip;
+    d->n_dims = d->row_stride = 0;
+    if (n > 2 && skip && (elem == LT_CHAR_ARRAY || elem == LT_INT_ARRAY)) {
+        /* No row structure: a pointer to the element with its dimensions
+         * beside it, which subscripts go by (and only they). */
+        for (i = 1; i < nd; i++)
+            d->row_stride = (i == 1 ? type_size_bytes(elem, 1)
+                                    : d->row_stride) * dims[i];
+        d->n_dims      = nd;
+        for (i = 0; i < nd; i++) d->dims[i] = i ? dims[i] : 0;
+        d->row_sid     = -1;
+        d->is_unsigned = base.is_unsigned;
+        d->type        = INCREF(DECREF(elem), DERIV_PTR);
+        return 1;
+    }
+    if (n > 2 || (n == 2 && DECREF(elem) == LT_STRUCT))
+        die(d->name_line, d->name_col,
+            "a parameter of so many dimensions is not supported");
+    inner = n == 2 ? dims[skip + 1] : 0;
+    d->row_sid = row_struct_intern_r(elem,
+                                     BTYPE(elem) == BT_STRUCT ? base.struct_id
+                                                              : -1,
+                                     dims[skip] * (inner ? inner : 1), inner,
+                                     base.is_unsigned,
+                                     d->name_line, d->name_col);
+    rs.base   = LT_STRUCT;
+    rs.struct_id = d->row_sid;
+    d->type        = type_for_decl(rs, 1 + more, 0);
+    d->is_unsigned = 0;
+    return 1;
+no:
+    lex_peek_restore(&pk);
+    return 0;
 }
 
 /* B-7: set by parse_fn_ptr_declarator when the declarator is an ARRAY of
@@ -1109,6 +1340,16 @@ emit_lvalue_addr_off(int head, int *offp)
 void
 walk_stmt(int n)
 {
+    /* FCC_LINES=1: a `; @L <line>' comment where each statement's code starts,
+     * for mapping profiler samples back to C.  A profiling aid only: the
+     * comment is IR text, which ends a basic block, so code can differ. */
+    static int lines_on = -1, last_line = -1;
+    if (lines_on < 0) lines_on = getenv("FCC_LINES") ? 1 : 0;
+    if (lines_on && g_ast[n].line != last_line &&
+        g_ast[n].kind != S_BLOCK) {
+        last_line = g_ast[n].line;
+        ir_emitf("; @L %d\n", last_line);
+    }
     g_stmt_line = g_ast[n].line;
     g_stmt_col  = g_ast[n].col;
     switch (g_ast[n].kind) {
@@ -1187,7 +1428,7 @@ walk_stmt(int n)
             /* A struct by value: copy it through the caller's `__sret'
              * pointer and return that pointer (parse_func_decl_with_spec). */
             int sid = g_ast[n].struct_id;
-            int nb  = (g_structs[sid].total_size + 1) & ~1;
+            int nb  = struct_bytes(sid);
             int ks  = walk_struct_addr(g_ast[n].a);
             int kd  = fpr_load_sym(g_ast[n].sym_lc, NULL);
             emit_fpr_struct_copy(kd, ks, nb);
@@ -1990,7 +2231,7 @@ walk_stmt(int n)
                  * reaches here).  Dest address in kd, source address in ks,
                  * one Y-indexed copy. */
                 int sid = g_ast[head].struct_id;
-                int nb  = (g_structs[sid].total_size + 1) & ~1;
+                int nb  = struct_bytes(sid);
                 int ks  = walk_struct_addr(g_ast[n].c);
                 emit_fpr_struct_copy(kd, ks, nb);
                 fpr_drop(ks);
@@ -2237,6 +2478,27 @@ walk_stmt(int n)
         int sa_n_dims     = lc ? lc->n_dims     : gv->n_dims;
         int *sa_dims      = lc ? lc->dims       : gv->dims;
         int sa_row_stride = lc ? lc->row_stride : gv->row_stride;
+        /* `g[k] = v' with k a constant, on a one-dimensional global char or
+         * int array: the element is a fixed address in the data bank, so it
+         * is stored to directly -- `STA g+k*size' -- instead of computing
+         * g + k at run time and storing through X (some 25 bytes each;
+         * OpenTyrian clears its `button[]' and key tables this way). */
+        if (!lc && !is_ptr_target && g_ast[n].op == TOK_EOF &&
+            g_ast[n].n_kids == 1 && sa_n_dims <= 1 && sa_row_stride > 0 &&
+            (atype == LT_CHAR_ARRAY || atype == LT_INT_ARRAY)) {
+            long k;
+            long esz = (atype == LT_CHAR_ARRAY) ? 1 : 2;
+            if (ast_const_int(g_ast_kids[g_ast[n].kid0], &k) && k >= 0 &&
+                sa_row_stride == esz && k * esz < 0x8000L) {
+                refuse_block_static(gv, "the S_ARR_STORE constant-index store");
+                walk_expr_root(g_ast[n].b);
+                emit_assign_conv(is_byte ? LT_CHAR : LT_INT);
+                if (is_byte) emit_m8();
+                ir_emitf("                STA     %s+%ld\n", gname(gv), k * esz);
+                if (is_byte) emit_m16();
+                break;
+            }
+        }
         if (lc) emit_load_base(lc);
         else if (is_ptr_target) emit_load_global(gv);
         else {
@@ -2256,6 +2518,13 @@ walk_stmt(int n)
         if ((lc ? ISPTR(lc->type) : is_ptr_target) && ir_ptr_bank_clobbered_since(cio_snap)) {
             if (lc) lc->raw_accessed = 1;    /* the restage reads its slot */
             emit_restage_base_bank(lc, lc ? NULL : gv);
+        } else if (lc && g_ast[n].op != TOK_EOF && ir_ptr_bank_clobbered_since(cio_snap)) {
+            /* `small[p[x]] += v' on a local array reads the element first,
+             * and the index left p's bank there.  (A plain store stages the
+             * frame's when it stores.) */
+            ir_record_raw(IR_TAY, 0, 0, NULL);
+            emit_stage_frame_bank("_fcc_ptr+2");
+            ir_record_raw(IR_TYA, 0, 0, NULL);
         }
         if (g_ast[n].op != TOK_EOF) {
             TokKind op = g_ast[n].op;
@@ -3098,6 +3367,14 @@ build_decl(TypeSpec t)
         parse_static_local(t);
         return ast_new(S_EMPTY, dline, dcol);
     }
+    /* A declaration with no declarator: `enum { N = 12 };' or
+     * `struct s { ... };' in a block (K&R A.8: the specifiers alone declare
+     * the tag or the enumeration constants, which parse_type_spec has just
+     * registered).  Nothing to allocate. */
+    if (g_cur.kind == TOK_SEMI) {
+        next_tok();
+        return ast_new(S_EMPTY, dline, dcol);
+    }
     /* M18: function-pointer local decl: T (*name)(params); */
     {
         const char *fn_name_ptr;
@@ -3131,6 +3408,8 @@ build_decl(TypeSpec t)
      * cb_t arr[N]; (local fn-ptr ARRAY — ARY<PTR<FTN>>, 4B/elem, same
      * shape as the global form). */
     if (t.base == LT_FN_PTR) {
+        int fp_stars = 0;              /* `cb_t *p;': a pointer to one */
+        while (g_cur.kind == TOK_STAR) { fp_stars++; next_tok(); }
         if (g_cur.kind != TOK_IDENT)
             die(g_cur.line, g_cur.col, "expected name after fn-ptr typedef");
         const char *name_ptr = g_cur.id_ptr;
@@ -3147,8 +3426,10 @@ build_decl(TypeSpec t)
             fp_elems = (int)asz;
             expect(TOK_RBRACKET, "']'");
         }
+        if (fp_stars && fp_elems != 1)
+            die(line, col, "array of pointers to fn-ptr typedef not supported");
         locals_declare(name_ptr, name_len, LK_LOCAL,
-                       (fp_elems == 1) ? LT_FN_PTR
+                       (fp_elems == 1) ? fnptr_ptr_type(fp_stars)
                                        : INCREF(LT_FN_PTR, DERIV_ARY),
                        fp_elems, line, col);
         g_locals[g_n_locals - 1].fn_sig_id = t.struct_id;
@@ -3196,6 +3477,8 @@ build_decl(TypeSpec t)
                 goto make_decl_node;
             }
         }
+        LexPeek decl_pk;            /* the declarator's start, for an image */
+        lex_peek_save(&decl_pk);
         Declarator d = parse_declarator(t, /*allow_abstract=*/0);
         if (d.row_sid >= 0) {       /* `T (*p)[N]': a pointer to its row */
             t.struct_id   = d.row_sid;
@@ -3258,9 +3541,9 @@ build_decl(TypeSpec t)
                     BTYPE(d.type) == BT_STRUCT)
                     g->struct_id = t.struct_id;
                 if (d.type == LT_STRUCT)
-                    g->n_bytes = (g_structs[t.struct_id].total_size + 1) & ~1;
+                    g->n_bytes = struct_bytes(t.struct_id);
                 else if (d.type == LT_STRUCT_ARRAY)
-                    g->n_bytes = ((g_structs[t.struct_id].total_size + 1) & ~1)
+                    g->n_bytes = (struct_bytes(t.struct_id))
                                  * ne;
             }
             if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
@@ -3338,14 +3621,14 @@ build_decl(TypeSpec t)
         } else if (decl_type == LT_STRUCT) {
             if (g_structs[t.struct_id].is_forward)
                 die(line, col, "by-value struct decl requires complete type");
-            int sz = (g_structs[t.struct_id].total_size + 1) & ~1;
+            int sz = struct_bytes(t.struct_id);
             slot_count = sz / 2;
         } else if (decl_type == LT_STRUCT_ARRAY) {
             if (d.n_dims > 1)
                 die(line, col, "multi-dim arrays of struct not supported (M19)");
             if (g_structs[t.struct_id].is_forward)
                 die(line, col, "array of incomplete struct not allowed");
-            int sz = (g_structs[t.struct_id].total_size + 1) & ~1;
+            int sz = struct_bytes(t.struct_id);
             slot_count = (sz * n_elems) / 2;
         } else if (is_array) {
             die(line, col, "internal: no frame size for this array type");
@@ -3365,7 +3648,7 @@ build_decl(TypeSpec t)
         new_lc->byte_size = slot_count * 2;
         if (is_array)
             new_lc->array_bytes = (decl_type == LT_STRUCT_ARRAY)
-                ? ((g_structs[t.struct_id].total_size + 1) & ~1) * n_elems
+                ? struct_bytes(t.struct_id) * n_elems
                 : arr_row_elem_size(decl_type) * n_elems;
         if (d.n_dims > 1) {
             new_lc->n_dims = d.n_dims;
@@ -3379,6 +3662,68 @@ build_decl(TypeSpec t)
         if (g_cur.kind == TOK_EQ) {
             next_tok();
             Local *lc = locals_lookup(name_ptr, name_len);
+            /* AN AUTOMATIC ARRAY WITH AN AGGREGATE INITIALIZER THE ELEMENT
+             * PATH BELOW CANNOT TAKE -- nested braces (a 2-D table, an array
+             * of structs), or more than its 64 elements.  K&R A.8.7: "an
+             * automatic ... array ... may be initialized"; C99 6.7.8 keeps the
+             * initializer constant for an aggregate.  So the initializer is
+             * built ONCE as a hidden static image, by the static-local parser
+             * and therefore the file-scope walkers (nested, elided and struct
+             * braces alike), and each execution of the declaration copies the
+             * image into the local -- the object is fresh every time, as an
+             * automatic one must be.  OpenTyrian's varz.c, `const struct {
+             * JE_word sprite; JE_byte ttl; } explosion_data[53] = {...}'. */
+            if (is_array && g_cur.kind == TOK_LBRACE) {
+                int bi = g_tok_idx - 1, depth = 0, nested = 0;   /* at '{' */
+                do {
+                    if (g_toks[bi].kind == TOK_LBRACE) {
+                        if (++depth > 1) nested = 1;
+                    } else if (g_toks[bi].kind == TOK_RBRACE)
+                        depth--;
+                    bi++;
+                } while (depth > 0 && g_toks[bi].kind != TOK_EOF);
+                if (nested || n_elems > 64 || decl_type == LT_STRUCT_ARRAY) {
+                    int ei = bi;                       /* the ',' or ';' */
+                    TokKind ek = g_toks[ei].kind;
+                    if (ek != TOK_COMMA && ek != TOK_SEMI)
+                        die(g_cur.line, g_cur.col,
+                            "expected ',' or ';' after an array initializer");
+                    while (g_tok_idx - 1 < ei) next_tok();
+                    LexPeek end_pk;
+                    lex_peek_save(&end_pk);            /* AT the ',' / ';' */
+                    g_toks[ei].kind = TOK_SEMI;        /* one declarator */
+                    lex_peek_restore(&decl_pk);
+                    int alias_mark = g_n_static_aliases;
+                    TypeSpec it = t;
+                    it.is_static = 0;
+                    g_sl_image = 1;
+                    parse_static_local(it);
+                    g_sl_image = 0;
+                    g_toks[ei].kind = ek;
+                    lex_peek_restore(&end_pk);
+                    if (g_n_static_aliases != alias_mark + 1)
+                        die(line, col, "internal: array image alias");
+                    Global *img = &g_globals[
+                        g_static_aliases[alias_mark].global_idx];
+                    g_n_static_aliases = alias_mark;   /* name -> the local */
+                    int nbytes = (new_lc->array_bytes + 1) & ~1;
+                    if (img->n_bytes < nbytes) img->n_bytes = nbytes;
+                    int dst = ast_new(N_ADDR_VAR, line, col);
+                    g_ast[dst].sym_lc = new_lc;
+                    g_ast[dst].type = LT_CHAR_PTR;
+                    int src = ast_new(N_ADDR_VAR, line, col);
+                    g_ast[src].sym_gv = img;
+                    g_ast[src].type = LT_CHAR_PTR;
+                    int cp = ast_new(S_DSTORE_STRUCT_COPY, line, col);
+                    g_ast[cp].a = dst; g_ast[cp].b = src;
+                    g_ast[cp].val = (unsigned)nbytes;
+                    if (cnt >= 64) die(line, col, "too many declarators");
+                    tmp[cnt++] = cp;
+                    if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
+                    expect(TOK_SEMI, "';'");
+                    goto make_decl_node;
+                }
+            }
             if (is_array && g_cur.kind == TOK_LBRACE) {
                 if (n_elems > 64)
                     die(line, col,
@@ -3531,13 +3876,26 @@ build_decl(TypeSpec t)
                         next_tok();
                     expect(TOK_RBRACE, "'}' closing a braced scalar initializer");
                 }
+                if (cnt >= 64) die(line, col, "too many declarators");
+                if (lc->type == LT_STRUCT) {
+                    /* `struct s x = expr;' -- K&R A.8.7: an automatic
+                     * structure "may be initialized by an expression of
+                     * the same type", the value of the whole object.
+                     * N_STORE_VAR stores ONE word: `File f = fileOpen(..)'
+                     * kept the returned pointer's offset in f's first word
+                     * and left the rest of f as whatever the stack held. */
+                    int in = ast_new(S_EXPR, line, col);
+                    g_ast[in].a = build_struct_var_store(lc, NULL, rhs,
+                                                         line, col);
+                    tmp[cnt++] = in;
+                } else {
                 int in = ast_new(N_STORE_VAR, line, col);
                 g_ast[in].sym_lc = lc;
                 g_ast[in].a = rhs;
                 ast_copy_desc(in, rhs);
             ast_store_conv(in, g_ast[in].sym_lc, g_ast[in].sym_gv);
-                if (cnt >= 64) die(line, col, "too many declarators");
                 tmp[cnt++] = in;
+                }
             }
         }
         if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
@@ -3662,8 +4020,40 @@ build_for_stmt(void)
     expect(TOK_LPAREN, "'('");
     int tmp_init[16];
     int n_init = 0;
-    /* init (optional) */
+    /* C99 6.8.5.3: any other declaration as the init clause -- a typedef
+     * name (`size_t', `Uint8'), `unsigned', `short', a struct or a pointer
+     * declarator -- goes through build_decl, which takes the whole
+     * declaration and its ';'.  Its names are scoped to the for statement:
+     * the statement is a block for locals_layout and the names are hidden
+     * after the body, as build_block_stmt hides a block's.  The plain
+     * `int'/`char'/`long' form keeps its older path below, unchanged. */
+    int for_decl = 0;
+    int for_scope_mark = g_n_locals;
+    int for_blk_outer = g_blk_cur;
+    int for_kw_simple = 0;      /* `int|char|long NAME': the older path */
     if (g_cur.kind == TOK_INT_KW || g_cur.kind == TOK_CHAR_KW ||
+        g_cur.kind == TOK_LONG_KW) {
+        LexPeek pk;
+        lex_peek_save(&pk);
+        next_tok();
+        for_kw_simple = (g_cur.kind == TOK_IDENT);
+        lex_peek_restore(&pk);
+    }
+    if (((g_cur.kind == TOK_INT_KW || g_cur.kind == TOK_CHAR_KW ||
+          g_cur.kind == TOK_LONG_KW) && !for_kw_simple) ||
+        g_cur.kind == TOK_STRUCT_KW || g_cur.kind == TOK_UNION_KW ||
+        g_cur.kind == TOK_ENUM_KW || g_cur.kind == TOK_FLOAT_KW ||
+        (g_cur.kind == TOK_IDENT &&
+         (typedefs_lookup(g_cur.id_ptr, g_cur.id_len) >= 0 ||
+          is_type_modifier_ident(g_cur.id_ptr, g_cur.id_len)))) {
+        if (g_blk_n + 1 < MAX_FN_BLOCKS) {
+            g_blk_parent[++g_blk_n] = g_blk_cur;
+            g_blk_cur = g_blk_n;
+        }
+        TypeSpec t = parse_type_spec();
+        tmp_init[n_init++] = build_decl(t);     /* consumes the ';' */
+        for_decl = 1;
+    } else if (g_cur.kind == TOK_INT_KW || g_cur.kind == TOK_CHAR_KW ||
         g_cur.kind == TOK_LONG_KW) {
         /* C99 form: for (int i = 0; ...).  Register the local at build;
          * the assignment (if any) becomes an init node. */
@@ -3679,16 +4069,24 @@ build_for_stmt(void)
         next_tok();
         locals_declare(name_ptr, name_len, LK_LOCAL,
                        decl_type, 1, line, col);
+        if (g_explicit_schar && decl_type == LT_CHAR)    /* a plain char */
+            locals_lookup(name_ptr, name_len)->is_unsigned = 1;
         if (g_cur.kind == TOK_EQ) {
             next_tok();
             int rhs = ast_build_assign();
             Local *lc = locals_lookup(name_ptr, name_len);
+            if (lc->type == LT_STRUCT) {    /* the whole object, as above */
+                int in = ast_new(S_EXPR, line, col);
+                g_ast[in].a = build_struct_var_store(lc, NULL, rhs, line, col);
+                tmp_init[n_init++] = in;
+            } else {
             int in = ast_new(N_STORE_VAR, line, col);
             g_ast[in].sym_lc = lc;
             g_ast[in].a = rhs;
             ast_copy_desc(in, rhs);
             ast_store_conv(in, g_ast[in].sym_lc, g_ast[in].sym_gv);
             tmp_init[n_init++] = in;
+            }
         }
     } else if (g_cur.kind != TOK_SEMI) {
         tmp_init[n_init++] = build_for_init_or_step();
@@ -3699,7 +4097,8 @@ build_for_stmt(void)
             tmp_init[n_init++] = build_for_init_or_step();
         }
     }
-    expect(TOK_SEMI, "';'");
+    if (!for_decl)
+        expect(TOK_SEMI, "';'");
     /* cond (optional; empty == always true) */
     int cond = -1;
     if (g_cur.kind != TOK_SEMI)
@@ -3722,6 +4121,11 @@ build_for_stmt(void)
         die(g_cur.line, g_cur.col, "expected ')'");
     next_tok();   /* consume ')' */
     int body = build_stmt();
+    if (for_decl) {
+        for (int i = for_scope_mark; i < g_n_locals; i++)
+            g_locals[i].scope_hidden = 1;
+        g_blk_cur = for_blk_outer;
+    }
     if (g_n_ast_kids + n_init + n_step > MAX_AST_KIDS)
         die(fline, fcol, "for-clause kid pool overflow");
     int kid0 = g_n_ast_kids;
@@ -4285,6 +4689,9 @@ parse_struct_brace_init(Global *g, int size_from_init, int line, int col)
                              ISPTR(leaves[f].type)) ? 1 : 0;                   \
                         n++;                                                   \
                     }                                                          \
+                    if (g_cur.kind == TOK_COMMA &&     /* `{ 5, 6, }' */      \
+                        g_toks[g_tok_idx].kind == TOK_RBRACE)                  \
+                        next_tok();                                            \
                     if (g_cur.kind != TOK_RBRACE)                              \
                         die(g_cur.line, g_cur.col,                             \
                             "expected '}' after struct member group");         \
@@ -4292,6 +4699,46 @@ parse_struct_brace_init(Global *g, int size_from_init, int line, int col)
                     n_grp--;                                                   \
                 }                                                              \
             } while (0)
+/* After a leaf's value: close what it ends, then a ',' to the next leaf or a
+ * '}' that ends the element, the rest zero ((ENDED) set; the caller breaks).
+ * K&R A.8.7: "A list may end with a comma" -- at any depth, so a comma before
+ * a '}' closing a MEMBER GROUP is that group's (`{ {1, 2}, {3}, }'), and
+ * either way a '}' ends the element whether or not a comma preceded it. */
+#define NEXT_LEAF(ENDED)                                                       \
+            do {                                                               \
+                (ENDED) = 0;                                                   \
+                CLOSE_MEMBER_GROUP();                                          \
+                if (f + 1 >= n_fields)                                         \
+                    break;                                                     \
+                if (g_cur.kind == TOK_COMMA) {                                 \
+                    next_tok();                                                \
+                    while (n_grp > 0 && g_cur.kind == TOK_RBRACE) {            \
+                        CLOSE_MEMBER_GROUP();                                  \
+                        if (f + 1 >= n_fields || g_cur.kind != TOK_COMMA)      \
+                            break;                                             \
+                        next_tok();                                            \
+                    }                                                          \
+                    if (f + 1 >= n_fields)                                     \
+                        break;                                                 \
+                } else if (g_cur.kind != TOK_RBRACE) {                         \
+                    die(g_cur.line, g_cur.col,                                 \
+                        "expected ',' between struct field inits");            \
+                }                                                              \
+                if (g_cur.kind == TOK_RBRACE) {                                \
+                    for (int zf = f + 1; zf < n_fields; zf++) {                \
+                        if (n >= MAX_INIT_VALUES)                              \
+                            die(g_cur.line, g_cur.col,                         \
+                                "too many init values");                       \
+                        g->init_values[n]    = 0;                              \
+                        g->init_values_hi[n] =                                 \
+                            (leaves[zf].type == LT_CHAR_PTR ||                 \
+                             leaves[zf].type == LT_FN_PTR) ? 1 : 0;            \
+                        n++;                                                   \
+                    }                                                          \
+                    (ENDED) = 1;                                               \
+                }                                                              \
+            } while (0)
+            int leaf_ended;
             for (int f = 0; f < n_fields; f++) {
                 if (n >= MAX_INIT_VALUES)
                     die(g_cur.line, g_cur.col,
@@ -4362,28 +4809,9 @@ parse_struct_brace_init(Global *g, int size_from_init, int line, int col)
                         }
                         f = ge;                   /* the group is consumed */
                         next_tok();               /* consume the string */
-                        CLOSE_MEMBER_GROUP();
-                        if (f + 1 < n_fields) {
-                            if (g_cur.kind == TOK_COMMA) {
-                                next_tok();
-                            } else if (g_cur.kind == TOK_RBRACE) {
-                                for (int zf = f + 1; zf < n_fields; zf++) {
-                                    if (n >= MAX_INIT_VALUES)
-                                        die(g_cur.line, g_cur.col,
-                                            "too many init values");
-                                    Field *zf_fld = &leaves[zf];
-                                    g->init_values[n]    = 0;
-                                    g->init_values_hi[n] =
-                                        (zf_fld->type == LT_CHAR_PTR ||
-                                         zf_fld->type == LT_FN_PTR) ? 1 : 0;
-                                    n++;
-                                }
-                                break;
-                            } else {
-                                die(g_cur.line, g_cur.col,
-                                    "expected ',' between struct field inits");
-                            }
-                        }
+                        NEXT_LEAF(leaf_ended);
+                        if (leaf_ended)
+                            break;
                         continue;
                     }
                 }
@@ -4473,28 +4901,9 @@ parse_struct_brace_init(Global *g, int size_from_init, int line, int col)
                     if (fld->type == LT_LLONG || fld->type == LT_DOUBLE)
                         init_put_q(g, n, cv);
                     n++;
-                    CLOSE_MEMBER_GROUP();
-                    if (f + 1 < n_fields) {
-                        if (g_cur.kind == TOK_COMMA) {
-                            next_tok();
-                        } else if (g_cur.kind == TOK_RBRACE) {
-                            for (int zf = f + 1; zf < n_fields; zf++) {
-                                if (n >= MAX_INIT_VALUES)
-                                    die(g_cur.line, g_cur.col,
-                                        "too many init values");
-                                Field *zf_fld = &leaves[zf];
-                                g->init_values[n]    = 0;
-                                g->init_values_hi[n] =
-                                    (zf_fld->type == LT_CHAR_PTR ||
-                                     zf_fld->type == LT_FN_PTR) ? 1 : 0;
-                                n++;
-                            }
-                            break;
-                        } else {
-                            die(g_cur.line, g_cur.col,
-                                "expected ',' between struct field inits");
-                        }
-                    }
+                    NEXT_LEAF(leaf_ended);
+                    if (leaf_ended)
+                        break;
                     continue;
                 } else if (fld->type == LT_FN_PTR) {
                     /* Fn-ptr field: a function NAME (its address) or a
@@ -4556,45 +4965,18 @@ parse_struct_brace_init(Global *g, int size_from_init, int line, int col)
                 }
                 n++;
                 next_tok();
-                CLOSE_MEMBER_GROUP();
-                if (f + 1 < n_fields) {
-                    if (g_cur.kind == TOK_COMMA)
-                        next_tok();
-                    else if (g_cur.kind != TOK_RBRACE)
-                        die(g_cur.line, g_cur.col,
-                            "expected ',' between struct field inits");
-                    /* A '}' ENDS THE ELEMENT WHETHER OR NOT A COMMA PRECEDED
-                     * IT.  K&R 2nd ed A.8.7 gives both productions --
-                     * `{ initializer-list }' and `{ initializer-list , }' --
-                     * and says of the second: "A list may end with a comma, a
-                     * nicety for neat formatting" (p.179).  The comma-then-'}'
-                     * arm used to fall through to the next field and meet the
-                     * brace where a value should be, reporting "expected
-                     * integer constant in initializer" several lines away from
-                     * the comma.  2.11BSD's mount(8) is the case:
-                     * mntopts.h's MOPT_NOAUTO is `{ "na", }, { "auto", }'. */
-                    if (g_cur.kind == TOK_RBRACE) {
-                        /* Partial element initializer (ex.c's
-                         * command-table sentinel `{(char *)0}`):
-                         * zero-fill the remaining fields and end the
-                         * element. */
-                        for (int zf = f + 1; zf < n_fields; zf++) {
-                            if (n >= MAX_INIT_VALUES)
-                                die(g_cur.line, g_cur.col,
-                                    "too many init values");
-                            Field *zf_fld = &leaves[zf];
-                            g->init_values[n]    = 0;
-                            g->init_values_hi[n] =
-                                (zf_fld->type == LT_CHAR_PTR ||
-                                 zf_fld->type == LT_FN_PTR) ? 1 : 0;
-                            n++;
-                        }
-                        break;
-                    }
-                }
+                NEXT_LEAF(leaf_ended);
+                if (leaf_ended)
+                    break;
             }
 #undef CLOSE_MEMBER_GROUP
+#undef NEXT_LEAF
             if (elem_braced) {
+                /* `{ "S", {...}, }': a comma after the element's last member
+                 * (A.8.7: "A list may end with a comma"). */
+                if (g_cur.kind == TOK_COMMA &&
+                    g_toks[g_tok_idx].kind == TOK_RBRACE)
+                    next_tok();
                 if (g_cur.kind != TOK_RBRACE)
                     die(g_cur.line, g_cur.col,
                         "expected '}' after struct-array element");
@@ -4618,7 +5000,7 @@ parse_struct_brace_init(Global *g, int size_from_init, int line, int col)
         next_tok();   /* consume outer '}' */
         /* Patch element count if size-from-init. */
         if (size_from_init) {
-            int es = (g_structs[g->struct_id].total_size + 1) & ~1;
+            int es = struct_bytes(g->struct_id);
             g->n_elems = elem_idx;
             g->dims[0] = elem_idx;
             g->n_bytes = elem_idx * es;
@@ -4713,8 +5095,19 @@ static_local_global(const char *nm, int nl, LocalType ty, int n_elems,
         die(line, col, "too many static locals in one function (max 32)");
     static int g_sl_seq = 0;
     char mangled[MAX_IDENT * 2];
-    int mlen = snprintf(mangled, sizeof mangled, "%s_sl_%.*s",
-                        g_func_name, nl, nm);
+    int mlen;
+    if (g_sl_image) {
+        /* An automatic array's initializer image (build_decl): one per
+         * declaration, so two blocks of one function may each have their
+         * own `const int t[] = {...}' without the names meeting. */
+        mlen = snprintf(mangled, sizeof mangled, "%.20s_li%d",
+                        g_func_name, g_sl_seq++);
+        Global *gi = globals_declare(mangled, mlen, ty, n_elems, line, col, 0);
+        gi->is_local_static = 1;
+        return gi;
+    }
+    mlen = snprintf(mangled, sizeof mangled, "%s_sl_%.*s",
+                    g_func_name, nl, nm);
     if (mlen >= MAX_IDENT) {
         mlen = snprintf(mangled, sizeof mangled, "%.20s_sl%d",
                         g_func_name, g_sl_seq++);
@@ -4823,7 +5216,7 @@ parse_static_local(TypeSpec t)              /* `static <type>' already consumed 
         if (g_structs[t.struct_id].is_forward)
             die(line, col, "static local of incomplete struct");
         g->struct_id = t.struct_id;
-        int esz      = (g_structs[t.struct_id].total_size + 1) & ~1;
+        int esz      = struct_bytes(t.struct_id);
         /* n_elems is 0 for `ar[] = {...}`; parse_struct_brace_init patches
          * n_elems/dims/n_bytes once it has counted the elements. */
         g->n_bytes   = esz * (n_elems > 0 ? n_elems : 1);
@@ -5441,6 +5834,23 @@ build_lvalue_suffixes(int head, LocalType cur, int cur_sid)
     while (g_cur.kind == TOK_DOT || g_cur.kind == TOK_ARROW ||
            g_cur.kind == TOK_LBRACKET) {
         int line = g_cur.line, col = g_cur.col, stepn;
+        if (g_cur.kind == TOK_LBRACKET && cur == LT_STRUCT && cur_sid >= 0 &&
+            g_structs[cur_sid].is_row) {
+            /* `(p + 1)[i][j]', p a pointer to an array: what `[i]' gave is a
+             * row, and the row's one member the array, at its beginning. */
+            Field *f = &g_structs[cur_sid].fields[0];
+            cur     = f->type;
+            cur_sid = f->struct_id;
+            unsig   = f->is_unsigned;
+            dk      = -1;
+            if (f->n_dims == 2) {
+                fdv[0] = f->byte_size / f->row_stride;
+                fdv[1] = f->n_elems / fdv[0];
+                dv = fdv;
+                nd = 2;
+                dk = 0;
+            }
+        }
         if (g_cur.kind == TOK_LBRACKET) {
             int is_ptr = ISPTR(cur);
             if (!is_ptr && !ISARY(cur))
@@ -5549,10 +5959,19 @@ build_lvalue_suffixes(int head, LocalType cur, int cur_sid)
         if (first < 0) first = stepn; else g_ast[last].a = stepn;
         last = stepn;
     }
+    if (cur == LT_STRUCT && cur_sid >= 0 && g_structs[cur_sid].is_row) {
+        leaf_f  = &g_structs[cur_sid].fields[0];     /* a row: the array */
+        cur     = leaf_f->type;
+        cur_sid = leaf_f->struct_id;
+        unsig   = leaf_f->is_unsigned;
+    }
     g_ast[head].b = first;
     g_ast[head].type = cur;
     g_ast[head].struct_id = cur_sid;
     g_ast[head].sym_f = (leaf_f && leaf_f->is_bit_field) ? leaf_f : NULL;
+    /* A run ending on an ARRAY member: sizeof wants the array's own bytes,
+     * which the decayed value's type no longer shows (sizeof_node_size). */
+    g_ast[head].sym_f2 = (leaf_f && ISARY(leaf_f->type)) ? leaf_f : NULL;
     g_ast[head].fn_sig = fnptr_based(cur) ? sig : -1;
     /* Carry the LEAF's unsignedness out with the type.  Without this a read
      * routed through the walker silently lost it -- an `unsigned int` member
@@ -6239,6 +6658,11 @@ stmt_wide_opassign(TokKind op, int rhs)
 static int
 build_stmt(void)
 {
+    /* A compound literal in an expression statement or a `return' is
+     * desugared into a declaration before it (lex_compound_literal_stmt);
+     * the statement is then a block, read from the top. */
+    if (lex_compound_literal_stmt())
+        return build_stmt();
     lex_peek_save(&g_stmt_pk);        /* stmt_wide_opassign's rewind */
     /* G21: one-shot flag (set by the parenthesized-lvalue LPAREN arm)
      * suppresses the label probe below — a synthetic inner lvalue is never
@@ -6334,6 +6758,17 @@ build_stmt(void)
          * reachable.  walk_stmt leaves "returned" clear. */
         (void)line; (void)col;
         return gn;
+    }
+
+    /* A typedef in a block (`typedef enum { A, B } M;' inside a function).
+     * fcc keeps one typedef table, so the name stays visible after the block;
+     * a later typedef of the same name elsewhere is what parse_typedef_def
+     * already allows at file scope. */
+    if (g_cur.kind == TOK_TYPEDEF_KW) {
+        int tline = g_cur.line, tcol = g_cur.col;
+        next_tok();
+        parse_typedef_def();
+        return ast_new(S_EMPTY, tline, tcol);
     }
 
     /* M21+: mid-block local decl.  Detect a type spec at stmt position
@@ -6480,8 +6915,12 @@ build_stmt(void)
         /* '++(*vp);' / '--(*vp);' — paren-wrapped deref RMW (tcsh sh.set
          * `--(*vp);`).  Same S_PREINC_DEREF node as the unparenthesized
          * `++*ptr;` above, plus the matching closing parens. */
+        /* Only `( * IDENT )': a postfix chain after the name is part of the
+         * operand of '*' (`++(*player[0].lives);', `++(*pp->lives);'), and
+         * the expression layer builds it like `++(*--p);'. */
         if (st_paren > 0 && g_cur.kind == TOK_STAR &&
-            g_toks[g_tok_idx].kind != TOK_IDENT) {
+            !(g_toks[g_tok_idx].kind == TOK_IDENT &&
+              g_toks[g_tok_idx + 1].kind == TOK_RPAREN)) {
             lex_peek_restore(&pfx_pk);     /* `++(*--p);': an expression */
             return build_comma_expr_stmt(pfx_line, pfx_col);
         }
@@ -6729,7 +7168,7 @@ build_stmt(void)
             }
         }
         /* General path: '*' <unary> = expr; (incl. whole-struct copy). */
-        int lhs = ast_build_unary();     /* pointer subtree */
+        int lhs = ast_build_unary_operand();     /* pointer subtree */
         LocalType ptr_type = g_ast[lhs].type;
         int dest_sid = g_ast[lhs].struct_id;
         if (ptr_type == LT_STRUCT_PTR && dest_sid >= 0) {
@@ -7888,6 +8327,8 @@ build_stmt(void)
                         die(g_cur.line, g_cur.col, "struct copy on non-struct array");
                     int nbytes = g_structs[asid].total_size;   /* already even */
                     next_tok();                   /* consume '=' */
+                    LexPeek rhs_pk;               /* a longer RHS: see below */
+                    lex_peek_save(&rhs_pk);
                     int src;
                     if (g_cur.kind == TOK_STAR) {
                         next_tok();
@@ -7923,6 +8364,15 @@ build_stmt(void)
                     } else {
                         lex_peek_restore(&m8_pk);
                         return build_comma_expr_stmt(m8_line, m8_col);
+                    }
+                    /* A source run past `name' / `name[i]' -- `pr[i].row[j]',
+                     * OpenTyrian's `colors[temp] = palettes[temp2][temp]' --
+                     * is parse_struct_src's, as at every other struct-copy
+                     * site (K&R A.7.17 asks only that both sides be the same
+                     * struct type).  The fixed shapes above keep their code. */
+                    if (g_cur.kind != TOK_SEMI) {
+                        lex_peek_restore(&rhs_pk);
+                        src = parse_struct_src();
                     }
                     expect(TOK_SEMI, "';'");
                     int n = ast_new(S_DSTORE_STRUCT_COPY, line, col);
@@ -8270,7 +8720,7 @@ build_stmt(void)
                 st = ptr_stride(gv->type);
                 if (st == 0)
                     st = (BTYPE(gv->type) == BT_STRUCT && gv->struct_id >= 0)
-                        ? ((g_structs[gv->struct_id].total_size + 1) & ~1)
+                        ? (struct_bytes(gv->struct_id))
                         : 1;
             } else if (gv != NULL && gv->type != LT_LONG &&
                        gv->type != LT_INT && gv->type != LT_CHAR &&
@@ -8733,7 +9183,11 @@ build_stmt(void)
                     die(g_cur.line, g_cur.col,
                         "(lvalue)++/-- requires a '*ptr' lvalue");
                 next_tok();
-                if (g_cur.kind != TOK_IDENT) {
+                /* A name with a postfix chain after it (`(*pp->lives)++',
+                 * `(*player[i].lives)--') is a computed pointer too: the chain
+                 * belongs to the operand of '*'. */
+                if (g_cur.kind != TOK_IDENT ||
+                    g_toks[g_tok_idx].kind != TOK_RPAREN) {
                     /* `(*(computed))++` / `--` -- the deref target is a
                      * full pointer EXPRESSION, not a named pointer (frotz
                      * variable.c `(*(fp - zargs[0]))--`).  Build the
@@ -8988,12 +9442,17 @@ parse_func_decl_with_spec(TypeSpec ret_t)
              * declaration-specifiers declarator / declaration-specifiers
              * abstract-declarator(opt)" -- so the typedef name alone,
              * `int setsig(Trap *, handler_t, int);', declares one. */
+            /* `cb_t *cb': a pointer to the typedef's function pointer, the
+             * `(**cb)(...)' of the spelled-out form (K&R A.8.9: a typedef
+             * name stands for its type in any declarator). */
+            int fp_stars = 0;
+            while (g_cur.kind == TOK_STAR) { fp_stars++; next_tok(); }
             int fp_named = (g_cur.kind == TOK_IDENT);
             params[n_params].ptr  = fp_named ? g_cur.id_ptr : "";
             params[n_params].len  = fp_named ? g_cur.id_len : 0;
             params[n_params].line = g_cur.line;
             params[n_params].col  = g_cur.col;
-            params[n_params].type = LT_FN_PTR;
+            params[n_params].type = fnptr_ptr_type(fp_stars);
             params[n_params].struct_id = -1;
             params[n_params].fn_sig_id = pt.struct_id;   /* overloaded */
             params[n_params].row_stride = 0;
@@ -9015,83 +9474,40 @@ parse_func_decl_with_spec(TypeSpec ret_t)
                 die(g_cur.line, g_cur.col, "expected ',' or ')'");
             continue;
         }
-        /* M19: multi-dim array param — int m[][C][D]...  Outermost
-         * dim must be implicit; rest must be explicit literals.
-         * Result: LT_*_PTR with row_stride = product(inner dims) *
-         * elem_size.  Save lexer state for lookahead — only commit
-         * if the IDENT '[' ']' shape is matched. */
-        if (g_cur.kind == TOK_IDENT) {
-            LexPeek m_pk;
-            lex_peek_save(&m_pk);
-            const char *m_name_ptr = g_cur.id_ptr;
-            int         m_name_len = g_cur.id_len;
-            int         m_line = g_cur.line, m_col = g_cur.col;
-            next_tok();
-            if (g_cur.kind == TOK_LBRACKET) {
-                next_tok();
-                if (g_cur.kind == TOK_RBRACKET) {
-                    next_tok();   /* past ']' */
-                    int param_dims[MAX_DIMS];
-                    int param_n_dims = 1;
-                    param_dims[0] = 0;
-                    int ok = 1;
-                    while (g_cur.kind == TOK_LBRACKET) {
-                        if (param_n_dims >= MAX_DIMS) { ok = 0; break; }
+        {
+            Declarator rd;
+            if (parse_row_param(pt, &rd)) {
+                memset(&params[n_params], 0, sizeof params[0]);
+                params[n_params].ptr  = rd.name ? rd.name : "";
+                params[n_params].len  = rd.name_len;
+                params[n_params].line = rd.name_line;
+                params[n_params].col  = rd.name_col;
+                params[n_params].type = rd.type;
+                params[n_params].struct_id = rd.row_sid;
+                params[n_params].fn_sig_id = -1;
+                params[n_params].is_unsigned = rd.is_unsigned;
+                params[n_params].row_stride = rd.row_stride;
+                params[n_params].n_dims = rd.n_dims;
+                for (int i = 0; i < rd.n_dims; i++)
+                    params[n_params].dims[i] = rd.dims[i];
+                params[n_params].is_register = pt.is_register;
+                n_params++;
+                if (g_cur.kind == TOK_COMMA) {
+                    next_tok();
+                    if (g_cur.kind == TOK_ELLIPSIS) {
                         next_tok();
-                        if (g_cur.kind != TOK_INT_LIT) { ok = 0; break; }
-                        param_dims[param_n_dims++] = (int)g_cur.value;
-                        next_tok();
-                        if (g_cur.kind != TOK_RBRACKET) { ok = 0; break; }
-                        next_tok();
-                    }
-                    /* A single `T name[]' of any other base is the scalar
-                     * path's: K&R A.10.1, "If a parameter is declared to have
-                     * type `array of type,' the declaration is adjusted to
-                     * read `pointer to type'", which its decay arm applies
-                     * (2.11BSD getloadavg's `double loadavg[]'). */
-                    if (param_n_dims == 1 && pt.base != LT_INT &&
-                        pt.base != LT_CHAR)
-                        ok = 0;
-                    if (ok) {
-                        LocalType ptype;
-                        int es = 2;
-                        if (pt.base == LT_INT)       ptype = LT_INT_PTR;
-                        else if (pt.base == LT_CHAR) { ptype = LT_CHAR_PTR; es = 1; }
-                        else die(m_line, m_col, "multi-dim param base must be int or char");
-                        int inner = 1;
-                        for (int d = 1; d < param_n_dims; d++) inner *= param_dims[d];
-                        params[n_params].ptr  = m_name_ptr;
-                        params[n_params].len  = m_name_len;
-                        params[n_params].line = m_line;
-                        params[n_params].col  = m_col;
-                        params[n_params].type = ptype;
-                        params[n_params].struct_id = -1;
-                        params[n_params].fn_sig_id = -1;
-                        params[n_params].row_stride = inner * es;
-                        params[n_params].is_unsigned = 0;   /* A-1 */
-                        params[n_params].n_dims = param_n_dims;
-                        for (int d = 0; d < param_n_dims; d++)
-                            params[n_params].dims[d] = param_dims[d];
-                        n_params++;
-                        if (g_cur.kind == TOK_COMMA) { next_tok();
-                            if (g_cur.kind == TOK_ELLIPSIS) {
-                                next_tok();
-                                if (g_cur.kind != TOK_RPAREN)
-                                    die(g_cur.line, g_cur.col,
-                                        "'...' must be last in param list");
-                                saw_ellipsis = 1;
-                                break;
-                            }
-                            continue;
-                        }
                         if (g_cur.kind != TOK_RPAREN)
-                            die(g_cur.line, g_cur.col, "expected ',' or ')'");
-                        continue;
+                            die(g_cur.line, g_cur.col,
+                                "'...' must be last in param list");
+                        saw_ellipsis = 1;
+                        break;
                     }
+                    continue;
                 }
+                if (g_cur.kind != TOK_RPAREN)
+                    die(g_cur.line, g_cur.col, "expected ',' or ')'");
+                continue;
             }
-            /* Not multi-dim shape — restore and fall through. */
-            lex_peek_restore(&m_pk);
         }
         int stars = 0;                                  /* B-3: pointer depth */
         while (g_cur.kind == TOK_STAR) { stars++; next_tok(); }
@@ -9128,24 +9544,19 @@ parse_func_decl_with_spec(TypeSpec ret_t)
             (BTYPE(ptype) == BT_STRUCT) ? pt.struct_id : -1;  /* G52: any depth */
         params[n_params].fn_sig_id = fnptr_based(ptype) ? pt.struct_id : -1;
         params[n_params].row_stride = 0;
-        params[n_params].is_unsigned = pt.is_unsigned;   /* A-1 */
+        params[n_params].is_unsigned = pt.is_unsigned; /* A-1 */
         params[n_params].is_register = pt.is_register;
         n_params++;
         if (g_cur.kind == TOK_IDENT) next_tok();
         /* C array-parameter decay: `T p[]` / `T p[N]` / `T *p[]` and the
          * abstract `T []` / `T *[]` (tcsh sh.decls.h `Char *[]` prototypes).
          * The outermost dim adjusts the type to a pointer -- one more pointer
-         * level.  (Plain unstarred named `T m[]` / multidim `T m[][C]` are
-         * handled by the named-array path above; this catches the starred /
-         * abstract forms that reach the scalar path.) */
+         * level.  (More than one dimension: parse_row_param, above.) */
         if (g_cur.kind == TOK_LBRACKET) {
             next_tok();
             if (g_cur.kind != TOK_RBRACKET)
                 (void)parse_const_bin(0);    /* `[N]`: size is irrelevant for a param */
             expect(TOK_RBRACKET, "']'");
-            if (g_cur.kind == TOK_LBRACKET)
-                die(g_cur.line, g_cur.col,
-                    "multi-dim array parameter with '*' or abstract form not supported");
             params[n_params - 1].type = INCREF(ptype, DERIV_PTR);
         }
         if (g_cur.kind == TOK_COMMA) {
@@ -9219,6 +9630,36 @@ parse_func_decl_with_spec(TypeSpec ret_t)
                     }
                     if (!fmatched)
                         die(fkln, fkcl, "K&R declaration names a non-parameter");
+                    if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
+                    expect(TOK_SEMI, "';' in K&R parameter declaration");
+                    break;
+                }
+            }
+            {
+                Declarator rd;
+                if (parse_row_param(kt, &rd)) {
+                    int pi;
+                    if (rd.name == NULL)
+                        die(rd.name_line, rd.name_col,
+                            "expected parameter name in K&R declaration");
+                    for (pi = 0; pi < n_params; pi++)
+                        if (params[pi].len == rd.name_len &&
+                            memcmp(params[pi].ptr, rd.name,
+                                   (size_t)rd.name_len) == 0)
+                            break;
+                    if (pi == n_params)
+                        die(rd.name_line, rd.name_col,
+                            "K&R declaration names a non-parameter");
+                    params[pi].type        = rd.type;
+                    params[pi].struct_id   = rd.row_sid;
+                    params[pi].fn_sig_id   = -1;
+                    params[pi].is_unsigned = rd.is_unsigned;
+                    params[pi].is_register = kt.is_register;
+                    params[pi].row_stride  = rd.row_stride;
+                    params[pi].n_dims      = rd.n_dims;
+                    for (int i = 0; i < rd.n_dims; i++)
+                        params[pi].dims[i] = rd.dims[i];
+                    kr_float[pi] = 0;
                     if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
                     expect(TOK_SEMI, "';' in K&R parameter declaration");
                     break;
@@ -9320,7 +9761,7 @@ parse_func_decl_with_spec(TypeSpec ret_t)
      * params (elvis `msg(fmt,a1..a7)`) keeps the flag from its `void msg();`
      * header decl, so the callee's param offsets flip below. */
     g_funcs[fidx].is_variadic_expl |= (saw_ellipsis || empty_parens);
-    g_funcs[fidx].is_static   = ret_t.is_static;
+    g_funcs[fidx].is_static  |= ret_t.is_static;   /* a prior `static' holds */
     g_funcs[fidx].is_extern   = ret_t.is_extern;
     g_funcs[fidx].sret        = sret;
     }   /* !redecl_defined */
@@ -9377,7 +9818,7 @@ parse_func_decl_with_spec(TypeSpec ret_t)
             g_param_byte_offsets[i] = cur;
             int sz = 2;
             if (params[i].type == LT_STRUCT) {
-                sz = (g_structs[params[i].struct_id].total_size + 1) & ~1;
+                sz = struct_bytes(params[i].struct_id);
             } else if (is_ptr_type(pabi[i]) ||
                        pabi[i] == LT_LONG ||
                        pabi[i] == LT_FLOAT) {
@@ -9419,7 +9860,7 @@ parse_func_decl_with_spec(TypeSpec ret_t)
         }
         /* Patch byte_size for struct-typed params (others were already 2). */
         if (params[i].type == LT_STRUCT) {
-            int sz = (g_structs[params[i].struct_id].total_size + 1) & ~1;
+            int sz = struct_bytes(params[i].struct_id);
             g_locals[g_n_locals - 1].byte_size = sz;
         }
         /* Pointer-typed params: locals_declare already set byte_size=4. */
@@ -9545,7 +9986,7 @@ parse_func_decl_with_spec(TypeSpec ret_t)
          * this, so a genuine prototype still keeps libc's shape. */
         g_funcs[fidx].is_from_sigs     = 0;
         g_funcs[fidx].is_extern        = 0;
-        g_funcs[fidx].is_static        = ret_t.is_static;
+        g_funcs[fidx].is_static       |= ret_t.is_static;
         g_funcs[fidx].return_type      = ret_type;
         g_funcs[fidx].ret_unsigned     =
             (ret_type == LT_INT || ret_type == LT_CHAR || ret_type == LT_LONG)
@@ -9851,7 +10292,14 @@ parse_init_member(Global *g, int *n_init_values, int level, int n_dims,
             die(g_cur.line, g_cur.col,
                 "too many init values (exceeds MAX_INIT_VALUES)");
         /* G49: nested-brace scalar is an integer constant EXPRESSION too. */
-        put_array_init_item(g, (*n_init_values)++, at);
+        /* A char* element is a string, a null pointer or an address, as in
+         * the one-dimensional list (`static const char *const
+         * bool_values[][2] = { { "0", "1" }, ... }', OpenTyrian's
+         * config_file.c). */
+        if (at == LT_CHAR_PTR_ARRAY)
+            parse_char_ptr_arr_item(g, (*n_init_values)++);
+        else
+            put_array_init_item(g, (*n_init_values)++, at);
         return 1;
     }
     if (at == LT_CHAR_ARRAY && level + 2 == n_dims &&
@@ -9901,7 +10349,7 @@ parse_elided_init(Global *g, int *n_init_values, int level, int n_dims,
         if (*n_init_values >= max_init)
             die(g_cur.line, g_cur.col,
                 "too many init values (exceeds MAX_INIT_VALUES)");
-        g->init_values_hi[*n_init_values] = 0;
+        g->init_values_hi[*n_init_values] = (at == LT_CHAR_PTR_ARRAY);
         g->init_values[(*n_init_values)++] = 0;
         got++;
     }
@@ -9942,7 +10390,8 @@ parse_nested_brace_init(Global *g, int *n_init_values,
         int filled = items_seen * subtree_size;
         int expected_total = expected_at_level * subtree_size;
         while (filled < expected_total && *n_init_values < max_init) {
-            g->init_values_hi[*n_init_values] = 0;
+            /* a char* element's zero is its NULL tag, not string 0 */
+            g->init_values_hi[*n_init_values] = (at == LT_CHAR_PTR_ARRAY);
             g->init_values[(*n_init_values)++] = 0;
             filled++;
         }
@@ -10102,12 +10551,26 @@ parse_global_decl(TypeSpec t)
     }
     /* M18: fn-pointer typedef-resolved global: cb_t fp; */
     if (t.base == LT_FN_PTR) {
+        int fp_stars = 0;              /* `cb_t *p;': a pointer to one */
+        while (g_cur.kind == TOK_STAR) { fp_stars++; next_tok(); }
         if (g_cur.kind != TOK_IDENT)
             die(g_cur.line, g_cur.col, "expected name after fn-ptr typedef");
         const char *name_ptr = g_cur.id_ptr;
         int         name_len = g_cur.id_len;
         int         line = g_cur.line, col = g_cur.col;
         next_tok();
+        if (fp_stars) {
+            Global *pg = globals_declare(name_ptr, name_len,
+                                         fnptr_ptr_type(fp_stars), 1,
+                                         line, col, t.is_extern);
+            pg->fn_sig_id = t.struct_id;
+            pg->is_static = t.is_static;
+            if (g_cur.kind != TOK_SEMI)
+                die(g_cur.line, g_cur.col,
+                    "pointer to fn-ptr typedef global: no initializer or list yet");
+            next_tok();
+            return;
+        }
         /* Array of an fn-ptr TYPEDEF: `PFCmd tbl[N];` / `extern PFCmd tbl[];` /
          * `PFCmd tbl[] = { f0, f1, ... };`  (tcsh ed.h `extern PFCmd CcFuncTbl[]`
          * + ed.defns.c func-name init).  The fn-ptr-ness is already in the
@@ -10284,10 +10747,10 @@ parse_global_decl(TypeSpec t)
             g->fn_sig_id = d.fn_sig_id;
         if (decl_type == LT_STRUCT) {
             g->struct_id = t.struct_id;
-            g->n_bytes   = (g_structs[t.struct_id].total_size + 1) & ~1;
+            g->n_bytes   = struct_bytes(t.struct_id);
         } else if (decl_type == LT_STRUCT_ARRAY) {
             g->struct_id = t.struct_id;
-            int es = (g_structs[t.struct_id].total_size + 1) & ~1;
+            int es = struct_bytes(t.struct_id);
             g->n_bytes   = es * n_elems;
         } else if (BTYPE(decl_type) == BT_STRUCT) {
             /* G52: struct pointer of ANY depth (struct*, struct**, ...) — record
@@ -10865,11 +11328,31 @@ parse_typedef_def(void)
                     "array size must be a positive integer constant");
         }
         expect(TOK_RBRACKET, "']'");
-        if (g_cur.kind == TOK_LBRACKET)
-            die(g_cur.line, g_cur.col,
-                "multidimensional array typedef not yet supported");
+        td->n_dims  = 1;
+        td->dims[0] = (int)asz;
+        /* `typedef T name[a][b]...' -- each further dimension, as a
+         * declarator's (K&R A.8.6.2).  The typedef stays one ARY tword over
+         * all its elements, with the dims kept for parse_declarator, which
+         * hands them to the object exactly as a written `T x[a][b]' would
+         * (OpenTyrian's `typedef JE_byte *JE_MapType[300][14]'). */
+        while (g_cur.kind == TOK_LBRACKET) {
+            if (asz == 0)
+                die(g_cur.line, g_cur.col,
+                    "only the first dimension of an array typedef may be empty");
+            if (td->n_dims >= MAX_DIMS)
+                die(g_cur.line, g_cur.col, "too many array dimensions");
+            next_tok();
+            long dsz = parse_const_bin(0);
+            if (dsz <= 0)
+                die(g_cur.line, g_cur.col,
+                    "array size must be a positive integer constant");
+            expect(TOK_RBRACKET, "']'");
+            td->dims[td->n_dims++] = (int)dsz;
+        }
         td->base_type = INCREF(td->base_type, DERIV_ARY);
-        td->n_elems   = (int)asz;
+        td->n_elems   = 1;
+        for (int di = 0; di < td->n_dims; di++) td->n_elems *= td->dims[di];
+        if (asz == 0) td->n_elems = 0;
     }
     expect(TOK_SEMI, "';'");
 }

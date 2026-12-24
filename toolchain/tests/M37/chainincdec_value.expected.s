@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from chainincdec_value.c
 ;---------------------------------------
@@ -24,22 +24,15 @@ main_stkok        TCS
                 LDA     #20
                 STA     I+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #I
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     O+0
                 TAY
@@ -47,13 +40,10 @@ main_stkok        TCS
                 STA     O+2
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #O
                 STA     _fcc_fpr0
                 PLA
@@ -61,12 +51,7 @@ main_stkok        TCS
                 STA     op
                 LDA     _fcc_fpr0+2
                 STA     op+2
-                SEP     #$20
-                MX      %10
-                LDA     op+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     op
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -82,12 +67,8 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 LDA     _fcc_tmp_b
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
                 LDA     op+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     op
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -103,12 +84,8 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 LDA     _fcc_tmp_b
                 STA     3,S   ; fccstk d=0 b=3
-                SEP     #$20
-                MX      %10
                 LDA     op+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     op
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]

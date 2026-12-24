@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from va_args.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 sum3            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #sum3_FRAMESIZE
                 DO      sum3_STKGUARD
                 BCC     sum3_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sum3_stkok
 sum3_stkovf       JMP     _fcc_stkoflow
                 FIN
-sum3_stkok        TCS
+sum3_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+sum3_FRAMESIZE/256
@@ -60,10 +58,6 @@ sum3_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #sum3_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -74,21 +68,17 @@ sum3_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #1
-                PHA
-                LDA     #21
-                PHA
+                PEA     1
+                PEA     21
                 LDA     #20
                 PHA
                 FGX2_FARCALL sum3
@@ -96,10 +86,6 @@ main_stkok        TCS
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from fnptr_tyarr.c
 ;---------------------------------------
@@ -8,23 +8,17 @@
 _fnptr_tyarr_f0            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_fnptr_tyarr_f0_FRAMESIZE
                 DO      _fnptr_tyarr_f0_STKGUARD
                 BCC     _fnptr_tyarr_f0_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _fnptr_tyarr_f0_stkok
 _fnptr_tyarr_f0_stkovf       JMP     _fcc_stkoflow
                 FIN
-_fnptr_tyarr_f0_stkok        TCS
+_fnptr_tyarr_f0_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #_fnptr_tyarr_f0_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -35,23 +29,17 @@ _fnptr_tyarr_f0_STKGUARD    EQU     0
 _fnptr_tyarr_f1            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_fnptr_tyarr_f1_FRAMESIZE
                 DO      _fnptr_tyarr_f1_STKGUARD
                 BCC     _fnptr_tyarr_f1_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _fnptr_tyarr_f1_stkok
 _fnptr_tyarr_f1_stkovf       JMP     _fcc_stkoflow
                 FIN
-_fnptr_tyarr_f1_stkok        TCS
+_fnptr_tyarr_f1_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #12
                 TAY
-                TSC
-                CLC
-                ADC     #_fnptr_tyarr_f1_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -62,23 +50,17 @@ _fnptr_tyarr_f1_STKGUARD    EQU     0
 _fnptr_tyarr_f2            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_fnptr_tyarr_f2_FRAMESIZE
                 DO      _fnptr_tyarr_f2_STKGUARD
                 BCC     _fnptr_tyarr_f2_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _fnptr_tyarr_f2_stkok
 _fnptr_tyarr_f2_stkovf       JMP     _fcc_stkoflow
                 FIN
-_fnptr_tyarr_f2_stkok        TCS
+_fnptr_tyarr_f2_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #20
                 TAY
-                TSC
-                CLC
-                ADC     #_fnptr_tyarr_f2_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

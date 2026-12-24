@@ -396,12 +396,12 @@ def packed():
     """--pack: three 40000-byte TUs beside hello fill segment 0's room and
     two more code banks."""
     d = tempfile.mkdtemp(prefix="dyn_pack_")
-    code, data = compile_c(os.path.join(HERE, "hello.c"), d, "hello")
-    rc, text, _l = run_ld("fgx_dyn.py", "hello", d, code + "," + FILLS, data,
+    code, data_s = compile_c(os.path.join(HERE, "hello.c"), d, "hello")
+    rc, text, _l = run_ld("fgx_dyn.py", "hello", d, code + "," + FILLS, data_s,
                           ["--lib", "libc"])
     check(rc and "segment 0 is over 64 KB" in text,
           "control: the fillers as --code overflow segment 0", text[-300:])
-    rc, text, _l = run_ld("fgx_dyn.py", "hello", d, code, data,
+    rc, text, _l = run_ld("fgx_dyn.py", "hello", d, code, data_s,
                           ["--lib", "libc", "--pack", FILLS])
     check(rc == 0, "hello links with three fillers through --pack", text[-400:])
     if rc:
@@ -411,11 +411,25 @@ def packed():
     check(kinds[:2] == [0, 1] and len(kinds) >= 4 and set(kinds[2:]) == {0},
           "segments are code, data and at least two more code", str(kinds))
     check(len(imps(data)["imports"]) > 0, "the packed link's IMPS reads back")
+    # --order: fill3 then fill1 cannot share a bank, so ask for them apart, the
+    # other way round from what the packer picks; an unknown name is only said
+    order = os.path.join(d, "order")
+    with open(order, "w") as f:
+        f.write("# comment\nbank 1\nfill3 nosuch\nbank 2\nfill1\n")
+    rc, text, ld = run_ld("fgx_dyn.py", "hello", d, code, data_s,
+                          ["--lib", "libc", "--pack", FILLS, "--order", order])
+    check(rc == 0 and "does not have: nosuch" in text, "--order links", text[-400:])
+    if rc == 0:
+        rows = [open(os.path.join(ld, "seg%d.link.s" % i)).read() for i in (2, 3)]
+        check("fill3.s" in rows[0] and "fill1.s" in rows[1],
+              "--order places the units it names")
 
 
 def seg_cap():
     """with_tables refuses an 8-segment image whose code segments are full:
-    a 9th segment must be the LIBC segment (fgx_ld)."""
+    a 9th segment must be the LIBC segment (fgx_ld).  It raises NoTableRoom
+    with the tables' size, so the driver can relink with that much reserved
+    (make_room) before it refuses the program by name."""
     n = 8
     head = bytearray(16)
     head[6], head[7] = n, 1
@@ -425,11 +439,12 @@ def seg_cap():
     body += b"".join(b"\0" * sz for sz in sizes)
     try:
         fgx_dyn.with_tables(body, len(body), b"\0" * 64)
-    except SystemExit as e:
-        check("eight segments" in str(e), "a full 8-segment image is refused by name",
-              str(e))
+    except fgx_dyn.NoTableRoom as e:
+        check(e.size > 64, "a full 8-segment image is refused, with the tables' size",
+              str(e.size))
     else:
-        check(False, "a full 8-segment image is refused by name", "it was given a 9th")
+        check(False, "a full 8-segment image is refused, with the tables' size",
+              "it was given a 9th")
 
 
 def end_label(listing):
@@ -535,11 +550,17 @@ def fgxutil():
 
 
 def carrier():
-    """The long long carrier's high words are libc's cells, not the
-    program's.  libc.so's long long and double entries read their operands'
-    w2 and w3 from libc's _fcc_q2 ... _fcc_qb3; a program holding copies of
+    """The long long carrier's high words are ONE set of cells, shared by the
+    program and libc.so.  libc.so's long long and double entries read their
+    operands' w2 and w3 from _fcc_q2 ... _fcc_qb3; a program holding copies of
     its own wrote its operands where those entries never look, and every
-    double result came back as the first operand unchanged."""
+    double result came back as the first operand unchanged.
+
+    The cells are DIRECT-PAGE now (fcc_runtime.s, $6E-$75): the task's D is
+    the same page in program and library code, so there is nothing to import
+    -- as data imports they cost five bytes a site, 17 KB of binder table in
+    OpenTyrian.  So the invariant is the same, held differently: the program
+    neither imports them nor defines a copy in its data segment."""
     rc, text, data, d = link(os.path.join(HERE, "carrier.c"), "libc")
     check(rc == 0, "carrier links dynamically against libc", text[-600:])
     if rc:
@@ -547,7 +568,7 @@ def carrier():
     im = {i["name"]: i for i in imps(data)["imports"]}
     defined = labels(os.path.join(d, "seg1_Output.txt"))
     for n in ("_fcc_q2", "_fcc_q3", "_fcc_qb2", "_fcc_qb3"):
-        check(n in im and im[n]["data"], "%s is imported from libc with data sites" % n)
+        check(n not in im, "%s is a direct-page cell, not an import" % n)
         check(n not in defined, "the program holds no %s of its own" % n)
 
 

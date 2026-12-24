@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from long_double.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 same            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #same_FRAMESIZE
                 DO      same_STKGUARD
                 BCC     same_stkovf
                 CMP     _fcc_stkfloor
                 BCS     same_stkok
 same_stkovf       JMP     _fcc_stkoflow
                 FIN
-same_stkok        TCS
+same_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      12+same_FRAMESIZE/256
@@ -63,10 +61,6 @@ same_stkok        TCS
                 LDA     6+same_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #same_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -134,10 +128,7 @@ _long_double_bits_stkok        TCS
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_hi
                 LDA     _fcc_long_b_lo
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      20+_long_double_bits_FRAMESIZE/256
                 TSC
@@ -193,10 +184,7 @@ _long_double_bits_stkok        TCS
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_hi
                 LDA     _fcc_long_b_lo
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+_long_double_bits_FRAMESIZE/256
                 TSC
@@ -265,12 +253,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -298,10 +281,8 @@ main_stkok        TCS
                 PHA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_tmp_b
+                STZ     _fcc_long_hi
+                STZ     _fcc_tmp_b
                 LDA     1,S
                 STA     _fcc_ptr
                 LDA     3,S
@@ -332,8 +313,7 @@ main_stkok        TCS
                 PHA
                 LDA     #$4008
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_tmp_b
+                STZ     _fcc_tmp_b
                 LDA     1,S
                 STA     _fcc_ptr
                 LDA     3,S
@@ -361,30 +341,20 @@ main_stkok        TCS
                 LDA     _fcc_q3
                 STA     g+6
                 TYA
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$4008
                 STA     _fcc_long_hi
                 LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g
                 STA     _fcc_fpr0
                 PLA
@@ -407,15 +377,13 @@ _long_double_L2
                 CMP     #8
                 BNE     _long_double_L3
                 LDA     #8
+                TAX
                 CMP     #8
                 BNE     _long_double_L3
-                LDA     #8
-                SEC
-                SBC     #8
-                BVC     _long_double_L4
-                EOR     #$8000
-_long_double_L4
-                BMI     _long_double_L3
+                PEA     8
+                PLA
+                CMP     #8
+                BCC     _long_double_L3
                 LDA     13,S   ; fccstk d=0 b=13
                 CLC
                 ADC     #10
@@ -429,13 +397,10 @@ _long_double_L3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #sv+2
                 STA     _fcc_fpr0
                 PLA
@@ -452,30 +417,20 @@ _long_double_L3
                 LDY     #6
                 STA     [_fcc_fpr0],Y
                 TXA
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$4008
                 STA     _fcc_long_hi
                 LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #sv+2
                 STA     _fcc_fpr0
                 PLA
@@ -488,9 +443,8 @@ _long_double_L3
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _long_double_L5
-                LDA     #10
-                PHA
+                BEQ     _long_double_L4
+                PEA     10
                 LDA     #2
                 TAX
                 CLC
@@ -498,13 +452,13 @@ _long_double_L3
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _long_double_L5
+                BNE     _long_double_L4
                 LDA     13,S   ; fccstk d=0 b=13
                 TAX
                 CLC
                 ADC     #11
                 STA     13,S   ; fccstk d=0 b=13
-_long_double_L5
+_long_double_L4
                 LDA     g+6
                 STA     _fcc_q3
                 LDA     g+4
@@ -535,34 +489,21 @@ _long_double_L5
                 LDA     _fcc_q3
                 STA     7,S   ; fccstk d=0 b=7
                 TYA
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$4008
                 STA     _fcc_long_hi
                 LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _long_double_bits
                 TAY
                 TSC
@@ -570,13 +511,13 @@ _long_double_L5
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _long_double_L6
+                BEQ     _long_double_L5
                 LDA     13,S   ; fccstk d=0 b=13
                 TAX
                 CLC
                 ADC     #11
                 STA     13,S   ; fccstk d=0 b=13
-_long_double_L6
+_long_double_L5
                 LDA     13,S   ; fccstk d=0 b=13
                 TAY
                 TSC

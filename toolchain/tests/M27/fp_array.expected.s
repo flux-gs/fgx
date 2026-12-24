@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from fp_array.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 double_it            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #double_it_FRAMESIZE
                 DO      double_it_STKGUARD
                 BCC     double_it_stkovf
                 CMP     _fcc_stkfloor
                 BCS     double_it_stkok
 double_it_stkovf       JMP     _fcc_stkoflow
                 FIN
-double_it_stkok        TCS
+double_it_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+double_it_FRAMESIZE/256
@@ -31,10 +29,6 @@ double_it_stkok        TCS
                 FIN
                 ASL
                 TAY
-                TSC
-                CLC
-                ADC     #double_it_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -45,15 +39,13 @@ double_it_STKGUARD    EQU     0
 triple_it            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #triple_it_FRAMESIZE
                 DO      triple_it_STKGUARD
                 BCC     triple_it_stkovf
                 CMP     _fcc_stkfloor
                 BCS     triple_it_stkok
 triple_it_stkovf       JMP     _fcc_stkoflow
                 FIN
-triple_it_stkok        TCS
+triple_it_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+triple_it_FRAMESIZE/256
@@ -71,10 +63,6 @@ triple_it_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #triple_it_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -85,15 +73,13 @@ triple_it_STKGUARD    EQU     0
 add_ten            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #add_ten_FRAMESIZE
                 DO      add_ten_STKGUARD
                 BCC     add_ten_stkovf
                 CMP     _fcc_stkfloor
                 BCS     add_ten_stkok
 add_ten_stkovf       JMP     _fcc_stkoflow
                 FIN
-add_ten_stkok        TCS
+add_ten_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+add_ten_FRAMESIZE/256
@@ -110,10 +96,6 @@ add_ten_stkok        TCS
                 CLC
                 ADC     #10
                 TAY
-                TSC
-                CLC
-                ADC     #add_ten_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -152,8 +134,7 @@ main_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #3
-                PHA
+                PEA     3
                 LDA     _fcc_fpr0
                 PHK
                 PEA     _fp_array_L0-1
@@ -189,8 +170,7 @@ _fp_array_L0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     5,S   ; fccstk d=0 b=5
                 PHA
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     _fcc_fpr0
                 PHK
                 PEA     _fp_array_L1-1
@@ -230,8 +210,7 @@ _fp_array_L1
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     5,S   ; fccstk d=0 b=5
                 PHA
-                LDA     #14
-                PHA
+                PEA     14
                 LDA     _fcc_fpr0
                 PHK
                 PEA     _fp_array_L2-1

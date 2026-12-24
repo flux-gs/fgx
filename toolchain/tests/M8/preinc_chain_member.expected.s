@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from preinc_chain_member.c
 ;---------------------------------------
@@ -19,12 +19,10 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #5
                 STA     I+0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 STA     I+2
                 TAY
@@ -32,22 +30,15 @@ main_stkok        TCS
                 STA     I+4
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #I
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     O+0
                 TAY
@@ -55,13 +46,10 @@ main_stkok        TCS
                 STA     O+2
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #O
                 STA     _fcc_fpr0
                 PLA
@@ -69,12 +57,7 @@ main_stkok        TCS
                 STA     pp
                 LDA     _fcc_fpr0+2
                 STA     pp+2
-                SEP     #$20
-                MX      %10
-                LDA     pp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     pp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -102,12 +85,8 @@ _preinc_chain_member_L0
                 ADC     #10
                 STA     _fcc_img0
 _preinc_chain_member_L1
-                SEP     #$20
-                MX      %10
                 LDA     pp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     pp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]

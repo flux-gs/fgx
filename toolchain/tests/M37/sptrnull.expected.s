@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from sptrnull.c
 ;---------------------------------------
@@ -25,10 +25,6 @@ main_stkok        TCS
                 BEQ     _sptrnull_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -40,10 +36,6 @@ _sptrnull_L0
                 BEQ     _sptrnull_L1
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -55,10 +47,6 @@ _sptrnull_L1
                 BEQ     _sptrnull_L2
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -70,24 +58,18 @@ _sptrnull_L2
                 BEQ     _sptrnull_L3
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _sptrnull_L3
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    sentinel,X
                 AND     #$00FF
                 TAX
                 CMP     #1
                 BNE     _sptrnull_L5
-                LDA     #3
-                TAX
+                LDX     #3
                 LDA:    sentinel,X
                 AND     #$00FF
                 TAX
@@ -96,10 +78,6 @@ _sptrnull_L3
 _sptrnull_L5
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -107,10 +85,6 @@ _sptrnull_L5
 _sptrnull_L4
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

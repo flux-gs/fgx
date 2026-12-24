@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from pptrarrow.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 pp_add            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #pp_add_FRAMESIZE
                 DO      pp_add_STKGUARD
                 BCC     pp_add_stkovf
                 CMP     _fcc_stkfloor
                 BCS     pp_add_stkok
 pp_add_stkovf       JMP     _fcc_stkoflow
                 FIN
-pp_add_stkok        TCS
+pp_add_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+pp_add_FRAMESIZE/256
@@ -235,10 +233,6 @@ pp_add_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 TAY
-                TSC
-                CLC
-                ADC     #pp_add_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -276,22 +270,15 @@ main_stkok        TCS
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #pp_m0
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -317,22 +304,15 @@ main_stkok        TCS
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #pp_m1
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -351,13 +331,10 @@ main_stkok        TCS
                 LDA     #1
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #pp_tab
                 STA     _fcc_fpr0
                 PLA
@@ -394,13 +371,10 @@ _pptrarrow_L0
                 STA     5,S   ; fccstk d=0 b=5
 _pptrarrow_L1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #pp_tab
                 STA     _fcc_fpr0
                 PLA

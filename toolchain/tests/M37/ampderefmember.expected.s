@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ampderefmember.c
 ;---------------------------------------
@@ -162,22 +162,16 @@ main_stkok        TCS
                 CLC
                 ADC     #bufs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #data
                 STA     _fcc_fpr1
                 PLA
@@ -192,13 +186,10 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bufs+10
                 STA     _fcc_fpr0
                 PLA
@@ -206,12 +197,7 @@ main_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -225,8 +211,7 @@ main_stkok        TCS
                 FGX2_FARCALL fill
                 PLY
                 PLY
-                LDA     #3
-                TAX
+                LDX     #3
                 LDA:    data,X
                 AND     #$00FF
                 TAX
@@ -248,13 +233,10 @@ _ampderefmember_L0
                 CLC
                 ADC     #bufs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
@@ -278,8 +260,7 @@ _ampderefmember_L2
                 TCS
                 BRL     main_bandx
 _ampderefmember_L1
-                LDA     #5
-                TAX
+                LDX     #5
                 LDA:    data,X
                 AND     #$00FF
                 TAX
@@ -302,13 +283,10 @@ _ampderefmember_L3
                 CLC
                 ADC     #bufs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
@@ -353,13 +331,10 @@ _ampderefmember_L4
                 CLC
                 ADC     #bufs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #9
@@ -382,13 +357,10 @@ _ampderefmember_L6
                 ADC     #6
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #bufs+16
                 STA     _fcc_fpr1
                 PLA
@@ -435,13 +407,10 @@ _ampderefmember_L8
                 BRA     main_bandx
 _ampderefmember_L7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #data
                 STA     _fcc_fpr0
                 PLA
@@ -449,12 +418,7 @@ _ampderefmember_L7
                 STA     19,S   ; fccstk d=0 b=19
                 LDA     _fcc_fpr0
                 STA     17,S   ; fccstk d=0 b=17
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #16

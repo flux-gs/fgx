@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from bitfield_access.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 _bitfield_access_ok            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_bitfield_access_ok_FRAMESIZE
                 DO      _bitfield_access_ok_STKGUARD
                 BCC     _bitfield_access_ok_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _bitfield_access_ok_stkok
 _bitfield_access_ok_stkovf       JMP     _fcc_stkoflow
                 FIN
-_bitfield_access_ok_stkok        TCS
+_bitfield_access_ok_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_bitfield_access_ok_FRAMESIZE/256
@@ -65,10 +63,6 @@ _bitfield_access_L0
                 LDA     #0
 _bitfield_access_L1
                 TAY
-                TSC
-                CLC
-                ADC     #_bitfield_access_ok_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -93,13 +87,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh
                 STA     _fcc_fpr0
                 PLA
@@ -108,22 +99,15 @@ main_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     hp+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     ghh+2
                 TAY
@@ -131,13 +115,10 @@ main_stkok        TCS
                 STA     ghh+4
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ghh
                 STA     _fcc_fpr0
                 PLA
@@ -146,13 +127,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     hhp+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh+2
                 STA     _fcc_fpr0
                 PLA
@@ -215,12 +193,7 @@ main_stkok        TCS
                 LSR
                 LSR
                 AND     #$00FF
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -238,12 +211,7 @@ main_stkok        TCS
                 ORA     _fcc_tmp_b
                 STA     [_fcc_fpr0]
                 AND     #$0007
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -295,13 +263,10 @@ main_stkok        TCS
                 CMP     #3
                 BNE     _bitfield_access_L3
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh+2
                 STA     _fcc_fpr0
                 PLA
@@ -356,13 +321,10 @@ _bitfield_access_L2
                 CMP     #4
                 BNE     _bitfield_access_L5
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh+2
                 STA     _fcc_fpr0
                 PLA
@@ -382,12 +344,8 @@ _bitfield_access_L5
                 TCS
                 BRL     main_bandx
 _bitfield_access_L4
-                SEP     #$20
-                MX      %10
                 LDA     hp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     hp
                 INC
                 INC
@@ -406,12 +364,8 @@ _bitfield_access_L4
                 LSR
                 LSR
                 AND     #$001F
-                SEP     #$20
-                MX      %10
                 LDA     hp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     hp
                 INC
                 INC
@@ -433,13 +387,10 @@ _bitfield_access_L4
                 CMP     #9
                 BNE     _bitfield_access_L7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh+2
                 STA     _fcc_fpr0
                 PLA
@@ -459,12 +410,8 @@ _bitfield_access_L7
                 TCS
                 BRL     main_bandx
 _bitfield_access_L6
-                SEP     #$20
-                MX      %10
                 LDA     hhp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     hhp
                 STA     _fcc_fpr0
                 LDY     #2
@@ -492,12 +439,8 @@ _bitfield_access_L6
                 LSR
                 LSR
                 AND     #$001F
-                SEP     #$20
-                MX      %10
                 LDA     hhp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     hhp
                 STA     _fcc_fpr0
                 LDY     #2
@@ -528,13 +471,10 @@ _bitfield_access_L6
                 CMP     #5
                 BNE     _bitfield_access_L9
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh+2
                 STA     _fcc_fpr0
                 PLA
@@ -554,12 +494,8 @@ _bitfield_access_L9
                 TCS
                 BRL     main_bandx
 _bitfield_access_L8
-                SEP     #$20
-                MX      %10
                 LDA     hp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     hp
                 INC
                 INC
@@ -578,12 +514,8 @@ _bitfield_access_L8
                 LSR
                 LSR
                 AND     #$001F
-                SEP     #$20
-                MX      %10
                 LDA     hp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     hp
                 INC
                 INC
@@ -605,13 +537,10 @@ _bitfield_access_L8
                 CMP     #6
                 BNE     _bitfield_access_L11
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh+2
                 STA     _fcc_fpr0
                 PLA
@@ -631,12 +560,7 @@ _bitfield_access_L11
                 TCS
                 BRL     main_bandx
 _bitfield_access_L10
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -660,12 +584,7 @@ _bitfield_access_L10
                 LSR
                 LSR
                 AND     #$001F
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -683,12 +602,7 @@ _bitfield_access_L10
                 TAX
                 CMP     #7
                 BNE     _bitfield_access_L13
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -706,20 +620,15 @@ _bitfield_access_L10
                 TAX
                 CMP     #7
                 BNE     _bitfield_access_L13
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                INC
-                INC
                 STA     _fcc_fpr0
+                INC
+                INC
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _bitfield_access_ok
                 PLY
                 PLY
@@ -734,12 +643,8 @@ _bitfield_access_L13
                 TCS
                 BRL     main_bandx
 _bitfield_access_L12
-                SEP     #$20
-                MX      %10
                 LDA     hp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     hp
                 CLC
                 ADC     #4
@@ -763,12 +668,8 @@ _bitfield_access_L12
                 LSR
                 LSR
                 AND     #$001F
-                SEP     #$20
-                MX      %10
                 LDA     hp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     hp
                 CLC
                 ADC     #4
@@ -799,13 +700,10 @@ _bitfield_access_L12
                 CLC
                 ADC     #gh+4
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -845,13 +743,10 @@ _bitfield_access_L14
                 CMP     #31
                 BNE     _bitfield_access_L17
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh+2
                 STA     _fcc_fpr0
                 PLA
@@ -905,13 +800,10 @@ _bitfield_access_L16
                 AND     #$001F
                 BNE     _bitfield_access_L19
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh+2
                 STA     _fcc_fpr0
                 PLA
@@ -969,13 +861,10 @@ _bitfield_access_L18
                 CMP     #1
                 BNE     _bitfield_access_L21
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh+2
                 STA     _fcc_fpr0
                 PLA
@@ -1027,13 +916,10 @@ _bitfield_access_L20
                 AND     #$001F
                 BNE     _bitfield_access_L23
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh+2
                 STA     _fcc_fpr0
                 PLA
@@ -1051,14 +937,10 @@ _bitfield_access_L23
                 CLC
                 ADC     #main_FRAMESIZE-4
                 TCS
-                BRL     main_bandx
+                BRA     main_bandx
 _bitfield_access_L22
-                SEP     #$20
-                MX      %10
                 LDA     hp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     hp
                 INC
                 INC
@@ -1095,13 +977,10 @@ _bitfield_access_L22
                 CMP     #31
                 BNE     _bitfield_access_L25
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh+2
                 STA     _fcc_fpr0
                 PLA

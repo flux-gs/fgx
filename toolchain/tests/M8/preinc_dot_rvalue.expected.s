@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from preinc_dot_rvalue.c
 ;---------------------------------------
@@ -30,13 +30,10 @@ main_stkok        TCS
                 CLC
                 ADC     #c+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #7
                 STA     [_fcc_fpr0]
                 LDA     c+8

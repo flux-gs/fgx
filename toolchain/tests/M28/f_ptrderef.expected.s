@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from f_ptrderef.c
 ;---------------------------------------
@@ -28,13 +28,10 @@ main_stkok        TCS
                 STA     gl+2
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gl
                 STA     _fcc_fpr0
                 PLA
@@ -105,10 +102,8 @@ _f_ptrderef_L3
 _f_ptrderef_L2
                 LDA     #16388
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 STA     gf
@@ -117,13 +112,10 @@ _f_ptrderef_L2
                 STA     gf+2
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gf
                 STA     _fcc_fpr0
                 PLA
@@ -173,12 +165,9 @@ _f_ptrderef_L4
                 PHA
                 LDA     #16452
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -216,10 +205,8 @@ _f_ptrderef_L5
                 STA     _fcc_fpr0
                 LDA     #16418
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -255,13 +242,10 @@ _f_ptrderef_L5
                 RTL
 _f_ptrderef_L6
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #la
                 STA     _fcc_fpr0
                 PLA
@@ -320,13 +304,10 @@ _f_ptrderef_L8
                 RTL
 _f_ptrderef_L7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fa
                 STA     _fcc_fpr0
                 PLA
@@ -336,10 +317,8 @@ _f_ptrderef_L7
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     #16453
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0

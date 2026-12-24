@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from addrarrfieldidx.c
 ;---------------------------------------
@@ -45,13 +45,10 @@ _addrarrfieldidx_L3
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #4369
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img0
@@ -65,13 +62,10 @@ _addrarrfieldidx_L3
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #8738
                 LDY     #18
                 STA     [_fcc_fpr0],Y
@@ -100,13 +94,10 @@ _addrarrfieldidx_L7
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -117,8 +108,7 @@ _addrarrfieldidx_L7
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     [_fcc_fpr0]
                 TAX
@@ -149,13 +139,10 @@ _addrarrfieldidx_L2
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -188,13 +175,10 @@ _addrarrfieldidx_L2
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -239,13 +223,10 @@ _addrarrfieldidx_L8
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -290,13 +271,10 @@ _addrarrfieldidx_L10
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -342,13 +320,10 @@ _addrarrfieldidx_L12
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -394,13 +369,10 @@ _addrarrfieldidx_L14
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -445,13 +417,10 @@ _addrarrfieldidx_L16
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #4369
@@ -467,22 +436,6 @@ _addrarrfieldidx_L16
                 TYA
                 RTL
 _addrarrfieldidx_L18
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #earr
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #18
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -499,10 +452,8 @@ _addrarrfieldidx_L18
                 TYA
                 RTL
 _addrarrfieldidx_L19
-                LDA     #0
-                STA     _fcc_img0
-                LDA     #0
-                STA     _fcc_img1
+                STZ     _fcc_img0
+                STZ     _fcc_img1
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 ASL
@@ -514,13 +465,10 @@ _addrarrfieldidx_L19
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -554,13 +502,10 @@ _addrarrfieldidx_L19
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -606,13 +551,10 @@ _addrarrfieldidx_L20
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #4369
@@ -643,13 +585,10 @@ _addrarrfieldidx_L22
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -683,13 +622,10 @@ _addrarrfieldidx_L22
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -735,13 +671,10 @@ _addrarrfieldidx_L23
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #18
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -770,13 +703,10 @@ _addrarrfieldidx_L25
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img7
                 LDA     _fcc_fpr0
@@ -792,13 +722,10 @@ _addrarrfieldidx_L25
                 CLC
                 ADC     #earr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -870,13 +797,10 @@ _addrarrfieldidx_L31
                 CLC
                 ADC     #harr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #13107
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img0
@@ -887,13 +811,10 @@ _addrarrfieldidx_L31
                 CLC
                 ADC     #harr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #17476
                 LDY     #14
                 STA     [_fcc_fpr0],Y
@@ -919,13 +840,10 @@ _addrarrfieldidx_L35
                 CLC
                 ADC     #harr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -969,13 +887,10 @@ _addrarrfieldidx_L30
                 CLC
                 ADC     #harr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -1001,13 +916,10 @@ _addrarrfieldidx_L30
                 CLC
                 ADC     #harr+18
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
@@ -1057,13 +969,10 @@ _addrarrfieldidx_L37
                 CLC
                 ADC     #harr+18
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
@@ -1091,13 +1000,10 @@ _addrarrfieldidx_L38
                 CLC
                 ADC     #harr+18
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
@@ -1125,13 +1031,10 @@ _addrarrfieldidx_L39
                 CLC
                 ADC     #harr+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
@@ -1161,13 +1064,10 @@ _addrarrfieldidx_L40
                 CLC
                 ADC     #harr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #13107
@@ -1183,21 +1083,6 @@ _addrarrfieldidx_L40
                 TYA
                 RTL
 _addrarrfieldidx_L41
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #harr
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #14
                 LDA     [_fcc_fpr0],Y
                 TAX

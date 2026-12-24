@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from krvarptr.c
 ;---------------------------------------
@@ -8,39 +8,29 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_krvarptr_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL msgish
                 PLY
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -51,15 +41,13 @@ main_STKGUARD    EQU     0
 msgish            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #msgish_FRAMESIZE
                 DO      msgish_STKGUARD
                 BCC     msgish_stkovf
                 CMP     _fcc_stkfloor
                 BCS     msgish_stkok
 msgish_stkovf       JMP     _fcc_stkoflow
                 FIN
-msgish_stkok        TCS
+msgish_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+msgish_FRAMESIZE/256
@@ -92,10 +80,6 @@ msgish_stkok        TCS
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 TAY
-                TSC
-                CLC
-                ADC     #msgish_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

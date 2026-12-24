@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from compound_bit.c
 ;---------------------------------------
@@ -19,7 +19,8 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
+                STZ     _fcc_img0
+                LDA     _fcc_img0
                 ORA     #8
                 ORA     #32
                 TAX

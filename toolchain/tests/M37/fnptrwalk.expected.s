@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from fnptrwalk.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 fw_one            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #fw_one_FRAMESIZE
                 DO      fw_one_STKGUARD
                 BCC     fw_one_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fw_one_stkok
 fw_one_stkovf       JMP     _fcc_stkoflow
                 FIN
-fw_one_stkok        TCS
+fw_one_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+fw_one_FRAMESIZE/256
@@ -32,10 +30,6 @@ fw_one_stkok        TCS
                 TAX
                 INC
                 TAY
-                TSC
-                CLC
-                ADC     #fw_one_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -46,15 +40,13 @@ fw_one_STKGUARD    EQU     0
 fw_two            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #fw_two_FRAMESIZE
                 DO      fw_two_STKGUARD
                 BCC     fw_two_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fw_two_stkok
 fw_two_stkovf       JMP     _fcc_stkoflow
                 FIN
-fw_two_stkok        TCS
+fw_two_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+fw_two_FRAMESIZE/256
@@ -71,10 +63,6 @@ fw_two_stkok        TCS
                 INC
                 INC
                 TAY
-                TSC
-                CLC
-                ADC     #fw_two_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -85,15 +73,13 @@ fw_two_STKGUARD    EQU     0
 fw_big            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #fw_big_FRAMESIZE
                 DO      fw_big_STKGUARD
                 BCC     fw_big_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fw_big_stkok
 fw_big_stkovf       JMP     _fcc_stkoflow
                 FIN
-fw_big_stkok        TCS
+fw_big_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+fw_big_FRAMESIZE/256
@@ -110,10 +96,6 @@ fw_big_stkok        TCS
                 CLC
                 ADC     #39
                 TAY
-                TSC
-                CLC
-                ADC     #fw_big_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -137,13 +119,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fw_tab
                 STA     _fcc_fpr0
                 PLA
@@ -255,13 +234,10 @@ _fnptrwalk_L1
                 CLC
                 ADC     #fw_tab
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _fnptrwalk_L4

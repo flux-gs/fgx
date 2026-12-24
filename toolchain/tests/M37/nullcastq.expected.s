@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from nullcastq.c
 ;---------------------------------------
@@ -150,13 +150,10 @@ _nullcastq_L2
                 STA     1,S   ; fccstk d=0 b=1
 _nullcastq_L3
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_nullcastq_args
                 STA     _fcc_fpr0
                 PLA
@@ -258,13 +255,10 @@ _nullcastq_L5
                 STA     1,S   ; fccstk d=0 b=1
 _nullcastq_L6
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #main_sl_local
                 STA     _fcc_fpr0
                 PLA

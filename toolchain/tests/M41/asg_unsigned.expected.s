@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from asg_unsigned.c
 ;---------------------------------------
@@ -21,20 +21,15 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
-                SEP     #$20
-                MX      %10
                 LDA     up+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     up
                 STA     _fcc_fpr0
                 LDA     #61440
                 STA     [_fcc_fpr0]
                 STA     _fcc_img1
                 TAY
-                LDA     #0
-                STA     _fcc_img2
+                STZ     _fcc_img2
                 TYA
                 LDA     _fcc_img2
                 STA     _fcc_long_hi
@@ -58,19 +53,15 @@ _asg_unsigned_L0
                 CLC
                 ADC     #ua
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #61440
                 STA     [_fcc_fpr0]
                 STA     _fcc_img1
                 TAY
-                LDA     #0
-                STA     _fcc_img2
+                STZ     _fcc_img2
                 TYA
                 LDA     _fcc_img2
                 STA     _fcc_long_hi
@@ -93,8 +84,7 @@ _asg_unsigned_L1
                 STA     st+0
                 STA     _fcc_img1
                 TAY
-                LDA     #0
-                STA     _fcc_img2
+                STZ     _fcc_img2
                 TYA
                 LDA     _fcc_img2
                 STA     _fcc_long_hi

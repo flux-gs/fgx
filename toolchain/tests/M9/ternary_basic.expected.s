@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ternary_basic.c
 ;---------------------------------------
@@ -23,8 +23,7 @@ main_stkok        TCS
                 STA     _fcc_img0
                 LDA     #100
                 STA     _fcc_img1
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA

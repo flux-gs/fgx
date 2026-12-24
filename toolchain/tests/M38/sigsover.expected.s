@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from sigsover.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
@@ -27,10 +25,6 @@ main_stkok        TCS
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -41,15 +35,13 @@ main_STKGUARD    EQU     0
 opt            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #opt_FRAMESIZE
                 DO      opt_STKGUARD
                 BCC     opt_stkovf
                 CMP     _fcc_stkfloor
                 BCS     opt_stkok
 opt_stkovf       JMP     _fcc_stkoflow
                 FIN
-opt_stkok        TCS
+opt_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+opt_FRAMESIZE/256
@@ -66,10 +58,6 @@ opt_stkok        TCS
                 CLC
                 ADC     #37
                 TAY
-                TSC
-                CLC
-                ADC     #opt_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

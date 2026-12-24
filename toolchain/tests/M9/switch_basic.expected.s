@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from switch_basic.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 classify            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #classify_FRAMESIZE
                 DO      classify_STKGUARD
                 BCC     classify_stkovf
                 CMP     _fcc_stkfloor
                 BCS     classify_stkok
 classify_stkovf       JMP     _fcc_stkoflow
                 FIN
-classify_stkok        TCS
+classify_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+classify_FRAMESIZE/256
@@ -39,10 +37,6 @@ classify_stkok        TCS
 _switch_basic_L1
                 LDA     #100
                 TAY
-                TSC
-                CLC
-                ADC     #classify_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -50,10 +44,6 @@ _switch_basic_L1
 _switch_basic_L2
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #classify_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -61,10 +51,6 @@ _switch_basic_L2
 _switch_basic_L3
                 LDA     #300
                 TAY
-                TSC
-                CLC
-                ADC     #classify_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -72,10 +58,6 @@ _switch_basic_L3
 _switch_basic_L4
                 LDA     #999
                 TAY
-                TSC
-                CLC
-                ADC     #classify_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -83,10 +65,6 @@ _switch_basic_L4
 _switch_basic_L0
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #classify_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -97,15 +75,13 @@ classify_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #2
@@ -113,10 +89,6 @@ main_stkok        TCS
                 FGX2_FARCALL classify
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from fwd_static_call.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 early            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #early_FRAMESIZE
                 DO      early_STKGUARD
                 BCC     early_stkovf
                 CMP     _fcc_stkfloor
                 BCS     early_stkok
 early_stkovf       JMP     _fcc_stkoflow
                 FIN
-early_stkok        TCS
+early_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #3
@@ -30,10 +28,6 @@ early_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #early_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -44,15 +38,13 @@ early_STKGUARD    EQU     0
 _fwd_static_call_helper            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_fwd_static_call_helper_FRAMESIZE
                 DO      _fwd_static_call_helper_STKGUARD
                 BCC     _fwd_static_call_helper_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _fwd_static_call_helper_stkok
 _fwd_static_call_helper_stkovf       JMP     _fcc_stkoflow
                 FIN
-_fwd_static_call_helper_stkok        TCS
+_fwd_static_call_helper_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_fwd_static_call_helper_FRAMESIZE/256
@@ -72,10 +64,6 @@ _fwd_static_call_helper_stkok        TCS
                 ASL
                 ASL
                 TAY
-                TSC
-                CLC
-                ADC     #_fwd_static_call_helper_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -86,23 +74,17 @@ _fwd_static_call_helper_STKGUARD    EQU     0
 _fwd_static_call_tail            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_fwd_static_call_tail_FRAMESIZE
                 DO      _fwd_static_call_tail_STKGUARD
                 BCC     _fwd_static_call_tail_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _fwd_static_call_tail_stkok
 _fwd_static_call_tail_stkovf       JMP     _fcc_stkoflow
                 FIN
-_fwd_static_call_tail_stkok        TCS
+_fwd_static_call_tail_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 FGX2_FARCALL _fwd_static_call_again
                 TAY
-                TSC
-                CLC
-                ADC     #_fwd_static_call_tail_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -113,23 +95,17 @@ _fwd_static_call_tail_STKGUARD    EQU     0
 _fwd_static_call_again            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_fwd_static_call_again_FRAMESIZE
                 DO      _fwd_static_call_again_STKGUARD
                 BCC     _fwd_static_call_again_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _fwd_static_call_again_stkok
 _fwd_static_call_again_stkovf       JMP     _fcc_stkoflow
                 FIN
-_fwd_static_call_again_stkok        TCS
+_fwd_static_call_again_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #_fwd_static_call_again_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from m2d_field.c
 ;---------------------------------------
@@ -45,24 +45,19 @@ main_stkok        TCS
                 CLC
                 ADC     #F+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _fcc_fpr0
-                INC
-                STA     _fcc_fpr0
+                INC     _fcc_fpr0
                 LDA     #4
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
-                LDA     pf+2
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
+                LDA     pf+2
+                STA     _fcc_fpr0+2
                 LDA     pf
                 INC
                 INC
@@ -75,16 +70,15 @@ main_stkok        TCS
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
-                LDA     pf+2
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
+                LDA     pf+2
+                STA     _fcc_fpr0+2
                 LDA     pf
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA     #6
                 STA     _fcc_tmp_b
                 TXA
@@ -112,18 +106,13 @@ main_stkok        TCS
                 ADC     _fcc_tmp_b
                 STA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
                 LDA     pf+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     pf
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     #6
                 STA     _fcc_tmp_b
                 TXA

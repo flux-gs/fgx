@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from dpband.c
 ;---------------------------------------
@@ -8,20 +8,16 @@
 leaf            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #leaf_FRAMESIZE
                 DO      leaf_STKGUARD
                 BCC     leaf_stkovf
                 CMP     _fcc_stkfloor
                 BCS     leaf_stkok
 leaf_stkovf       JMP     _fcc_stkoflow
                 FIN
-leaf_stkok        TCS
+leaf_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     calls
-                INC
-                STA     calls
+                INC     calls
                 DO      6+leaf_FRAMESIZE/256
                 TSC
                 CLC
@@ -35,10 +31,6 @@ leaf_stkok        TCS
                 TAX
                 AND     #1
                 TAY
-                TSC
-                CLC
-                ADC     #leaf_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -226,13 +218,10 @@ _dpband_L7
                 LDA     _fcc_img19
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #s2
                 STA     _fcc_fpr0
                 PLA
@@ -396,9 +385,8 @@ _dpband_L11
                 LDA     #1
                 CLC
                 ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL rec
                 PLY
                 PLY
@@ -425,8 +413,7 @@ _dpband_L12
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
-                CLC
-                ADC     #1
+                INC
                 STA     1,S   ; fccstk d=0 b=1
 _dpband_L9
                 LDA     7,S   ; fccstk d=0 b=7
@@ -451,34 +438,25 @@ rec_STKGUARD    EQU     1
 jumper            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #jumper_FRAMESIZE
                 DO      jumper_STKGUARD
                 BCC     jumper_stkovf
                 CMP     _fcc_stkfloor
                 BCS     jumper_stkok
 jumper_stkovf       JMP     _fcc_stkoflow
                 FIN
-jumper_stkok        TCS
+jumper_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #env
                 PHA
                 LDA     #3
                 PLX
                 FGX2_FARCALL longjmp
                 TAY
-                TSC
-                CLC
-                ADC     #jumper_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -635,19 +613,15 @@ outer_stkok        TCS
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #env
                 TAX
                 FGX2_FARCALL setjmp
                 STA     9,S   ; fccstk d=0 b=9
-                LDA     #0
-                STA     _fcc_img19
+                STZ     _fcc_img19
                 LDA     #0
                 STA     _fcc_img18
 _dpband_L18
@@ -684,13 +658,10 @@ _dpband_L21
                 CMP     #0
                 BNE     _dpband_L22
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #s2
                 STA     _fcc_fpr0
                 PLA
@@ -752,13 +723,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #s1
                 STA     _fcc_fpr0
                 PLA
@@ -766,8 +734,7 @@ main_stkok        TCS
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                LDA     #0
-                STA     _fcc_img19
+                STZ     _fcc_img19
                 LDA     #0
                 STA     _fcc_img18
 _dpband_L23
@@ -800,8 +767,7 @@ _dpband_L24
                 INC     _fcc_img18
                 BRA     _dpband_L23
 _dpband_L25
-                LDA     _fcc_img19
-                TAX
+                LDX     _fcc_img19
                 LDA     #97
                 TAY
                 TYA
@@ -827,13 +793,10 @@ _dpband_L25
                 STA     7,S   ; fccstk d=0 b=7
 _dpband_L27
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #s1
                 STA     _fcc_fpr0
                 PLA
@@ -854,13 +817,10 @@ _dpband_L28
                 LDA     #3
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #s1
                 STA     _fcc_fpr0
                 PLA
@@ -880,13 +840,10 @@ _dpband_L28
                 STA     7,S   ; fccstk d=0 b=7
 _dpband_L29
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #s1
                 STA     _fcc_fpr0
                 PLA

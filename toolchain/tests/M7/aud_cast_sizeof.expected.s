@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from aud_cast_sizeof.c
 ;---------------------------------------
@@ -33,8 +33,7 @@ main_stkok        TCS
                 JSR     _fcc_mul16
                 CMP     #$8000
                 BCC     _aud_cast_sizeof_L0
-                CLC
-                ADC     #1
+                INC
 _aud_cast_sizeof_L0
                 CMP     #$8000
                 ROR

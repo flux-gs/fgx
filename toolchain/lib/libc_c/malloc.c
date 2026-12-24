@@ -21,7 +21,8 @@
  * the data bank's free span [end, LIM) is what the program's own static data
  * leaves of 64 KB -- ~36 KB for tcsh, ~23 KB for a program with 34 KB of
  * data -- and the machine has banks beyond it.  A process takes at most
- * _MARENAS of them, so one that allocates until it is refused stops.  An
+ * _MARENAS of them (more under a set RLIMIT_DATA, see _marenas), so one that
+ * allocates until it is refused stops.  An
  * arena is a big block like any other to the kernel: fork copies it with the
  * image and exit frees it.  It is never given back before then.
  *
@@ -67,11 +68,33 @@ static struct _mblk *_mfreelist;        /* per-process (libc statics live in
 #define _MADDR(p) ((unsigned long)(p))              /* bank and offset */
 #define _MARENA  0xFF00UL               /* an arena: over the big-block
                                          * threshold, under a bank */
-/* ponytail: a fixed count.  Each arena is one more bank copied at fork, and
- * fork's descriptor holds eight banks in all; a per-process limit read from
- * RLIMIT_DATA is the upgrade if a program needs more than this. */
+/* The count is _MARENAS unless the process has SET a data-size limit.  Each
+ * arena is one more bank copied at fork, and fork's descriptor holds eight
+ * banks in all -- a task past that fails fork with EAGAIN (_Fork_AddPair), it
+ * does not corrupt -- so the default stays small.
+ *
+ * A FINITE soft RLIMIT_DATA is the process's own budget, the meaning 4.4BSD
+ * gives it (kern_mman.c:342, the break checked against it): the arena count is
+ * that many bytes in arenas, and never fewer than the default.  The default
+ * limit is RLIM_INFINITY, which keeps _MARENAS -- so no program that sets
+ * nothing changes, and one that needs more says how much (OpenTyrian holds
+ * ~450 KB of sprites as small blocks; `limit datasize' in tcsh does the same
+ * from outside).  Read when an arena is wanted, which is at most a handful of
+ * times in a process's life. */
 #define _MARENAS 2
 static int _mnarena;                    /* arenas this process has taken */
+
+static int
+_marenas(void)
+{
+    struct rlimit rl;
+    unsigned long n;
+
+    if (getrlimit(RLIMIT_DATA, &rl) != 0 || rl.rlim_cur == RLIM_INFINITY)
+        return _MARENAS;
+    n = (unsigned long)rl.rlim_cur / _MARENA;
+    return n > _MARENAS ? (n > 255UL ? 255 : (int)n) : _MARENAS;
+}
 
 /* Grow the break by `need` bytes and return the old break, or NULL.
  *
@@ -173,7 +196,7 @@ void *malloc(unsigned long size)
         if (p == (struct _mblk *)0) {
             /* The break is at its end: an arena, if the request fits one
              * and there is one left to take. */
-            if (_mnarena >= _MARENAS || need > (unsigned)_MARENA ||
+            if (_mnarena >= _marenas() || need > (unsigned)_MARENA ||
                 (p = (struct _mblk *)_malloc_big(_MARENA))
                     == (struct _mblk *)0) {
                 errno = ENOMEM;

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from pptr.c
 ;---------------------------------------
@@ -44,11 +44,9 @@ mk_stkok        TCS
                 ELSE
                 LDA     6+mk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #28
                 PHA
+                PEA     28
                 LDA     #4
                 PHA
                 FGX2_FARCALL calloc
@@ -178,15 +176,13 @@ mk_STKGUARD    EQU     0
 grow            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #grow_FRAMESIZE
                 DO      grow_STKGUARD
                 BCC     grow_stkovf
                 CMP     _fcc_stkfloor
                 BCS     grow_stkok
 grow_stkovf       JMP     _fcc_stkoflow
                 FIN
-grow_stkok        TCS
+grow_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+grow_FRAMESIZE/256
@@ -210,15 +206,12 @@ grow_stkok        TCS
                 ELSE
                 LDA     6+grow_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #224
-                JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
                 PHA
-                TYA
+                LDA     #224
+                LDX     #0
+                STX     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
                 DO      14+grow_FRAMESIZE/256
                 TSC
@@ -331,10 +324,6 @@ grow_stkok        TCS
                 BNE     _pptr_L2
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #grow_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -342,10 +331,6 @@ grow_stkok        TCS
 _pptr_L2
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #grow_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -373,19 +358,12 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #0
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL mk
                 PLY
                 PLY
@@ -455,19 +433,16 @@ _pptr_L5
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
+                LDA     _fcc_fpr1
+                STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
-                SEP     #$20
-                MX      %10
-                LDA     #0
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL grow
                 PLY
                 PLY
@@ -564,9 +539,8 @@ _pptr_L10
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL free
                 PLY
                 PLY

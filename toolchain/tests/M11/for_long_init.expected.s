@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from for_long_init.c
 ;---------------------------------------
@@ -22,8 +22,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img18
+                STZ     _fcc_img18
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -89,17 +88,13 @@ _for_long_init_L5
 _for_long_init_L3
                 LDA     _fcc_img18
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_for_long_init_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL printf
                 PLY
                 PLY

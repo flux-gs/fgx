@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from sizeof_deref_chain.c
 ;---------------------------------------
@@ -23,7 +23,9 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #0
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     #2
+                LDA     1,S   ; fccstk d=0 b=1
+                PEA     2
+                PLA
                 CLC
                 ADC     #4
                 CLC

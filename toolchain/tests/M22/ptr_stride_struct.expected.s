@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ptr_stride_struct.c
 ;---------------------------------------
@@ -20,13 +20,10 @@ bump_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4+4
                 STA     _fcc_fpr0
                 PLA
@@ -94,13 +91,10 @@ main_stkok        TCS
                 CLC
                 ADC     #f4
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #10
                 STA     [_fcc_fpr0]
                 LDA     #1
@@ -109,13 +103,10 @@ main_stkok        TCS
                 CLC
                 ADC     #f4
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #11
                 STA     [_fcc_fpr0]
                 LDA     #2
@@ -124,13 +115,10 @@ main_stkok        TCS
                 CLC
                 ADC     #f4
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #12
                 STA     [_fcc_fpr0]
                 LDA     #0
@@ -141,13 +129,10 @@ main_stkok        TCS
                 CLC
                 ADC     #t3
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #20
                 STA     [_fcc_fpr0]
                 LDA     #1
@@ -157,13 +142,10 @@ main_stkok        TCS
                 CLC
                 ADC     #t3
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #21
                 STA     [_fcc_fpr0]
                 LDA     #2
@@ -174,23 +156,17 @@ main_stkok        TCS
                 CLC
                 ADC     #t3
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #22
                 STA     [_fcc_fpr0]
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #root
                 STA     _fcc_fpr0
                 PLA
@@ -199,22 +175,15 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #other
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+4
                 TAY
@@ -222,13 +191,10 @@ main_stkok        TCS
                 STA     root+6
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
@@ -236,12 +202,7 @@ main_stkok        TCS
                 STA     gr
                 LDA     _fcc_fpr0+2
                 STA     gr+2
-                SEP     #$20
-                MX      %10
-                LDA     gr+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 CLC
                 ADC     #4
@@ -250,12 +211,8 @@ main_stkok        TCS
                 LDA     _fcc_ptr+2
                 STA     gr+2
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -271,13 +228,10 @@ main_stkok        TCS
                 BRL     main_bandx
 _ptr_stride_struct_L0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
@@ -285,12 +239,7 @@ _ptr_stride_struct_L0
                 STA     gr
                 LDA     _fcc_fpr0+2
                 STA     gr+2
-                SEP     #$20
-                MX      %10
-                LDA     gr+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 CLC
                 ADC     #4
@@ -299,12 +248,8 @@ _ptr_stride_struct_L0
                 LDA     _fcc_ptr+2
                 STA     gr+2
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -320,13 +265,10 @@ _ptr_stride_struct_L0
                 BRL     main_bandx
 _ptr_stride_struct_L1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4+4
                 STA     _fcc_fpr0
                 PLA
@@ -334,12 +276,7 @@ _ptr_stride_struct_L1
                 STA     gr
                 LDA     _fcc_fpr0+2
                 STA     gr+2
-                SEP     #$20
-                MX      %10
-                LDA     gr+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 SEC
                 SBC     #4
@@ -348,12 +285,8 @@ _ptr_stride_struct_L1
                 LDA     _fcc_ptr+2
                 STA     gr+2
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -369,13 +302,10 @@ _ptr_stride_struct_L1
                 BRL     main_bandx
 _ptr_stride_struct_L2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
@@ -383,12 +313,7 @@ _ptr_stride_struct_L2
                 STA     gr
                 LDA     _fcc_fpr0+2
                 STA     gr+2
-                SEP     #$20
-                MX      %10
-                LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     #1
@@ -399,12 +324,7 @@ _ptr_stride_struct_L2
                 STA     gr
                 LDA     _fcc_fpr0+2
                 STA     gr+2
-                SEP     #$20
-                MX      %10
-                LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -420,13 +340,10 @@ _ptr_stride_struct_L2
                 BRL     main_bandx
 _ptr_stride_struct_L3
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4+8
                 STA     _fcc_fpr0
                 PLA
@@ -434,12 +351,7 @@ _ptr_stride_struct_L3
                 STA     gr
                 LDA     _fcc_fpr0+2
                 STA     gr+2
-                SEP     #$20
-                MX      %10
-                LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     #2
@@ -452,12 +364,7 @@ _ptr_stride_struct_L3
                 STA     gr
                 LDA     _fcc_fpr0+2
                 STA     gr+2
-                SEP     #$20
-                MX      %10
-                LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -473,13 +380,10 @@ _ptr_stride_struct_L3
                 BRL     main_bandx
 _ptr_stride_struct_L4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
@@ -487,12 +391,7 @@ _ptr_stride_struct_L4
                 STA     gr
                 LDA     _fcc_fpr0+2
                 STA     gr+2
-                SEP     #$20
-                MX      %10
-                LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     #2
@@ -503,12 +402,7 @@ _ptr_stride_struct_L4
                 STA     gr
                 LDA     _fcc_fpr0+2
                 STA     gr+2
-                SEP     #$20
-                MX      %10
-                LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -524,13 +418,10 @@ _ptr_stride_struct_L4
                 BRL     main_bandx
 _ptr_stride_struct_L5
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
@@ -538,12 +429,7 @@ _ptr_stride_struct_L5
                 STA     gt
                 LDA     _fcc_fpr0+2
                 STA     gt+2
-                SEP     #$20
-                MX      %10
-                LDA     gt+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gt
                 CLC
                 ADC     #6
@@ -552,12 +438,8 @@ _ptr_stride_struct_L5
                 LDA     _fcc_ptr+2
                 STA     gt+2
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     gt+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gt
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -573,13 +455,10 @@ _ptr_stride_struct_L5
                 BRL     main_bandx
 _ptr_stride_struct_L6
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
@@ -587,12 +466,7 @@ _ptr_stride_struct_L6
                 STA     gt
                 LDA     _fcc_fpr0+2
                 STA     gt+2
-                SEP     #$20
-                MX      %10
-                LDA     gt+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gt
                 STA     _fcc_fpr0
                 LDA     #1
@@ -604,12 +478,7 @@ _ptr_stride_struct_L6
                 STA     gt
                 LDA     _fcc_fpr0+2
                 STA     gt+2
-                SEP     #$20
-                MX      %10
-                LDA     gt+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gt
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -625,13 +494,10 @@ _ptr_stride_struct_L6
                 BRL     main_bandx
 _ptr_stride_struct_L7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
@@ -639,12 +505,7 @@ _ptr_stride_struct_L7
                 STA     gt
                 LDA     _fcc_fpr0+2
                 STA     gt+2
-                SEP     #$20
-                MX      %10
-                LDA     gt+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gt
                 STA     _fcc_fpr0
                 LDA     #2
@@ -657,12 +518,7 @@ _ptr_stride_struct_L7
                 STA     gt
                 LDA     _fcc_fpr0+2
                 STA     gt+2
-                SEP     #$20
-                MX      %10
-                LDA     gt+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gt
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -678,13 +534,10 @@ _ptr_stride_struct_L7
                 BRL     main_bandx
 _ptr_stride_struct_L8
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3+12
                 STA     _fcc_fpr0
                 PLA
@@ -692,12 +545,7 @@ _ptr_stride_struct_L8
                 STA     gt
                 LDA     _fcc_fpr0+2
                 STA     gt+2
-                SEP     #$20
-                MX      %10
-                LDA     gt+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gt
                 STA     _fcc_fpr0
                 LDA     #2
@@ -712,12 +560,7 @@ _ptr_stride_struct_L8
                 STA     gt
                 LDA     _fcc_fpr0+2
                 STA     gt+2
-                SEP     #$20
-                MX      %10
-                LDA     gt+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gt
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -733,13 +576,10 @@ _ptr_stride_struct_L8
                 BRL     main_bandx
 _ptr_stride_struct_L9
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
@@ -747,12 +587,7 @@ _ptr_stride_struct_L9
                 STA     gt
                 LDA     _fcc_fpr0+2
                 STA     gt+2
-                SEP     #$20
-                MX      %10
-                LDA     gt+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gt
                 CLC
                 ADC     #6
@@ -761,12 +596,8 @@ _ptr_stride_struct_L9
                 LDA     _fcc_ptr+2
                 STA     gt+2
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     gt+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gt
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -782,22 +613,15 @@ _ptr_stride_struct_L9
                 BRL     main_bandx
 _ptr_stride_struct_L10
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+0
                 TAY
@@ -828,22 +652,15 @@ _ptr_stride_struct_L10
                 BRL     main_bandx
 _ptr_stride_struct_L11
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+0
                 TAY
@@ -880,22 +697,15 @@ _ptr_stride_struct_L11
                 BRL     main_bandx
 _ptr_stride_struct_L12
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4+4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+0
                 TAY
@@ -926,22 +736,15 @@ _ptr_stride_struct_L12
                 BRL     main_bandx
 _ptr_stride_struct_L13
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+0
                 TAY
@@ -978,22 +781,15 @@ _ptr_stride_struct_L13
                 BRL     main_bandx
 _ptr_stride_struct_L14
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+8
                 TAY
@@ -1036,22 +832,15 @@ _ptr_stride_struct_L14
                 BRL     main_bandx
 _ptr_stride_struct_L15
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+8
                 TAY
@@ -1086,22 +875,15 @@ _ptr_stride_struct_L15
                 BRL     main_bandx
 _ptr_stride_struct_L16
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+0
                 TAY
@@ -1129,22 +911,15 @@ _ptr_stride_struct_L16
                 BRL     main_bandx
 _ptr_stride_struct_L17
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+0
                 TAY
@@ -1178,22 +953,15 @@ _ptr_stride_struct_L17
                 BRL     main_bandx
 _ptr_stride_struct_L18
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+8
                 TAY
@@ -1221,22 +989,15 @@ _ptr_stride_struct_L18
                 BRL     main_bandx
 _ptr_stride_struct_L19
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     other+0
                 TAY
@@ -1285,22 +1046,15 @@ _ptr_stride_struct_L19
                 BRL     main_bandx
 _ptr_stride_struct_L20
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     other+0
                 TAY
@@ -1349,22 +1103,15 @@ _ptr_stride_struct_L20
                 BRL     main_bandx
 _ptr_stride_struct_L21
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     other+8
                 TAY
@@ -1424,13 +1171,10 @@ _ptr_stride_struct_L21
                 BRL     main_bandx
 _ptr_stride_struct_L22
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
@@ -1439,13 +1183,10 @@ _ptr_stride_struct_L22
                 LDA     _fcc_fpr0+2
                 STA     gr+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gr
                 STA     _fcc_fpr0
                 PLA
@@ -1463,12 +1204,8 @@ _ptr_stride_struct_L22
                 CLC
                 ADC     _fcc_tmp_b
                 STA     [_fcc_img22]
-                SEP     #$20
-                MX      %10
                 LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -1484,13 +1221,10 @@ _ptr_stride_struct_L22
                 BRL     main_bandx
 _ptr_stride_struct_L23
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
@@ -1499,13 +1233,10 @@ _ptr_stride_struct_L23
                 LDA     _fcc_fpr0+2
                 STA     gr+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gr
                 STA     _fcc_fpr0
                 PLA
@@ -1517,12 +1248,8 @@ _ptr_stride_struct_L23
                 CLC
                 ADC     #4
                 STA     [_fcc_img22]
-                SEP     #$20
-                MX      %10
                 LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -1538,13 +1265,10 @@ _ptr_stride_struct_L23
                 BRL     main_bandx
 _ptr_stride_struct_L24
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
@@ -1553,13 +1277,10 @@ _ptr_stride_struct_L24
                 LDA     _fcc_fpr0+2
                 STA     gt+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gt
                 STA     _fcc_fpr0
                 PLA
@@ -1578,12 +1299,8 @@ _ptr_stride_struct_L24
                 CLC
                 ADC     _fcc_tmp_b
                 STA     [_fcc_img28]
-                SEP     #$20
-                MX      %10
                 LDA     gt+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gt
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -1601,13 +1318,10 @@ _ptr_stride_struct_L25
                 LDA     #2
                 STA     13,S   ; fccstk d=0 b=13
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
@@ -1615,12 +1329,7 @@ _ptr_stride_struct_L25
                 STA     gr
                 LDA     _fcc_fpr0+2
                 STA     gr+2
-                SEP     #$20
-                MX      %10
-                LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     13,S   ; fccstk d=0 b=13
@@ -1631,12 +1340,7 @@ _ptr_stride_struct_L25
                 STA     gr
                 LDA     _fcc_fpr0+2
                 STA     gr+2
-                SEP     #$20
-                MX      %10
-                LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -1652,13 +1356,10 @@ _ptr_stride_struct_L25
                 BRL     main_bandx
 _ptr_stride_struct_L26
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
@@ -1666,12 +1367,7 @@ _ptr_stride_struct_L26
                 STA     gt
                 LDA     _fcc_fpr0+2
                 STA     gt+2
-                SEP     #$20
-                MX      %10
-                LDA     gt+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gt
                 STA     _fcc_fpr0
                 LDA     13,S   ; fccstk d=0 b=13
@@ -1685,12 +1381,7 @@ _ptr_stride_struct_L26
                 STA     gt
                 LDA     _fcc_fpr0+2
                 STA     gt+2
-                SEP     #$20
-                MX      %10
-                LDA     gt+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gt
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -1708,22 +1399,15 @@ _ptr_stride_struct_L27
                 LDA     #2
                 STA     15,S   ; fccstk d=0 b=15
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+0
                 TAY
@@ -1760,22 +1444,15 @@ _ptr_stride_struct_L27
                 BRL     main_bandx
 _ptr_stride_struct_L28
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+0
                 TAY
@@ -1809,22 +1486,15 @@ _ptr_stride_struct_L28
                 BRL     main_bandx
 _ptr_stride_struct_L29
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     other+0
                 TAY
@@ -1879,13 +1549,10 @@ _ptr_stride_struct_L29
                 BRL     main_bandx
 _ptr_stride_struct_L30
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
@@ -1894,13 +1561,10 @@ _ptr_stride_struct_L30
                 LDA     _fcc_fpr0+2
                 STA     gr+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gr
                 STA     _fcc_fpr0
                 PLA
@@ -1918,12 +1582,8 @@ _ptr_stride_struct_L30
                 CLC
                 ADC     _fcc_tmp_b
                 STA     [_fcc_img30]
-                SEP     #$20
-                MX      %10
                 LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -1939,22 +1599,15 @@ _ptr_stride_struct_L30
                 BRL     main_bandx
 _ptr_stride_struct_L31
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+8
                 TAY
@@ -2000,22 +1653,15 @@ _ptr_stride_struct_L32
                 LDA     #2
                 STA     21,S   ; fccstk d=0 b=21
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4+8
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+0
                 TAY
@@ -2052,22 +1698,15 @@ _ptr_stride_struct_L32
                 BRL     main_bandx
 _ptr_stride_struct_L33
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4+8
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+0
                 TAY
@@ -2101,22 +1740,15 @@ _ptr_stride_struct_L33
                 BRL     main_bandx
 _ptr_stride_struct_L34
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4+8
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     other+0
                 TAY
@@ -2171,13 +1803,10 @@ _ptr_stride_struct_L34
                 BRL     main_bandx
 _ptr_stride_struct_L35
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4+8
                 STA     _fcc_fpr0
                 PLA
@@ -2186,13 +1815,10 @@ _ptr_stride_struct_L35
                 LDA     _fcc_fpr0+2
                 STA     gr+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gr
                 STA     _fcc_fpr0
                 PLA
@@ -2210,12 +1836,8 @@ _ptr_stride_struct_L35
                 SEC
                 SBC     _fcc_tmp_b
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
                 LDA     gr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gr
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -2231,22 +1853,15 @@ _ptr_stride_struct_L35
                 BRL     main_bandx
 _ptr_stride_struct_L36
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3+12
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+8
                 TAY
@@ -2288,34 +1903,21 @@ _ptr_stride_struct_L36
                 BRL     main_bandx
 _ptr_stride_struct_L37
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _fcc_tmp_b
                 STA     53,S   ; fccstk d=0 b=53
                 LDA     _fcc_ptr+2
                 STA     55,S   ; fccstk d=0 b=55
-                LDA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #52
@@ -2324,12 +1926,7 @@ _ptr_stride_struct_L37
                 CLC
                 ADC     #4
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #52
@@ -2354,22 +1951,15 @@ _ptr_stride_struct_L37
                 BRL     main_bandx
 _ptr_stride_struct_L38
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _fcc_tmp_b
                 STA     53,S   ; fccstk d=0 b=53
@@ -2385,12 +1975,7 @@ _ptr_stride_struct_L38
                 CLC
                 ADC     _fcc_tmp_b
                 STA     53,S   ; fccstk d=0 b=53
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #52
@@ -2415,22 +2000,15 @@ _ptr_stride_struct_L38
                 BRL     main_bandx
 _ptr_stride_struct_L39
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4+8
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _fcc_tmp_b
                 STA     53,S   ; fccstk d=0 b=53
@@ -2446,12 +2024,7 @@ _ptr_stride_struct_L39
                 SEC
                 SBC     _fcc_tmp_b
                 STA     53,S   ; fccstk d=0 b=53
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #52
@@ -2475,115 +2048,49 @@ _ptr_stride_struct_L39
                 TCS
                 BRL     main_bandx
 _ptr_stride_struct_L40
-                LDA     #iv
-                PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #70
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #iv
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STA     iv+0
                 LDA     #71
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #iv
-                PHA
-                LDA     #2
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STA     iv+2
                 LDA     #72
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     iv+4
                 LDA     #0
-                STA     _fcc_tmp_b
-                LDA     #174
-                JSR     _fcc_mul16
                 CLC
                 ADC     #b1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #60
                 STA     [_fcc_fpr0]
-                LDA     #1
-                STA     _fcc_tmp_b
                 LDA     #174
-                JSR     _fcc_mul16
                 CLC
                 ADC     #b1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #61
                 STA     [_fcc_fpr0]
-                LDA     #2
-                STA     _fcc_tmp_b
-                LDA     #174
-                JSR     _fcc_mul16
+                LDA     #348
                 CLC
                 ADC     #b1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #62
                 STA     [_fcc_fpr0]
                 LDA     #2
                 STA     27,S   ; fccstk d=0 b=27
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b1
                 STA     _fcc_fpr0
                 PLA
@@ -2591,12 +2098,7 @@ _ptr_stride_struct_L40
                 STA     gb
                 LDA     _fcc_fpr0+2
                 STA     gb+2
-                SEP     #$20
-                MX      %10
-                LDA     gb+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gb
                 CLC
                 ADC     #174
@@ -2605,12 +2107,8 @@ _ptr_stride_struct_L40
                 LDA     _fcc_ptr+2
                 STA     gb+2
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     gb+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gb
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -2626,13 +2124,10 @@ _ptr_stride_struct_L40
                 BRL     main_bandx
 _ptr_stride_struct_L41
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b1
                 STA     _fcc_fpr0
                 PLA
@@ -2640,29 +2135,16 @@ _ptr_stride_struct_L41
                 STA     gb
                 LDA     _fcc_fpr0+2
                 STA     gb+2
-                SEP     #$20
-                MX      %10
-                LDA     gb+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gb
                 STA     _fcc_fpr0
-                LDA     #1
-                STA     _fcc_tmp_b
                 LDA     #174
-                JSR     _fcc_mul16
                 CLC
                 ADC     _fcc_fpr0
                 STA     gb
                 LDA     _fcc_fpr0+2
                 STA     gb+2
-                SEP     #$20
-                MX      %10
-                LDA     gb+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gb
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -2678,13 +2160,10 @@ _ptr_stride_struct_L41
                 BRL     main_bandx
 _ptr_stride_struct_L42
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b1
                 STA     _fcc_fpr0
                 PLA
@@ -2692,12 +2171,7 @@ _ptr_stride_struct_L42
                 STA     gb
                 LDA     _fcc_fpr0+2
                 STA     gb+2
-                SEP     #$20
-                MX      %10
-                LDA     gb+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gb
                 STA     _fcc_fpr0
                 LDA     27,S   ; fccstk d=0 b=27
@@ -2709,12 +2183,7 @@ _ptr_stride_struct_L42
                 STA     gb
                 LDA     _fcc_fpr0+2
                 STA     gb+2
-                SEP     #$20
-                MX      %10
-                LDA     gb+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gb
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -2730,13 +2199,10 @@ _ptr_stride_struct_L42
                 BRL     main_bandx
 _ptr_stride_struct_L43
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b1+348
                 STA     _fcc_fpr0
                 PLA
@@ -2744,12 +2210,7 @@ _ptr_stride_struct_L43
                 STA     gb
                 LDA     _fcc_fpr0+2
                 STA     gb+2
-                SEP     #$20
-                MX      %10
-                LDA     gb+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gb
                 STA     _fcc_fpr0
                 LDA     27,S   ; fccstk d=0 b=27
@@ -2763,12 +2224,7 @@ _ptr_stride_struct_L43
                 STA     gb
                 LDA     _fcc_fpr0+2
                 STA     gb+2
-                SEP     #$20
-                MX      %10
-                LDA     gb+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gb
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -2784,22 +2240,15 @@ _ptr_stride_struct_L43
                 BRL     main_bandx
 _ptr_stride_struct_L44
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b1
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+12
                 TAY
@@ -2841,22 +2290,15 @@ _ptr_stride_struct_L44
                 BRL     main_bandx
 _ptr_stride_struct_L45
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+0
                 TAY
@@ -2901,22 +2343,15 @@ _ptr_stride_struct_L45
                 BRL     main_bandx
 _ptr_stride_struct_L46
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+0
                 TAY
@@ -2950,22 +2385,15 @@ _ptr_stride_struct_L46
                 BRL     main_bandx
 _ptr_stride_struct_L47
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     other+0
                 TAY
@@ -3041,22 +2469,15 @@ _ptr_stride_struct_L48
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -3082,13 +2503,10 @@ _ptr_stride_struct_L48
                 TYA
                 PHA
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_ptr]
                 PHA
                 LDA     #1
@@ -3141,22 +2559,15 @@ _ptr_stride_struct_L49
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -3182,13 +2593,10 @@ _ptr_stride_struct_L49
                 TYA
                 PHA
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_ptr]
                 PHA
                 LDA     33,S   ; fccstk d=4 b=29
@@ -3241,22 +2649,15 @@ _ptr_stride_struct_L50
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4+8
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -3282,13 +2683,10 @@ _ptr_stride_struct_L50
                 TYA
                 PHA
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_ptr]
                 PHA
                 LDA     33,S   ; fccstk d=4 b=29
@@ -3341,22 +2739,15 @@ _ptr_stride_struct_L51
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -3382,13 +2773,10 @@ _ptr_stride_struct_L51
                 TYA
                 PHA
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_ptr]
                 PHA
                 LDA     #1
@@ -3442,22 +2830,15 @@ _ptr_stride_struct_L52
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -3483,13 +2864,10 @@ _ptr_stride_struct_L52
                 TYA
                 PHA
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_ptr]
                 PHA
                 LDA     33,S   ; fccstk d=4 b=29
@@ -3545,22 +2923,15 @@ _ptr_stride_struct_L53
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #iv
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -3586,13 +2957,10 @@ _ptr_stride_struct_L53
                 TYA
                 PHA
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_ptr]
                 PHA
                 LDA     #1
@@ -3644,22 +3012,15 @@ _ptr_stride_struct_L54
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #iv
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -3685,13 +3046,10 @@ _ptr_stride_struct_L54
                 TYA
                 PHA
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_ptr]
                 PHA
                 LDA     33,S   ; fccstk d=4 b=29
@@ -3732,13 +3090,10 @@ _ptr_stride_struct_L54
                 BRL     main_bandx
 _ptr_stride_struct_L55
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #parr
                 STA     _fcc_fpr0
                 PLA
@@ -3758,22 +3113,15 @@ _ptr_stride_struct_L55
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -3787,12 +3135,8 @@ _ptr_stride_struct_L55
                 REP     #$20
                 MX      %00
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     ppg+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     ppg
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -3833,22 +3177,15 @@ _ptr_stride_struct_L56
                 LDA     #1
                 STA     31,S   ; fccstk d=0 b=31
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+8
                 TAY
@@ -3876,13 +3213,10 @@ _ptr_stride_struct_L56
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
@@ -3964,13 +3298,10 @@ _ptr_stride_struct_L59
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
@@ -4031,22 +3362,15 @@ _ptr_stride_struct_L60
                 BRL     main_bandx
 _ptr_stride_struct_L62
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f4
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+0
                 TAY
@@ -4071,13 +3395,10 @@ _ptr_stride_struct_L62
                 LDA     _fcc_fpr0
                 STA     _fcc_img24
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #f4+4
                 STA     _fcc_fpr1
                 PLA
@@ -4134,22 +3455,15 @@ _ptr_stride_struct_L63
                 BRL     main_bandx
 _ptr_stride_struct_L65
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     other+8
                 TAY
@@ -4187,13 +3501,10 @@ _ptr_stride_struct_L65
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #t3+12
                 STA     _fcc_fpr1
                 PLA
@@ -4263,22 +3574,15 @@ _ptr_stride_struct_L66
                 BRL     main_bandx
 _ptr_stride_struct_L68
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     gh+8
                 TAY
@@ -4296,13 +3600,10 @@ _ptr_stride_struct_L68
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
@@ -4361,22 +3662,15 @@ _ptr_stride_struct_L71
                 LDA     #2
                 STA     41,S   ; fccstk d=0 b=41
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b1
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+12
                 TAY
@@ -4392,10 +3686,7 @@ _ptr_stride_struct_L71
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #1
-                STA     _fcc_tmp_b
                 LDA     #174
-                JSR     _fcc_mul16
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -4404,13 +3695,10 @@ _ptr_stride_struct_L71
                 LDA     _fcc_fpr0
                 STA     _fcc_img26
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #b1+174
                 STA     _fcc_fpr1
                 PLA
@@ -4472,13 +3760,10 @@ _ptr_stride_struct_L74
                 LDA     #1
                 STA     47,S   ; fccstk d=0 b=47
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #root
                 STA     _fcc_fpr0
                 PLA
@@ -4487,34 +3772,23 @@ _ptr_stride_struct_L74
                 LDA     _fcc_fpr0+2
                 STA     gp+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+8
                 TAY
                 LDA     _fcc_ptr+2
                 STA     root+10
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 STA     _fcc_fpr0
                 LDY     #8
@@ -4538,13 +3812,10 @@ _ptr_stride_struct_L74
                 LDA     _fcc_fpr0
                 STA     _fcc_img20
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
@@ -4567,12 +3838,8 @@ _ptr_stride_struct_L76
                 TCS
                 BRL     main_bandx
 _ptr_stride_struct_L75
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 STA     _fcc_fpr0
                 LDY     #8
@@ -4614,34 +3881,21 @@ _ptr_stride_struct_L75
                 BRL     main_bandx
 _ptr_stride_struct_L77
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t3
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _fcc_tmp_b
                 STA     61,S   ; fccstk d=0 b=61
                 LDA     _fcc_ptr+2
                 STA     63,S   ; fccstk d=0 b=63
-                LDA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #52
@@ -4662,13 +3916,10 @@ _ptr_stride_struct_L77
                 LDA     _fcc_fpr0
                 STA     _fcc_img20
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
@@ -4691,12 +3942,7 @@ _ptr_stride_struct_L79
                 TCS
                 BRA     main_bandx
 _ptr_stride_struct_L78
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #52

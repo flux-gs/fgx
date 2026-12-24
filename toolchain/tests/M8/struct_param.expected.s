@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from struct_param.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 setp            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #setp_FRAMESIZE
                 DO      setp_STKGUARD
                 BCC     setp_stkovf
                 CMP     _fcc_stkfloor
                 BCS     setp_stkok
 setp_stkovf       JMP     _fcc_stkoflow
                 FIN
-setp_stkok        TCS
+setp_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+setp_FRAMESIZE/256
@@ -66,10 +64,6 @@ setp_stkok        TCS
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TAY
-                TSC
-                CLC
-                ADC     #setp_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -91,22 +85,15 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #12
-                PHA
+                PEA     12
                 LDA     #30
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL setp
                 PLY
                 PLY

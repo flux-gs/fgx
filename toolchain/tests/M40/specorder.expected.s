@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from specorder.c
 ;---------------------------------------
@@ -27,8 +27,7 @@ main_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     7,S   ; fccstk d=0 b=7
                 TYA
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$1170
@@ -55,10 +54,12 @@ main_stkok        TCS
                 ADC     #10
                 STA     _fcc_img0
 _specorder_L0
-                LDA     #4
+                PEA     4
+                PLA
                 CMP     #4
                 BNE     _specorder_L1
-                LDA     #4
+                PEA     4
+                PLA
                 CMP     #4
                 BNE     _specorder_L1
                 LDA     _fcc_img0
@@ -101,12 +102,7 @@ _specorder_L2
                 ADC     #5
                 STA     _fcc_img0
 _specorder_L3
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4

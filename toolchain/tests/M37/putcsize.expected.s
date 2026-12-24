@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from putcsize.c
 ;---------------------------------------
@@ -126,8 +126,7 @@ _putcsize_L4
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 STA     _fcc_tmp_b
-                CLC
-                ADC     #1
+                INC
                 STA     [_fcc_img16],Y
                 LDY     #4
                 LDA     [_fcc_img16],Y
@@ -214,34 +213,22 @@ main_stkok        TCS
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _fcc_tmp_b
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     _fcc_ptr+2
                 STA     11,S   ; fccstk d=0 b=11
-                LDA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _fcc_tmp_b
                 STA     5,S   ; fccstk d=0 b=5
@@ -253,18 +240,12 @@ main_stkok        TCS
                 STA     13,S   ; fccstk d=0 b=13
                 LDA     #2
                 STA     15,S   ; fccstk d=0 b=15
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC
                 INC
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #97
                 PHA
                 FGX2_FARCALL put
@@ -274,18 +255,12 @@ main_stkok        TCS
                 TAX
                 CMP     #97
                 BNE     _putcsize_L7
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC
                 INC
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #98
                 PHA
                 FGX2_FARCALL put
@@ -303,18 +278,12 @@ _putcsize_L7
                 TAX
                 ORA     #128
                 STA     15,S   ; fccstk d=0 b=15
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC
                 INC
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #99
                 PHA
                 FGX2_FARCALL put
@@ -334,13 +303,10 @@ _putcsize_L7
                 CLC
                 ADC     #b
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _putcsize_L8
@@ -356,22 +322,19 @@ _putcsize_L7
                 ADC     #20
                 STA     1,S   ; fccstk d=0 b=1
 _putcsize_L8
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    b,X
                 AND     #$00FF
                 TAX
                 CMP     #97
                 BNE     _putcsize_L9
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    b,X
                 AND     #$00FF
                 TAX
                 CMP     #98
                 BNE     _putcsize_L9
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    b,X
                 AND     #$00FF
                 TAX
@@ -379,8 +342,8 @@ _putcsize_L8
                 BNE     _putcsize_L9
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     1,S   ; fccstk d=0 b=1
 _putcsize_L9
                 LDA     1,S   ; fccstk d=0 b=1

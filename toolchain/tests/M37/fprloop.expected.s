@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from fprloop.c
 ;---------------------------------------
@@ -35,13 +35,10 @@ main_stkok        TCS
                 CLC
                 ADC     #g1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #77
                 STA     [_fcc_fpr0]
                 LDA     #3
@@ -57,23 +54,17 @@ main_stkok        TCS
                 CLC
                 ADC     #g1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #78
                 STA     [_fcc_fpr0]
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g1
                 STA     _fcc_fpr0
                 PLA
@@ -96,16 +87,14 @@ _fprloop_L0
 _fprloop_L3
                 BMI     *+5
                 BRL     _fprloop_L2
-                LDA     #28
-                PHA
+                PEA     28
                 LDA     #0
                 PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL memset
                 PLY
                 PLY
@@ -117,23 +106,18 @@ _fprloop_L3
                 STA     _fcc_fpr0
                 LDA     _fcc_img16
                 TAX
-                CLC
-                ADC     #1
+                INC
                 STA     [_fcc_fpr0]
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_fprloop_S0
-                STA     _fcc_fpr1
                 PEI     _fcc_fpr1+2
-                PEI     _fcc_fpr1
+                PHA
                 FGX2_FARCALL strdup
                 PLY
                 PLY
@@ -193,13 +177,10 @@ _fprloop_L4
                 CMP     #1
                 BNE     _fprloop_L5
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g2
                 STA     _fcc_fpr0
                 PLA
@@ -225,13 +206,10 @@ _fprloop_L2
                 CLC
                 ADC     #g1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #1
                 BNE     _fprloop_L6
@@ -253,13 +231,10 @@ _fprloop_L6
                 CLC
                 ADC     #g1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #2
                 BNE     _fprloop_L7
@@ -281,13 +256,10 @@ _fprloop_L7
                 CLC
                 ADC     #g2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #3
                 BNE     _fprloop_L8
@@ -309,13 +281,10 @@ _fprloop_L8
                 CLC
                 ADC     #g2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #4
                 BNE     _fprloop_L9
@@ -337,13 +306,10 @@ _fprloop_L9
                 CLC
                 ADC     #g1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #77
                 BNE     _fprloop_L10
@@ -365,13 +331,10 @@ _fprloop_L10
                 CLC
                 ADC     #g1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #78
@@ -395,13 +358,10 @@ _fprloop_L11
                 CLC
                 ADC     #g2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 BNE     _fprloop_L12
                 LDA     7,S   ; fccstk d=0 b=7

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from lhs_chain_test.c
 ;---------------------------------------
@@ -25,28 +25,12 @@ main_stkok        TCS
                 CLC
                 ADC     #g_bag
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #14
                 STA     [_fcc_fpr0]
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #g_bag
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -59,28 +43,12 @@ main_stkok        TCS
                 CLC
                 ADC     #g_bag
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #20
                 STA     [_fcc_fpr0]
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #g_bag
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -93,28 +61,12 @@ main_stkok        TCS
                 CLC
                 ADC     #g_bag
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #7
                 STA     [_fcc_fpr0]
-                LDA     #2
-                ASL
-                ASL
-                CLC
-                ADC     #g_bag
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -124,13 +76,10 @@ main_stkok        TCS
                 LDA     #3
                 STA     g_bag+12
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_bag
                 STA     _fcc_fpr0
                 PLA

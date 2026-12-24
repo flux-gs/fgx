@@ -1578,6 +1578,34 @@ static void
 emit_field_lda(Local *lc, int off) { emit_slot_op("LDA", lc, off, 0); }
 static void
 emit_field_sta(Local *lc, int off) { emit_slot_op("STA", lc, off, 1); }
+/* The low byte of A.  A slot past the reach of n,S has its address worked out
+ * FIRST, in 16 bits: with A eight bits wide `ADC #2547' adds $F3 and carries
+ * nowhere, and the byte went to another part of the frame (OpenTyrian's
+ * `MemReader r = { data, sizeof data, false }' beside `data[2502]'). */
+static void
+emit_field_sta8(Local *lc, int off)
+{
+    if (lc->kind == LK_LOCAL && (g_fn_is_soft || !slot_needs_far(lc, off))) {
+        emit_m8();
+        emit_field_sta(lc, off);
+        emit_m16();
+        return;
+    }
+    if (lc->kind != LK_LOCAL)
+        ir_emitf("                DO      %s/256\n", slot_addr_str(lc, off));
+    emit_far_slot_fp(lc, off, 1);
+    emit_m8();
+    ir_emitf("                STA     [_fcc_fp]\n");
+    emit_m16();
+    if (lc->kind != LK_LOCAL) {
+        ir_emitf("                ELSE\n");
+        emit_m8();
+        ir_emitf("                STA     %s,S%s\n",
+                 slot_addr_str(lc, off), slot_annot(lc, off));
+        emit_m16();
+        ir_emitf("                FIN\n");
+    }
+}
 static void
 emit_field_ora(Local *lc, int off) { emit_slot_op("ORA", lc, off, 1); }
 
@@ -1817,13 +1845,10 @@ emit_store_local_field(Local *lc, Field *f)
         emit_field_sta(lc, f->byte_offset);
         return;
     }
-    if (f->type == LT_CHAR) {
-        emit_m8();
+    if (f->type == LT_CHAR)
+        emit_field_sta8(lc, f->byte_offset);
+    else
         emit_field_sta(lc, f->byte_offset);
-        emit_m16();
-    } else {
-        emit_field_sta(lc, f->byte_offset);
-    }
 }
 
 /* A bit-field member reached through a member chain: the chain's address
@@ -2054,7 +2079,10 @@ emit_store_local_elem(Local *lc, int off, int es, LocalType vtype)
             return;
         }
     }
-    int far = slot_needs_far(lc, off);
+    /* A long's high word is at off+2: gating on the low word alone left a
+     * long whose low word sat at 255 storing its high word to an
+     * un-assemblable `STA 257,S' (OpenTyrian setupMenu's size_t array). */
+    int far = slot_needs_far(lc, off + (es == 4 ? 2 : 0));
     if (es == 1) {                                  /* byte: 8-bit store */
         if (far) {
             emit_far_slot_fp(lc, off, 1);           /* A(byte) preserved */
@@ -3880,10 +3908,13 @@ emit_air_tail(Local *lc, int idx_snap, int consumed)
                    lc->type == LT_VOID_PTR);
     int n_dims = lc->n_dims;
     if (consumed < n_dims) {
-        /* Partial decay: 2D → row pointer.  3D+ partial unsupported. */
-        if (n_dims != 2 || consumed != 1)
-            die(g_cur.line, g_cur.col,
-                "3D+ partial decay not supported (use full chain)");
+        /* Partial decay: the run names a sub-array, which decays to a
+         * pointer to its first element (K&R A.7.1).  walk_cio has scaled
+         * every consumed subscript by its own level's stride, so A is the
+         * sub-array's byte offset at ANY depth -- `menuInt[i][j]' of a
+         * char[15][11][18] (OpenTyrian's helptext.c) as much as a 2-D row.
+         * The value is the element pointer, which is what such a run is
+         * passed as (strcpy, memcpy, a char* parameter). */
         /* A = row offset; add base to get row addr, homed in an FPR
          * (P3-2.7).  The bank is RE-STAGED from its authoritative source
          * — the old carrier handoff trusted _fcc_ptr+2 to survive the
@@ -4052,6 +4083,10 @@ emit_air_tail(Local *lc, int idx_snap, int consumed)
             g_expr_struct_id = -1;
             return k;
         }
+        /* `small[p[x]]': reading p left p's bank there (as for a pointer
+         * base, above). */
+        if (ir_ptr_bank_clobbered_since(idx_snap))
+            emit_stage_frame_bank("_fcc_ptr+2");
         ir_record_raw(IR_LDA_DEREF, 0, 0, (void *)cellp("_fcc_ptr"));
     } else {
         ir_record_raw(IR_TAX, 0, 0, NULL);
@@ -4079,9 +4114,7 @@ emit_airg_tail(Global *gv, int consumed)
     int is_byte = (gv->type == LT_CHAR_ARRAY);
     int n_dims = gv->n_dims;
     if (consumed < n_dims) {
-        if (n_dims != 2 || consumed != 1)
-            die(g_cur.line, g_cur.col,
-                "3D+ partial decay not supported (use full chain)");
+        /* (Any depth: see emit_air_tail.) */
         /* Partial decay: return long-pointer to row.  Address = &gv
          * + A (offset).  The N-D array lives in the DATA segment, so the
          * row pointer's bank is the runtime DATA bank.  Single-bank FGX1
@@ -4921,22 +4954,32 @@ emit_unary_bnot(void)
     g_expr_type = LT_INT;
 }
 
-void
-emit_unary_lnot(void)
+/* A = 1 if the branch `cond' would be taken on the flags as they are, else 0.
+ * With labels: the peephole takes code between them to be one path, and a
+ * `*+5' over an instruction is one it does not see. */
+static void
+emit_flags_to_int(int cond)
 {
     int lab_true = new_label();
     int lab_end  = new_label();
-    /* Z is ALREADY set by the caller's walk_cond() -- which weighs a far
-     * pointer's bank byte, so `!p` no longer misreads bank:0000 as NULL.
-     * Re-emitting `CMP #0` here would clobber that verdict with a test of
-     * whatever the pointer path happened to leave in A. */
-    emit_bcond(IRC_BEQ, lab_true, 0);
+    emit_bcond(cond, lab_true, 0);
     ir_emitf("                LDA     #0\n");
     emit_br(lab_end, 0);
     ir_emitf("%s_L%d\n", g_tu_prefix, lab_true);
     ir_emitf("                LDA     #1\n");
     ir_emitf("%s_L%d\n", g_tu_prefix, lab_end);
     g_expr_type = LT_INT;
+    g_expr_unsigned = 0;
+}
+
+void
+emit_unary_lnot(void)
+{
+    /* Z is ALREADY set by the caller's walk_cond() -- which weighs a far
+     * pointer's bank byte, so `!p` no longer misreads bank:0000 as NULL.
+     * Re-emitting `CMP #0` here would clobber that verdict with a test of
+     * whatever the pointer path happened to leave in A. */
+    emit_flags_to_int(IRC_BEQ);
 }
 
 void
@@ -5711,25 +5754,22 @@ emit_brl_label(int n)
 
 /* A long long comparison: the runtime answers -1, 0 or 1 in A with N/Z set,
  * and this turns that into K&R's 1 or 0 (A.7.9, "the result is int").  GT and
- * LE test A against 1; the rest branch on the flags as they come back.
- *   B??  *+7  -> LDA #1      LDA #0  /  BRA *+5  /  LDA #1 */
+ * LE test A against 1; the rest branch on the flags as they come back. */
 void
-emit_ll_cmp(const char *br)
+emit_ll_cmp(TokKind op)
 {
+    int cond = op == TOK_EQEQ ? IRC_BEQ : op == TOK_NE ? IRC_BNE :
+               op == TOK_LT   ? IRC_BMI : IRC_BPL;
+
     emit_ll_call(g_binop_unsigned ? "_fcc_ll_cmpu" : "_fcc_ll_cmps");
-    if (strcmp(br, "GT") == 0) {
+    if (op == TOK_GT) {
         ir_emitf("                CMP     #1\n");
-        br = "BEQ";
-    } else if (strcmp(br, "LE") == 0) {
+        cond = IRC_BEQ;
+    } else if (op == TOK_LE) {
         ir_emitf("                CMP     #1\n");
-        br = "BNE";
+        cond = IRC_BNE;
     }
-    ir_emitf("                %s     *+7\n", br);
-    ir_emitf("                LDA     #0\n");
-    ir_emitf("                BRA     *+5\n");
-    ir_emitf("                LDA     #1\n");
-    g_expr_type = LT_INT;
-    g_expr_unsigned = 0;
+    emit_flags_to_int(cond);
 }
 
 /* A long double comparison.  _fcc_dcmp answers $FFFF, 0 or 1 for an ordered
@@ -5738,26 +5778,24 @@ emit_ll_cmp(const char *br)
  * false.  LE is $FFFF or 0, which one INC maps to the two values below 2; GE
  * is 0 or 1. */
 void
-emit_d_cmp(const char *br)
+emit_d_cmp(TokKind op)
 {
+    int cond = op == TOK_EQEQ ? IRC_BEQ : op == TOK_NE ? IRC_BNE :
+               op == TOK_LT   ? IRC_BMI : IRC_BPL;
+
     emit_d_call("_fcc_dcmp");
-    if (strcmp(br, "GT") == 0) {
+    if (op == TOK_GT) {
         ir_emitf("                CMP     #1\n");
-        br = "BEQ";
-    } else if (strcmp(br, "LE") == 0) {
+        cond = IRC_BEQ;
+    } else if (op == TOK_LE) {
         ir_emitf("                INC\n");
         ir_emitf("                CMP     #2\n");
-        br = "BCC";
-    } else if (strcmp(br, "GE") == 0) {
+        cond = IRC_BCC;
+    } else if (op == TOK_GE) {
         ir_emitf("                CMP     #2\n");
-        br = "BCC";
+        cond = IRC_BCC;
     }
-    ir_emitf("                %s     *+7\n", br);
-    ir_emitf("                LDA     #0\n");
-    ir_emitf("                BRA     *+5\n");
-    ir_emitf("                LDA     #1\n");
-    g_expr_type = LT_INT;
-    g_expr_unsigned = 0;
+    emit_flags_to_int(cond);
 }
 
 /* Z clear iff the long double in the accumulator is not zero: any bit but
@@ -5812,8 +5850,8 @@ emit_test_llong_zero(void)
 }
 
 void emit_cmp_eq(void) {
-    if (g_expr_type == LT_LLONG) { emit_ll_cmp("BEQ"); return; }
-    if (g_expr_type == LT_DOUBLE) { emit_d_cmp("BEQ"); return; }
+    if (g_expr_type == LT_LLONG) { emit_ll_cmp(TOK_EQEQ); return; }
+    if (g_expr_type == LT_DOUBLE) { emit_d_cmp(TOK_EQEQ); return; }
     if (g_expr_type == LT_FLOAT)     emit_jsr_rt("_fcc_feq");
     else if (g_expr_type == LT_LONG) emit_jsr_rt("_fcc_long_eq");
     else                             emit_jsr_rt("_fcc_eq16");
@@ -5821,8 +5859,8 @@ void emit_cmp_eq(void) {
 }
 
 void emit_cmp_ne(void) {
-    if (g_expr_type == LT_LLONG) { emit_ll_cmp("BNE"); return; }
-    if (g_expr_type == LT_DOUBLE) { emit_d_cmp("BNE"); return; }
+    if (g_expr_type == LT_LLONG) { emit_ll_cmp(TOK_NE); return; }
+    if (g_expr_type == LT_DOUBLE) { emit_d_cmp(TOK_NE); return; }
     if (g_expr_type == LT_FLOAT)     emit_jsr_rt("_fcc_fne");
     else if (g_expr_type == LT_LONG) emit_jsr_rt("_fcc_long_ne");
     else                             emit_jsr_rt("_fcc_ne16");
@@ -6074,8 +6112,8 @@ emit_ptr_cmp_branch(int k1, int k2, TokKind op, int label, int want_true)
 }
 
 void emit_cmp_lt(void) {
-    if (g_expr_type == LT_LLONG) { emit_ll_cmp("BMI"); return; }
-    if (g_expr_type == LT_DOUBLE) { emit_d_cmp("BMI"); return; }
+    if (g_expr_type == LT_LLONG) { emit_ll_cmp(TOK_LT); return; }
+    if (g_expr_type == LT_DOUBLE) { emit_d_cmp(TOK_LT); return; }
     if (g_expr_type == LT_FLOAT)      emit_jsr_rt("_fcc_flt");
     else if (g_expr_type == LT_LONG)  ir_emitf(g_binop_unsigned
                                           ? "                JSR     _fcc_long_ltu\n"    /* A-1 */
@@ -6086,8 +6124,8 @@ void emit_cmp_lt(void) {
 }
 
 void emit_cmp_gt(void) {
-    if (g_expr_type == LT_LLONG) { emit_ll_cmp("GT"); return; }
-    if (g_expr_type == LT_DOUBLE) { emit_d_cmp("GT"); return; }
+    if (g_expr_type == LT_LLONG) { emit_ll_cmp(TOK_GT); return; }
+    if (g_expr_type == LT_DOUBLE) { emit_d_cmp(TOK_GT); return; }
     if (g_expr_type == LT_FLOAT)      emit_jsr_rt("_fcc_fgt");
     else if (g_expr_type == LT_LONG)  ir_emitf(g_binop_unsigned
                                           ? "                JSR     _fcc_long_gtu\n"    /* A-1 */
@@ -6098,8 +6136,8 @@ void emit_cmp_gt(void) {
 }
 
 void emit_cmp_le(void) {
-    if (g_expr_type == LT_LLONG) { emit_ll_cmp("LE"); return; }
-    if (g_expr_type == LT_DOUBLE) { emit_d_cmp("LE"); return; }
+    if (g_expr_type == LT_LLONG) { emit_ll_cmp(TOK_LE); return; }
+    if (g_expr_type == LT_DOUBLE) { emit_d_cmp(TOK_LE); return; }
     if (g_expr_type == LT_FLOAT)      emit_jsr_rt("_fcc_fle");
     else if (g_expr_type == LT_LONG)  ir_emitf(g_binop_unsigned
                                           ? "                JSR     _fcc_long_leu\n"    /* A-1 */
@@ -6110,8 +6148,8 @@ void emit_cmp_le(void) {
 }
 
 void emit_cmp_ge(void) {
-    if (g_expr_type == LT_LLONG) { emit_ll_cmp("BPL"); return; }
-    if (g_expr_type == LT_DOUBLE) { emit_d_cmp("GE"); return; }
+    if (g_expr_type == LT_LLONG) { emit_ll_cmp(TOK_GE); return; }
+    if (g_expr_type == LT_DOUBLE) { emit_d_cmp(TOK_GE); return; }
     if (g_expr_type == LT_FLOAT)      emit_jsr_rt("_fcc_fge");
     else if (g_expr_type == LT_LONG)  ir_emitf(g_binop_unsigned
                                           ? "                JSR     _fcc_long_geu\n"    /* A-1 */

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from divmod_const.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 p2            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #p2_FRAMESIZE
                 DO      p2_STKGUARD
                 BCC     p2_stkovf
                 CMP     _fcc_stkfloor
                 BCS     p2_stkok
 p2_stkovf       JMP     _fcc_stkoflow
                 FIN
-p2_stkok        TCS
+p2_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+p2_FRAMESIZE/256
@@ -48,10 +46,6 @@ p2_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #p2_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -62,15 +56,13 @@ p2_STKGUARD    EQU     0
 np            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #np_FRAMESIZE
                 DO      np_STKGUARD
                 BCC     np_stkovf
                 CMP     _fcc_stkfloor
                 BCS     np_stkok
 np_stkovf       JMP     _fcc_stkoflow
                 FIN
-np_stkok        TCS
+np_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+np_FRAMESIZE/256
@@ -105,10 +97,6 @@ np_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #np_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -119,15 +107,13 @@ np_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #37
@@ -144,10 +130,6 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

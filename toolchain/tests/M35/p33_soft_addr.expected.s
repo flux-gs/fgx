@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from p33_soft_addr.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 psum            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #psum_FRAMESIZE
                 DO      psum_STKGUARD
                 BCC     psum_stkovf
                 CMP     _fcc_stkfloor
                 BCS     psum_stkok
 psum_stkovf       JMP     _fcc_stkoflow
                 FIN
-psum_stkok        TCS
+psum_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+psum_FRAMESIZE/256
@@ -50,10 +48,6 @@ psum_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #psum_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -121,7 +115,10 @@ addr_of_sfok         STA     _fcc_sfp
                 ELSE
                 LDA     6+addr_of_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -179,10 +176,6 @@ _p33_soft_addr_L0
                 CLC
                 ADC     #addr_of_SOFTSIZE
                 STA     _fcc_sfp
-                TSC
-                CLC
-                ADC     #addr_of_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -422,7 +415,10 @@ _p33_soft_addr_L6
                 ELSE
                 LDA     6+elems_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -461,10 +457,7 @@ _p33_soft_addr_L8
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_hi
                 LDA     _fcc_long_b_lo
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      10+elems_FRAMESIZE/256
                 TSC
@@ -496,10 +489,6 @@ _p33_soft_addr_L8
                 CLC
                 ADC     #elems_SOFTSIZE
                 STA     _fcc_sfp
-                TSC
-                CLC
-                ADC     #elems_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -540,10 +529,6 @@ _p33_soft_addr_L7
                 CLC
                 ADC     #elems_SOFTSIZE
                 STA     _fcc_sfp
-                TSC
-                CLC
-                ADC     #elems_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -790,7 +775,10 @@ _p33_soft_addr_L11
                 ELSE
                 LDA     6+rowsum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -831,10 +819,6 @@ _p33_soft_addr_L13
                 CLC
                 ADC     #rowsum_SOFTSIZE
                 STA     _fcc_sfp
-                TSC
-                CLC
-                ADC     #rowsum_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -911,9 +895,8 @@ crosspath_sfok         STA     _fcc_sfp
                 LDA     _fcc_sfp
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL psum
                 PLY
                 PLY
@@ -934,10 +917,6 @@ crosspath_sfok         STA     _fcc_sfp
                 CLC
                 ADC     #crosspath_SOFTSIZE
                 STA     _fcc_sfp
-                TSC
-                CLC
-                ADC     #crosspath_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -953,7 +932,10 @@ _p33_soft_addr_L15
                 ELSE
                 LDA     6+crosspath_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -988,10 +970,6 @@ _p33_soft_addr_L17
                 CLC
                 ADC     #crosspath_SOFTSIZE
                 STA     _fcc_sfp
-                TSC
-                CLC
-                ADC     #crosspath_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1012,10 +990,6 @@ _p33_soft_addr_L16
                 CLC
                 ADC     #crosspath_SOFTSIZE
                 STA     _fcc_sfp
-                TSC
-                CLC
-                ADC     #crosspath_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1027,15 +1001,13 @@ crosspath_STKGUARD    EQU     1
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #3
@@ -1047,10 +1019,6 @@ main_stkok        TCS
                 BEQ     _p33_soft_addr_L19
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1072,10 +1040,6 @@ _p33_soft_addr_L19
 _p33_soft_addr_L21
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1090,10 +1054,6 @@ _p33_soft_addr_L20
                 BEQ     _p33_soft_addr_L22
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1108,10 +1068,6 @@ _p33_soft_addr_L22
                 BEQ     _p33_soft_addr_L23
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1119,10 +1075,6 @@ _p33_soft_addr_L22
 _p33_soft_addr_L23
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

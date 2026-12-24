@@ -729,8 +729,8 @@ PILE_CALL       MAC
 ; otherwise ships a works-single-bank/corrupts-multi-bank binary.
 ;
 ; Params:
-;   ]1  contract version word (currently 2 = post-Phase-3: 32-bit ptr
-;       model, hw stack, kernel ABI v2)
+;   ]1  contract version word (currently 3: 32-bit ptr model, hw stack,
+;       $6E-$77 the runtime's -- docs/userland-abi.md, section 9)
 ;------------------------------------------------------------------------------
 FGX2_MODE       MAC
 ;               (intentionally empty - linker reads value from listing)

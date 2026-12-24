@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from sizeof_const.c
 ;---------------------------------------
@@ -19,68 +19,24 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #gbuf
-                PHA
-                LDA     #4
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #7
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     gbuf+4
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #hdr
-                PHA
-                LDA     #511
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #9
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #main_sl_sb
-                PHA
+                STA     hdr+1022
                 LDA     #5
-                ASL
-                CLC
-                ADC     1,S
-                TAY
+                STA     main_sl_sb+10
+                PEA     2
                 PLA
-                TYA
-                PHA
-                LDA     #5
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #2
                 INC
                 INC
                 CLC
                 ADC     #4
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #4
-                TAX
+                LDX     #4
                 LDA:    gbuf,X
                 AND     #$00FF
                 TAX

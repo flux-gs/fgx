@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from typedef_sized_array.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 third            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #third_FRAMESIZE
                 DO      third_STKGUARD
                 BCC     third_stkovf
                 CMP     _fcc_stkfloor
                 BCS     third_stkok
 third_stkovf       JMP     _fcc_stkoflow
                 FIN
-third_stkok        TCS
+third_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+third_FRAMESIZE/256
@@ -64,17 +62,12 @@ third_stkok        TCS
                 PLA
                 PLA
                 TYA
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #4
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_eq16
                 TAY
-                TSC
-                CLC
-                ADC     #third_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -120,10 +113,7 @@ _typedef_sized_array_L1
                 TYA
                 RTL
 _typedef_sized_array_L0
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -140,45 +130,22 @@ _typedef_sized_array_L0
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                LDA     #g
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #11
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     g+2
                 LDA     #1
                 ASL
                 ASL
                 CLC
                 ADC     #gp
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #12
                 LDY     #2
                 STA     [_fcc_fpr0],Y
@@ -188,38 +155,24 @@ _typedef_sized_array_L0
                 CLC
                 ADC     #gp
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #3
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL third
                 PLY
                 PLY
                 CMP     #0
                 BEQ     _typedef_sized_array_L3
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -246,12 +199,7 @@ _typedef_sized_array_L3
                 TYA
                 RTL
 _typedef_sized_array_L2
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -279,13 +227,10 @@ _typedef_sized_array_L2
                 CLC
                 ADC     #gp
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b
@@ -299,13 +244,10 @@ _typedef_sized_array_L2
                 CLC
                 ADC     #gp
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA

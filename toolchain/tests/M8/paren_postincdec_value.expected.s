@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from paren_postincdec_value.c
 ;---------------------------------------
@@ -249,8 +249,7 @@ _paren_postincdec_value_L15
                 TYA
                 RTL
 _paren_postincdec_value_L14
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
                 STA     gl
                 TAY
@@ -320,94 +319,35 @@ _paren_postincdec_value_L18
                 TYA
                 RTL
 _paren_postincdec_value_L17
-                LDA     #buf
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #10
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     buf+0
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #buf
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #20
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     buf+1
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #buf
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #30
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     buf+2
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #buf
-                PHA
-                LDA     #3
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #40
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     buf+3
                 REP     #$20
                 MX      %00
-                PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -438,13 +378,10 @@ _paren_postincdec_value_L17
                 CLC
                 ADC     #buf
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img2
                 CMP     _fcc_fpr1
                 BNE     _paren_postincdec_value_L22
@@ -489,13 +426,10 @@ _paren_postincdec_value_L20
                 BNE     _paren_postincdec_value_L24
                 LDA     _fcc_img2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr1
                 PLA
@@ -545,13 +479,10 @@ _paren_postincdec_value_L23
                 CLC
                 ADC     #buf
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img2
                 CMP     _fcc_fpr1
                 BNE     _paren_postincdec_value_L28
@@ -579,37 +510,20 @@ _paren_postincdec_value_L26
                 CLC
                 ADC     #buf
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     33,S   ; fccstk d=0 b=33
                 LDA     _fcc_fpr0
                 STA     31,S   ; fccstk d=0 b=31
-                LDA     #buf
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #255
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     buf+1
                 REP     #$20
                 MX      %00
-                PLA
                 LDA     33,S   ; fccstk d=0 b=33
                 STA     _fcc_fpr0+2
                 LDA     31,S   ; fccstk d=0 b=31
@@ -628,13 +542,11 @@ _paren_postincdec_value_L26
                 TAX
                 CMP     #255
                 BNE     _paren_postincdec_value_L30
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
                 BNE     _paren_postincdec_value_L30
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -652,12 +564,7 @@ _paren_postincdec_value_L30
                 TYA
                 RTL
 _paren_postincdec_value_L29
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #30
@@ -698,15 +605,13 @@ _paren_postincdec_value_L29
                 LDA     _fcc_tmp_b
                 STA     _fcc_img0
                 BNE     _paren_postincdec_value_L32
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #255
                 BNE     _paren_postincdec_value_L32
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -724,10 +629,7 @@ _paren_postincdec_value_L32
                 TYA
                 RTL
 _paren_postincdec_value_L31
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -744,15 +646,11 @@ _paren_postincdec_value_L31
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -769,21 +667,11 @@ _paren_postincdec_value_L31
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -807,12 +695,7 @@ _paren_postincdec_value_L31
                 TAX
                 CMP     #100
                 BNE     _paren_postincdec_value_L34
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -827,12 +710,7 @@ _paren_postincdec_value_L31
                 TAX
                 CMP     #101
                 BNE     _paren_postincdec_value_L34
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -859,20 +737,14 @@ _paren_postincdec_value_L34
                 TYA
                 RTL
 _paren_postincdec_value_L33
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
                 STA     19,S   ; fccstk d=0 b=19
                 TAY
                 LDA     _fcc_long_hi
                 STA     21,S   ; fccstk d=0 b=21
                 TYA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #18
@@ -955,12 +827,7 @@ _paren_postincdec_value_L36
 _paren_postincdec_value_L35
                 LDA     #9
                 STA     39,S   ; fccstk d=0 b=39
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #38
@@ -969,12 +836,7 @@ _paren_postincdec_value_L35
                 STA     _fcc_img5
                 LDA     _fcc_fpr0
                 STA     _fcc_img4
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #38
@@ -1034,22 +896,15 @@ _paren_postincdec_value_L41
                 RTL
 _paren_postincdec_value_L40
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _fcc_tmp_b
                 STA     41,S   ; fccstk d=0 b=41
@@ -1081,13 +936,10 @@ _paren_postincdec_value_L40
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr1
                 PLA
@@ -1109,13 +961,10 @@ _paren_postincdec_value_L40
                 CLC
                 ADC     #buf
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _paren_postincdec_value_L44
@@ -1139,10 +988,7 @@ _paren_postincdec_value_L43
                 TYA
                 RTL
 _paren_postincdec_value_L42
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -1159,21 +1005,11 @@ _paren_postincdec_value_L42
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -1192,12 +1028,7 @@ _paren_postincdec_value_L42
                 TAX
                 CMP     #1
                 BNE     _paren_postincdec_value_L46
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -1224,12 +1055,7 @@ _paren_postincdec_value_L46
                 TYA
                 RTL
 _paren_postincdec_value_L45
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -1249,12 +1075,7 @@ _paren_postincdec_value_L45
                 TAX
                 CMP     #4
                 BNE     _paren_postincdec_value_L48
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4

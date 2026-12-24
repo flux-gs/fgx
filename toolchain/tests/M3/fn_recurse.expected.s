@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from fn_recurse.c
 ;---------------------------------------
@@ -40,10 +40,6 @@ _fn_recurse_L1
                 BMI     _fn_recurse_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #fact_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -80,10 +76,6 @@ _fn_recurse_L0
                 PLA
                 JSR     _fcc_mul16
                 TAY
-                TSC
-                CLC
-                ADC     #fact_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -94,15 +86,13 @@ fact_STKGUARD    EQU     1
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #5
@@ -110,10 +100,6 @@ main_stkok        TCS
                 FGX2_FARCALL fact
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

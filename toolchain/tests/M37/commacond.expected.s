@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from commacond.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 next            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #next_FRAMESIZE
                 DO      next_STKGUARD
                 BCC     next_stkovf
                 CMP     _fcc_stkfloor
                 BCS     next_stkok
 next_stkovf       JMP     _fcc_stkoflow
                 FIN
-next_stkok        TCS
+next_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     fed
@@ -25,10 +23,6 @@ next_stkok        TCS
                 STA     fed
                 LDA     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #next_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -53,8 +47,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img17
+                STZ     _fcc_img17
                 LDA     #3
                 STA     fed
 _commacond_L0
@@ -103,8 +96,7 @@ _commacond_L3
                 CLC
                 ADC     #100
                 STA     _fcc_img18
-                LDA     _fcc_img16
-                TAX
+                LDX     _fcc_img16
                 LDA     #4
                 STA     _fcc_tmp_b
                 TXA
@@ -113,8 +105,7 @@ _commacond_L3
                 BEQ     _commacond_L5
                 LDA     _fcc_img17
                 TAX
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img17
 _commacond_L4
                 LDA     _fcc_img16

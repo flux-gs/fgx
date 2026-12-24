@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from pffast.c
 ;---------------------------------------
@@ -47,12 +47,8 @@ ref_stkok        TCS
                 LDA     6+ref_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _fcc_tmp_b
                 STA     9,S   ; fccstk d=0 b=9
@@ -81,12 +77,8 @@ ref_stkok        TCS
                 LDA     6+ref_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _fcc_tmp_b
                 STA     13,S   ; fccstk d=0 b=13
@@ -105,12 +97,7 @@ ref_stkok        TCS
                 LDA     10+ref_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 STA     17,S   ; fccstk d=0 b=17
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TSC
                 CLC
                 ADC     #12+ref_FRAMESIZE
@@ -137,24 +124,17 @@ ref_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=4 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 DO      22+ref_FRAMESIZE/256
                 TSC
                 CLC
@@ -176,9 +156,8 @@ ref_stkok        TCS
                 ELSE
                 LDA     20+ref_FRAMESIZE,S   ; fccstk d=8 b=12 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _doprnt
                 TAY
                 TSC
@@ -187,8 +166,7 @@ ref_stkok        TCS
                 TCS
                 TYA
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     #0
-                STA     _fcc_fpr0
+                STZ     _fcc_fpr0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fpr0+2
                 STA     3,S   ; fccstk d=0 b=3
@@ -220,15 +198,13 @@ ref_STKGUARD    EQU     0
 same            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #same_FRAMESIZE
                 DO      same_STKGUARD
                 BCC     same_stkovf
                 CMP     _fcc_stkfloor
                 BCS     same_stkok
 same_stkovf       JMP     _fcc_stkoflow
                 FIN
-same_stkok        TCS
+same_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      10+same_FRAMESIZE/256
@@ -257,26 +233,20 @@ same_stkok        TCS
                 CMP     _fcc_tmp_b
                 BNE     _pffast_L1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr0
                 PLA
@@ -288,12 +258,9 @@ same_stkok        TCS
                 PLY
                 PLY
                 CMP     #0
-                BNE     *+5
-                BRL     _pffast_L0
+                BEQ     _pffast_L0
 _pffast_L1
-                LDA     bad
-                INC
-                STA     bad
+                INC     bad
                 DO      12+same_FRAMESIZE/256
                 TSC
                 CLC
@@ -306,13 +273,10 @@ _pffast_L1
                 FIN
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b
                 STA     _fcc_fpr0
                 PLA
@@ -330,13 +294,10 @@ _pffast_L1
                 FIN
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr0
                 PLA
@@ -363,20 +324,15 @@ _pffast_L1
                 ELSE
                 LDA     18+same_FRAMESIZE,S   ; fccstk d=12 b=6 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL printf
                 TSC
                 CLC
@@ -384,10 +340,6 @@ _pffast_L1
                 TCS
 _pffast_L0
                 TAY
-                TSC
-                CLC
-                ADC     #same_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -505,19 +457,15 @@ _pffast_L14
                 REP     #$20
                 MX      %00
                 LDA:    ifmt,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr0
                 PLA
@@ -548,19 +496,15 @@ _pffast_L14
                 REP     #$20
                 MX      %00
                 LDA:    ifmt,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b
                 STA     _fcc_fpr0
                 PLA
@@ -589,9 +533,8 @@ _pffast_L14
                 REP     #$20
                 MX      %00
                 LDA:    ifmt,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL same
                 PLY
                 PLY
@@ -642,10 +585,7 @@ _pffast_L24
                 LDA:    lval+2,X
                 STA     _fcc_long_hi
                 LDA:    lval,X
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img16
                 ASL
@@ -659,19 +599,15 @@ _pffast_L24
                 REP     #$20
                 MX      %00
                 LDA:    lfmt,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr0
                 PLA
@@ -692,10 +628,7 @@ _pffast_L24
                 LDA:    lval+2,X
                 STA     _fcc_long_hi
                 LDA:    lval,X
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img16
                 ASL
@@ -709,19 +642,15 @@ _pffast_L24
                 REP     #$20
                 MX      %00
                 LDA:    lfmt,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b
                 STA     _fcc_fpr0
                 PLA
@@ -750,9 +679,8 @@ _pffast_L24
                 REP     #$20
                 MX      %00
                 LDA:    lfmt,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL same
                 PLY
                 PLY
@@ -808,9 +736,8 @@ _pffast_L32
                 REP     #$20
                 MX      %00
                 LDA:    sval,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 ASL
                 ASL
@@ -823,19 +750,15 @@ _pffast_L32
                 REP     #$20
                 MX      %00
                 LDA:    sfmt,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr0
                 PLA
@@ -861,9 +784,8 @@ _pffast_L32
                 REP     #$20
                 MX      %00
                 LDA:    sval,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 ASL
                 ASL
@@ -876,19 +798,15 @@ _pffast_L32
                 REP     #$20
                 MX      %00
                 LDA:    sfmt,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b
                 STA     _fcc_fpr0
                 PLA
@@ -917,9 +835,8 @@ _pffast_L32
                 REP     #$20
                 MX      %00
                 LDA:    sfmt,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL same
                 PLY
                 PLY
@@ -952,56 +869,39 @@ _pffast_L33
 _pffast_L36
                 BMI     *+5
                 BRL     _pffast_L35
-                LDA     #113
-                PHA
+                PEA     113
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #9
-                PHA
+                PEA     9
                 LDA     #7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S54
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #255
                 PHA
+                PEA     255
                 LDA     #5
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S53
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr0
                 PLA
@@ -1015,56 +915,39 @@ _pffast_L36
                 TCS
                 TYA
                 STA     _fcc_img19
-                LDA     #113
-                PHA
+                PEA     113
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #9
-                PHA
+                PEA     9
                 LDA     #7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S54
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #255
                 PHA
+                PEA     255
                 LDA     #5
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S53
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b
                 STA     _fcc_fpr0
                 PLA
@@ -1081,26 +964,20 @@ _pffast_L36
                 PHA
                 LDA     _fcc_img19
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S55
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL same
                 PLY
                 PLY
                 PLY
                 PLY
-                LDA     #7
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                PEA     7
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
                 TAY
                 LDA     _fcc_long_hi
@@ -1111,80 +988,53 @@ _pffast_L36
                 STA     _fcc_long_hi
                 LDA     #$B180
                 JSR     _fcc_long_neg
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S58
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #_pffast_S57
-                STA     _fcc_fpr0
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #_pffast_S49
-                STA     _fcc_fpr0
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #_pffast_S50
-                STA     _fcc_fpr0
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #22
                 PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #_pffast_S57
+                PEI     _fcc_fpr0+2
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #_pffast_S49
+                PEI     _fcc_fpr0+2
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #_pffast_S50
+                PEI     _fcc_fpr0+2
+                PHA
+                PEA     22
                 LDA     #$FFFF
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S56
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr0
                 PLA
@@ -1198,10 +1048,8 @@ _pffast_L36
                 TCS
                 TYA
                 STA     _fcc_img19
-                LDA     #7
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                PEA     7
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
                 TAY
                 LDA     _fcc_long_hi
@@ -1212,80 +1060,53 @@ _pffast_L36
                 STA     _fcc_long_hi
                 LDA     #$B180
                 JSR     _fcc_long_neg
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S58
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #_pffast_S57
-                STA     _fcc_fpr0
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #_pffast_S49
-                STA     _fcc_fpr0
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #_pffast_S50
-                STA     _fcc_fpr0
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #22
                 PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #_pffast_S57
+                PEI     _fcc_fpr0+2
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #_pffast_S49
+                PEI     _fcc_fpr0+2
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #_pffast_S50
+                PEI     _fcc_fpr0+2
+                PHA
+                PEA     22
                 LDA     #$FFFF
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S56
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b
                 STA     _fcc_fpr0
                 PLA
@@ -1302,71 +1123,52 @@ _pffast_L36
                 PHA
                 LDA     _fcc_img19
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S59
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL same
                 PLY
                 PLY
                 PLY
                 PLY
-                LDA     #65
-                PHA
+                PEA     65
                 LDA     #$EE6B
                 STA     _fcc_long_hi
                 LDA     #$2800
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #3
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S61
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S60
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr0
                 PLA
@@ -1380,55 +1182,40 @@ _pffast_L36
                 TCS
                 TYA
                 STA     _fcc_img19
-                LDA     #65
-                PHA
+                PEA     65
                 LDA     #$EE6B
                 STA     _fcc_long_hi
                 LDA     #$2800
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #3
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S61
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S60
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b
                 STA     _fcc_fpr0
                 PLA
@@ -1445,17 +1232,13 @@ _pffast_L36
                 PHA
                 LDA     _fcc_img19
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S62
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL same
                 PLY
                 PLY
@@ -1463,10 +1246,8 @@ _pffast_L36
                 PLY
                 LDA     #16376
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 TAY
                 LDA     _fcc_q3
@@ -1477,20 +1258,13 @@ _pffast_L36
                 PHA
                 TYA
                 PHA
-                LDA     #255
-                PHA
-                LDA     #8
-                PHA
-                LDA     #6
-                PHA
-                LDA     #4
-                PHA
-                LDA     #5
-                PHA
-                LDA     #4
-                PHA
-                LDA     #0
-                STA     _fcc_q3
+                PEA     255
+                PEA     8
+                PEA     6
+                PEA     4
+                PEA     5
+                PEA     4
+                STZ     _fcc_q3
                 LDA     #28
                 STA     _fcc_q2
                 LDA     #48793
@@ -1507,27 +1281,20 @@ _pffast_L36
                 PHA
                 LDA     #7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S63
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr0
                 PLA
@@ -1543,10 +1310,8 @@ _pffast_L36
                 STA     _fcc_img19
                 LDA     #16376
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 TAY
                 LDA     _fcc_q3
@@ -1557,20 +1322,13 @@ _pffast_L36
                 PHA
                 TYA
                 PHA
-                LDA     #255
-                PHA
-                LDA     #8
-                PHA
-                LDA     #6
-                PHA
-                LDA     #4
-                PHA
-                LDA     #5
-                PHA
-                LDA     #4
-                PHA
-                LDA     #0
-                STA     _fcc_q3
+                PEA     255
+                PEA     8
+                PEA     6
+                PEA     4
+                PEA     5
+                PEA     4
+                STZ     _fcc_q3
                 LDA     #28
                 STA     _fcc_q2
                 LDA     #48793
@@ -1587,27 +1345,20 @@ _pffast_L36
                 PHA
                 LDA     #7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S63
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b
                 STA     _fcc_fpr0
                 PLA
@@ -1624,17 +1375,13 @@ _pffast_L36
                 PHA
                 LDA     _fcc_img19
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pffast_S64
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL same
                 PLY
                 PLY

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from p33_sdelta.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 g            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #g_FRAMESIZE
                 DO      g_STKGUARD
                 BCC     g_stkovf
                 CMP     _fcc_stkfloor
                 BCS     g_stkok
 g_stkovf       JMP     _fcc_stkoflow
                 FIN
-g_stkok        TCS
+g_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+g_FRAMESIZE/256
@@ -32,10 +30,6 @@ g_stkok        TCS
                 TAX
                 INC
                 TAY
-                TSC
-                CLC
-                ADC     #g_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -46,15 +40,13 @@ g_STKGUARD    EQU     0
 add3            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #add3_FRAMESIZE
                 DO      add3_STKGUARD
                 BCC     add3_stkovf
                 CMP     _fcc_stkfloor
                 BCS     add3_stkok
 add3_stkovf       JMP     _fcc_stkoflow
                 FIN
-add3_stkok        TCS
+add3_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+add3_FRAMESIZE/256
@@ -98,10 +90,6 @@ add3_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #add3_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

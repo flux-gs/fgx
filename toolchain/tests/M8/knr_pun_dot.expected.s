@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from knr_pun_dot.c
 ;---------------------------------------
@@ -22,13 +22,10 @@ main_stkok        TCS
                 LDA     #42
                 STA     storage+4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #storage
                 STA     _fcc_fpr0
                 PLA
@@ -41,12 +38,8 @@ main_stkok        TCS
                 LDA     np
                 EOR     #1
                 STA     np
-                SEP     #$20
-                MX      %10
                 LDA     np+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     np
                 STA     _fcc_fpr0
                 TAX
@@ -58,12 +51,8 @@ main_stkok        TCS
                 LDA     np
                 EOR     #1
                 STA     np
-                SEP     #$20
-                MX      %10
                 LDA     np+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     np
                 STA     _fcc_fpr0
                 TAX
@@ -84,13 +73,10 @@ main_stkok        TCS
                 AND     _fcc_tmp_b
                 STA     np
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #storage
                 STA     _fcc_fpr0
                 PLA
@@ -102,12 +88,8 @@ main_stkok        TCS
                 BEQ     _knr_pun_dot_L0
                 LDA     5,S   ; fccstk d=0 b=5
                 BEQ     _knr_pun_dot_L0
-                SEP     #$20
-                MX      %10
                 LDA     np+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     np
                 STA     _fcc_fpr0
                 LDY     #4

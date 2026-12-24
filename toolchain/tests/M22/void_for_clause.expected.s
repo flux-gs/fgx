@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from void_for_clause.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 vbefore            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #vbefore_FRAMESIZE
                 DO      vbefore_STKGUARD
                 BCC     vbefore_stkovf
                 CMP     _fcc_stkfloor
                 BCS     vbefore_stkok
 vbefore_stkovf       JMP     _fcc_stkoflow
                 FIN
-vbefore_stkok        TCS
+vbefore_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     gtrace
@@ -24,10 +22,6 @@ vbefore_stkok        TCS
                 INC
                 STA     gtrace
                 TAY
-                TSC
-                CLC
-                ADC     #vbefore_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -38,15 +32,13 @@ vbefore_STKGUARD    EQU     0
 vafter            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #vafter_FRAMESIZE
                 DO      vafter_STKGUARD
                 BCC     vafter_stkovf
                 CMP     _fcc_stkfloor
                 BCS     vafter_stkok
 vafter_stkovf       JMP     _fcc_stkoflow
                 FIN
-vafter_stkok        TCS
+vafter_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     gtrace
@@ -55,10 +47,6 @@ vafter_stkok        TCS
                 ADC     #10
                 STA     gtrace
                 TAY
-                TSC
-                CLC
-                ADC     #vafter_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -81,8 +69,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     gtrace
+                STZ     gtrace
                 LDA     #0
                 STA     _fcc_img16
                 FGX2_FARCALL vbefore

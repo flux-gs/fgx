@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from arrfield_incdec.c
 ;---------------------------------------
@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #10
                 STA     _arrfield_incdec_obj+0
                 LDA     #0
@@ -28,13 +27,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_arrfield_incdec_obj+6
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #20
                 STA     [_fcc_fpr0]
                 LDA     #1
@@ -42,13 +38,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_arrfield_incdec_obj+6
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #30
                 STA     [_fcc_fpr0]
                 LDA     #2
@@ -56,13 +49,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_arrfield_incdec_obj+6
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #40
                 STA     [_fcc_fpr0]
                 LDA     #1
@@ -70,13 +60,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_arrfield_incdec_obj+6
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 INC
                 STA     [_fcc_fpr0]
@@ -103,13 +90,10 @@ _arrfield_incdec_L0
                 CLC
                 ADC     #_arrfield_incdec_obj+6
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 DEC
                 STA     [_fcc_fpr0]
@@ -131,13 +115,10 @@ _arrfield_incdec_L1
                 CLC
                 ADC     #_arrfield_incdec_obj+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #97
                 SEP     #$20
                 MX      %10
@@ -148,13 +129,10 @@ _arrfield_incdec_L1
                 CLC
                 ADC     #_arrfield_incdec_obj+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #98
                 SEP     #$20
                 MX      %10
@@ -165,13 +143,10 @@ _arrfield_incdec_L1
                 CLC
                 ADC     #_arrfield_incdec_obj+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #99
                 SEP     #$20
                 MX      %10
@@ -182,13 +157,10 @@ _arrfield_incdec_L1
                 CLC
                 ADC     #_arrfield_incdec_obj+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 INC
@@ -215,13 +187,10 @@ _arrfield_incdec_L1
                 STA     _fcc_img0
 _arrfield_incdec_L2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_arrfield_incdec_obj
                 STA     _fcc_fpr0
                 PLA
@@ -303,13 +272,10 @@ _arrfield_incdec_L4
                 CLC
                 ADC     #_arrfield_incdec_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -333,13 +299,10 @@ _arrfield_incdec_L4
                 CLC
                 ADC     #_arrfield_incdec_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -363,13 +326,10 @@ _arrfield_incdec_L4
                 CLC
                 ADC     #_arrfield_incdec_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -397,13 +357,10 @@ _arrfield_incdec_L4
                 CLC
                 ADC     #_arrfield_incdec_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -428,13 +385,10 @@ _arrfield_incdec_L4
                 CLC
                 ADC     #_arrfield_incdec_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -459,13 +413,10 @@ _arrfield_incdec_L4
                 CLC
                 ADC     #_arrfield_incdec_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -496,13 +447,10 @@ _arrfield_incdec_L5
                 CLC
                 ADC     #_arrfield_incdec_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -525,13 +473,10 @@ _arrfield_incdec_L5
                 CLC
                 ADC     #_arrfield_incdec_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
@@ -557,13 +502,10 @@ _arrfield_incdec_L5
                 CLC
                 ADC     #_arrfield_incdec_vs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6

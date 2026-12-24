@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from memops.c
 ;---------------------------------------
@@ -21,24 +21,16 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img17
-                LDA     #8
-                PHA
+                STZ     _fcc_img17
+                PEA     8
                 LDA     #65
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL memset
                 PLY
                 PLY
@@ -46,26 +38,17 @@ main_stkok        TCS
                 PLY
                 LDA     #8
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gbuf
                 STA     _fcc_fpr0
                 PLA
@@ -76,21 +59,16 @@ main_stkok        TCS
                 CLC
                 ADC     #10
                 TCS
-                LDA     #2
-                PHA
-                LDA     #66
-                PHA
+                PEA     2
+                PEA     66
                 LDA     #4
                 CLC
                 ADC     #gbuf
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -113,18 +91,14 @@ _memops_L0
                 EOR     #$8000
 _memops_L3
                 BPL     _memops_L2
-                LDA     _fcc_img16
-                TAX
+                LDX     _fcc_img16
                 LDA:    gbuf,X
                 AND     #$00FF
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_memops_S0
                 STA     _fcc_fpr0
                 LDA     _fcc_img16
@@ -152,13 +126,10 @@ _memops_L2
                 LDA     #90
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gbuf
                 STA     _fcc_fpr0
                 PLA
@@ -170,13 +141,10 @@ _memops_L2
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gbuf
                 STA     _fcc_fpr1
                 PLA
@@ -192,8 +160,8 @@ _memops_L2
                 BNE     _memops_L5
                 LDA     _fcc_img17
                 TAX
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_img17
 _memops_L5
                 LDA     _fcc_img17

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from arrowarraychain.c
 ;---------------------------------------
@@ -43,13 +43,10 @@ _arrowarraychain_L3
                 CLC
                 ADC     #pool
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
@@ -76,13 +73,10 @@ _arrowarraychain_L3
                 CLC
                 ADC     #pool
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
@@ -109,13 +103,10 @@ _arrowarraychain_L3
                 CLC
                 ADC     #pool
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
@@ -146,22 +137,16 @@ _arrowarraychain_L2
                 CLC
                 ADC     #pool
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #pool+32
                 STA     _fcc_fpr1
                 PLA
@@ -183,22 +168,16 @@ _arrowarraychain_L2
                 CLC
                 ADC     #pool
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #pool+64
                 STA     _fcc_fpr1
                 PLA
@@ -220,22 +199,16 @@ _arrowarraychain_L2
                 CLC
                 ADC     #pool
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #pool
                 STA     _fcc_fpr1
                 PLA
@@ -251,22 +224,15 @@ _arrowarraychain_L2
                 LDA     #30583
                 STA     wr+0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #pool+32
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     wr+2
                 TAY
@@ -296,13 +262,10 @@ _arrowarraychain_L7
                 CLC
                 ADC     #ipool
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
@@ -324,13 +287,10 @@ _arrowarraychain_L7
                 CLC
                 ADC     #ipool
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
@@ -357,22 +317,16 @@ _arrowarraychain_L6
                 CLC
                 ADC     #ipool
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #ipool+12
                 STA     _fcc_fpr1
                 PLA
@@ -393,22 +347,16 @@ _arrowarraychain_L6
                 CLC
                 ADC     #ipool
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #ipool
                 STA     _fcc_fpr1
                 PLA
@@ -437,13 +385,10 @@ _arrowarraychain_L6
                 RTL
 _arrowarraychain_L8
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #pool
                 STA     _fcc_fpr0
                 PLA
@@ -665,13 +610,10 @@ _arrowarraychain_L15
                 RTL
 _arrowarraychain_L14
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #pool+32
                 STA     _fcc_fpr0
                 PLA
@@ -752,13 +694,10 @@ _arrowarraychain_L16
                 RTL
 _arrowarraychain_L18
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ipool
                 STA     _fcc_fpr0
                 PLA
@@ -847,13 +786,10 @@ _arrowarraychain_L20
                 CLC
                 ADC     #pool
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
@@ -891,13 +827,10 @@ _arrowarraychain_L21
                 CLC
                 ADC     #pool
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
@@ -914,13 +847,10 @@ _arrowarraychain_L21
                 REP     #$20
                 MX      %00
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #pool+64
                 STA     _fcc_fpr0
                 PLA
@@ -968,13 +898,10 @@ _arrowarraychain_L21
                 RTL
 _arrowarraychain_L22
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #pool+64
                 STA     _fcc_fpr0
                 PLA
@@ -1024,13 +951,10 @@ _arrowarraychain_L23
                 PLA
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #pool+64
                 STA     _fcc_fpr1
                 PLA
@@ -1096,13 +1020,10 @@ _arrowarraychain_L24
                 RTL
 _arrowarraychain_L26
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #pool
                 STA     _fcc_fpr0
                 PLA
@@ -1244,13 +1165,10 @@ _arrowarraychain_L30
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #pool+32
                 STA     _fcc_fpr1
                 PLA

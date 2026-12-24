@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from m2d_field_sizeof.c
 ;---------------------------------------
@@ -19,10 +19,11 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
+                LDA     _fcc_img0
                 PHA
-                LDA     #14
+                PEA     14
+                PLA
                 CMP     #14
                 BNE     _m2d_field_sizeof_L0
                 LDA     #1
@@ -36,7 +37,8 @@ _m2d_field_sizeof_L1
                 ADC     _fcc_tmp_b
                 STA     _fcc_img0
                 PHA
-                LDA     #14
+                PEA     14
+                PLA
                 CMP     #14
                 BNE     _m2d_field_sizeof_L2
                 LDA     #2
@@ -50,7 +52,8 @@ _m2d_field_sizeof_L3
                 ADC     _fcc_tmp_b
                 STA     _fcc_img0
                 PHA
-                LDA     #16
+                PEA     16
+                PLA
                 CMP     #16
                 BNE     _m2d_field_sizeof_L4
                 LDA     #4
@@ -64,7 +67,8 @@ _m2d_field_sizeof_L5
                 ADC     _fcc_tmp_b
                 STA     _fcc_img0
                 PHA
-                LDA     #15
+                PEA     15
+                PLA
                 CMP     #15
                 BNE     _m2d_field_sizeof_L6
                 LDA     #8

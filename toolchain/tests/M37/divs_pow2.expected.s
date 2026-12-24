@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from divs_pow2.c
 ;---------------------------------------
@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #1024
                 STA     a
                 CMP     #$8000
@@ -51,8 +50,7 @@ _divs_pow2_L1
                 BNE     _divs_pow2_L0
                 LDA     _fcc_img0
                 TAX
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img0
 _divs_pow2_L0
                 LDA     #1535
@@ -85,8 +83,8 @@ _divs_pow2_L3
                 BNE     _divs_pow2_L2
                 LDA     _fcc_img0
                 TAX
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_img0
 _divs_pow2_L2
                 LDA     #511
@@ -321,8 +319,7 @@ _divs_pow2_L16
                 STA     c
                 CMP     #$8000
                 BCC     _divs_pow2_L19
-                CLC
-                ADC     #1
+                INC
 _divs_pow2_L19
                 CMP     #$8000
                 ROR
@@ -338,8 +335,7 @@ _divs_pow2_L18
                 STA     c
                 CMP     #$8000
                 BCC     _divs_pow2_L21
-                CLC
-                ADC     #1
+                INC
 _divs_pow2_L21
                 CMP     #$8000
                 ROR
@@ -354,8 +350,7 @@ _divs_pow2_L20
                 STA     c
                 CMP     #$8000
                 BCC     _divs_pow2_L23
-                CLC
-                ADC     #1
+                INC
 _divs_pow2_L23
                 CMP     #$8000
                 ROR
@@ -372,8 +367,7 @@ _divs_pow2_L22
                 STA     d
                 CMP     #$8000
                 BCC     _divs_pow2_L25
-                CLC
-                ADC     #1
+                INC
 _divs_pow2_L25
                 CMP     #$8000
                 ROR
@@ -386,15 +380,13 @@ _divs_pow2_L25
                 ADC     #4096
                 STA     _fcc_img0
 _divs_pow2_L24
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$8000
                 JSR     _fcc_long_neg
                 STA     d
                 CMP     #$8000
                 BCC     _divs_pow2_L27
-                CLC
-                ADC     #1
+                INC
 _divs_pow2_L27
                 CMP     #$8000
                 ROR

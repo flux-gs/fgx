@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from m2d_row2.c
 ;---------------------------------------
@@ -28,22 +28,15 @@ main_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #S3
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     H+0
                 TAY
@@ -63,13 +56,10 @@ main_stkok        TCS
                 CLC
                 ADC     #FA
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -104,19 +94,15 @@ main_stkok        TCS
                 CLC
                 ADC     #FA
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     #6
                 STA     _fcc_tmp_b
                 TXA
@@ -131,16 +117,11 @@ main_stkok        TCS
                 CMP     #101
                 BNE     _m2d_row2_L0
                 LDA     _fcc_img0
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img0
 _m2d_row2_L0
-                SEP     #$20
-                MX      %10
                 LDA     pfa+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     pfa
                 STA     _fcc_fpr0
                 LDA     _fcc_img3
@@ -158,8 +139,7 @@ _m2d_row2_L0
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     #6
                 STA     _fcc_tmp_b
                 TXA
@@ -174,8 +154,8 @@ _m2d_row2_L0
                 CMP     #101
                 BNE     _m2d_row2_L1
                 LDA     _fcc_img0
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_img0
 _m2d_row2_L1
                 LDA     #6
@@ -204,13 +184,10 @@ _m2d_row2_L3
                 CLC
                 ADC     #S3
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 ASL
@@ -228,10 +205,10 @@ _m2d_row2_L3
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
-                LDA     ps3+2
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
+                LDA     ps3+2
+                STA     _fcc_fpr0+2
                 LDA     ps3
                 INC
                 INC
@@ -258,12 +235,8 @@ _m2d_row2_L3
                 ADC     #16
                 STA     _fcc_img0
 _m2d_row2_L4
-                SEP     #$20
-                MX      %10
                 LDA     ph+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     ph
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -308,21 +281,18 @@ _m2d_row2_L5
                 CLC
                 ADC     #F+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #122
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
-                LDA     pf+2
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
+                LDA     pf+2
+                STA     _fcc_fpr0+2
                 LDA     pf
                 INC
                 INC
@@ -349,12 +319,8 @@ _m2d_row2_L5
                 ADC     #64
                 STA     _fcc_img0
 _m2d_row2_L6
-                SEP     #$20
-                MX      %10
                 LDA     pf+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     pf
                 INC
                 INC
@@ -374,9 +340,7 @@ _m2d_row2_L6
                 STA     _fcc_img4
                 LDA     _fcc_img5
                 STA     _fcc_ptr+2
-                LDA     _fcc_img4
-                INC
-                STA     _fcc_img4
+                INC     _fcc_img4
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 ASL
@@ -388,13 +352,10 @@ _m2d_row2_L6
                 CLC
                 ADC     #F+2
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img4
                 CMP     _fcc_fpr1
                 BNE     _m2d_row2_L7

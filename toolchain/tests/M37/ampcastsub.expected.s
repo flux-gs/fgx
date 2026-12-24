@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ampcastsub.c
 ;---------------------------------------
@@ -23,28 +23,14 @@ main_stkok        TCS
                 CLC
                 ADC     #words
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #42
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
-                REP     #$20
-                MX      %00
-                LDA     #3
-                CLC
-                ADC     #words
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
                 LDA     _fcc_fpr0+2

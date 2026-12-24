@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ptr_chain_test.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 poke_ints            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #poke_ints_FRAMESIZE
                 DO      poke_ints_STKGUARD
                 BCC     poke_ints_stkovf
                 CMP     _fcc_stkfloor
                 BCS     poke_ints_stkok
 poke_ints_stkovf       JMP     _fcc_stkoflow
                 FIN
-poke_ints_stkok        TCS
+poke_ints_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+poke_ints_FRAMESIZE/256
@@ -344,10 +342,6 @@ poke_ints_stkok        TCS
                 PLA
                 TYA
                 TAY
-                TSC
-                CLC
-                ADC     #poke_ints_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -371,26 +365,18 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #3
-                PHA
-                LDA     #7
-                PHA
-                LDA     #2
-                PHA
-                LDA     #21
-                PHA
-                LDA     #1
-                PHA
+                PEA     3
+                PEA     7
+                PEA     2
+                PEA     21
+                PEA     1
                 LDA     #14
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_bag
                 STA     _fcc_fpr0
                 PLA
@@ -402,13 +388,10 @@ main_stkok        TCS
                 ADC     #16
                 TCS
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_bag
                 STA     _fcc_fpr0
                 PLA

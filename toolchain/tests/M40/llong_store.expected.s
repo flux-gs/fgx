@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from llong_store.c
 ;---------------------------------------
@@ -171,12 +171,7 @@ _llong_store_is_stkovf       JMP     _fcc_stkoflow
 _llong_store_is_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TSC
                 CLC
                 ADC     #6+_llong_store_is_FRAMESIZE
@@ -211,10 +206,7 @@ _llong_store_is_stkok        TCS
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_hi
                 LDA     _fcc_long_b_lo
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      24+_llong_store_is_FRAMESIZE/256
                 TSC
@@ -270,10 +262,7 @@ _llong_store_is_stkok        TCS
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_hi
                 LDA     _fcc_long_b_lo
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      20+_llong_store_is_FRAMESIZE/256
                 TSC
@@ -414,15 +403,13 @@ _llong_store_pass_STKGUARD    EQU     0
 twice_arg            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #twice_arg_FRAMESIZE
                 DO      twice_arg_STKGUARD
                 BCC     twice_arg_stkovf
                 CMP     _fcc_stkfloor
                 BCS     twice_arg_stkok
 twice_arg_stkovf       JMP     _fcc_stkoflow
                 FIN
-twice_arg_stkok        TCS
+twice_arg_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      20+twice_arg_FRAMESIZE/256
@@ -469,10 +456,6 @@ twice_arg_stkok        TCS
                 LDA     14+twice_arg_FRAMESIZE,S   ; fccstk d=0 b=14 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #twice_arg_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -503,31 +486,19 @@ main_stkok        TCS
                 LDA     #$89AB
                 STA     _fcc_long_hi
                 LDA     #$CDEF
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0123
                 STA     _fcc_long_hi
                 LDA     #$4567
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _llong_store_put
                 TAY
                 TSC
@@ -586,18 +557,12 @@ main_stkok        TCS
                 LDA     #$89AB
                 STA     _fcc_long_hi
                 LDA     #$CDEF
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0123
                 STA     _fcc_long_hi
                 LDA     #$4567
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     gb+6
                 STA     _fcc_q3
@@ -632,18 +597,12 @@ _llong_store_L2
                 LDA     #$89AB
                 STA     _fcc_long_hi
                 LDA     #$CDEF
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0123
                 STA     _fcc_long_hi
                 LDA     #$4567
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     gb+6
                 STA     _fcc_q3
@@ -688,18 +647,12 @@ _llong_store_L2
                 LDA     #$89AB
                 STA     _fcc_long_hi
                 LDA     #$CDEF
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0123
                 STA     _fcc_long_hi
                 LDA     #$4567
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     23,S   ; fccstk d=8 b=15
                 STA     _fcc_q3
@@ -809,8 +762,7 @@ _llong_store_L3
                 LDA     _fcc_q3
                 STA     15,S   ; fccstk d=0 b=15
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0003
                 JSR     _fcc_long_neg
                 TAY
@@ -818,14 +770,10 @@ _llong_store_L3
                 PHA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     15,S   ; fccstk d=8 b=7
                 STA     _fcc_q3
@@ -852,21 +800,13 @@ _llong_store_L3
                 TYA
                 CMP     #0
                 BEQ     _llong_store_L4
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFFE
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     23,S   ; fccstk d=8 b=15
                 STA     _fcc_q3
@@ -930,8 +870,7 @@ _llong_store_L4
                 LDA     _fcc_q3
                 STA     15,S   ; fccstk d=0 b=15
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0005
                 JSR     _fcc_long_neg
                 TAY
@@ -939,14 +878,10 @@ _llong_store_L4
                 PHA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     15,S   ; fccstk d=8 b=7
                 STA     _fcc_q3
@@ -975,18 +910,11 @@ _llong_store_L4
                 LDA     #$89AB
                 STA     _fcc_long_hi
                 LDA     #$CDEF
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     23,S   ; fccstk d=8 b=15
                 STA     _fcc_q3

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from arrowruncall.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 ar_get            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #ar_get_FRAMESIZE
                 DO      ar_get_STKGUARD
                 BCC     ar_get_stkovf
                 CMP     _fcc_stkfloor
                 BCS     ar_get_stkok
 ar_get_stkovf       JMP     _fcc_stkoflow
                 FIN
-ar_get_stkok        TCS
+ar_get_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+ar_get_FRAMESIZE/256
@@ -46,10 +44,6 @@ ar_get_stkok        TCS
                 TAX
                 INC
                 TAY
-                TSC
-                CLC
-                ADC     #ar_get_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -60,15 +54,13 @@ ar_get_STKGUARD    EQU     0
 ar_twice            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #ar_twice_FRAMESIZE
                 DO      ar_twice_STKGUARD
                 BCC     ar_twice_stkovf
                 CMP     _fcc_stkfloor
                 BCS     ar_twice_stkok
 ar_twice_stkovf       JMP     _fcc_stkoflow
                 FIN
-ar_twice_stkok        TCS
+ar_twice_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+ar_twice_FRAMESIZE/256
@@ -83,10 +75,6 @@ ar_twice_stkok        TCS
                 FIN
                 ASL
                 TAY
-                TSC
-                CLC
-                ADC     #ar_twice_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -112,13 +100,8 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #20
                 STA     ar_p+6
-                LDA     _arrowruncall_FA0
-                SEP     #$20
-                MX      %10
                 LDA     _arrowruncall_FA0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _arrowruncall_FA0
                 STA     ar_p+2
                 TAY
@@ -126,22 +109,15 @@ main_stkok        TCS
                 STA     ar_p+4
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ar_p
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     ar_v+0
                 TAY
@@ -149,13 +125,10 @@ main_stkok        TCS
                 STA     ar_v+2
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ar_v
                 STA     _fcc_fpr0
                 PLA
@@ -180,18 +153,16 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     5,S
                 STA     _fcc_fpr0
                 LDA     7,S
@@ -239,18 +210,16 @@ _arrowruncall_L1
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     5,S
                 STA     _fcc_fpr0
                 LDA     7,S

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from floatfield.c
 ;---------------------------------------
@@ -22,13 +22,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g
                 STA     _fcc_fpr0
                 PLA
@@ -42,19 +39,14 @@ main_stkok        TCS
                 CLC
                 ADC     #g
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #16376
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -77,13 +69,10 @@ main_stkok        TCS
                 CLC
                 ADC     #g
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #2
                 JSR     _fcc_itof
                 STA     [_fcc_fpr0]
@@ -104,10 +93,8 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     #16336
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -139,12 +126,9 @@ main_stkok        TCS
                 PHA
                 LDA     #16336
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -161,10 +145,13 @@ main_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _floatfield_L1
                 LDA     #0
-                BRA     *+5
+                BRA     _floatfield_L2
+_floatfield_L1
                 LDA     #1
+_floatfield_L2
+                CMP     #0
                 BEQ     _floatfield_L0
                 LDA     #1
                 TAY
@@ -208,12 +195,9 @@ _floatfield_L0
                 PHA
                 LDA     #16376
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -230,11 +214,14 @@ _floatfield_L0
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _floatfield_L4
                 LDA     #0
-                BRA     *+5
+                BRA     _floatfield_L5
+_floatfield_L4
                 LDA     #1
-                BEQ     _floatfield_L1
+_floatfield_L5
+                CMP     #0
+                BEQ     _floatfield_L3
                 LDA     #2
                 TAY
                 TSC
@@ -242,7 +229,7 @@ _floatfield_L0
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_floatfield_L1
+_floatfield_L3
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -269,12 +256,9 @@ _floatfield_L1
                 PHA
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -291,11 +275,14 @@ _floatfield_L1
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _floatfield_L7
                 LDA     #0
-                BRA     *+5
+                BRA     _floatfield_L8
+_floatfield_L7
                 LDA     #1
-                BEQ     _floatfield_L2
+_floatfield_L8
+                CMP     #0
+                BEQ     _floatfield_L6
                 LDA     #3
                 TAY
                 TSC
@@ -303,12 +290,12 @@ _floatfield_L1
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_floatfield_L2
+_floatfield_L6
                 LDA     #7
                 STA     g+12
                 TAX
                 CMP     #7
-                BEQ     _floatfield_L3
+                BEQ     _floatfield_L9
                 LDA     #4
                 TAY
                 TSC
@@ -316,7 +303,7 @@ _floatfield_L2
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_floatfield_L3
+_floatfield_L9
                 LDA     g+10
                 STA     _fcc_long_hi
                 LDA     g+8
@@ -332,12 +319,9 @@ _floatfield_L3
                 PHA
                 LDA     #16336
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -354,11 +338,14 @@ _floatfield_L3
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _floatfield_L11
                 LDA     #0
-                BRA     *+5
+                BRA     _floatfield_L12
+_floatfield_L11
                 LDA     #1
-                BEQ     _floatfield_L4
+_floatfield_L12
+                CMP     #0
+                BEQ     _floatfield_L10
                 LDA     #5
                 TAY
                 TSC
@@ -366,14 +353,11 @@ _floatfield_L3
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_floatfield_L4
+_floatfield_L10
                 LDA     g+2
                 STA     _fcc_long_hi
                 LDA     g
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
@@ -418,12 +402,9 @@ _floatfield_L4
                 PHA
                 LDA     #16396
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -440,11 +421,14 @@ _floatfield_L4
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _floatfield_L14
                 LDA     #0
-                BRA     *+5
+                BRA     _floatfield_L15
+_floatfield_L14
                 LDA     #1
-                BEQ     _floatfield_L5
+_floatfield_L15
+                CMP     #0
+                BEQ     _floatfield_L13
                 LDA     #6
                 TAY
                 TSC
@@ -452,7 +436,7 @@ _floatfield_L4
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_floatfield_L5
+_floatfield_L13
                 LDA     #42
                 TAY
                 TSC

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from comma_for.c
 ;---------------------------------------
@@ -19,18 +19,15 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img2
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img2
+                STZ     _fcc_img0
                 LDA     #10
                 STA     _fcc_img1
 _comma_for_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
@@ -41,8 +38,7 @@ _comma_for_L0
 _comma_for_L3
                 BPL     _comma_for_L2
                 LDA     _fcc_img2
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img2
 _comma_for_L1
                 LDA     _fcc_img0

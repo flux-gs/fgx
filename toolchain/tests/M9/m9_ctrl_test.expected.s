@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from m9_ctrl_test.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 classify            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #classify_FRAMESIZE
                 DO      classify_STKGUARD
                 BCC     classify_stkovf
                 CMP     _fcc_stkfloor
                 BCS     classify_stkok
 classify_stkovf       JMP     _fcc_stkoflow
                 FIN
-classify_stkok        TCS
+classify_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+classify_FRAMESIZE/256
@@ -46,10 +44,6 @@ _m9_ctrl_test_L1
 _m9_ctrl_test_L2
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #classify_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -58,10 +52,6 @@ _m9_ctrl_test_L3
 _m9_ctrl_test_L4
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #classify_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -70,10 +60,6 @@ _m9_ctrl_test_L5
 _m9_ctrl_test_L6
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #classify_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -81,10 +67,6 @@ _m9_ctrl_test_L6
 _m9_ctrl_test_L7
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #classify_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -92,10 +74,6 @@ _m9_ctrl_test_L7
 _m9_ctrl_test_L0
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #classify_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -119,8 +97,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img17
+                STZ     _fcc_img17
                 LDA     #0
                 STA     _fcc_img16
 _m9_ctrl_test_L8
@@ -148,8 +125,7 @@ _m9_ctrl_test_L12
 _m9_ctrl_test_L13
                 LDA     _fcc_img17
                 PHA
-                LDA     #97
-                PHA
+                PEA     97
                 LDA     _fcc_img16
                 TAX
                 SEC

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from struct_elem_assign.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 _struct_elem_assign_padof            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_struct_elem_assign_padof_FRAMESIZE
                 DO      _struct_elem_assign_padof_STKGUARD
                 BCC     _struct_elem_assign_padof_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _struct_elem_assign_padof_stkok
 _struct_elem_assign_padof_stkovf       JMP     _fcc_stkoflow
                 FIN
-_struct_elem_assign_padof_stkok        TCS
+_struct_elem_assign_padof_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      10+_struct_elem_assign_padof_FRAMESIZE/256
@@ -30,10 +28,6 @@ _struct_elem_assign_padof_stkok        TCS
                 LDA     10+_struct_elem_assign_padof_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #_struct_elem_assign_padof_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -60,13 +54,10 @@ main_stkok        TCS
                 LDA     #1
                 STA     7,S   ; fccstk d=0 b=7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ip_srcrt
                 STA     _fcc_fpr0
                 PLA
@@ -82,12 +73,7 @@ main_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     #7
                 STA     5,S   ; fccstk d=0 b=5
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -100,12 +86,7 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -135,13 +116,10 @@ main_stkok        TCS
                 LDA     #0
                 JSR     _fcc_long_from_int
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr2+2
-                REP     #$20
-                MX      %00
                 LDA     #ip_srcrt+20
                 STA     _fcc_fpr2
                 PLA
@@ -152,13 +130,10 @@ main_stkok        TCS
                 STA     [_fcc_fpr2],Y
                 TXA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #ip_srcrt+14
                 STA     _fcc_fpr1
                 PLA
@@ -169,13 +144,10 @@ main_stkok        TCS
                 STA     [_fcc_fpr1],Y
                 TXA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ip_srcrt+2
                 STA     _fcc_fpr0
                 PLA
@@ -194,20 +166,11 @@ main_stkok        TCS
                 CLC
                 ADC     #ip_srcrt+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -222,12 +185,7 @@ _struct_elem_assign_L0
                 DEY
                 DEY
                 BPL     _struct_elem_assign_L0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -241,12 +199,7 @@ _struct_elem_assign_L0
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -278,12 +231,7 @@ _struct_elem_assign_L1
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -329,12 +277,7 @@ _struct_elem_assign_L4
                 TCS
                 BRL     main_bandx
 _struct_elem_assign_L3
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -359,12 +302,7 @@ _struct_elem_assign_L3
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _struct_elem_assign_L6
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -390,12 +328,7 @@ _struct_elem_assign_L3
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _struct_elem_assign_L6
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -490,12 +423,7 @@ _struct_elem_assign_L11
                 TCS
                 BRL     main_bandx
 _struct_elem_assign_L10
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12

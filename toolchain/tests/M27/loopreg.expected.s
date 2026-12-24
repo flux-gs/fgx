@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from loopreg.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 _loopreg_helper            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_loopreg_helper_FRAMESIZE
                 DO      _loopreg_helper_STKGUARD
                 BCC     _loopreg_helper_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _loopreg_helper_stkok
 _loopreg_helper_stkovf       JMP     _fcc_stkoflow
                 FIN
-_loopreg_helper_stkok        TCS
+_loopreg_helper_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_loopreg_helper_FRAMESIZE/256
@@ -32,10 +30,6 @@ _loopreg_helper_stkok        TCS
                 TAX
                 INC
                 TAY
-                TSC
-                CLC
-                ADC     #_loopreg_helper_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -59,8 +53,8 @@ _loopreg_sum_loop_stkovf       JMP     _fcc_stkoflow
 _loopreg_sum_loop_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img17
+                STZ     _fcc_img17
+                LDA     _fcc_img17
                 PHA
                 FGX2_FARCALL _loopreg_helper
                 PLY
@@ -82,8 +76,7 @@ _loopreg_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img16
-                TAX
+                LDX     _fcc_img16
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 TXA
@@ -147,8 +140,8 @@ _loopreg_with_break_stkovf       JMP     _fcc_stkoflow
 _loopreg_with_break_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img17
+                STZ     _fcc_img17
+                LDA     _fcc_img17
                 PHA
                 FGX2_FARCALL _loopreg_helper
                 PLY
@@ -170,8 +163,7 @@ _loopreg_L4
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img16
-                TAX
+                LDX     _fcc_img16
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 TXA
@@ -241,8 +233,8 @@ _loopreg_with_cont_stkovf       JMP     _fcc_stkoflow
 _loopreg_with_cont_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img17
+                STZ     _fcc_img17
+                LDA     _fcc_img17
                 PHA
                 FGX2_FARCALL _loopreg_helper
                 PLY
@@ -264,8 +256,7 @@ _loopreg_L9
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img16
-                TAX
+                LDX     _fcc_img16
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 TXA
@@ -335,8 +326,8 @@ _loopreg_with_goto_stkovf       JMP     _fcc_stkoflow
 _loopreg_with_goto_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img17
+                STZ     _fcc_img17
+                LDA     _fcc_img17
                 PHA
                 FGX2_FARCALL _loopreg_helper
                 PLY

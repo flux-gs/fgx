@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from compound_field.c
 ;---------------------------------------
@@ -30,12 +30,7 @@ main_stkok        TCS
                 LDA     3,S   ; fccstk d=0 b=3
                 ORA     #14
                 STA     3,S   ; fccstk d=0 b=3
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

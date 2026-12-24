@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from unionfnptr.c
 ;---------------------------------------
@@ -8,23 +8,17 @@
 uf_one            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #uf_one_FRAMESIZE
                 DO      uf_one_STKGUARD
                 BCC     uf_one_stkovf
                 CMP     _fcc_stkfloor
                 BCS     uf_one_stkok
 uf_one_stkovf       JMP     _fcc_stkoflow
                 FIN
-uf_one_stkok        TCS
+uf_one_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #uf_one_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -66,13 +60,8 @@ _unionfnptr_L0
                 STA     uf_g+0
                 LDA     #5
                 STA     uf_g+6
-                LDA     _unionfnptr_FA1
-                SEP     #$20
-                MX      %10
                 LDA     _unionfnptr_FA1+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _unionfnptr_FA1
                 STA     uf_g+2
                 TAY
@@ -113,13 +102,8 @@ _unionfnptr_L3
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
 _unionfnptr_L2
-                LDA     _unionfnptr_FA4
-                SEP     #$20
-                MX      %10
                 LDA     _unionfnptr_FA4+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _unionfnptr_FA4
                 STA     uf_gt+0
                 TAY

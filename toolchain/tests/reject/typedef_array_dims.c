@@ -1,3 +1,3 @@
 /* expect: array typedef */
-typedef long A[4];
+typedef long A[];
 A x[2];

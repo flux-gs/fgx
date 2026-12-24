@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from pdplayout.c
 ;---------------------------------------
@@ -95,24 +95,18 @@ _pdplayout_L3
                 RTL
 _pdplayout_L4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gp+2
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gp
                 STA     _fcc_fpr1
                 PLA
@@ -134,24 +128,18 @@ _pdplayout_L4
                 RTL
 _pdplayout_L5
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gp+6
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gp
                 STA     _fcc_fpr1
                 PLA
@@ -173,24 +161,18 @@ _pdplayout_L5
                 RTL
 _pdplayout_L6
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gp+8
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gp
                 STA     _fcc_fpr1
                 PLA
@@ -212,24 +194,18 @@ _pdplayout_L6
                 RTL
 _pdplayout_L7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gp+12
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gp
                 STA     _fcc_fpr1
                 PLA
@@ -251,24 +227,18 @@ _pdplayout_L7
                 RTL
 _pdplayout_L8
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gp+20
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gp
                 STA     _fcc_fpr1
                 PLA
@@ -320,24 +290,18 @@ _pdplayout_L10
                 RTL
 _pdplayout_L11
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi
                 STA     _fcc_fpr1
                 PLA
@@ -357,24 +321,18 @@ _pdplayout_L11
                 RTL
 _pdplayout_L12
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi+2
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi
                 STA     _fcc_fpr1
                 PLA
@@ -396,24 +354,18 @@ _pdplayout_L12
                 RTL
 _pdplayout_L13
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi+4
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi
                 STA     _fcc_fpr1
                 PLA
@@ -435,24 +387,18 @@ _pdplayout_L13
                 RTL
 _pdplayout_L14
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi+6
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi
                 STA     _fcc_fpr1
                 PLA
@@ -474,24 +420,18 @@ _pdplayout_L14
                 RTL
 _pdplayout_L15
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi+8
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi
                 STA     _fcc_fpr1
                 PLA
@@ -513,24 +453,18 @@ _pdplayout_L15
                 RTL
 _pdplayout_L16
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi+12
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi
                 STA     _fcc_fpr1
                 PLA
@@ -552,24 +486,18 @@ _pdplayout_L16
                 RTL
 _pdplayout_L17
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi+40
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi
                 STA     _fcc_fpr1
                 PLA
@@ -591,24 +519,18 @@ _pdplayout_L17
                 RTL
 _pdplayout_L18
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi+50
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi
                 STA     _fcc_fpr1
                 PLA
@@ -630,24 +552,18 @@ _pdplayout_L18
                 RTL
 _pdplayout_L19
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi+52
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi
                 STA     _fcc_fpr1
                 PLA
@@ -669,24 +585,18 @@ _pdplayout_L19
                 RTL
 _pdplayout_L20
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi+60
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gdi
                 STA     _fcc_fpr1
                 PLA
@@ -723,24 +633,18 @@ _pdplayout_L21
                 RTL
 _pdplayout_L22
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gdir+2
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gdir
                 STA     _fcc_fpr1
                 PLA
@@ -762,24 +666,18 @@ _pdplayout_L22
                 RTL
 _pdplayout_L23
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gdir+4
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gdir
                 STA     _fcc_fpr1
                 PLA
@@ -801,24 +699,18 @@ _pdplayout_L23
                 RTL
 _pdplayout_L24
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gdir+6
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gdir
                 STA     _fcc_fpr1
                 PLA
@@ -855,24 +747,18 @@ _pdplayout_L25
                 RTL
 _pdplayout_L26
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs+2
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs
                 STA     _fcc_fpr1
                 PLA
@@ -894,24 +780,18 @@ _pdplayout_L26
                 RTL
 _pdplayout_L27
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs+6
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs
                 STA     _fcc_fpr1
                 PLA
@@ -933,24 +813,18 @@ _pdplayout_L27
                 RTL
 _pdplayout_L28
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs+8
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs
                 STA     _fcc_fpr1
                 PLA
@@ -972,24 +846,18 @@ _pdplayout_L28
                 RTL
 _pdplayout_L29
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs+208
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs
                 STA     _fcc_fpr1
                 PLA
@@ -1011,24 +879,18 @@ _pdplayout_L29
                 RTL
 _pdplayout_L30
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs+210
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs
                 STA     _fcc_fpr1
                 PLA
@@ -1050,24 +912,18 @@ _pdplayout_L30
                 RTL
 _pdplayout_L31
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs+410
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs
                 STA     _fcc_fpr1
                 PLA
@@ -1089,24 +945,18 @@ _pdplayout_L31
                 RTL
 _pdplayout_L32
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs+414
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs
                 STA     _fcc_fpr1
                 PLA
@@ -1128,24 +978,18 @@ _pdplayout_L32
                 RTL
 _pdplayout_L33
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs+418
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs
                 STA     _fcc_fpr1
                 PLA
@@ -1167,24 +1011,18 @@ _pdplayout_L33
                 RTL
 _pdplayout_L34
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs+422
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs
                 STA     _fcc_fpr1
                 PLA
@@ -1206,24 +1044,18 @@ _pdplayout_L34
                 RTL
 _pdplayout_L35
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs+428
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs
                 STA     _fcc_fpr1
                 PLA
@@ -1245,24 +1077,18 @@ _pdplayout_L35
                 RTL
 _pdplayout_L36
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs+440
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs
                 STA     _fcc_fpr1
                 PLA
@@ -1284,24 +1110,18 @@ _pdplayout_L36
                 RTL
 _pdplayout_L37
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs+444
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gfs
                 STA     _fcc_fpr1
                 PLA
@@ -1328,26 +1148,20 @@ _pdplayout_L38
                 CLC
                 ADC     #gfs+8
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #0
                 ASL
                 ASL
                 CLC
                 ADC     #gfs+8
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_fpr1
@@ -1370,25 +1184,19 @@ _pdplayout_L39
                 CLC
                 ADC     #gfs+210
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #0
                 ASL
                 CLC
                 ADC     #gfs+210
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_fpr1
@@ -1412,26 +1220,20 @@ _pdplayout_L40
                 CLC
                 ADC     #gdi+12
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #0
                 ASL
                 ASL
                 CLC
                 ADC     #gdi+12
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_fpr1
@@ -1458,12 +1260,7 @@ _pdplayout_L41
                 LDA     _fcc_long_hi
                 STA     3,S   ; fccstk d=0 b=3
                 TYA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

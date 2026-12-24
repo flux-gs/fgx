@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from libso_shapes.c
 ;---------------------------------------
@@ -8,24 +8,19 @@
 fls            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #fls_FRAMESIZE
                 DO      fls_STKGUARD
                 BCC     fls_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fls_stkok
 fls_stkovf       JMP     _fcc_stkoflow
                 FIN
-fls_stkok        TCS
+fls_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #34
@@ -34,10 +29,6 @@ fls_stkok        TCS
                 INC
                 STA     [_fcc_fpr0]
                 TAY
-                TSC
-                CLC
-                ADC     #fls_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -61,26 +52,20 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #2
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #0
                 STA     _fcc_fpr0
                 LDA     #3
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #0
@@ -89,13 +74,10 @@ main_stkok        TCS
                 CLC
                 ADC     #4
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #0
@@ -105,13 +87,10 @@ main_stkok        TCS
                 INC
                 STA     [_fcc_fpr0]
                 LDA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 INC
                 INC
@@ -121,26 +100,20 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #0
                 STA     _fcc_fpr1
                 LDA     [_fcc_fpr1]
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 INC
                 INC
@@ -151,13 +124,10 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 INC
                 INC
@@ -171,13 +141,10 @@ main_stkok        TCS
                 TAX
                 INC
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 INC
                 INC
@@ -191,13 +158,10 @@ main_stkok        TCS
                 PHA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 INC
                 INC
@@ -217,39 +181,30 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #10
                 STA     _fcc_fpr0
                 LDA     #5
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #10
                 INC
                 INC
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #10
@@ -257,13 +212,10 @@ main_stkok        TCS
                 LDA     [_fcc_fpr1]
                 ASL
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #14
@@ -294,13 +246,10 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #18
@@ -315,24 +264,18 @@ main_stkok        TCS
                 MX      %00
                 FGX2_FARCALL fls
                 FGX2_FARCALL fls
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #30
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #26
@@ -346,13 +289,10 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA     _fcc_fpr1+2
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #30
@@ -370,11 +310,12 @@ main_stkok        TCS
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #30
@@ -390,11 +331,12 @@ main_stkok        TCS
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #0
@@ -404,13 +346,10 @@ main_stkok        TCS
                 CMP     #8
                 BEQ     *+5
                 BRL     _libso_shapes_L0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 INC
                 INC
@@ -422,13 +361,10 @@ main_stkok        TCS
                 CMP     #8
                 BEQ     *+5
                 BRL     _libso_shapes_L0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 INC
                 INC
@@ -440,13 +376,10 @@ main_stkok        TCS
                 CMP     #9
                 BEQ     *+5
                 BRL     _libso_shapes_L0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #10
@@ -458,13 +391,10 @@ main_stkok        TCS
                 CMP     #10
                 BEQ     *+5
                 BRL     _libso_shapes_L0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #14
@@ -484,13 +414,10 @@ main_stkok        TCS
                 CMP     _fcc_long_b_hi
                 BEQ     *+5
                 BRL     _libso_shapes_L0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #18
@@ -513,13 +440,10 @@ main_stkok        TCS
                 CMP     #3
                 BEQ     *+5
                 BRL     _libso_shapes_L0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 INC
                 INC
@@ -527,13 +451,10 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0]
                 BEQ     *+5
                 BRL     _libso_shapes_L0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #26
@@ -543,13 +464,10 @@ main_stkok        TCS
                 TAX
                 CMP     #97
                 BNE     _libso_shapes_L0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #26
@@ -560,13 +478,10 @@ main_stkok        TCS
                 TAX
                 CMP     #98
                 BNE     _libso_shapes_L0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #30
@@ -578,13 +493,10 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #26
@@ -623,15 +535,13 @@ main_STKGUARD    EQU     0
 sink            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #sink_FRAMESIZE
                 DO      sink_STKGUARD
                 BCC     sink_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sink_stkok
 sink_stkovf       JMP     _fcc_stkoflow
                 FIN
-sink_stkok        TCS
+sink_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+sink_FRAMESIZE/256
@@ -645,10 +555,6 @@ sink_stkok        TCS
                 LDA     6+sink_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #sink_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

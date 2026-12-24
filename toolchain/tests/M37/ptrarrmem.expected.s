@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ptrarrmem.c
 ;---------------------------------------
@@ -30,24 +30,18 @@ main_stkok        TCS
                 LDA     #222
                 STA     _ptrarrmem_tbl+18
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_tbl+2
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_a
                 STA     _fcc_fpr1
                 PLA
@@ -80,24 +74,18 @@ main_stkok        TCS
                 RTL
 _ptrarrmem_L0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_tbl+6
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_b
                 STA     _fcc_fpr1
                 PLA
@@ -136,22 +124,16 @@ _ptrarrmem_L1
                 CLC
                 ADC     #_ptrarrmem_tbl+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_c
                 STA     _fcc_fpr1
                 PLA
@@ -236,13 +218,10 @@ _ptrarrmem_L5
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_tbl+2
                 STA     _fcc_fpr0
                 PLA
@@ -294,24 +273,18 @@ _ptrarrmem_L6
                 RTL
 _ptrarrmem_L7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_arr+2
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_a
                 STA     _fcc_fpr1
                 PLA
@@ -326,24 +299,18 @@ _ptrarrmem_L7
                 MX      %00
                 LDA     _fcc_fpr1+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_arr+34
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_c
                 STA     _fcc_fpr1
                 PLA
@@ -358,13 +325,10 @@ _ptrarrmem_L7
                 MX      %00
                 LDA     _fcc_fpr1+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_arr
                 STA     _fcc_fpr0
                 PLA
@@ -435,13 +399,10 @@ _ptrarrmem_L8
                 RTL
 _ptrarrmem_L9
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_arr+20
                 STA     _fcc_fpr0
                 PLA
@@ -514,13 +475,10 @@ _ptrarrmem_L10
                 RTL
 _ptrarrmem_L11
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_tbl
                 STA     _fcc_fpr0
                 PLA
@@ -541,13 +499,10 @@ _ptrarrmem_L11
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_a
                 STA     _fcc_fpr1
                 PLA
@@ -610,22 +565,15 @@ _ptrarrmem_L12
                 RTL
 _ptrarrmem_L13
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_b
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _ptrarrmem_a+2
                 TAY
@@ -633,24 +581,18 @@ _ptrarrmem_L13
                 STA     _ptrarrmem_a+4
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_tbl+2
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_ptrarrmem_a
                 STA     _fcc_fpr1
                 PLA

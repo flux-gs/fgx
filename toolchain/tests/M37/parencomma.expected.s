@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from parencomma.c
 ;---------------------------------------
@@ -34,20 +34,12 @@ main_stkok        TCS
                 CLC
                 ADC     #pc_a
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -76,20 +68,12 @@ main_stkok        TCS
                 CLC
                 ADC     #pc_b
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -109,19 +93,15 @@ main_stkok        TCS
                 CLC
                 ADC     #pc_v
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 DEC
@@ -151,13 +131,10 @@ main_stkok        TCS
                 LDA:    pc_v,X
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #pc_b
                 STA     _fcc_fpr1
                 PLA
@@ -176,13 +153,10 @@ main_stkok        TCS
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #pc_v
                 STA     _fcc_fpr1
                 PLA
@@ -217,8 +191,7 @@ _parencomma_L1
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
-                SEC
-                SBC     #1
+                DEC
                 STA     [_fcc_fpr0]
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -246,13 +219,10 @@ _parencomma_L3
                 LDA:    pc_v,X
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #pc_a
                 STA     _fcc_fpr1
                 PLA

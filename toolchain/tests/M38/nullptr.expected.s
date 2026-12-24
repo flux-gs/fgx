@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from nullptr.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 ident            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #ident_FRAMESIZE
                 DO      ident_STKGUARD
                 BCC     ident_stkovf
                 CMP     _fcc_stkfloor
                 BCS     ident_stkok
 ident_stkovf       JMP     _fcc_stkoflow
                 FIN
-ident_stkok        TCS
+ident_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+ident_FRAMESIZE/256
@@ -42,10 +40,6 @@ ident_stkok        TCS
                 FIN
                 STA     _fcc_fpr0
                 TAY
-                TSC
-                CLC
-                ADC     #ident_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -71,13 +65,10 @@ pick_stkok        TCS
                 AND     #$00FF
                 ORA     pick_sl_cached
                 BNE     _nullptr_L0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_nullptr_S2
                 STA     _fcc_fpr0
                 STA     pick_sl_cached
@@ -96,16 +87,11 @@ _nullptr_L0
                 FIN
                 CMP     #0
                 BEQ     _nullptr_L1
-                SEP     #$20
-                MX      %10
                 LDA     pick_sl_cached+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     pick_sl_cached
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL ident
                 PLY
                 PLY
@@ -116,10 +102,6 @@ _nullptr_L1
                 STZ     _fcc_fpr0+2
 _nullptr_L2
                 TAY
-                TSC
-                CLC
-                ADC     #pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -170,9 +152,8 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA:    _nullptr_tab,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL ident
                 PLY
                 PLY
@@ -265,8 +246,7 @@ _nullptr_L4
                 PHA
                 FGX2_FARCALL pick
                 PLY
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
@@ -302,8 +282,7 @@ _nullptr_L6
                 MX      %00
                 LDA:    _nullptr_tab,X
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from g54_fnfield_null.c
 ;---------------------------------------
@@ -8,23 +8,17 @@
 one            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #one_FRAMESIZE
                 DO      one_STKGUARD
                 BCC     one_stkovf
                 CMP     _fcc_stkfloor
                 BCS     one_stkok
 one_stkovf       JMP     _fcc_stkoflow
                 FIN
-one_stkok        TCS
+one_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #one_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -46,13 +40,8 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     _g54_fnfield_null_FA0
-                SEP     #$20
-                MX      %10
                 LDA     _g54_fnfield_null_FA0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _g54_fnfield_null_FA0
                 STA     sa+2
                 TAY
@@ -62,18 +51,14 @@ main_stkok        TCS
                 LDA     #0
                 STA     sa+2
                 TAY
-                LDA     #0
-                STA     sa+4
+                STZ     sa+4
                 TYA
                 STZ     _fcc_fpr0+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #sa+2
                 STA     _fcc_fpr0
                 PLA

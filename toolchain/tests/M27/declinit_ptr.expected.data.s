@@ -1,7 +1,7 @@
 ;---------------------------------------
 ; fcc 0.0 — data segment for declinit_ptr.c
 ;---------------------------------------
-                FGX2_MODE 2
+                FGX2_MODE 3
 _declinit_ptr_FA0       FGX2_LONG_PTR _Fa;f7;0
 
 ;-------------------------------

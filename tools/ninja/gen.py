@@ -509,7 +509,8 @@ def parse_tools():
     the entry into code segments itself), split (one entry TU too big for a
     bank: compiled with --sections and its functions packed one by one),
     split_tus (tu.list files of a pack tool that are each too big for a bank,
-    packed the same way),
+    packed the same way), order (which of a pack tool's units open each bank:
+    fgx_dyn's --order),
     stack_pad (bytes), gen + gen_script
     (headers the script writes, given their directory, before any compile;
     gen_deps are what it reads)."""
@@ -525,7 +526,7 @@ def parse_tools():
             static=t.get("static", False),
             main=t.get("main", ""), commons=t.get("commons", False),
             pack=t.get("pack", False), split=t.get("split", False),
-            split_tus=t.get("split_tus", []),
+            split_tus=t.get("split_tus", []), order=t.get("order", ""),
             stack_pad=t.get("stack_pad", 0),
             gen=t.get("gen", []), gen_script=t.get("gen_script", ""),
             gen_deps=t.get("gen_deps", []))
@@ -596,6 +597,8 @@ def direct_link_edges(lines, name, kind, src, tus, rec):
         if split_tus:
             codesegs += " --pack-split " + ",".join(
                 f"{b}/{t}.s" for t in tu_stems if t in split_tus)
+        if rec["order"]:
+            codesegs += " --order " + rec["order"]
     else:
         code0 = [f"{b}/{name}.s"] + [f"{b}/{t}.s" for t in tu_stems if t not in seg3 | seg4]
         codesegs = "".join(
@@ -2512,7 +2515,7 @@ def emit(tools, out_path):
                                                         src, tus, rec)
         lines.append(
             f"build bin/{name}.bin: dynlink {' '.join(alls)} {' '.join(data)} | "
-            + " ".join(DYN_INPUTS) + "\n"
+            + " ".join(DYN_INPUTS + ([rec["order"]] if rec["order"] else [])) + "\n"
             f"  name = {name}\n  dir = {b}/dyn.ld\n  code = {','.join(code0)}\n"
             f"  codesegs ={codesegs}\n  data = {','.join(data)}\n  libs = {dlibs}")
         built.append(name)

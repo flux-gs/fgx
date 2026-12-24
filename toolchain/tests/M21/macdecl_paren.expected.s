@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from macdecl_paren.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 add7            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #add7_FRAMESIZE
                 DO      add7_STKGUARD
                 BCC     add7_stkovf
                 CMP     _fcc_stkfloor
                 BCS     add7_stkok
 add7_stkovf       JMP     _fcc_stkoflow
                 FIN
-add7_stkok        TCS
+add7_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #7
@@ -36,10 +34,6 @@ add7_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #add7_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -50,22 +44,16 @@ add7_STKGUARD    EQU     0
 noop            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #noop_FRAMESIZE
                 DO      noop_STKGUARD
                 BCC     noop_stkovf
                 CMP     _fcc_stkfloor
                 BCS     noop_stkok
 noop_stkovf       JMP     _fcc_stkoflow
                 FIN
-noop_stkok        TCS
+noop_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 TAY
-                TSC
-                CLC
-                ADC     #noop_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -76,15 +64,13 @@ noop_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 FGX2_FARCALL noop
@@ -93,10 +79,6 @@ main_stkok        TCS
                 FGX2_FARCALL add7
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

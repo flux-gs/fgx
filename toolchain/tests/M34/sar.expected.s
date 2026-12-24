@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from sar.c
 ;---------------------------------------
@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #$FFF0
                 STA     si
                 CMP     #$8000
@@ -30,8 +29,7 @@ main_stkok        TCS
                 CMP     #$FFFC
                 BNE     _sar_L0
                 LDA     _fcc_img0
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img0
 _sar_L0
                 LDA     #$FFFF
@@ -41,8 +39,8 @@ _sar_L0
                 CMP     #$FFFF
                 BNE     _sar_L1
                 LDA     _fcc_img0
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_img0
 _sar_L1
                 LDA     #32768

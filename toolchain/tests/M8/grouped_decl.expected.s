@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from grouped_decl.c
 ;---------------------------------------
@@ -23,13 +23,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_grouped_decl_e+8
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #10
                 SEP     #$20
                 MX      %10
@@ -38,34 +35,15 @@ main_stkok        TCS
                 MX      %00
                 LDA     #5
                 STA     _grouped_decl_e+12
-                LDA     #_grouped_decl_g
-                PHA
-                LDA     #3
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #20
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _grouped_decl_g+3
                 REP     #$20
                 MX      %00
-                PLA
                 LDA     #4
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -73,13 +51,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     _grouped_decl_gp+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_grouped_decl_g+3
                 STA     _fcc_fpr0
                 PLA
@@ -103,12 +78,8 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                SEP     #$20
-                MX      %10
                 LDA     _grouped_decl_gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _grouped_decl_gp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]

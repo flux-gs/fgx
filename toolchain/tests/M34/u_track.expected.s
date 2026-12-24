@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from u_track.c
 ;---------------------------------------
@@ -8,23 +8,17 @@
 uret            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #uret_FRAMESIZE
                 DO      uret_STKGUARD
                 BCC     uret_stkovf
                 CMP     _fcc_stkfloor
                 BCS     uret_stkok
 uret_stkovf       JMP     _fcc_stkoflow
                 FIN
-uret_stkok        TCS
+uret_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #36864
                 TAY
-                TSC
-                CLC
-                ADC     #uret_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -48,33 +42,15 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
-                LDA     #garr
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #36864
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     garr+2
                 LDA     #36864
                 STA     gs+0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gs
                 STA     _fcc_fpr0
                 PLA
@@ -93,8 +69,7 @@ main_stkok        TCS
                 BCS     _u_track_L0
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
-                CLC
-                ADC     #1
+                INC
                 STA     9,S   ; fccstk d=0 b=9
 _u_track_L0
                 FGX2_FARCALL uret
@@ -104,16 +79,12 @@ _u_track_L0
                 CMP     _fcc_tmp_b
                 BCS     _u_track_L1
                 LDA     9,S   ; fccstk d=0 b=9
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     9,S   ; fccstk d=0 b=9
 _u_track_L1
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]

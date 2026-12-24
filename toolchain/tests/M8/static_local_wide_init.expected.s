@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from static_local_wide_init.c
 ;---------------------------------------
@@ -37,12 +37,9 @@ f_stkok        TCS
                 PHA
                 LDA     #16368
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -59,13 +56,10 @@ f_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #f_sl_d
                 STA     _fcc_fpr0
                 PLA
@@ -173,10 +167,7 @@ f_stkok        TCS
                 LDA:    f_sl_fl+2,X
                 STA     _fcc_long_hi
                 LDA:    f_sl_fl,X
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #1
                 ASL
@@ -276,10 +267,6 @@ f_stkok        TCS
                 INC
                 INC
                 TAY
-                TSC
-                CLC
-                ADC     #f_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

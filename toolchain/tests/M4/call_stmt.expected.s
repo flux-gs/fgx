@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from call_stmt.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 sideef            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #sideef_FRAMESIZE
                 DO      sideef_STKGUARD
                 BCC     sideef_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sideef_stkok
 sideef_stkovf       JMP     _fcc_stkoflow
                 FIN
-sideef_stkok        TCS
+sideef_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+sideef_FRAMESIZE/256
@@ -45,10 +43,6 @@ sideef_stkok        TCS
                 STA     [_fcc_fpr0]
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #sideef_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -72,18 +66,12 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL sideef
                 PLY
                 PLY

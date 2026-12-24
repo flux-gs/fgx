@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from fnptr_ptr.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 add            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #add_FRAMESIZE
                 DO      add_STKGUARD
                 BCC     add_stkovf
                 CMP     _fcc_stkfloor
                 BCS     add_stkok
 add_stkovf       JMP     _fcc_stkoflow
                 FIN
-add_stkok        TCS
+add_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+add_FRAMESIZE/256
@@ -32,10 +30,6 @@ add_stkok        TCS
                 TAX
                 INC
                 TAY
-                TSC
-                CLC
-                ADC     #add_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -46,15 +40,13 @@ add_STKGUARD    EQU     0
 dbl            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #dbl_FRAMESIZE
                 DO      dbl_STKGUARD
                 BCC     dbl_stkovf
                 CMP     _fcc_stkfloor
                 BCS     dbl_stkok
 dbl_stkovf       JMP     _fcc_stkoflow
                 FIN
-dbl_stkok        TCS
+dbl_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+dbl_FRAMESIZE/256
@@ -69,10 +61,6 @@ dbl_stkok        TCS
                 FIN
                 ASL
                 TAY
-                TSC
-                CLC
-                ADC     #dbl_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -83,15 +71,13 @@ dbl_STKGUARD    EQU     0
 neg            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #neg_FRAMESIZE
                 DO      neg_STKGUARD
                 BCC     neg_stkovf
                 CMP     _fcc_stkfloor
                 BCS     neg_stkok
 neg_stkovf       JMP     _fcc_stkoflow
                 FIN
-neg_stkok        TCS
+neg_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+neg_FRAMESIZE/256
@@ -107,10 +93,6 @@ neg_stkok        TCS
                 EOR     #$FFFF
                 INC
                 TAY
-                TSC
-                CLC
-                ADC     #neg_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -174,8 +156,7 @@ kr_stkok        TCS
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #20
-                PHA
+                PEA     20
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -200,10 +181,6 @@ _fnptr_ptr_L0
                 TCS
                 TYA
                 TAY
-                TSC
-                CLC
-                ADC     #kr_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -259,11 +236,9 @@ ansi_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #20
                 PHA
+                PEA     20
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -288,10 +263,6 @@ _fnptr_ptr_L1
                 TCS
                 TYA
                 TAY
-                TSC
-                CLC
-                ADC     #ansi_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -347,11 +318,9 @@ arr_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #20
                 PHA
+                PEA     20
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -376,10 +345,6 @@ _fnptr_ptr_L2
                 TCS
                 TYA
                 TAY
-                TSC
-                CLC
-                ADC     #arr_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -443,8 +408,7 @@ tdp_stkok        TCS
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -515,11 +479,9 @@ _fnptr_ptr_L3
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #1
                 PHA
+                PEA     1
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -548,10 +510,6 @@ _fnptr_ptr_L4
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #tdp_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -579,13 +537,10 @@ main_stkok        TCS
                 CLC
                 ADC     #t
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     11,S   ; fccstk d=0 b=11
                 LDA     _fcc_fpr0
@@ -593,13 +548,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     17,S   ; fccstk d=0 b=17
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t
                 STA     _fcc_fpr0
                 PLA
@@ -630,8 +582,7 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -677,11 +628,9 @@ _fnptr_ptr_L7
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #3
                 PHA
+                PEA     3
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -732,8 +681,7 @@ _fnptr_ptr_L8
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -762,8 +710,7 @@ _fnptr_ptr_L9
                 BEQ     _fnptr_ptr_L5
 _fnptr_ptr_L6
                 LDA     17,S   ; fccstk d=0 b=17
-                CLC
-                ADC     #1
+                INC
                 STA     17,S   ; fccstk d=0 b=17
 _fnptr_ptr_L5
                 LDA     3,S   ; fccstk d=0 b=3
@@ -782,11 +729,9 @@ _fnptr_ptr_L5
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #7
                 PHA
+                PEA     7
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -812,8 +757,7 @@ _fnptr_ptr_L12
                 TYA
                 CMP     #$FFF9
                 BNE     _fnptr_ptr_L11
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     5,S   ; fccstk d=2 b=3
                 STA     _fcc_fpr0+2
                 LDA     3,S   ; fccstk d=2 b=1
@@ -830,11 +774,9 @@ _fnptr_ptr_L12
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #5
                 PHA
+                PEA     5
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -863,18 +805,14 @@ _fnptr_ptr_L13
                 BEQ     _fnptr_ptr_L10
 _fnptr_ptr_L11
                 LDA     17,S   ; fccstk d=0 b=17
-                CLC
-                ADC     #1
+                INC
                 STA     17,S   ; fccstk d=0 b=17
 _fnptr_ptr_L10
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t+4
                 STA     _fcc_fpr0
                 PLA
@@ -882,12 +820,7 @@ _fnptr_ptr_L10
                 STA     gpp
                 LDA     _fcc_fpr0+2
                 STA     gpp+2
-                SEP     #$20
-                MX      %10
-                LDA     gpp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gpp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -896,11 +829,9 @@ _fnptr_ptr_L10
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #5
                 PHA
+                PEA     5
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -932,12 +863,8 @@ _fnptr_ptr_L16
                 ASL
                 TAX
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     gpp+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gpp
                 CLC
                 ADC     _fcc_tmp_b
@@ -947,11 +874,9 @@ _fnptr_ptr_L16
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #5
                 PHA
+                PEA     5
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -979,16 +904,11 @@ _fnptr_ptr_L17
                 BEQ     _fnptr_ptr_L14
 _fnptr_ptr_L15
                 LDA     17,S   ; fccstk d=0 b=17
-                CLC
-                ADC     #1
+                INC
                 STA     17,S   ; fccstk d=0 b=17
 _fnptr_ptr_L14
-                SEP     #$20
-                MX      %10
                 LDA     gi+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gi
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -997,11 +917,9 @@ _fnptr_ptr_L14
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #8
                 PHA
+                PEA     8
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -1052,8 +970,7 @@ _fnptr_ptr_L20
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -1081,27 +998,19 @@ _fnptr_ptr_L21
                 BEQ     _fnptr_ptr_L18
 _fnptr_ptr_L19
                 LDA     17,S   ; fccstk d=0 b=17
-                CLC
-                ADC     #1
+                INC
                 STA     17,S   ; fccstk d=0 b=17
 _fnptr_ptr_L18
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     o+2
                 TAY
@@ -1109,13 +1018,10 @@ _fnptr_ptr_L18
                 STA     o+4
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #o
                 STA     _fcc_fpr0
                 PLA
@@ -1133,11 +1039,9 @@ _fnptr_ptr_L18
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #9
                 PHA
+                PEA     9
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -1176,11 +1080,9 @@ _fnptr_ptr_L24
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #9
                 PHA
+                PEA     9
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -1209,16 +1111,11 @@ _fnptr_ptr_L25
                 BEQ     _fnptr_ptr_L22
 _fnptr_ptr_L23
                 LDA     17,S   ; fccstk d=0 b=17
-                CLC
-                ADC     #1
+                INC
                 STA     17,S   ; fccstk d=0 b=17
 _fnptr_ptr_L22
-                SEP     #$20
-                MX      %10
                 LDA     op+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     op
                 STA     _fcc_fpr0
                 LDY     #2
@@ -1236,11 +1133,9 @@ _fnptr_ptr_L22
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #1
                 PHA
+                PEA     1
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -1267,12 +1162,8 @@ _fnptr_ptr_L28
                 TAX
                 CMP     #2
                 BNE     _fnptr_ptr_L27
-                SEP     #$20
-                MX      %10
                 LDA     op+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     op
                 STA     _fcc_fpr0
                 LDY     #2
@@ -1296,11 +1187,9 @@ _fnptr_ptr_L28
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #1
                 PHA
+                PEA     1
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -1328,8 +1217,7 @@ _fnptr_ptr_L29
                 BEQ     _fnptr_ptr_L26
 _fnptr_ptr_L27
                 LDA     17,S   ; fccstk d=0 b=17
-                CLC
-                ADC     #1
+                INC
                 STA     17,S   ; fccstk d=0 b=17
 _fnptr_ptr_L26
                 LDA     #1
@@ -1338,13 +1226,10 @@ _fnptr_ptr_L26
                 CLC
                 ADC     #t
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -1355,13 +1240,10 @@ _fnptr_ptr_L26
                 CMP     #40
                 BNE     _fnptr_ptr_L31
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t
                 STA     _fcc_fpr0
                 PLA
@@ -1374,13 +1256,10 @@ _fnptr_ptr_L26
                 CMP     #40
                 BNE     _fnptr_ptr_L31
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t
                 STA     _fcc_fpr0
                 PLA
@@ -1393,18 +1272,14 @@ _fnptr_ptr_L26
                 BEQ     _fnptr_ptr_L30
 _fnptr_ptr_L31
                 LDA     17,S   ; fccstk d=0 b=17
-                CLC
-                ADC     #1
+                INC
                 STA     17,S   ; fccstk d=0 b=17
 _fnptr_ptr_L30
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #t
                 STA     _fcc_fpr0
                 PLA
@@ -1417,8 +1292,7 @@ _fnptr_ptr_L30
                 CMP     #4
                 BEQ     _fnptr_ptr_L32
                 LDA     17,S   ; fccstk d=0 b=17
-                CLC
-                ADC     #1
+                INC
                 STA     17,S   ; fccstk d=0 b=17
 _fnptr_ptr_L32
                 LDA     #2
@@ -1427,13 +1301,10 @@ _fnptr_ptr_L32
                 CLC
                 ADC     #t
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     15,S   ; fccstk d=0 b=15
                 LDA     _fcc_fpr0
@@ -1444,11 +1315,9 @@ _fnptr_ptr_L32
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #3
                 PHA
+                PEA     3
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -1490,11 +1359,9 @@ _fnptr_ptr_L35
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #4
                 PHA
+                PEA     4
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -1522,20 +1389,14 @@ _fnptr_ptr_L36
                 BEQ     _fnptr_ptr_L33
 _fnptr_ptr_L34
                 LDA     17,S   ; fccstk d=0 b=17
-                CLC
-                ADC     #1
+                INC
                 STA     17,S   ; fccstk d=0 b=17
 _fnptr_ptr_L33
                 LDA     _fnptr_ptr_FA37+2
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     _fnptr_ptr_FA37
                 STA     5,S   ; fccstk d=0 b=5
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -1548,12 +1409,8 @@ _fnptr_ptr_L33
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fnptr_ptr_FA38+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fnptr_ptr_FA38
                 STA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -1564,8 +1421,7 @@ _fnptr_ptr_L33
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #21
-                PHA
+                PEA     21
                 LDA     9,S   ; fccstk d=2 b=7
                 STA     _fcc_fpr0+2
                 LDA     7,S   ; fccstk d=2 b=5
@@ -1605,11 +1461,9 @@ _fnptr_ptr_L41
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #2
                 PHA
+                PEA     2
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -1637,8 +1491,7 @@ _fnptr_ptr_L42
                 BEQ     _fnptr_ptr_L39
 _fnptr_ptr_L40
                 LDA     17,S   ; fccstk d=0 b=17
-                CLC
-                ADC     #1
+                INC
                 STA     17,S   ; fccstk d=0 b=17
 _fnptr_ptr_L39
                 LDA     #4
@@ -1655,8 +1508,7 @@ _fnptr_ptr_L39
                 BEQ     _fnptr_ptr_L43
 _fnptr_ptr_L44
                 LDA     17,S   ; fccstk d=0 b=17
-                CLC
-                ADC     #1
+                INC
                 STA     17,S   ; fccstk d=0 b=17
 _fnptr_ptr_L43
                 LDA     17,S   ; fccstk d=0 b=17

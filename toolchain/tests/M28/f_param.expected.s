@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from f_param.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 addf            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #addf_FRAMESIZE
                 DO      addf_STKGUARD
                 BCC     addf_stkovf
                 CMP     _fcc_stkfloor
                 BCS     addf_stkok
 addf_stkovf       JMP     _fcc_stkoflow
                 FIN
-addf_stkok        TCS
+addf_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+addf_FRAMESIZE/256
@@ -40,10 +38,7 @@ addf_stkok        TCS
                 ELSE
                 LDA     6+addf_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+addf_FRAMESIZE/256
                 TSC
@@ -76,10 +71,6 @@ addf_stkok        TCS
                 TYA
                 JSR     _fcc_fadd
                 TAY
-                TSC
-                CLC
-                ADC     #addf_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -90,15 +81,13 @@ addf_STKGUARD    EQU     0
 scale            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #scale_FRAMESIZE
                 DO      scale_STKGUARD
                 BCC     scale_stkovf
                 CMP     _fcc_stkfloor
                 BCS     scale_stkok
 scale_stkovf       JMP     _fcc_stkoflow
                 FIN
-scale_stkok        TCS
+scale_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+scale_FRAMESIZE/256
@@ -148,10 +137,6 @@ scale_stkok        TCS
                 TYA
                 JSR     _fcc_fmul
                 TAY
-                TSC
-                CLC
-                ADC     #scale_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -162,15 +147,13 @@ scale_STKGUARD    EQU     0
 negf            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #negf_FRAMESIZE
                 DO      negf_STKGUARD
                 BCC     negf_stkovf
                 CMP     _fcc_stkfloor
                 BCS     negf_stkok
 negf_stkovf       JMP     _fcc_stkoflow
                 FIN
-negf_stkok        TCS
+negf_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+negf_FRAMESIZE/256
@@ -196,10 +179,6 @@ negf_stkok        TCS
                 FIN
                 JSR     _fcc_fneg
                 TAY
-                TSC
-                CLC
-                ADC     #negf_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -223,10 +202,8 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 TAY
@@ -236,16 +213,11 @@ main_stkok        TCS
                 PHA
                 LDA     #16376
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL addf
                 PLY
@@ -258,10 +230,6 @@ main_stkok        TCS
                 BEQ     _f_param_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -269,10 +237,8 @@ main_stkok        TCS
 _f_param_L0
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 TAY
@@ -282,16 +248,11 @@ _f_param_L0
                 PHA
                 LDA     #16452
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL addf
                 PLY
@@ -304,29 +265,19 @@ _f_param_L0
                 BEQ     _f_param_L1
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _f_param_L1
-                LDA     #14
-                PHA
+                PEA     14
                 LDA     #16392
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL scale
                 PLY
@@ -338,10 +289,6 @@ _f_param_L1
                 BEQ     _f_param_L2
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -349,10 +296,8 @@ _f_param_L1
 _f_param_L2
                 LDA     #16453
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 TAY
                 LDA     _fcc_q3
@@ -360,10 +305,7 @@ _f_param_L2
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dtof
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL negf
                 PLY
@@ -374,10 +316,6 @@ _f_param_L2
                 BEQ     _f_param_L3
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -385,10 +323,6 @@ _f_param_L2
 _f_param_L3
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

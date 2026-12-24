@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from parenpair.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 _parenpair_one            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_parenpair_one_FRAMESIZE
                 DO      _parenpair_one_STKGUARD
                 BCC     _parenpair_one_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _parenpair_one_stkok
 _parenpair_one_stkovf       JMP     _fcc_stkoflow
                 FIN
-_parenpair_one_stkok        TCS
+_parenpair_one_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_parenpair_one_FRAMESIZE/256
@@ -30,10 +28,6 @@ _parenpair_one_stkok        TCS
                 LDA     6+_parenpair_one_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #_parenpair_one_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -62,12 +56,7 @@ _parenpair_sum_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     _fcc_img3
                 TYA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TSC
                 CLC
                 ADC     #6+_parenpair_sum_FRAMESIZE
@@ -123,7 +112,10 @@ _parenpair_L0
                 STA     6+_parenpair_sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 LDA     _fcc_tmp_b
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -191,8 +183,7 @@ _parenpair_L2
                 TYA
                 BRL     _parenpair_L0
 _parenpair_L1
-                LDA     #0
-                STA     _fcc_fpr0
+                STZ     _fcc_fpr0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img1
@@ -227,12 +218,7 @@ _parenpair_mixed_stkovf       JMP     _fcc_stkoflow
 _parenpair_mixed_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TSC
                 CLC
                 ADC     #6+_parenpair_mixed_FRAMESIZE
@@ -356,8 +342,7 @@ _parenpair_mixed_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     _fcc_img3
                 TYA
-                LDA     #0
-                STA     _fcc_fpr0
+                STZ     _fcc_fpr0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img1
@@ -398,12 +383,7 @@ main_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     #2
                 STA     5,S   ; fccstk d=0 b=5
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
@@ -463,12 +443,7 @@ _parenpair_L5
                 STA     17,S   ; fccstk d=0 b=17
                 LDA     _fcc_fpr0
                 STA     15,S   ; fccstk d=0 b=15
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
@@ -506,12 +481,9 @@ _parenpair_L6
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _parenpair_L7
-                LDA     #12
-                PHA
-                LDA     #20
-                PHA
-                LDA     #10
-                PHA
+                PEA     12
+                PEA     20
+                PEA     10
                 LDA     #3
                 PHA
                 FGX2_FARCALL _parenpair_sum
@@ -534,15 +506,11 @@ _parenpair_L7
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _parenpair_L8
-                LDA     #7
-                PHA
+                PEA     7
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #2
                 PHA

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from init_md_elide.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 _init_md_elide_sl            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_init_md_elide_sl_FRAMESIZE
                 DO      _init_md_elide_sl_STKGUARD
                 BCC     _init_md_elide_sl_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _init_md_elide_sl_stkok
 _init_md_elide_sl_stkovf       JMP     _fcc_stkoflow
                 FIN
-_init_md_elide_sl_stkok        TCS
+_init_md_elide_sl_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
@@ -69,10 +67,6 @@ _init_md_elide_sl_stkok        TCS
 _init_md_elide_L1
                 LDA     #13
                 TAY
-                TSC
-                CLC
-                ADC     #_init_md_elide_sl_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -129,10 +123,6 @@ _init_md_elide_L0
 _init_md_elide_L3
                 LDA     #14
                 TAY
-                TSC
-                CLC
-                ADC     #_init_md_elide_sl_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -187,10 +177,6 @@ _init_md_elide_L2
 _init_md_elide_L5
                 LDA     #15
                 TAY
-                TSC
-                CLC
-                ADC     #_init_md_elide_sl_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -232,10 +218,6 @@ _init_md_elide_L4
 _init_md_elide_L7
                 LDA     #16
                 TAY
-                TSC
-                CLC
-                ADC     #_init_md_elide_sl_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -243,10 +225,6 @@ _init_md_elide_L7
 _init_md_elide_L6
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #_init_md_elide_sl_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -298,12 +276,9 @@ main_stkok        TCS
                 PHA
                 LDA     #16368
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -320,10 +295,13 @@ main_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _init_md_elide_L10
                 LDA     #0
-                BRA     *+5
+                BRA     _init_md_elide_L11
+_init_md_elide_L10
                 LDA     #1
+_init_md_elide_L11
+                CMP     #0
                 BEQ     *+5
                 BRL     _init_md_elide_L9
                 LDA     #0
@@ -356,12 +334,9 @@ main_stkok        TCS
                 PHA
                 LDA     #16404
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -378,10 +353,13 @@ main_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _init_md_elide_L12
                 LDA     #0
-                BRA     *+5
+                BRA     _init_md_elide_L13
+_init_md_elide_L12
                 LDA     #1
+_init_md_elide_L13
+                CMP     #0
                 BNE     _init_md_elide_L9
                 LDA     #1
                 ASL
@@ -412,12 +390,9 @@ main_stkok        TCS
                 PHA
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -434,10 +409,13 @@ main_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _init_md_elide_L14
                 LDA     #0
-                BRA     *+5
+                BRA     _init_md_elide_L15
+_init_md_elide_L14
                 LDA     #1
+_init_md_elide_L15
+                CMP     #0
                 BEQ     _init_md_elide_L8
 _init_md_elide_L9
                 LDA     #1
@@ -481,12 +459,9 @@ _init_md_elide_L8
                 PHA
                 LDA     #16412
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -503,12 +478,15 @@ _init_md_elide_L8
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _init_md_elide_L18
                 LDA     #0
-                BRA     *+5
+                BRA     _init_md_elide_L19
+_init_md_elide_L18
                 LDA     #1
+_init_md_elide_L19
+                CMP     #0
                 BEQ     *+5
-                BRL     _init_md_elide_L11
+                BRL     _init_md_elide_L17
                 LDA     #3
                 ASL
                 CLC
@@ -537,14 +515,10 @@ _init_md_elide_L8
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q3
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -561,12 +535,14 @@ _init_md_elide_L8
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _init_md_elide_L20
                 LDA     #0
-                BRA     *+5
+                BRA     _init_md_elide_L21
+_init_md_elide_L20
                 LDA     #1
-                BEQ     *+5
-                BRL     _init_md_elide_L11
+_init_md_elide_L21
+                CMP     #0
+                BNE     _init_md_elide_L17
                 LDA     #3
                 ASL
                 CLC
@@ -595,14 +571,10 @@ _init_md_elide_L8
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q3
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -619,12 +591,15 @@ _init_md_elide_L8
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _init_md_elide_L22
                 LDA     #0
-                BRA     *+5
+                BRA     _init_md_elide_L23
+_init_md_elide_L22
                 LDA     #1
-                BEQ     _init_md_elide_L10
-_init_md_elide_L11
+_init_md_elide_L23
+                CMP     #0
+                BEQ     _init_md_elide_L16
+_init_md_elide_L17
                 LDA     #2
                 TAY
                 TSC
@@ -635,7 +610,7 @@ _init_md_elide_L11
                 STA     _fcc_fb
                 TYA
                 RTL
-_init_md_elide_L10
+_init_md_elide_L16
                 LDA     #0
                 ASL
                 CLC
@@ -654,7 +629,7 @@ _init_md_elide_L10
                 LDA:    ml,X
                 TAX
                 CMP     #28
-                BNE     _init_md_elide_L13
+                BNE     _init_md_elide_L25
                 LDA     #1
                 ASL
                 INC
@@ -672,7 +647,7 @@ _init_md_elide_L10
                 LDA:    ml,X
                 TAX
                 CMP     #29
-                BNE     _init_md_elide_L13
+                BNE     _init_md_elide_L25
                 LDA     #1
                 ASL
                 INC
@@ -690,8 +665,8 @@ _init_md_elide_L10
                 LDA:    ml,X
                 TAX
                 CMP     #31
-                BEQ     _init_md_elide_L12
-_init_md_elide_L13
+                BEQ     _init_md_elide_L24
+_init_md_elide_L25
                 LDA     #3
                 TAY
                 TSC
@@ -702,7 +677,7 @@ _init_md_elide_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_init_md_elide_L12
+_init_md_elide_L24
                 LDA     #0
                 ASL
                 ASL
@@ -717,7 +692,7 @@ _init_md_elide_L12
                 LDA:    mix,X
                 TAX
                 CMP     #2
-                BNE     _init_md_elide_L15
+                BNE     _init_md_elide_L27
                 LDA     #1
                 ASL
                 ASL
@@ -732,7 +707,7 @@ _init_md_elide_L12
                 LDA:    mix,X
                 TAX
                 CMP     #3
-                BNE     _init_md_elide_L15
+                BNE     _init_md_elide_L27
                 LDA     #1
                 ASL
                 ASL
@@ -747,8 +722,8 @@ _init_md_elide_L12
                 LDA:    mix,X
                 TAX
                 CMP     #4
-                BEQ     _init_md_elide_L14
-_init_md_elide_L15
+                BEQ     _init_md_elide_L26
+_init_md_elide_L27
                 LDA     #4
                 TAY
                 TSC
@@ -759,7 +734,7 @@ _init_md_elide_L15
                 STA     _fcc_fb
                 TYA
                 RTL
-_init_md_elide_L14
+_init_md_elide_L26
                 LDA     #2
                 ASL
                 ASL
@@ -774,7 +749,7 @@ _init_md_elide_L14
                 LDA:    mix,X
                 TAX
                 CMP     #5
-                BNE     _init_md_elide_L17
+                BNE     _init_md_elide_L29
                 LDA     #2
                 ASL
                 ASL
@@ -788,8 +763,8 @@ _init_md_elide_L14
                 TAX
                 LDA:    mix,X
                 CMP     #0
-                BEQ     _init_md_elide_L16
-_init_md_elide_L17
+                BEQ     _init_md_elide_L28
+_init_md_elide_L29
                 LDA     #5
                 TAY
                 TSC
@@ -800,11 +775,11 @@ _init_md_elide_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_init_md_elide_L16
+_init_md_elide_L28
                 LDA     #12
                 TAX
                 CMP     #12
-                BEQ     _init_md_elide_L18
+                BEQ     _init_md_elide_L30
                 LDA     #6
                 TAY
                 TSC
@@ -815,7 +790,7 @@ _init_md_elide_L16
                 STA     _fcc_fb
                 TYA
                 RTL
-_init_md_elide_L18
+_init_md_elide_L30
                 LDA     #1
                 ASL
                 INC
@@ -831,7 +806,7 @@ _init_md_elide_L18
                 LDA:    unsized,X
                 TAX
                 CMP     #4
-                BNE     _init_md_elide_L20
+                BNE     _init_md_elide_L32
                 LDA     #1
                 ASL
                 INC
@@ -846,7 +821,7 @@ _init_md_elide_L18
                 TAX
                 LDA:    unsized,X
                 CMP     #0
-                BNE     _init_md_elide_L20
+                BNE     _init_md_elide_L32
                 LDA     #1
                 ASL
                 INC
@@ -861,8 +836,8 @@ _init_md_elide_L18
                 TAX
                 LDA:    unsized,X
                 CMP     #0
-                BEQ     _init_md_elide_L19
-_init_md_elide_L20
+                BEQ     _init_md_elide_L31
+_init_md_elide_L32
                 LDA     #7
                 TAY
                 TSC
@@ -873,7 +848,7 @@ _init_md_elide_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_init_md_elide_L19
+_init_md_elide_L31
                 LDA     #0
                 ASL
                 ASL
@@ -895,7 +870,7 @@ _init_md_elide_L19
                 LDA:    cube,X
                 TAX
                 CMP     #1
-                BNE     _init_md_elide_L22
+                BNE     _init_md_elide_L34
                 LDA     #0
                 ASL
                 ASL
@@ -917,8 +892,8 @@ _init_md_elide_L19
                 LDA:    cube,X
                 TAX
                 CMP     #2
-                BEQ     _init_md_elide_L21
-_init_md_elide_L22
+                BEQ     _init_md_elide_L33
+_init_md_elide_L34
                 LDA     #8
                 TAY
                 TSC
@@ -929,7 +904,7 @@ _init_md_elide_L22
                 STA     _fcc_fb
                 TYA
                 RTL
-_init_md_elide_L21
+_init_md_elide_L33
                 LDA     #0
                 ASL
                 ASL
@@ -951,7 +926,7 @@ _init_md_elide_L21
                 LDA:    cube,X
                 TAX
                 CMP     #3
-                BNE     _init_md_elide_L24
+                BNE     _init_md_elide_L36
                 LDA     #0
                 ASL
                 ASL
@@ -972,8 +947,8 @@ _init_md_elide_L21
                 TAX
                 LDA:    cube,X
                 CMP     #0
-                BEQ     _init_md_elide_L23
-_init_md_elide_L24
+                BEQ     _init_md_elide_L35
+_init_md_elide_L36
                 LDA     #9
                 TAY
                 TSC
@@ -984,7 +959,7 @@ _init_md_elide_L24
                 STA     _fcc_fb
                 TYA
                 RTL
-_init_md_elide_L23
+_init_md_elide_L35
                 LDA     #1
                 ASL
                 ASL
@@ -1006,7 +981,7 @@ _init_md_elide_L23
                 LDA:    cube,X
                 TAX
                 CMP     #4
-                BNE     _init_md_elide_L26
+                BNE     _init_md_elide_L38
                 LDA     #1
                 ASL
                 ASL
@@ -1027,8 +1002,8 @@ _init_md_elide_L23
                 TAX
                 LDA:    cube,X
                 CMP     #0
-                BEQ     _init_md_elide_L25
-_init_md_elide_L26
+                BEQ     _init_md_elide_L37
+_init_md_elide_L38
                 LDA     #10
                 TAY
                 TSC
@@ -1039,7 +1014,7 @@ _init_md_elide_L26
                 STA     _fcc_fb
                 TYA
                 RTL
-_init_md_elide_L25
+_init_md_elide_L37
                 LDA     #0
                 ASL
                 ASL
@@ -1061,10 +1036,10 @@ _init_md_elide_L25
                 LDX     #1
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _init_md_elide_L28
+                BNE     _init_md_elide_L40
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _init_md_elide_L28
+                BNE     _init_md_elide_L40
                 LDA     #1
                 ASL
                 ASL
@@ -1086,10 +1061,10 @@ _init_md_elide_L25
                 LDX     #65535
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _init_md_elide_L28
+                BNE     _init_md_elide_L40
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _init_md_elide_L28
+                BNE     _init_md_elide_L40
                 LDA     #1
                 ASL
                 ASL
@@ -1111,12 +1086,12 @@ _init_md_elide_L25
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _init_md_elide_L29
+                BNE     _init_md_elide_L41
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _init_md_elide_L27
-_init_md_elide_L29
-_init_md_elide_L28
+                BEQ     _init_md_elide_L39
+_init_md_elide_L41
+_init_md_elide_L40
                 LDA     #11
                 TAY
                 TSC
@@ -1127,7 +1102,7 @@ _init_md_elide_L28
                 STA     _fcc_fb
                 TYA
                 RTL
-_init_md_elide_L27
+_init_md_elide_L39
                 LDA     #1
                 ASL
                 ASL
@@ -1142,7 +1117,7 @@ _init_md_elide_L27
                 LDA:    trail,X
                 TAX
                 CMP     #3
-                BNE     _init_md_elide_L31
+                BNE     _init_md_elide_L43
                 LDA     #1
                 ASL
                 ASL
@@ -1156,8 +1131,8 @@ _init_md_elide_L27
                 TAX
                 LDA:    trail,X
                 CMP     #0
-                BEQ     _init_md_elide_L30
-_init_md_elide_L31
+                BEQ     _init_md_elide_L42
+_init_md_elide_L43
                 LDA     #12
                 TAY
                 TSC
@@ -1168,11 +1143,11 @@ _init_md_elide_L31
                 STA     _fcc_fb
                 TYA
                 RTL
-_init_md_elide_L30
+_init_md_elide_L42
                 FGX2_FARCALL _init_md_elide_sl
                 STA     1,S   ; fccstk d=0 b=1
                 CMP     #0
-                BEQ     _init_md_elide_L32
+                BEQ     _init_md_elide_L44
                 LDA     1,S   ; fccstk d=0 b=1
                 TAY
                 TSC
@@ -1183,7 +1158,7 @@ _init_md_elide_L30
                 STA     _fcc_fb
                 TYA
                 RTL
-_init_md_elide_L32
+_init_md_elide_L44
                 LDA     #42
                 TAY
                 TSC

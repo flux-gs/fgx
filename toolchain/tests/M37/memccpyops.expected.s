@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from memccpyops.c
 ;---------------------------------------
@@ -21,58 +21,38 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     13,S   ; fccstk d=0 b=13
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_memccpyops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                PHA
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL strcpy
                 PLY
                 PLY
                 PLY
                 PLY
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #58
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mcc_dst
                 STA     _fcc_fpr0
                 PLA
@@ -93,13 +73,10 @@ main_stkok        TCS
                 CLC
                 ADC     #mcc_dst
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _memccpyops_L0
@@ -115,22 +92,19 @@ main_stkok        TCS
                 ADC     #14
                 STA     13,S   ; fccstk d=0 b=13
 _memccpyops_L0
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    mcc_dst,X
                 AND     #$00FF
                 TAX
                 CMP     #97
                 BNE     _memccpyops_L1
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    mcc_dst,X
                 AND     #$00FF
                 TAX
                 CMP     #58
                 BNE     _memccpyops_L1
-                LDA     #3
-                TAX
+                LDX     #3
                 LDA:    mcc_dst,X
                 AND     #$00FF
                 BNE     _memccpyops_L1
@@ -140,33 +114,23 @@ _memccpyops_L0
                 ADC     #14
                 STA     13,S   ; fccstk d=0 b=13
 _memccpyops_L1
-                LDA     #5
-                PHA
+                PEA     5
                 LDA     #122
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #8
                 CLC
                 ADC     #mcc_dst
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -181,8 +145,7 @@ _memccpyops_L1
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _memccpyops_L2
-                LDA     #12
-                TAX
+                LDX     #12
                 LDA:    mcc_dst,X
                 AND     #$00FF
                 TAX

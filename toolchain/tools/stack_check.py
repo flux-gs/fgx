@@ -174,7 +174,17 @@ def check_fn(fn, equs, path):
 
     # locate prologue TCS (`<name>_stkok TCS` or a bare `TCS` right after the
     # SBC #FRAMESIZE); everything up to and including it is frame setup.
-    while idx < n:
+    # The prologue ends at `<name>_stkok', TCS or not: fcc's peephole drops
+    # the TCS (and its SEC/SBC) of a 0-byte frame, and then the first TCS in
+    # the text is the body's own (a struct argument's reserve).
+    stkok = fn.name + "_stkok"
+    for k in range(n):
+        c0 = lines[k][1].split(";", 1)[0]
+        if c0.startswith(stkok) and (len(c0) == len(stkok) or c0[len(stkok)] in " \t"):
+            started = True
+            idx = k + 1
+            break
+    while not started and idx < n:
         lineno, raw = lines[idx]
         if re.search(r"\bTCS\b", raw):
             # first TCS = prologue frame allocation
@@ -380,6 +390,22 @@ def check_fn(fn, equs, path):
                 if n > depth:
                     err(lineno, f"pops={n} exceeds tracked depth {depth}")
                 depth -= n
+
+        # ---- a 0-byte frame's epilogue: fcc's peephole drops the
+        # `TSC/CLC/ADC #f_FRAMESIZE/TCS' teardown when the frame is empty, so
+        # the epilogue is the `PLA / STA _fcc_fb' that restores the caller's
+        # frame base, at depth 0, as after the teardown above. ----
+        # (No M-width test: an inline asm block's `@' labels are not tracked,
+        # so the width after one can be stale; the pair is the signature.)
+        if mnem in PLA and depth == 0:
+            nxt = None
+            for k in range(idx, min(idx + 4, n)):
+                c2 = lines[k][1].split(";", 1)[0].strip()
+                if c2 and not c2.startswith("MX"):
+                    nxt = c2; break
+            if nxt and re.match(r"STA\s+_fcc_fb\b", nxt):
+                dead = True
+                continue
 
         # ---- pushes / pulls ----
         if mnem in PUSH2:

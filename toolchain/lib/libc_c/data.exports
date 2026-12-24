@@ -23,10 +23,3 @@ args_argc
 args_argv
 __progname
 _libc_blktab
-# The long long carrier's high words: the argument cells of libc's long long
-# and double entries (_fcc_ll_*, _fcc_d*), which a program or library above
-# libc binds to rather than defining its own (fgx_libso.runtime_data).
-_fcc_q2
-_fcc_q3
-_fcc_qb2
-_fcc_qb3

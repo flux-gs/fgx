@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from call_postfix.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 getn            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #getn_FRAMESIZE
                 DO      getn_STKGUARD
                 BCC     getn_stkovf
                 CMP     _fcc_stkfloor
                 BCS     getn_stkok
 getn_stkovf       JMP     _fcc_stkoflow
                 FIN
-getn_stkok        TCS
+getn_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+getn_FRAMESIZE/256
@@ -32,35 +30,25 @@ getn_stkok        TCS
                 CMP     #0
                 BEQ     _call_postfix_L0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #n1
                 STA     _fcc_fpr0
                 PLA
                 BRA     _call_postfix_L1
 _call_postfix_L0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #n0
                 STA     _fcc_fpr0
                 PLA
 _call_postfix_L1
                 TAY
-                TSC
-                CLC
-                ADC     #getn_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -71,33 +59,24 @@ getn_STKGUARD    EQU     0
 getarr            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #getarr_FRAMESIZE
                 DO      getarr_STKGUARD
                 BCC     getarr_stkovf
                 CMP     _fcc_stkfloor
                 BCS     getarr_stkok
 getarr_stkovf       JMP     _fcc_stkoflow
                 FIN
-getarr_stkok        TCS
+getarr_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #garr
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #getarr_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -108,15 +87,13 @@ getarr_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #10
@@ -124,22 +101,15 @@ main_stkok        TCS
                 LDA     #30
                 STA     n1+0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #n1
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     n0+6
                 TAY
@@ -150,36 +120,18 @@ main_stkok        TCS
                 CLC
                 ADC     #n0+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #90
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #garr
-                PHA
                 LDA     #2
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #2
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     garr+4
                 LDA     #0
                 PHA
                 FGX2_FARCALL getn
@@ -190,10 +142,6 @@ main_stkok        TCS
                 BEQ     _call_postfix_L2
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -218,10 +166,6 @@ _call_postfix_L2
                 BEQ     _call_postfix_L3
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -246,10 +190,6 @@ _call_postfix_L3
                 BEQ     _call_postfix_L4
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -267,10 +207,6 @@ _call_postfix_L4
                 BEQ     _call_postfix_L5
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -313,10 +249,6 @@ _call_postfix_L5
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

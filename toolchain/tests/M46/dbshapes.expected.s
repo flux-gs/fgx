@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from dbshapes.c
 ;---------------------------------------
@@ -174,22 +174,15 @@ _dbshapes_L0
                 STA     _fcc_img1
 _dbshapes_L1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #room
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     g+2
                 TAY
@@ -228,24 +221,18 @@ _dbshapes_L5
                 CLC
                 ADC     #g+6
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img0
                 TAX
                 CMP     #1
                 BNE     _dbshapes_L6
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_dbshapes_S0
                 STA     _fcc_fpr1
                 BRA     _dbshapes_L7
@@ -276,13 +263,10 @@ _dbshapes_L4
                 CLC
                 ADC     #room
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #5
                 BNE     _dbshapes_L8
@@ -291,13 +275,10 @@ _dbshapes_L4
                 CLC
                 ADC     #room
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #7
                 BNE     _dbshapes_L8

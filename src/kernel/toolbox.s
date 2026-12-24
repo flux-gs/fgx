@@ -904,6 +904,7 @@ _ktp057         JSL     KTTY_KC_TTYINPUT        ; slot 38
                 BCC     @hb_noAlarm
                 JSR     _Sys_AlarmTickAll
 @hb_noAlarm
+_kfp1026        JSL     KFAR_SOUND_TICK         ; SYS_SOUND_TICK's routine, or an RTL
 
                 PLB                             ; restore caller DBR
                 PLP                             ; restore caller flags

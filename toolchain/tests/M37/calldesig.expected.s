@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from calldesig.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 _calldesig_twice            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_calldesig_twice_FRAMESIZE
                 DO      _calldesig_twice_STKGUARD
                 BCC     _calldesig_twice_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _calldesig_twice_stkok
 _calldesig_twice_stkovf       JMP     _fcc_stkoflow
                 FIN
-_calldesig_twice_stkok        TCS
+_calldesig_twice_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_calldesig_twice_FRAMESIZE/256
@@ -45,10 +43,6 @@ _calldesig_twice_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #_calldesig_twice_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -59,15 +53,13 @@ _calldesig_twice_STKGUARD    EQU     0
 _calldesig_neg            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_calldesig_neg_FRAMESIZE
                 DO      _calldesig_neg_STKGUARD
                 BCC     _calldesig_neg_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _calldesig_neg_stkok
 _calldesig_neg_stkovf       JMP     _fcc_stkoflow
                 FIN
-_calldesig_neg_stkok        TCS
+_calldesig_neg_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_calldesig_neg_FRAMESIZE/256
@@ -83,10 +75,6 @@ _calldesig_neg_stkok        TCS
                 EOR     #$FFFF
                 INC
                 TAY
-                TSC
-                CLC
-                ADC     #_calldesig_neg_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -97,15 +85,13 @@ _calldesig_neg_STKGUARD    EQU     0
 _calldesig_big            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_calldesig_big_FRAMESIZE
                 DO      _calldesig_big_STKGUARD
                 BCC     _calldesig_big_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _calldesig_big_stkok
 _calldesig_big_stkovf       JMP     _fcc_stkoflow
                 FIN
-_calldesig_big_stkok        TCS
+_calldesig_big_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_calldesig_big_FRAMESIZE/256
@@ -155,10 +141,6 @@ _calldesig_big_stkok        TCS
                 TYA
                 JSR     _fcc_long_add
                 TAY
-                TSC
-                CLC
-                ADC     #_calldesig_big_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -169,15 +151,13 @@ _calldesig_big_STKGUARD    EQU     0
 _calldesig_small            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_calldesig_small_FRAMESIZE
                 DO      _calldesig_small_STKGUARD
                 BCC     _calldesig_small_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _calldesig_small_stkok
 _calldesig_small_stkovf       JMP     _fcc_stkoflow
                 FIN
-_calldesig_small_stkok        TCS
+_calldesig_small_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_calldesig_small_FRAMESIZE/256
@@ -227,10 +207,6 @@ _calldesig_small_stkok        TCS
                 TYA
                 JSR     _fcc_long_sub
                 TAY
-                TSC
-                CLC
-                ADC     #_calldesig_small_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -256,29 +232,20 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     sel
                 BEQ     _calldesig_L1
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA3+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA3
                 STA     _fcc_fpr0
                 BRA     _calldesig_L2
 _calldesig_L1
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA4+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA4
                 STA     _fcc_fpr0
 _calldesig_L2
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -313,29 +280,20 @@ _calldesig_L5
 _calldesig_L0
                 LDA     sel
                 BNE     _calldesig_L7
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA9+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA9
                 STA     _fcc_fpr0
                 BRA     _calldesig_L8
 _calldesig_L7
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA10+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA10
                 STA     _fcc_fpr0
 _calldesig_L8
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -367,18 +325,12 @@ _calldesig_L11
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _calldesig_L6
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA13+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA13
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #5
                 PHA
+                PEA     5
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -413,29 +365,20 @@ _calldesig_L14
 _calldesig_L12
                 LDA     sel
                 BEQ     _calldesig_L16
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA18+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA18
                 STA     _fcc_fpr0
                 BRA     _calldesig_L17
 _calldesig_L16
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA19+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA19
                 STA     _fcc_fpr0
 _calldesig_L17
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -470,36 +413,24 @@ _calldesig_L20
 _calldesig_L15
                 LDA     sel
                 BEQ     _calldesig_L22
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA24+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA24
                 STA     _fcc_fpr0
                 BRA     _calldesig_L23
 _calldesig_L22
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA25+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA25
                 STA     _fcc_fpr0
 _calldesig_L23
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #7
-                PHA
+                PEA     7
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S
                 STA     _fcc_fpr0
@@ -529,43 +460,30 @@ _calldesig_L26
                 LDX     #1
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BEQ     *+5
-                BRL     _calldesig_L21
+                BNE     _calldesig_L21
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _calldesig_L21
                 LDA     sel
                 BNE     _calldesig_L27
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA29+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA29
                 STA     _fcc_fpr0
                 BRA     _calldesig_L28
 _calldesig_L27
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA30+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA30
                 STA     _fcc_fpr0
 _calldesig_L28
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #7
-                PHA
+                PEA     7
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S
                 STA     _fcc_fpr0
@@ -607,22 +525,14 @@ _calldesig_L31
 _calldesig_L21
                 LDA     sel
                 BEQ     _calldesig_L32
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA34+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA34
                 STA     _fcc_fpr0
                 BRA     _calldesig_L33
 _calldesig_L32
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA35+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA35
                 STA     _fcc_fpr0
 _calldesig_L33
@@ -630,8 +540,7 @@ _calldesig_L33
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     _fcc_fpr0
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     #3
-                PHA
+                PEA     3
                 LDA     _fcc_fpr0
                 PHK
                 PEA     _calldesig_L37-1
@@ -678,19 +587,14 @@ _calldesig_L36
                 STA     _fcc_fpr0
                 BRA     _calldesig_L41
 _calldesig_L40
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA42+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA42
                 STA     _fcc_fpr0
 _calldesig_L41
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #2
-                PHA
+                PEA     2
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -719,12 +623,8 @@ _calldesig_L43
                 BNE     _calldesig_L39
                 LDA     sel
                 BEQ     _calldesig_L44
-                SEP     #$20
-                MX      %10
                 LDA     _calldesig_FA46+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _calldesig_FA46
                 STA     _fcc_fpr0
                 BRA     _calldesig_L45
@@ -736,8 +636,7 @@ _calldesig_L44
 _calldesig_L45
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #2
-                PHA
+                PEA     2
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from bfold_no.c
 ;---------------------------------------
@@ -8,15 +8,13 @@
 _bfold_no_viacomplex            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_bfold_no_viacomplex_FRAMESIZE
                 DO      _bfold_no_viacomplex_STKGUARD
                 BCC     _bfold_no_viacomplex_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _bfold_no_viacomplex_stkok
 _bfold_no_viacomplex_stkovf       JMP     _fcc_stkoflow
                 FIN
-_bfold_no_viacomplex_stkok        TCS
+_bfold_no_viacomplex_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_bfold_no_viacomplex_FRAMESIZE/256
@@ -50,10 +48,6 @@ _bfold_no_viacomplex_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #_bfold_no_viacomplex_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -129,8 +123,7 @@ main_stkok        TCS
                 ADC     _fcc_tmp_b
                 STA     3,S   ; fccstk d=0 b=3
                 PHA
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     #1
                 PHA
                 FGX2_FARCALL _bfold_no_viacomplex
