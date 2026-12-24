@@ -1,0 +1,57 @@
+CARDSOUND(1)      UNIX Programmer's Manual      CARDSOUND(1)
+
+NAME
+     cardsound - how the A2FPGA card's Ensoniq copy is doing
+
+SYNOPSIS
+     cardsound [ _s_e_c_o_n_d_s ]
+     cardsound split | unified
+
+DESCRIPTION
+     The A2FPGA card plays a copy of the IIgs's Ensoniq DOC
+     over HDMI, from its own copy of sound RAM.  _C_a_r_d_s_o_u_n_d
+     reads the counters the card keeps of it, waits _s_e_c_o_n_d_s
+     (10 if none is given), reads them again, and prints
+     what changed and the totals since the card started:
+
+     fetches   wave-data bytes the copy read from its
+               sound RAM;
+
+     late      fetches that came back too late for their
+               oscillator's slot, which play silence in
+               place of the sample;
+
+     dropped   writes to sound RAM that the card's queue
+               could not keep, which leave a wrong byte in
+               the copy's waveform;
+
+     mixes     scans of the oscillators, each one output
+               sample;
+
+     clipped   mixes whose sum reached the output's limit
+               at system volume $F.
+
+     Late fetches and dropped writes are faults; clipped
+     mixes are loud music, and turning the system volume
+     down gives them room.
+
+     The copy is unified or split, and cardsound prints
+     which first.  Unified, it follows every write to the
+     IIgs's sound registers at $C03C-$C03F, so the IIgs's
+     sound plays over HDMI as well.  Split, it ignores
+     them and is a second Ensoniq, reached only through
+     the card's own registers at $C0B8-$C0BB; the IIgs's
+     sound comes from the motherboard's outputs alone.
+     cardsound split and cardsound unified set it and
+     print it.  The card starts unified, and Reset keeps
+     the setting.  Changing it does not copy sound RAM:
+     back in unified, the copy holds what was last
+     written to it until a program writes again.
+
+SEE ALSO
+     cardflash(8), doc128(1), ntpplay(1)
+
+BUGS
+     Firmware without the counters, and MAME, read zero.
+
+FGX                                                CARDSOUND(1)

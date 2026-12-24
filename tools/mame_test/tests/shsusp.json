@@ -1,0 +1,36 @@
+{
+ "name": "shsusp",
+ "description": "^Z AT A CONSOLE SHELL WITHOUT JOB CONTROL DOES NOT STOP THE SHELL.  init starts the console's sh with SIGTSTP ignored, as 2.11BSD's does; before, ^Z stopped sh with its command and the console was dead.  And a continue drops a stop that is still pending (kern_sig.c psignal): the loop stopped twice runs on after one SIGCONT.",
+ "command": "sleep 6",
+ "raw_inject": [
+  [
+   120,
+   26,
+   0
+  ],
+  [
+   180,
+   26,
+   0
+  ]
+ ],
+ "post_commands": [
+  "",
+  "echo ALI''VE",
+  "while :; do sleep 1; done & P=$!; sleep 1; kill -STOP $P; sleep 1; kill -STOP $P; kill -CONT $P; sleep 1; ps | grep \"^ *$P .* T \" && echo STI''LL; kill -9 $P; echo FI''NI"
+ ],
+ "post_gap_frames": 300,
+ "timeout_s": 50,
+ "exit_on_prompt": false,
+ "expect": {
+  "screen_contains": [
+   "ALIVE",
+   "FINI"
+  ],
+  "screen_lacks": [
+   "STILL",
+   "BRK",
+   "PANIC"
+  ]
+ }
+}

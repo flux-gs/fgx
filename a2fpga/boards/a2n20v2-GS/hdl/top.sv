@@ -569,6 +569,13 @@ module top #(
     wire [1:0] doc_osc_mode_w[8];
     wire [7:0] doc_osc_halt_w;
 
+    // The Ensoniq copy's counters, read through the register file at $00E0.
+    wire [7:0] sg_wq_drops_w;
+    wire [31:0] sg_fetches_w;
+    wire [31:0] sg_late_w;
+    wire [23:0] sg_mixes_w;
+    wire [31:0] sg_clips_w;
+    wire sg_split_w;              // $00F0 bit 0, from the register file
     sound_glu #(
         .ENABLE(ENSONIQ_ENABLE),
         .MONO_MIX(ENSONIQ_MONO_MIX),
@@ -580,6 +587,7 @@ module top #(
     ) sg (
         .a2bus_if(a2bus_if),
         .slot_window_access_i(c0b_extension_access_w),
+        .split_i(sg_split_w),
         .data_o(sg_d_w),
         .rd_en_o(sg_rd_w),
 
@@ -591,7 +599,12 @@ module top #(
         .debug_osc_halt_o(doc_osc_halt_w),
 
         .glu_mem_if(mem_ports[GLU_MEM_PORT]),
-        .doc_mem_if(mem_ports[DOC_MEM_PORT])
+        .doc_mem_if(mem_ports[DOC_MEM_PORT]),
+        .glu_wq_drops_o(sg_wq_drops_w),
+        .diag_fetches_o(sg_fetches_w),
+        .diag_late_o(sg_late_w),
+        .diag_mixes_o(sg_mixes_w),
+        .diag_clips_o(sg_clips_w)
     );
 
     // Extend all the unsigned audio signals to 13 bits
@@ -601,15 +614,25 @@ module top #(
 
     // Combine all the audio sources into a single 16-bit signed audio signal
     // Registered to break timing path through 4-input addition chain
+    // The sum is taken in 18 bits and limited to 16, so a loud Ensoniq peak
+    // with the speaker or Mockingboard on top clips instead of wrapping to the
+    // opposite extreme.
+    function automatic logic signed [15:0] clamp16(input logic signed [17:0] v);
+        if (v > 18'sd32767)       clamp16 = 16'sh7FFF;
+        else if (v < -18'sd32768) clamp16 = 16'sh8000;
+        else                      clamp16 = v[15:0];
+    endfunction
+    wire signed [17:0] core_sum_l_w = $signed({{2{sg_audio_l[15]}}, sg_audio_l}) +
+        $signed({5'd0, MOCKINGBOARD_ENABLE ? mb_audio_l_ext_w : 13'd0}) +
+        $signed({5'd0, (APPLE_SPEAKER_ENABLE || sw_apple_speaker_w) ? speaker_audio_ext_w : 13'd0});
+    wire signed [17:0] core_sum_r_w = $signed({{2{sg_audio_r[15]}}, sg_audio_r}) +
+        $signed({5'd0, MOCKINGBOARD_ENABLE ? mb_audio_r_ext_w : 13'd0}) +
+        $signed({5'd0, (APPLE_SPEAKER_ENABLE || sw_apple_speaker_w) ? speaker_audio_ext_w : 13'd0});
     reg signed [15:0] core_audio_l_r;
     reg signed [15:0] core_audio_r_r;
     always @(posedge clk_logic_w) begin
-        core_audio_l_r <= sg_audio_l +
-            (MOCKINGBOARD_ENABLE ? mb_audio_l_ext_w : 13'd0) +
-            ((APPLE_SPEAKER_ENABLE || sw_apple_speaker_w) ? speaker_audio_ext_w : 13'd0);
-        core_audio_r_r <= sg_audio_r +
-            (MOCKINGBOARD_ENABLE ? mb_audio_r_ext_w : 13'd0) +
-            ((APPLE_SPEAKER_ENABLE || sw_apple_speaker_w) ? speaker_audio_ext_w : 13'd0);
+        core_audio_l_r <= clamp16(core_sum_l_w);
+        core_audio_r_r <= clamp16(core_sum_r_w);
     end
 
     // Audio processing stays on the original 27 MHz PLL output. The IIR filter
@@ -692,17 +715,26 @@ module top #(
     // Transfer complete 44.1 kHz samples into the independent HDMI pixel
     // domain with a data-hold/toggle handshake. The payload remains stable for
     // an entire sample period while the toggle crosses two synchronizers.
+    // The toggle flips one audio clock after the payload changes, so the
+    // payload has settled before the toggle can be seen: the pixel side takes
+    // the payload through the same two-stage chain as the toggle, and with
+    // both changing on one edge it could catch some bits old and some new.
     reg [15:0] audio_sample_hold_r[1:0];
     reg audio_sample_toggle_r;
+    reg audio_sample_pending_r;
     always @(posedge clk_audio_process_w or negedge device_reset_n_w) begin
         if (!device_reset_n_w) begin
             audio_sample_hold_r[0] <= 16'd0;
             audio_sample_hold_r[1] <= 16'd0;
             audio_sample_toggle_r <= 1'b0;
+            audio_sample_pending_r <= 1'b0;
         end else if (clk_audio_process_pulse_w) begin
             audio_sample_hold_r[0] <= processed_audio_sample_word[0];
             audio_sample_hold_r[1] <= processed_audio_sample_word[1];
+            audio_sample_pending_r <= 1'b1;
+        end else if (audio_sample_pending_r) begin
             audio_sample_toggle_r <= ~audio_sample_toggle_r;
+            audio_sample_pending_r <= 1'b0;
         end
     end
 
@@ -792,7 +824,9 @@ module top #(
         .rd_en_o(indexed_rd_w),
         .write_drops_o(indexed_write_drops_w),
         .late_lines_o(indexed_late_w),
-        .ports_idle_o(indexed_fb_ports_idle_w)
+        .ports_idle_o(indexed_fb_ports_idle_w),
+        .sound_diag_i({sg_mixes_w, sg_clips_w, sg_wq_drops_w, sg_late_w, sg_fetches_w}),
+        .sound_split_o(sg_split_w)
     );
 
     wire [7:0] mirror_r_w;

@@ -562,6 +562,14 @@
    "tu_list": "src/userland/cardflash/tu.list"
   },
   {
+   "name": "cardsound",
+   "tu_list": "src/userland/cardsound/tu.list"
+  },
+  {
+   "name": "doc128",
+   "tu_list": "src/userland/doc128/tu.list"
+  },
+  {
    "name": "fgxfetch"
   },
   {
@@ -2116,6 +2124,14 @@
   {
    "src": "bin/cardcrypt.bin",
    "dst": "disk_src/usr/fgx/bin/cardcrypt"
+  },
+  {
+   "src": "bin/doc128.bin",
+   "dst": "disk_src/usr/fgx/bin/doc128"
+  },
+  {
+   "src": "bin/cardsound.bin",
+   "dst": "disk_src/usr/fgx/bin/cardsound"
   },
   {
    "src": "bin/cardflash.bin",

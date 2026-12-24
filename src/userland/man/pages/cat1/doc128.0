@@ -1,0 +1,58 @@
+DOC128(1)         UNIX Programmer's Manual         DOC128(1)
+
+NAME
+     doc128 - play 128K of sound from the A2FPGA card's Ensoniq
+
+SYNOPSIS
+     doc128 [ -6 ] [ _f_i_l_e ]
+     doc128 [ -6 ] -s _f_i_l_e
+
+DESCRIPTION
+     A IIgs has 64K of sound RAM; the A2FPGA card's copy of
+     the Ensoniq DOC has two 64K banks.  Doc128 fills both
+     through the card's own sound window and plays them over
+     HDMI.  The IIgs's speaker stays silent.
+
+     First it writes $55 and $AA to the same address in the
+     two banks and reads them back, and says whether the
+     card has two banks.  With no _f_i_l_e it then plays an
+     eight-note scale, 16K a note: notes 1-4 are in the
+     lower bank and 5-8 in the upper.
+
+     A _f_i_l_e holds 8-bit unsigned samples at 26320 Hz, up to
+     128K; a longer one is cut there.  On a Mac or PC,
+
+          sox in.wav -r 26320 -c 1 -b 8 -e unsigned out.raw
+
+     makes one.  A zero sample, which would halt the DOC,
+     is played as 1.
+
+     The sound is four 32K tables.  Each side plays them on
+     a swap pair of oscillators, 4 and 5 left, 6 and 7
+     right, so the DOC starts each table the moment the one
+     before it ends.  Oscillators left running are halted
+     first and stay halted; the bell's wave and the number
+     of oscillators are put back after.
+
+     -6   keeps everything in the lower bank, as a IIgs must.
+          The second 64K lands on the first: the scale plays
+          notes 5-8 twice.
+
+     -s   takes a stereo _f_i_l_e, left and right samples
+          interleaved, up to 64K of each (2.5 s).  The left
+          side fills the lower bank and the right the upper,
+          and the two play together.  With -6 the same 2.5 s
+          must fit one bank: each side is averaged to half
+          the samples and played at 13160 Hz.  The ffmpeg
+          line for one is
+
+          ffmpeg -i in.wav -ar 26320 -ac 2 -f u8 out.raw
+
+SEE ALSO
+     cardsound(1), ensoniqplay(1)
+
+BUGS
+     The volume is the system volume; at 0 nothing is heard.
+     MAME's card has no sound window, and doc128 says so.
+
+FGX                                                   DOC128(1)
