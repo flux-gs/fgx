@@ -1,7 +1,7 @@
 ;---------------------------------------
 ; fcc 0.0 — data segment for static_fnptr.c
 ;---------------------------------------
-                FGX2_MODE 2
+                FGX2_MODE 3
 _static_fnptr_FA1       FGX2_LONG_PTR _Fa;seven;0
 _static_fnptr_FA2       FGX2_LONG_PTR _Fa;thirty;0
 

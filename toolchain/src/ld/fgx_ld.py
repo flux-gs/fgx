@@ -130,7 +130,7 @@ FGX2_MAGIC = b'FGX2'
 # never silently mis-run each other.  Keep in sync: include/loader.s
 # FGX3_MAGIC / FGX3_OFF_ABI / FGX_ABI_CURRENT.
 FGX3_MAGIC = b'FGX3'
-FGX_ABI_CURRENT = 2    # v2 = post-Phase-3 (32-bit ptr model, hw stack, ABI v2)
+FGX_ABI_CURRENT = 3    # v3 = v2 (32-bit ptr model, hw stack) + $6E-$77 (userland-abi.md 9)
 ABI_OFF = 13           # FGX3 header byte 13 = abi_version (FGX2: reserved 0)
 HEADER_SZ = 16
 SEGTAB_ENTRY_SZ = 8

@@ -1,7 +1,7 @@
 ;---------------------------------------
 ; fcc 0.0 — data segment for knr_strsubst.c
 ;---------------------------------------
-                FGX2_MODE 2
+                FGX2_MODE 3
 
 ;-------------------------------
 ; M7 string literal pool

@@ -1,7 +1,7 @@
 ;---------------------------------------
 ; fcc 0.0 — data segment for sigjmpmask.c
 ;---------------------------------------
-                FGX2_MODE 2
+                FGX2_MODE 3
 _sigjmpmask_FA0       FGX2_LONG_PTR _Fa;sjm_onint;0
 
 ;-------------------------------

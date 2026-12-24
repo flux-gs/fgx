@@ -123,7 +123,7 @@ def self_test():
     src = os.path.join(t, "p.s")
     with open(src, "w") as f:
         f.write("\n".join([
-            "                FGX2_MODE 2", "                MX      %00",
+            "                FGX2_MODE 3", "                MX      %00",
             "                FGX_SECT main", "                FGX2_EXPORT main",
             "main            ENT", "                FGX2_FARCALL f", "                RTL",
             "                FGX_ENDS",

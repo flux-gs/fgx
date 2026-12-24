@@ -1,7 +1,7 @@
 ;---------------------------------------
 ; fcc 0.0 — data segment for arrowruncall.c
 ;---------------------------------------
-                FGX2_MODE 2
+                FGX2_MODE 3
 _arrowruncall_FA0       FGX2_LONG_PTR _Fa;ar_get;0
 
 ;-------------------------------

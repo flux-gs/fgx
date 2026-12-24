@@ -1,7 +1,7 @@
 ;---------------------------------------
 ; fcc 0.0 — data segment for signal_in_loop.c
 ;---------------------------------------
-                FGX2_MODE 2
+                FGX2_MODE 3
 _signal_in_loop_FA6       FGX2_LONG_PTR _Fa;on_alarm;0
 
 ;-------------------------------

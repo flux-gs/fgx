@@ -7,7 +7,7 @@ option on purpose: a linker able to emit a stale ABI stamp could mint the very
 thing the gate is meant to catch, so the badness has to be introduced outside
 the toolchain.
 
-    fgx3bad    <- fgx3probe.bin   ABI stamp rolled back to v1.  The loader must
+    fgx3bad    <- fgx3probe.bin   ABI stamp rolled back to v2.  The loader must
                   ENOEXEC it.  If the stamp gate regresses, the binary RUNS and
                   prints the PASS marker that tests/fgx3reject.json asserts is
                   absent -- so a silent no-op here is a test that cannot fail.
@@ -24,13 +24,13 @@ import sys
 
 
 def fgx3bad(data):
-    """Roll the ABI stamp back to v1 so the loader must refuse the binary."""
+    """Roll the ABI stamp back to v2 so the loader must refuse the binary."""
     d = bytearray(data)
-    if bytes(d[:4]) != b"FGX3" or d[13] != 2:
+    if bytes(d[:4]) != b"FGX3" or d[13] != 3:
         raise SystemExit(
             f"derive: source is {bytes(d[:4])!r} abi={d[13]}, expected FGX3 "
-            f"abi=2 -- fgx_ld format plumbing changed")
-    d[13] = 1
+            f"abi=3 -- fgx_ld format plumbing changed")
+    d[13] = 2
     return bytes(d)
 
 
@@ -44,10 +44,10 @@ def _selftest():
     for the wrong reason."""
     fails = 0
 
-    good3 = bytearray(b"FGX3" + bytes(9) + b"\x02" + bytes(50))
+    good3 = bytearray(b"FGX3" + bytes(9) + b"\x03" + bytes(50))
     out3 = fgx3bad(bytes(good3))
-    if out3[13] != 1:
-        print(f"  SELFTEST FAIL: fgx3bad left abi={out3[13]}, expected 1")
+    if out3[13] != 2:
+        print(f"  SELFTEST FAIL: fgx3bad left abi={out3[13]}, expected 2")
         fails += 1
     if out3[:4] != b"FGX3":
         print("  SELFTEST FAIL: fgx3bad corrupted the magic")

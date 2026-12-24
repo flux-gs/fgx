@@ -1,7 +1,7 @@
 ;---------------------------------------
 ; fcc 0.0 — data segment for locfnp.c
 ;---------------------------------------
-                FGX2_MODE 2
+                FGX2_MODE 3
 _locfnp_FA0       FGX2_LONG_PTR _Fa;f2;0
 _locfnp_FA1       FGX2_LONG_PTR _Fa;add8;0
 _locfnp_FA4       FGX2_LONG_PTR _Fa;f30;0

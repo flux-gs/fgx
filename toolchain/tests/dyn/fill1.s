@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 fill1           ENT
                 DS      40000
                 RTL

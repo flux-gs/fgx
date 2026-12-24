@@ -713,7 +713,7 @@ def build(name, d, code, data, out, lib_names, override=None, extra=(), pack=(),
     fgx_libso.clear_outputs(d, OUTPUT)
     reach = {}
     for n in libs.names:
-        reach["%s_reach.s" % n] = "                FGX2_MODE 2\n" + "".join(
+        reach["%s_reach.s" % n] = "                FGX2_MODE 3\n" + "".join(
             "\n".join(sect) + "\n" for sect in live[n])
         frames.append(os.path.join(d, "%s_reach.s" % n))
     seg0, seg1, code, extra = link_once(d, code, rows, libs, 0, shadowed,

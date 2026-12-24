@@ -221,7 +221,7 @@ def bank_rows(units, order, funcs, held_b, canon, b, lit=None):
     fgx_ld checks the listing against."""
     lit = lit or LIT
     keep = set(funcs) | set(held_b)
-    rows = ["                FGX2_MODE 2", "                MX      %00"]
+    rows = ["                FGX2_MODE 3", "                MX      %00"]
     for n in order:
         if n not in keep:
             continue
@@ -387,7 +387,7 @@ def blktab(members, sizes, name="libc"):
 
 
 def write_data(path, units):
-    rows = ["                FGX2_MODE 2"]
+    rows = ["                FGX2_MODE 3"]
     for u in units:
         rows += u[2]
     rows.append("                FGX2_RELOC_COUNT %d" % fgx_gc.fgx2_rows(rows))
@@ -928,7 +928,7 @@ def self_test():
     held2, free2 = [set(), set()], [3, 20]
     place_orphans({"_libc_c_S2", "_libc_c_S1"}, held2, free2, lsizes)
     assert held2 == [set(), {"_libc_c_S1", "_libc_c_S2"}] and free2 == [3, 5]
-    lines = ["                FGX2_MODE 2", "                MX      %00"] + \
+    lines = ["                FGX2_MODE 3", "                MX      %00"] + \
         units["f"] + units["_libc_c_S1"] + ["]__lc_fltused   =       1"]
     u, o = split_code(lines, "t.s")
     assert o == ["f", "_libc_c_S1"] and u["f"] == units["f"], o

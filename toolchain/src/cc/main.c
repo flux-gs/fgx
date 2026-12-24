@@ -17,7 +17,7 @@
  * Layer2Gate that catches a stale pre-flip .s staged into a post-flip link.
  * Bump on any incompatible codegen/ABI contract change.  Keep in sync:
  * fgx_ld.py FGX_ABI_CURRENT, include/loader.s FGX_ABI_CURRENT (FGX side). */
-#define FGX_MODE_CURRENT 2
+#define FGX_MODE_CURRENT 3
 
 /* P3-5 I3: count listing-significant FGX2_* macro rows in the final asm
  * text — the post-peephole GROUND TRUTH for the FGX2_RELOC_COUNT trailer.
