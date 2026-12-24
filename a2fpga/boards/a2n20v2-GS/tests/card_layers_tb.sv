@@ -5,7 +5,9 @@
 //     --top-module card_layers_tb -Mdir /tmp/card_layers_tb \
 //     hdl/memory/mem_port_if.sv hdl/video/card_layers.sv \
 //     boards/a2n20v2-GS/tests/card_layers_tb.sv
-// /tmp/card_layers_tb/Vcard_layers_tb [+wait=CLOCKS]
+// /tmp/card_layers_tb/Vcard_layers_tb [+wait=CLOCKS] [+parts=N +part=0 to N-1]
+//
+// With +parts only every Nth check is made, so that N can run side by side.
 //
 // Whole frames of card_layers against a picture worked out here pixel by
 // pixel from the same memory and registers.
@@ -24,11 +26,13 @@ module card_layers_tb;
   wire [74:0] cell_at = {5'(cv[2]), 10'(cr[2]), 5'(cc[2]), 5'(cu[2]), 5'(cv[1]), 10'(cr[1]), 5'(cc[1]), 5'(cu[1]), 5'(cv[0]), 10'(cr[0]), 5'(cc[0]), 5'(cu[0])};
   // The rows' table as it was written, and what moves with it.
   logic wmap = 0, lines = 0, lwe = 0; logic [8:0] la = 0; logic [47:0] ld = 0, ltab [0:511]; int pan = 0, phase = 0, step = 0;
+  // The page's place.
+  int pox = 0, poy = 0, below = 0, marg = 0; bit pon = 0, plow = 0;
   // What the wires add, by number, and the sound's picture.
   logic snd = 0, still = 0, awe = 0; logic [6:0] aa = 0; logic signed [11:0] ad = 0; logic [7:0] wa; logic signed [7:0] wq, wram [0:255]; int aim [0:127];
   always @(posedge clk) wq <= wram[wa];
   mem_port_if #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32)) m0(), m1();
-  card_layers dut(.clk(clk), .clk_pixel(px), .rst_n(rst_n), .enable_i(en), .wide_i(wide), .page_i(page), .layers_i(layers),
+  card_layers dut(.clk(clk), .clk_pixel(px), .rst_n(rst_n), .enable_i(en), .wide_i(wide), .page_i(page), .layers_i(layers), .page_at_i({4'(marg), plow, pon, 10'(below), 10'(poy), 11'(pox)}),
     .a_x_i(ax), .a_y_i(ay), .b_x_i(bx), .b_y_i(by), .cells_i(cells), .a_average_i(aver), .window_i(window), .cell_at_i(cell_at), .wide_map_i(wmap), .lines_i(lines), .line_at_i({8'(step), 8'(phase), 16'(pan)}), .sounding_i(snd), .still_i(still), .wave_addr_o(wa), .wave_i(wq), .aim_we_i(awe), .aim_addr_i(aa), .aim_data_i(ad), .frame_o(), .line_we_i(lwe), .line_addr_i(la), .line_data_i(ld), .sprite_we_i(we), .sprite_addr_i(sa), .sprite_data_i(sd), .sprite_commit_i(commit),
     .read0_if(m0), .read1_if(m1), .hdmi_cx(cx), .hdmi_cy(cy), .index_o(index), .late_lines_o(late), .idle_o(idle));
 
@@ -92,7 +96,7 @@ module card_layers_tb;
       sx = (sx << 16) >>> 16; sy = (sy << 16) >>> 16;
       f = int'(tab[s*8 + 5]); w = int'(tab[s*8 + 6]) % 4 + 1; h = int'(tab[s*8 + 6]) / 4 % 4 + 1;
       u = x - sx; v = y - sy;
-      if ((f & 128) == 0 || (cells && (f & 24) == 24 ? 3 : (f & 16) != 0 ? 1 : cells && (f & 8) != 0 ? 2 : 0) != depth || u < 0 || v < 0 || u >= w*16 || v >= h*16) continue;
+      if ((f & 128) == 0 || (wide ? 0 : cells && (f & 24) == 24 ? 3 : (f & 16) != 0 ? 1 : cells && (f & 8) != 0 ? 2 : 0) != depth || u < 0 || v < 0 || u >= w*16 || v >= h*16) continue;
       if ((f & 64) != 0) u = w*16 - 1 - u;
       if ((f & 32) != 0) v = h*16 - 1 - v;
       p = tile_px(((int'(tab[s*8 + 4]) + (f & 7)*256 + aim[96 + s/16]*w*h + 4096) % 2048 + int'(tab[s*8 + 6][4])*2048 + v/16*w + u/16) % 4096, u % 16, v % 16);
@@ -109,11 +113,22 @@ module card_layers_tb;
   endfunction
   // Layer A, or the living layer in its place: a cell is 2 by 2.
   function automatic logic [7:0] live_px(input int x, input int y); return byte_at('h160000 + y/2*80, x/2); endfunction
+  // The page, from its place on, round its edges; the one below lies as it is.
+  function automatic logic [7:0] page_px(input int x, input int y);
+    automatic int w = wide ? 1280 : 640, h = wide ? 720 : 360; automatic bit p = page;
+    if (pon) if (y < below) begin x = (x + pox) % w; y = (y + poy) % h; end else p = plow;
+    return byte_at((wide ? (p ? 'h080000 : 'h040000) : p ? 'h1B0000 : 'h1A0000) + y*w/4, x);
+  endfunction
   function automatic logic [7:0] want(input int x, input int y);
+    automatic int w = wide ? 1280 : 640;
+    if (!wide) begin x /= 2; y /= 2; end
+    if (pon && y < below && (x < marg*8 || x >= w - marg*8)) return 0;
+    if (wide) return layers[3] ? sprites_over(page_px(x, y), x, y, 0) : page_px(x, y);
+    return painted(x, y);
+  endfunction
+  function automatic logic [7:0] painted(input int x, input int y);
     logic [7:0] c, l;
-    if (wide) return byte_at((page ? 'h080000 : 'h040000) + y*320, x);
-    x /= 2; y /= 2;
-    c = layers[0] ? byte_at((page ? 'h1B0000 : 'h1A0000) + y*160, x) : 8'd0;
+    c = layers[0] ? page_px(x, y) : 8'd0;
     if (cells) begin
       if (x < wl || x >= wr || y < wt0 || y >= wb) return c;
       if (layers[3]) c = sprites_over(c, x, y, 3);
@@ -140,9 +155,11 @@ module card_layers_tb;
       if (wrong < 4) $display("  at %0d,%0d: %h, not %h", x, y, index, want(x, y)); wrong++; end
   end
   task automatic blank; @(posedge px iff (cy == 726 && cx == 0)); endtask
+  int parts = 1, part = 0, checks = 0;
   task automatic check(input string s);
     automatic int l = late;
-    blank(); longest = 0; wrong = 0; @(posedge px iff (cy == 749 && cx == 1640)); cmp = 1; blank(); cmp = 0;
+    blank(); if (checks++ % parts != part) return;
+    longest = 0; wrong = 0; @(posedge px iff (cy == 749 && cx == 1640)); cmp = 1; blank(); cmp = 0;
     if (wrong != 0 || late != l) begin errors++; $display("bad: %s: %0d pixels, %0d late lines", s, wrong, late - l); end
     else $display("ok   %s (longest line %0d of %0d clocks)", s, longest, wide ? 1200 : 2400);
   endtask
@@ -158,7 +175,7 @@ module card_layers_tb;
   endtask
 
   initial begin
-    void'($value$plusargs("wait=%d", lat));
+    void'($value$plusargs("wait=%d", lat)); void'($value$plusargs("parts=%d", parts)); void'($value$plusargs("part=%d", part));
     for (int k = 0; k < 'h200000; k++) mem[k] = $urandom;
     // Tiles: half see-through, in runs.
     for (int k = 'h0C0000; k < 'h0E0000; k++) if (($urandom & 3) < 2) mem[k] = 0; else if (($urandom & 3) == 0) mem[k] &= 32'hFF0000FF;
@@ -255,6 +272,24 @@ module card_layers_tb;
     // Too many on a line: the first are whole and nothing is late.
     for (int s = 0; s < 256; s++) one(s, s, 100, 7, 0, 4, 4);
     sprites(1); longest = 0; blank(); blank(); if (late != 0) begin errors++; $display("bad: too many sprites made %0d lines late", late); end else $display("ok   1,024 strips on a line: longest %0d", longest);
+    // The page from any pixel on, and the other below it.
+    foreach (tab[k]) tab[k] = 0; sprites(1); layers = 1; pon = 1;
+    for (int n = 0; n < 2; n++) begin
+      wide = n[0]; below = wide ? 616 : 300; pox = wide ? 1279 : 639; poy = wide ? 719 : 359; check("the page from its last pixel on");
+      pox = 32; poy = 1; plow = 1; marg = 4; check("from its second read on, margins, another page below");
+      pox = wide ? 1001 : 501; poy = 333; marg = 15; page = 1; plow = 0; check("wide margins"); page = 0; plow = 1;
+      below = 0; check("all of it the page below"); below = 1023; check("none of it");
+    end
+    // Sprites over the 1280x720 page: 10 of 4 tiles on each line at most, at any
+    // depth, in all modes; and over a page that is somewhere else.
+    layers = 9; pon = 0; marg = 0; pox = 0;
+    for (int s = 0; s < 256; s++) begin one(s, (s % 10)*134 - 30, (s/10)*64 - 20, $urandom % 4096, int'($urandom & 'h78), 4, 4); tab[s*8 + 7] = 8'($urandom); if (s >= 120) tab[s*8 + 5] = 0; end
+    sprites(1); check("40 strips on every 1280x720 line");
+    pon = 1; marg = 4; below = 616; pox = 777; poy = 700; check("over a page that is scrolled, with margins");
+    for (int s = 0; s < 256; s++) begin one(s, int'($urandom % 1400) - 60, (s/10)*28, $urandom % 4096, int'($urandom & 'h78), 1 + s % 3, 1); tab[s*8 + 7] = 8'($urandom); end
+    sprites(1); check("256 small ones over it"); layers = 8; check("the page is shown with bit 0 clear");
+    for (int s = 0; s < 256; s++) one(s, s*3, 100 + s/64*200, 7, 0, 4, 4);
+    sprites(1); longest = 0; begin automatic int l = late; blank(); blank(); if (late != l) begin errors++; $display("bad: too many sprites made %0d lines late", late - l); end else $display("ok   too many on a 1280x720 line: longest %0d", longest); end
     if (errors != 0) $fatal(1, "card_layers_tb: %0d errors", errors);
     $display("card_layers_tb: PASS"); $finish;
   end

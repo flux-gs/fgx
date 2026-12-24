@@ -75,6 +75,7 @@ constexpr u32 CELL_MAPS = 0x0e2000 * 4;
 constexpr u32 CELL_MAP_BYTES = 0x8000;
 constexpr u32 LIVE_CELLS = 0x160000 * 4;       // the living layer, 320x180
 constexpr unsigned SPRITE_STRIPS = 64;      // tile rows of sprites on a line
+constexpr unsigned SPRITE_STRIPS_WIDE = 40; // and at 1280x720
 constexpr u32 SHR_SCB_OFFSET = 0x7d00;
 constexpr u32 SHR_PALETTE_OFFSET = 0x7e00;
 constexpr u8 BLITTER_PACKET_BYTES = 13;
@@ -99,7 +100,8 @@ enum : u8
 {
 	BLITTER_FILL = 1,
 	BLITTER_COPY = 2,
-	BLITTER_TRANSPARENT_COPY = 3
+	BLITTER_TRANSPARENT_COPY = 3,
+	BLITTER_TABLE_COPY = 4
 };
 
 constexpr bool control_valid(u8 data, u8 ext_format)
@@ -153,6 +155,9 @@ constexpr u16 REG_LIVE = 0x0170;
 constexpr u16 REG_LIVE_EDGE = 0x0171;
 constexpr u16 REG_WIRES = 0x0172;
 constexpr u16 REG_WAVE = 0x0173;         // $0173-$0177: size and rate, oscillators
+constexpr u16 REG_PAGE_AT = 0x0178;      // $0178-$017D: across, down, the first row below
+constexpr u16 REG_PAGE_CTL = 0x017e;
+constexpr u16 REG_COLOR_TABLE = 0x0600;  // 256
 constexpr u16 REG_MATERIALS = 0x0180;    // 16 of 8 bytes
 constexpr u16 REG_REACTIONS = 0x9000;    // 256
 constexpr u16 REG_SOURCES = 0x9100;      // 16 of 8
@@ -168,7 +173,7 @@ constexpr u8 REG_IDENTITY[] = {
 	0x41, 0x32, 0x46, 0x47, 0x01, 0x18,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	u8(REG_FEATURES), u8(REG_FEATURES >> 8), 1, 6,
-	REG_FEATURES2, 7, 0, 0, 0, 0, 0,
+	REG_FEATURES2, 0x1f, 0, 0, 0, 0, 0,
 	// Mode 8 and up are extended: write the number to $010A, then enable
 	// format 111.
 	0x08, 160, 45, 8, 16, 0x07,
@@ -289,6 +294,9 @@ private:
 	void draw_picture_line(int line, u8 *output);
 	void draw_layer_line(int line, u32 map, u16 scroll_x, u16 scroll_y, u8 *output);
 	void draw_sprite_line(int line, unsigned depth, u8 *output);
+	void draw_page_line(int line, u8 *output);
+	void draw_layers_line(int line, u8 *output);
+	void clear_margins(int line, u8 *output);
 	void draw_cell_line(int line, unsigned layer, u8 *output);
 	void draw_tile_row(unsigned tile, unsigned row, bool flip, int x, u8 *output, u8 mode = 0);
 	void draw_pixels(const u8 *pixels, int count, bool flip, int x, u8 *output, u8 mode);
@@ -378,6 +386,9 @@ private:
 		u8 edge_cell = 0;               // $0171
 		u8 wires = 0;                   // $0172
 		std::array<u8, 5> wave{};       // $0173-$0177
+		std::array<u8, 6> page_at{};    // $0178-$017D
+		u8 page_ctl = 0;                // $017E
+		unsigned page_word(unsigned n) const { return page_at[2 * n] | (page_at[2 * n + 1] << 8); }
 		int edge(unsigned n) const      // left, right, top, bottom
 		{
 			return (places[2 * n] | (places[2 * n + 1] << 8)) & 0x3ff;
@@ -397,6 +408,8 @@ private:
 	std::array<u8, 8> m_scroll_bytes{};
 	std::array<u8, 20> m_cell_places{};
 	std::array<u8, 4> m_line_at{};
+	std::array<u8, 6> m_page_at{};
+	std::array<u8, 256> m_color_table{};
 	std::array<u8, 5> m_row_low{};
 	std::array<u8, 512 * 6> m_rows{};           // $8000: 6 bytes a row are kept
 	std::array<u16, 512> m_row_colors{};        // $8C00
@@ -613,6 +626,8 @@ void a2bus_a2fpga_device::device_start()
 		save_item(NAME(o->edge_cell), index);
 		save_item(NAME(o->wires), index);
 		save_item(NAME(o->wave), index);
+		save_item(NAME(o->page_at), index);
+		save_item(NAME(o->page_ctl), index);
 	}
 	save_item(NAME(m_living.mat));
 	save_item(NAME(m_living.react));
@@ -636,6 +651,8 @@ void a2bus_a2fpga_device::device_start()
 	save_item(NAME(m_scroll_bytes));
 	save_item(NAME(m_cell_places));
 	save_item(NAME(m_line_at));
+	save_item(NAME(m_page_at));
+	save_item(NAME(m_color_table));
 	save_item(NAME(m_row_low));
 	save_item(NAME(m_rows));
 	save_item(NAME(m_row_colors));
@@ -914,6 +931,7 @@ u8 a2bus_a2fpga_device::read_register_file()
 	case REG_POINTER_CTL: return m_over.pointer;
 	case REG_STREAM_TARGET: return m_over.stream;
 	case REG_LAYERS: return m_over.layers;
+	case REG_PAGE_CTL: return m_over.page_ctl;
 	case REG_CELLS: return m_over.cells;
 	case REG_LINES: return m_over.lines;
 	case REG_LIVE: return m_over.live;
@@ -978,6 +996,10 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 	case REG_LIVE: m_over.live = data & 0x01; break;
 	case REG_LIVE_EDGE: m_over.edge_cell = data; break;
 	case REG_WIRES: m_over.wires = data & 0x01; break;
+	case REG_PAGE_CTL:
+		m_over.page_at = m_page_at;
+		m_over.page_ctl = data & 0xf3;
+		break;
 	case REG_WAVE: case REG_WAVE + 1: case REG_WAVE + 2: case REG_WAVE + 3: case REG_WAVE + 4:
 		m_over.wave[m_reg_index - REG_WAVE] = data;
 		break;
@@ -1012,6 +1034,10 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 			m_scroll_bytes[m_reg_index & 7] = data;
 		else if ((m_reg_index >= REG_CELL_PLACES) && (m_reg_index < REG_CELLS))
 			m_cell_places[m_reg_index - REG_CELL_PLACES] = data;
+		else if ((m_reg_index >= REG_PAGE_AT) && (m_reg_index < REG_PAGE_CTL))
+			m_page_at[m_reg_index - REG_PAGE_AT] = data;
+		else if ((m_reg_index & 0xff00) == REG_COLOR_TABLE)
+			m_color_table[m_reg_index & 0xff] = data;
 		else if ((m_reg_index & 0xff80) == REG_MATERIALS)
 			m_living.mat[m_reg_index & 0x7f] = data;
 		else if ((m_reg_index & 0xff00) == REG_REACTIONS)
@@ -1744,7 +1770,8 @@ void a2bus_a2fpga_device::execute_blitter(u8 command)
 	const u8 operation = command & 0x0f;
 	const bool copy =
 			(operation == BLITTER_COPY) ||
-			(operation == BLITTER_TRANSPARENT_COPY);
+			(operation == BLITTER_TRANSPARENT_COPY) ||
+			(operation == BLITTER_TABLE_COPY);
 	const bool valid_operation =
 			(operation == BLITTER_FILL) || copy;
 	const u32 stride = m_wide ? 1280 : 640;
@@ -1781,6 +1808,9 @@ void a2bus_a2fpga_device::execute_blitter(u8 command)
 		if (copy)
 			std::copy_n(&m_sdram[pixel_page(BIT(command, 4)) +
 					(source_y + row) * stride + source_x], width, line.begin());
+		if (operation == BLITTER_TABLE_COPY)
+			for (unsigned x = 0; x < width; x++)
+				line[x] = m_color_table[line[x]];
 		u8 *const destination = &m_sdram[pixel_page(BIT(command, 5)) +
 				(destination_y + row) * stride + destination_x];
 		for (unsigned x = 0; x < width; x++)
@@ -2073,8 +2103,10 @@ void a2bus_a2fpga_device::render_card(
 		}
 		else if (m_display_wide)
 		{
-			std::copy_n(&m_sdram[WIDE_PAGE[BIT(m_display_control, 5)] + y * 1280],
-					1280, output.begin());
+			draw_page_line(y, output.data());
+			if (BIT(m_display_over.layers, 3))
+				draw_sprite_line(y, 0, output.data());
+			clear_margins(y, output.data());
 		}
 		else
 		{
@@ -2095,12 +2127,55 @@ void a2bus_a2fpga_device::render_card(
 }
 
 
+// A row of the picture page: with $017E bit 0, from the place that $0178 gives,
+// round the page's edges; and below, the page that bit 1 names as it lies.
+void a2bus_a2fpga_device::draw_page_line(int line, u8 *output)
+{
+	const over &o = m_display_over;
+	const u32 *const pages = m_display_wide ? WIDE_PAGE : PIXEL_PAGE;
+	const unsigned width = m_display_wide ? 1280 : 640, lines = m_display_wide ? 720 : 360;
+	unsigned page = BIT(m_display_control, 5), x = 0, y = line;
+	if (BIT(o.page_ctl, 0))
+	{
+		if (line < int(o.page_word(2) & 0x3ff))
+		{
+			x = (o.page_word(0) & 0x7ff) % width;
+			y = (line + (o.page_word(1) & 0x3ff)) % lines;
+		}
+		else
+			page = BIT(o.page_ctl, 1);
+	}
+	const u8 *const row = &m_sdram[pages[page] + y * width];
+	std::copy_n(row + x, width - x, output);
+	std::copy_n(row, x, output + width - x);
+}
+
+
+// The margins, $017E bits 7:4, 8 pixels each: over all but text and the pointer.
+void a2bus_a2fpga_device::clear_margins(int line, u8 *output)
+{
+	const over &o = m_display_over;
+	const unsigned width = m_display_wide ? 1280 : 640, margin = (o.page_ctl >> 4) * 8;
+	if (!BIT(o.page_ctl, 0) || (line >= int(o.page_word(2) & 0x3ff)))
+		return;
+	std::fill_n(output, margin, 0);
+	std::fill_n(output + width - margin, margin, 0);
+}
+
+
 // 640x360, back to front (card_layers.sv).
 void a2bus_a2fpga_device::draw_picture_line(int line, u8 *output)
 {
+	draw_layers_line(line, output);
+	clear_margins(line, output);
+}
+
+
+void a2bus_a2fpga_device::draw_layers_line(int line, u8 *output)
+{
 	const over &o = m_display_over;
 	if (BIT(o.layers, 0))
-		std::copy_n(&m_sdram[PIXEL_PAGE[BIT(m_display_control, 5)] + line * 640], 640, output);
+		draw_page_line(line, output);
 	else
 		std::fill_n(output, 640, 0);
 	if (BIT(o.cells, 0))
@@ -2161,7 +2236,7 @@ void a2bus_a2fpga_device::draw_pixels(
 	for (int n = 0; n < count; n++, x++)
 	{
 		const u8 pixel = pixels[flip ? (count - 1 - n) : n];
-		if (!pixel || (x < 0) || (x >= 640))
+		if (!pixel || (x < 0) || (x >= (m_display_wide ? 1280 : 640)))
 			continue;
 		const u8 under = output[x];
 		switch (mode & 3)
@@ -2252,14 +2327,17 @@ void a2bus_a2fpga_device::draw_cell_line(int line, unsigned layer, u8 *output)
 }
 
 
-// The first 64 tile rows of sprites on the line, the lowest numbers in front.
+// The first 64 tile rows of sprites on the line, or 40 at 1280x720 where all are
+// in front, the lowest numbers before the others.
 // Those at one depth: 0 in front, 1 behind layer A, 2 behind layer C,
 // 3 behind layer B.
 void a2bus_a2fpga_device::draw_sprite_line(int line, unsigned depth, u8 *output)
 {
-	const bool cells = BIT(m_display_over.cells, 0);
+	const bool wide = m_display_wide;
+	const bool cells = BIT(m_display_over.cells, 0) && !wide;
 	const int left = cells ? m_display_over.edge(0) : 0;
-	const int right = cells ? m_display_over.edge(1) : 640;
+	const int right = cells ? m_display_over.edge(1) : wide ? 1280 : 640;
+	const unsigned most = wide ? SPRITE_STRIPS_WIDE : SPRITE_STRIPS;
 	struct strip { unsigned tile, row; bool flip; unsigned depth; int x; u8 mode; };
 	std::array<strip, SPRITE_STRIPS> strips;
 	unsigned count = 0;
@@ -2277,11 +2355,11 @@ void a2bus_a2fpga_device::draw_sprite_line(int line, unsigned depth, u8 *output)
 		for (int column = 0; column < width; column++)
 		{
 			const int at = x + column * 16;
-			if ((at > left - 16) && (at < right) && (count < SPRITE_STRIPS))
+			if ((at > left - 16) && (at < right) && (count < most))
 				strips[count++] = {
 						((sprite[4] + (flags & 7) * 256U + aim(0x60 + (n >> 4)) * width * height) & 0x7ff) + BIT(sprite[6], 4) * 2048U +
 							(row >> 4) * width + (BIT(flags, 6) ? (width - 1 - column) : column),
-						unsigned(row & 15), bool(BIT(flags, 6)), (BIT(flags, 4) ? 1U : 0U) | ((cells && BIT(flags, 3)) ? 2U : 0U),
+						unsigned(row & 15), bool(BIT(flags, 6)), ((BIT(flags, 4) && !wide) ? 1U : 0U) | ((cells && BIT(flags, 3)) ? 2U : 0U),
 						at, sprite[7] };
 		}
 	}

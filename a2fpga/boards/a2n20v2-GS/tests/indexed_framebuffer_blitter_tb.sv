@@ -15,12 +15,14 @@ module indexed_framebuffer_blitter_tb;
   always #5 clk = ~clk;
   logic pr = 0, pw = 0, cw = 0, clr = 0, wa, ra = 0, rr = 0; logic [7:0] pd = 0, cd = 0; logic [31:0] rd = 0;
   wire wq, rq, busy, err, inflight; wire [20:0] waddr, raddr; wire [31:0] wdata; wire [3:0] be, pi;
+  logic tw = 0; logic [7:0] ta = 0, td = 0;
   indexed_framebuffer_blitter dut(.clk_i(clk), .reset_n_i(rst_n), .system_reset_n_i(sys_n), .command_enable_i(en), .wide_i(wide),
-    .packet_reset_i(pr), .packet_write_i(pw), .packet_data_i(pd), .command_write_i(cw), .command_data_i(cd), .error_clear_i(clr),
+    .packet_reset_i(pr), .packet_write_i(pw), .packet_data_i(pd), .command_write_i(cw), .command_data_i(cd), .error_clear_i(clr), .table_we_i(tw), .table_addr_i(ta), .table_data_i(td),
     .write_request_o(wq), .write_word_address_o(waddr), .write_data_o(wdata), .write_byte_enable_o(be), .write_accept_i(wa),
     .read_request_o(rq), .read_word_address_o(raddr), .read_accept_i(ra), .read_ready_i(rr), .read_data_i(rd),
     .busy_o(busy), .error_o(err), .read_inflight_o(inflight), .packet_index_o(pi));
 
+  logic [7:0] colors [0:255];
   logic [31:0] mem [0:'h1FFFFF]; logic [7:0] model [0:1][0:921599];
   function automatic int base(input bit p); return wide ? (p ? 'h100000 : 'h0C0000) : (p ? 'h030000 : 'h020000); endfunction
   function automatic logic [7:0] got(input bit p, input int a); return mem[base(p) + a/4][8*(a % 4) +: 8]; endfunction
@@ -50,7 +52,7 @@ module indexed_framebuffer_blitter_tb;
     n = 0; while (busy && n < 20_000_000) begin @(negedge clk); n++; end
     for (int k = 0; k < h; k++) begin
       y = (op != 1 && sp == dp && dy > sy) ? h - 1 - k : k;
-      for (int x = 0; x < w; x++) row[x] = op == 1 ? c : model[sp][(sy + y)*stride + sx + x];
+      for (int x = 0; x < w; x++) row[x] = op == 1 ? c : op == 4 ? colors[model[sp][(sy + y)*stride + sx + x]] : model[sp][(sy + y)*stride + sx + x];
       for (int x = 0; x < w; x++) if (op != 3 || row[x] != c) model[dp][(dy + y)*stride + dx + x] = row[x];
     end
     bad = 0; repeat (2) @(negedge clk);
@@ -67,6 +69,7 @@ module indexed_framebuffer_blitter_tb;
 
   initial begin
     repeat (3) @(negedge clk); rst_n = 1;
+    for (int k = 0; k < 256; k++) begin colors[k] = 8'($urandom); tw = 1; ta = 8'(k); td = colors[k]; @(negedge clk); end tw = 0;
     for (int size = 0; size < 2; size++) begin
       wide = size[0];
       for (int p = 0; p < 2; p++) for (int a = 0; a < (wide ? 921600 : 230400); a++) begin
@@ -76,9 +79,10 @@ module indexed_framebuffer_blitter_tb;
       go(2, 0, 0, 0, 0, wide ? 1280 : 640, 200, 0, 16, 0, "scroll up"); go(2, 0, 0, 0, 16, wide ? 1280 : 640, 200, 0, 0, 0, "scroll down");
       go(2, 1, 1, 101, 50, 300, 9, 100, 50, 0, "a pixel to the right"); go(2, 1, 1, 100, 50, 300, 9, 103, 50, 0, "three to the left");
       go(1, 0, 1, 5, 5, 1, 1, 0, 0, 3, "one pixel");
+      go(4, 0, 0, 101, 40, 300, 200, 101, 40, 0, "300 by 200 through the table, where it is"); go(4, 0, 1, 7, 9, 301, 20, 100, 50, 0, "and to the other page");
       for (int k = 0; k < 400; k++) begin
         automatic int w = 1 + $urandom % ($urandom % 8 == 0 ? (wide ? 1280 : 640) : 40), h = 1 + $urandom % 12, W = wide ? 1280 : 640, H = wide ? 720 : 360;
-        go(1 + $urandom % 3, 1'($urandom), 1'($urandom), $urandom % (W - w + 1), $urandom % (H - h + 1), w, h, $urandom % (W - w + 1), $urandom % (H - h + 1), ($urandom % 2) ? 0 : 8'($urandom), "");
+        go(1 + $urandom % 4, 1'($urandom), 1'($urandom), $urandom % (W - w + 1), $urandom % (H - h + 1), w, h, $urandom % (W - w + 1), $urandom % (H - h + 1), ($urandom % 2) ? 0 : 8'($urandom), "");
       end
       $display("ok   400 random rectangles");
       refused(wide ? 1279 : 639, 0, 2, 1, 0, 0, 8'hC1, "past the right edge"); refused(0, wide ? 719 : 359, 1, 2, 0, 0, 8'hC1, "past the bottom");

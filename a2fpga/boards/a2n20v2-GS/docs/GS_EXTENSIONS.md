@@ -277,7 +277,7 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card, 7 cells |
 | `$00E0-$00EF` | R | The DOC copy's counters, low byte first (below; zero under MAME) |
 | `$00F0` | R/W | Bit 0: the DOC copy is split from the native GLU (below) |
-| `$0012` | R | Third feature byte: 0 the rows' effects and maps of 32 columns, 1 the wires from the sound, 2 the living layer |
+| `$0012` | R | Third feature byte: 0 the rows' effects and maps of 32 columns, 1 the wires from the sound, 2 the living layer, 3 the page's place and sprites at 1280x720, 4 the blitter's table |
 | `$0013-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |
@@ -307,6 +307,9 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$0172` | R/W | `WIRES`: bit 0, the wires from the sound are on |
 | `$0173` | W | The sound's picture: bits 2:0 how large, 7:4 how many turns of the oscillators to a sample, less one |
 | `$0174-$0177` | W | The oscillators in it, a bit each, low byte first |
+| `$0178-$017D` | W | The page's place: across, down, and the first row below, each low byte then high |
+| `$017E` | R/W | `PAGE_AT`: bit 0 the page is shown from that place, 1 the page shown below, 7:4 the margins in 8 pixels. Writing it takes `$0178-$017D` |
+| `$0600-$06FF` | W | The blitter's table: entry b is what byte b becomes |
 | `$0180-$01FF` | W | The living layer's materials, 8 bytes each (below) |
 | `$0800-$0FFF` | W | The pointer's two shapes: `shape*1024 + row*32 + column` |
 | `$3000-$37FF` | W | The sprite table, 8 bytes a sprite |
@@ -403,8 +406,27 @@ with `$A8`.
 
 Write `$09` to `$010A`, then `$8F` to `$C0B0` (`$AF` shows page 1, `$9F` draws on
 it). A pixel is one byte, at `y*1280+x`, so the pointer runs from 0 through
-921,599. The tile layers and sprites are not shown over it; text and the pointer
-can be.
+921,599. The layers are not shown over it; sprites, text and the pointer can be.
+
+**Sprites at 1280x720** (`$0012` bit 3). With `LAYERS` bit 3 set the sprite table
+is shown over the page, its places in 1280x720 pixels, with every mode. A line
+shows 40 tile rows of them, 640 pixels, not 64; past that the highest numbers
+are left out. All are in front, whatever their depth. The page is shown whether
+or not `LAYERS` bit 0 is set.
+
+### The page's place
+
+With `PAGE_AT` bit 0 set (`$0012` bit 3), in either pixel format, the picture page
+is shown from the pixel (across, down) on, and past its right and lower edges it
+goes on from its left and upper ones. A program that scrolls draws only what
+comes into view, over what has gone out of it. Across must be less than the
+page's width and down less than its height.
+
+The rows from "the first row below" on are not part of that: they show the page
+that bit 1 names, row by row as it lies, which is a place for a panel. Above them,
+bits 7:4 leave so many times 8 pixels dark at each side, over the layers and the
+sprites as well, and what is being drawn there is not seen. The place changes at
+vertical blank.
 
 ### Text and the pointer over a picture
 
@@ -659,7 +681,7 @@ names both pages explicitly:
 | 6 | Start the loaded command |
 | 5 | Destination page |
 | 4 | Source page; ignored by fill |
-| 3:0 | `1` fill, `2` copy, `3` transparent-key copy |
+| 3:0 | `1` fill, `2` copy, `3` transparent-key copy, `4` copy through the table |
 
 First write `$80` to `$C0B6`. This enters blitter packet mode and resets the
 packet byte index to zero. The next 13 writes to `$C0B2` have this layout:
@@ -689,6 +711,13 @@ Start values are:
 | Copy from page 1 | `$D2` | `$F2` |
 | Transparent copy from page 0 | `$C3` | `$E3` |
 | Transparent copy from page 1 | `$D3` | `$F3` |
+| Through the table from page 0 | `$C4` | `$E4` |
+| Through the table from page 1 | `$D4` | `$F4` |
+
+A copy through the table (`$0012` bit 4) makes each byte b into entry b of
+`$0600-$06FF`. Copied so onto itself, a rectangle is darkened, tinted or put in
+other colors; it takes about four times as long as a plain copy. Do not write the
+table while one is under way.
 
 Width and height must be nonzero, and the complete source and destination
 rectangles must fit within the page. The blitter rejects rather than clips an

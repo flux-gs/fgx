@@ -36,7 +36,13 @@
 //
 // Index 0 in a tile is see-through; where nothing is painted the line holds 0.
 // All but the 1280x720 page are 640x360, shown twice as large, so a line has
-// 2,400 clocks; the 1280x720 page has 1,200, and is shown alone.
+// 2,400 clocks.  A line of the 1280x720 page has 1,200: over it there are
+// sprites, 40 tile rows of them to a line, and no layers.
+//
+// The page can be shown from any of its pixels on, round its edges, so that a
+// program scrolls it by drawing only what comes into view.  Then the rows from
+// one on can show the other page, or the same, as it lies; and above them a
+// margin at each side is left dark, which hides what is being drawn.
 //
 // Pixels come from the SDRAM 8 words at a time on two ports turn about, two
 // reads ahead of the painter on each.  The painter puts down four pixels a
@@ -67,6 +73,8 @@ module card_layers #(
     input  logic        wide_i,         // the 1280x720 page
     input  logic        page_i,
     input  logic [5:0]  layers_i,       // bitmap, B, A, sprites, C, living for A
+    input  logic [36:0] page_at_i,      // the margin / 8, the page below, on, the
+                                        // first row below, down, across
     input  logic [9:0]  a_x_i, a_y_i, b_x_i, b_y_i,
     input  logic        cells_i,        // 24x28 cells and the window
     input  logic        a_average_i,    // layer A's cells average, as a sprite can
@@ -151,11 +159,13 @@ module card_layers #(
     logic [9:0]  left_edge_r, right_edge_r, top_r, bottom_r;
     logic [24:0] cell_at_r [0:2];
     logic [9:0]  a_x_r, a_y_r, b_x_r, b_y_r;
+    logic [36:0] page_at_r;
     wire         frame_w = ask_r && line_r == 10'd738;
     assign       frame_o = frame_w;
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             {wide_r, page_r, layers_r} <= 8'b0;
+            page_at_r <= 37'b0;
             {cells_r, a_average_r, wide_map_r, lines_r, sounding_r, still_r} <= 6'b0;
             line_at_r <= 32'b0;
             {bottom_r, top_r, right_edge_r, left_edge_r} <= 40'b0;
@@ -164,7 +174,8 @@ module card_layers #(
         end else if (frame_w) begin
             wide_r   <= wide_i;
             page_r   <= page_i;
-            layers_r <= wide_i ? 6'b000001 : layers_i;
+            layers_r <= wide_i ? {2'b00, layers_i[3], 3'b001} : layers_i;
+            page_at_r <= page_at_i;
             cells_r  <= cells_i && !wide_i;
             a_average_r <= a_average_i;
             wide_map_r <= wide_map_i;
@@ -208,27 +219,51 @@ module card_layers #(
 
     // After line c a 1280x720 row is started for line c + 2, a 640x360 row
     // after every odd line, for lines c + 3 and c + 4.
-    logic       start_r;
+    logic       ready_r, start_r;       // row_r is known; and where its page is
     logic [9:0] row_r;
     wire  [9:0] next_wide_w = line_r >= 10'd748 ? line_r - 10'd748 : line_r + 10'd2;
     wire  [9:0] after3_w = line_r >= 10'd747 ? line_r - 10'd747 : line_r + 10'd3;
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
+            ready_r <= 1'b0;
             start_r <= 1'b0;
             row_r   <= 10'd0;
         end else begin
-            start_r <= 1'b0;
+            ready_r <= 1'b0;
+            start_r <= ready_r;
             if (ask_r && enable_i) begin
                 if (wide_r) begin
-                    start_r <= next_wide_w < 10'd720;
+                    ready_r <= next_wide_w < 10'd720;
                     row_r   <= next_wide_w;
                 end else if (line_r[0]) begin
-                    start_r <= after3_w < 10'd720;
+                    ready_r <= after3_w < 10'd720;
                     row_r   <= {1'b0, after3_w[9:1]};
                 end
             end
         end
     end
+
+    // Which row of which page it is, from which pixel on.
+    logic [9:0]  page_row_r;
+    logic [10:0] page_x_r;
+    logic        page_now_r, margin_r;
+    wire         above_w = page_at_r[31] && row_r < page_at_r[30:21];
+    wire  [10:0] ring_w = {1'b0, row_r} + {1'b0, page_at_r[20:11]};
+    wire  [10:0] rows_w = wide_r ? 11'd720 : 11'd360;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            page_row_r <= 10'd0;
+            page_x_r   <= 11'd0;
+            {page_now_r, margin_r} <= 2'b0;
+        end else if (ready_r) begin
+            page_row_r <= !above_w ? row_r : 10'(ring_w >= rows_w ? ring_w - rows_w : ring_w);
+            page_x_r   <= above_w ? page_at_r[10:0] : 11'd0;
+            page_now_r <= page_at_r[31] && !above_w ? page_at_r[32] : page_r;
+            margin_r   <= above_w && page_at_r[36:33] != 4'd0;
+        end
+    end
+    wire  [10:0] margin_left_w  = {4'b0, page_at_r[36:33], 3'b0};
+    wire  [10:0] margin_right_w = (wide_r ? 11'd1280 : 11'd640) - margin_left_w;
 
     // ------------------------------------------------------------------
     // The sprite table: one the program writes, one the frame uses.
@@ -281,7 +316,7 @@ module card_layers #(
         logic        flip;
         logic [11:0] tile;
         logic [3:0]  row;
-        logic [10:0] x;                 // signed
+        logic [11:0] x;                 // signed
     } strip_t;
 
     typedef enum logic [2:0] {S_IDLE, S_ADDR, S_PLACE, S_SHAPE, S_TEST, S_STRIPS} scan_t;
@@ -309,19 +344,25 @@ module card_layers #(
     wire [11:0] strip_tile_w = {shape_r[20], shape_r[10:0]} + {10'b0, column_w} +
                                12'(within_r[5:4] * stride_w);
     wire        scan_bank_w = scan_row_r[0];
-    wire depth_t depth_w = cells_r && shape_r[12:11] == 2'b11 ? BEHIND_B :
+    wire depth_t depth_w = wide_r ? FRONT : cells_r && shape_r[12:11] == 2'b11 ? BEHIND_B :
                             shape_r[12] ? BEHIND_A : cells_r && shape_r[11] ? BEHIND_C : FRONT;
     strip_t     strip_w;
     assign strip_w = '{hue: shape_r[31:28], bright: shape_r[27:26], mode: mode_t'(shape_r[25:24]), depth: depth_w, flip: shape_r[14], tile: strip_tile_w,
-                       row: within_r[3:0], x: place_r[10:0] + {5'b0, strip_r, 4'b0}};
+                       row: within_r[3:0], x: place_r[11:0] + {6'b0, strip_r, 4'b0}};
     // On screen (in the window) at all?  x is 16 bits; a strip is worth keeping
     // from 15 before the left edge.
     wire signed [16:0] strip_x_w = $signed({place_r[15], place_r[15:0]}) +
                                    $signed({11'b0, strip_r, 4'b0});
     wire signed [16:0] first_x_w = cells_r ? $signed({7'b0, left_edge_r}) - 17'sd16 : -17'sd16;
-    wire signed [16:0] last_x_w = cells_r ? $signed({7'b0, right_edge_r}) : 17'sd640;
+    wire signed [16:0] last_x_w = cells_r ? $signed({7'b0, right_edge_r}) : wide_r ? 17'sd1280 : 17'sd640;
     wire        strip_seen_w = strip_x_w > first_x_w && strip_x_w < last_x_w;
-    wire        strip_we_w = scan_r == S_STRIPS && strip_seen_w && !count_r[scan_bank_w][6];
+    // A 1280x720 line has the time for 40 over its page.
+    wire        strips_full_w = count_r[scan_bank_w][6] ||
+                                (wide_r && count_r[scan_bank_w][5] && count_r[scan_bank_w][3]);
+    wire        strip_we_w = scan_r == S_STRIPS && strip_seen_w && !strips_full_w;
+    // The row after the one that starts now.
+    wire  [9:0] starts_w = wide_r ? next_wide_w : {1'b0, after3_w[9:1]};
+    wire  [9:0] after_it_w = starts_w == (wide_r ? 10'd749 : 10'd374) ? 10'd0 : starts_w + 10'd1;
 
     always_ff @(posedge clk) begin
         if (strip_we_w) strips[{scan_bank_w, count_r[scan_bank_w][5:0]}] <= strip_w;
@@ -341,11 +382,10 @@ module card_layers #(
             behind_r[1] <= 3'b0;
             down_r     <= 17'd0;
             within_r   <= 6'd0;
-        end else if (ask_r && !wide_r && line_r[0]) begin
-            // The row after the one that starts now.
-            scan_row_r <= {1'b0, after3_w[9:1]} == 10'd374 ? 10'd0 : {1'b0, after3_w[9:1]} + 10'd1;
-            count_r[{1'b0, after3_w[9:1]} == 10'd374 ? 1'b0 : !after3_w[1]] <= 7'd0;
-            behind_r[{1'b0, after3_w[9:1]} == 10'd374 ? 1'b0 : !after3_w[1]] <= 3'b0;
+        end else if (ask_r && (wide_r || line_r[0])) begin
+            scan_row_r <= after_it_w;
+            count_r[after_it_w[0]]  <= 7'd0;
+            behind_r[after_it_w[0]] <= 3'b0;
             sprite_r   <= 8'd0;
             scan_r     <= enable_i && layers_r[3] && !copy_r ? S_ADDR : S_IDLE;
         end else begin
@@ -514,6 +554,8 @@ module card_layers #(
     logic [9:0]  now_r;                 // the row being painted
     logic [5:0]  count_reads_r;
     logic [20:0] bitmap_r;
+    logic [5:0]  page_col_r;            // which 32 pixels of the page's row
+    wire  [5:0]  last_col_w = wide_r ? 6'd39 : 6'd19;
     logic [9:0]  scroll_x_r, tile_y_r;
     logic [6:0]  left_r;                // strips still to paint
     logic        in_window_r;           // now_r is; without cells, always
@@ -556,6 +598,7 @@ module card_layers #(
             now_r         <= 10'd0;
             count_reads_r <= 6'd0;
             bitmap_r      <= 21'd0;
+            page_col_r    <= 6'd0;
             scroll_x_r    <= 10'd0;
             tile_y_r      <= 10'd0;
             left_r        <= 7'd0;
@@ -581,12 +624,15 @@ module card_layers #(
                     want_addr_r <= bitmap_r;
                     want_flip_r <= 1'b0;
                     want_mode_r <= M_COVER;
-                    want_x_r    <= {1'b0, count_reads_r, 5'b0};
-                    bitmap_r    <= bitmap_r + 21'd8;
+                    want_x_r    <= {1'b0, count_reads_r, 5'b0} - {7'b0, page_x_r[4:0]};
+                    // Past the row's end it goes on from its beginning.
+                    bitmap_r    <= page_col_r != last_col_w ? bitmap_r + 21'd8 :
+                                   bitmap_r - (wide_r ? 21'd312 : 21'd152);
+                    page_col_r  <= page_col_r != last_col_w ? page_col_r + 6'd1 : 6'd0;
                     count_reads_r <= count_reads_r + 6'd1;
-                    if (count_reads_r == (wide_r ? 6'd39 : 6'd19)) begin
+                    if (count_reads_r == last_col_w + 6'(page_x_r[4:0] != 5'd0)) begin
                         step_r  <= 3'd0;
-                        state_r <= wide_r ? L_DRAIN : L_DONE;
+                        state_r <= L_DONE;
                     end
                 end
                 L_CLEAR: begin
@@ -700,7 +746,7 @@ module card_layers #(
                     want_mode_r <= strip_q_r.mode;
                     want_hue_r  <= strip_q_r.hue;
                     want_bright_r <= strip_q_r.bright;
-                    want_x_r    <= {strip_q_r.x[10], strip_q_r.x};
+                    want_x_r    <= strip_q_r.x;
                     left_r      <= left_r - 7'd1;
                     state_r     <= left_r == 7'd1 ? L_DONE : L_LIST;
                 end
@@ -721,8 +767,11 @@ module card_layers #(
                     step_r        <= 3'd0;
                     count_reads_r <= 6'd0;
                     bitmap_r <= wide_r ?
-                        (page_r ? WIDE1_BASE : WIDE0_BASE) + {3'b0, row_r, 8'b0} + {5'b0, row_r, 6'b0} :
-                        (page_r ? PAGE1_BASE : PAGE0_BASE) + {4'b0, row_r, 7'b0} + {6'b0, row_r, 5'b0};
+                        (page_now_r ? WIDE1_BASE : WIDE0_BASE) + {3'b0, page_row_r, 8'b0} +
+                            {5'b0, page_row_r, 6'b0} + {12'b0, page_x_r[10:5], 3'b0} :
+                        (page_now_r ? PAGE1_BASE : PAGE0_BASE) + {4'b0, page_row_r, 7'b0} +
+                            {6'b0, page_row_r, 5'b0} + {12'b0, page_x_r[10:5], 3'b0};
+                    page_col_r <= page_x_r[10:5];
                     state_r <= layers_r[0] ? L_BITMAP : L_CLEAR;
                 end
             end
@@ -887,12 +936,14 @@ module card_layers #(
         for (int c = 0; c < 4; c++) begin
             automatic logic [1:0] n = 2'(c) - x1_r[1:0];
             automatic logic signed [9:0] at = group_w + $signed({9'b0, 2'(c) < x1_r[1:0]});
-            pixel2_r[c] <= four1_r[8*n +: 8];
+            automatic logic aside = margin_r && ({at[8:0], 2'(c)} < margin_left_w ||
+                                                 {at[8:0], 2'(c)} >= margin_right_w);
+            pixel2_r[c] <= aside ? 8'd0 : four1_r[8*n +: 8];
             at2_r[c]    <= at[8:0];
             we2_r[c]    <= put1_r && !at[9] && at[8:0] < (wide_r ? 9'd320 : 9'd160) &&
                            (!clip1_r || ({at[7:0], 2'(c)} >= left_edge_r &&
                                          {at[7:0], 2'(c)} < right_edge_r)) &&
-                           (solid1_r || four1_r[8*n +: 8] != 8'd0);
+                           (solid1_r || (four1_r[8*n +: 8] != 8'd0 && !aside));
         end
     end
     logic put2_r, put3_r;

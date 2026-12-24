@@ -51,6 +51,7 @@ module a2fpga_register_file_tb;
     wire [1:0] pointer_ctl;
     wire [39:0] scrolls;
     wire [5:0] layers;
+    wire [36:0] page_at; wire color_we; int color_bytes = 0, color_sum = 0;
     wire live, wires, mat_we, react_we, emit_we, wire_we; wire [7:0] live_edge; wire [39:0] wave;
     wire [39:0] window;
     wire [74:0] cell_at;
@@ -64,6 +65,7 @@ module a2fpga_register_file_tb;
     wire sprite_commit, pointer_we, sprite_we;
     wire [10:0] ram_addr;
     wire [7:0] ram_data;
+    always @(posedge clk) if (color_we) begin color_bytes++; color_sum += int'(ram_data) * (int'(ram_addr[7:0]) + 1); end
     integer pointer_writes = 0, sprite_writes = 0, commits = 0;
     logic [18:0] last_ram;
     always @(posedge clk) begin
@@ -130,7 +132,7 @@ module a2fpga_register_file_tb;
         .pointer_y_o(pointer_y),
         .pointer_ctl_o(pointer_ctl),
         .scrolls_o(scrolls),
-        .layers_o(layers),
+        .layers_o(layers), .page_at_o(page_at), .color_we_o(color_we),
         .window_o(window),
         .cell_at_o(cell_at),
         .line_at_o(line_at),
@@ -243,7 +245,7 @@ module a2fpga_register_file_tb;
                 8'h01,                            // mode count
                 8'h06,                            // entry size
                 8'hFF,                            // second feature byte
-                8'h07,                            // third feature byte
+                8'h1F,                            // third feature byte
                 8'h00, 8'h00,                     // reserved $13-$17
                 8'h00, 8'h00, 8'h00,
                 // extended mode 8, 160x45 in 8x16 cells
@@ -661,6 +663,16 @@ module a2fpga_register_file_tb;
             set_index(16'h8ECE); bus_write(16'hC0BD, 8'h87); bus_write(16'hC0BD, 8'h09);
             repeat (2) @(negedge clk);
             check(color_writes == 3 && row_writes == 2 && colors_seen[0][11:0] === 12'h321 && colors_seen[1][11:0] === 12'h654 && colors_seen[359][11:0] === 12'h987, "the rows' colors");
+            // The page's place, all six at its commit; and the blitter's table.
+            set_index(16'h0178);
+            bus_write(16'hC0BD, 8'hFE); bus_write(16'hC0BD, 8'h04); bus_write(16'hC0BD, 8'hC5); bus_write(16'hC0BD, 8'h02); bus_write(16'hC0BD, 8'h67); bus_write(16'hC0BD, 8'h02);
+            @(negedge clk) check(page_at === 37'd0, "the page moved before its commit");
+            bus_write(16'hC0BD, 8'h4F);
+            @(negedge clk) check(page_at === {4'h4, 2'b11, 10'h267, 10'h2C5, 11'h4FE}, "the page's place");
+            set_index(16'h0600); for (int k = 0; k < 256; k++) bus_write(16'hC0BD, 8'(k == 0 ? 3 : k == 255 ? 1 : 0));
+            bus_write(16'hC0BD, 8'h55);
+            repeat (2) @(negedge clk);
+            check(color_bytes == 256 && color_sum == 3 + 256, "the blitter's table");
             // The living layer, the wires, and the ends of their tables.
             set_index(16'h0170); for (int k = 0; k < 8; k++) bus_write(16'hC0BD, 8'(8'h81 + 2*k));
             @(negedge clk) check(live && live_edge === 8'h83 && wires && wave === 40'h878F8D8B89, "the living layer and the wires");
@@ -680,6 +692,7 @@ module a2fpga_register_file_tb;
             check(text_over === 3'b101 && stream_target === 3'd5, "text over and the stream's target");
             @(negedge clk) format_reset = 1'b1;
             @(negedge clk) format_reset = 1'b0;
+            check(page_at === 37'd0, "the page's place after a format change");
             check({text_over, stream_target, pointer_ctl, scrolls, layers, window, cell_at, cells, line_at, lines, live, live_edge, wires, wave} === {3'd0, 3'd0, 2'd0, 40'd0, 6'd1, 204'd0}, "a new format did not put them away");
         end
     endtask

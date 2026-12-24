@@ -282,6 +282,8 @@ module indexed_framebuffer_720p #(
     wire [1:0] pointer_ctl_w;
     wire [39:0] scrolls_w;
     wire [5:0] layers_w;
+    wire [36:0] page_at_w;
+    wire color_we_w;
     wire [39:0] window_w;
     wire [74:0] cell_at_w;
     wire [2:0] cells_w;
@@ -353,6 +355,8 @@ module indexed_framebuffer_720p #(
         .pointer_ctl_o(pointer_ctl_w),
         .scrolls_o(scrolls_w),
         .layers_o(layers_w),
+        .page_at_o(page_at_w),
+        .color_we_o(color_we_w),
         .window_o(window_w),
         .cell_at_o(cell_at_w),
         .cells_o(cells_w),
@@ -717,6 +721,9 @@ module indexed_framebuffer_720p #(
         .command_write_i(blitter_command_write_w),
         .command_data_i(a2bus_if.data),
         .error_clear_i(blitter_error_clear_w),
+        .table_we_i(color_we_w),
+        .table_addr_i(ram_addr_w[7:0]),
+        .table_data_i(ram_data_w),
         .write_request_o(blitter_write_request_w),
         .write_word_address_o(blitter_write_word_address_w),
         .write_data_o(blitter_write_data_w),
@@ -1230,6 +1237,7 @@ module indexed_framebuffer_720p #(
         .wide_i(display_config_active_r[0]),
         .page_i(display_config_active_r[4]),
         .layers_i(layers_w),
+        .page_at_i(page_at_w),
         .b_x_i(scrolls_w[9:0]),
         .b_y_i(scrolls_w[19:10]),
         .a_x_i(scrolls_w[29:20]),

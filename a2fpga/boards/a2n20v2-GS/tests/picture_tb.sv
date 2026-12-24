@@ -73,7 +73,7 @@ module picture_tb;
   task automatic at(input int a); w(16'hC0B3, a[7:0]); w(16'hC0B4, a[15:8]); w(16'hC0B6, {4'h0, a[19:16]}); endtask
 
   // What the program asked for, for the reference picture.
-  bit wide = 0, page = 0, over = 0, tpage = 0, words = 0; logic [5:0] layers = 1; int gain [0:15]; bit moving = 0; int ax = 0, ay = 0, bx = 0, by = 0, mx = 0, my = 0; bit mshow = 0, mshape = 0;
+  bit scrolled = 0; bit wide = 0, page = 0, over = 0, tpage = 0, words = 0; logic [5:0] layers = 1; int gain [0:15]; bit moving = 0; int ax = 0, ay = 0, bx = 0, by = 0, mx = 0, my = 0; bit mshow = 0, mshape = 0;
   logic [7:0] tab [0:2047], shape [0:2047], font [0:4095]; logic [11:0] pal [0:255];
   function automatic logic [7:0] m8(input int word, input int n); return model.mem[word + n/4][8*(n % 4) +: 8]; endfunction
   function automatic logic [7:0] tile_px(input int t, input int x, input int y); return m8('h0C0000 + t*64, y*16 + x); endfunction
@@ -84,7 +84,7 @@ module picture_tb;
   function automatic logic [7:0] sprite_px(input int x, input int y, input bit behind);
     for (int n = 0; n < 256; n++) begin
       automatic int sx = int'($signed({tab[n*8 + 1], tab[n*8]})), sy = int'($signed({tab[n*8 + 3], tab[n*8 + 2]})), f = int'(tab[n*8 + 5]), u = x - sx, v = y - sy, wd = int'(tab[n*8 + 6]) % 4 + 1, h = int'(tab[n*8 + 6]) / 4 % 4 + 1; logic [7:0] c;
-      if ((f & 128) == 0 || ((f & 16) != 0) != behind || u < 0 || v < 0 || u >= wd*16 || v >= h*16) continue;
+      if ((f & 128) == 0 || (!wide && (f & 16) != 0) != behind || u < 0 || v < 0 || u >= wd*16 || v >= h*16) continue;
       if ((f & 64) != 0) u = wd*16 - 1 - u;
       if ((f & 32) != 0) v = h*16 - 1 - v;
       c = tile_px((int'(tab[n*8 + 4]) + (f & 7)*256 + v/16*wd + u/16) % 2048, u % 16, v % 16); if (c != 0) return c;
@@ -99,7 +99,15 @@ module picture_tb;
       ink = x % 8 != 7 && !font[int'(cell_[7:0])*16 + y%16][x % 8];
       if (ink) return cell_[15:8]; else if (words || !cell_[25]) return cell_[23:16];
     end
-    if (wide) return m8((page ? 'h080000 : 'h040000) + y*320, x);
+    if (wide) begin
+      if (scrolled && y < 600) begin
+        if (x < 32 || x >= 1248) return 0;
+        if (layers[3]) begin c = sprite_px(x, y, 0); if (c != 0) return c; end
+        return m8('h040000 + (y + 500) % 720*320, (x + 333) % 1280);
+      end
+      if (layers[3]) begin c = sprite_px(x, y, 0); if (c != 0) return c; end
+      return m8((page || scrolled ? 'h080000 : 'h040000) + y*320, x);
+    end
     x /= 2; y /= 2;
     if (layers[3]) begin c = sprite_px(x, y, 0); if (c != 0) return c; end
     if (layers[5]) begin c = m8('h160000 + y/2*80, x/2); if (c != 0) return c; end else if (layers[2]) begin c = layer_px('h0E0000, x + ax, y + ay); if (c != 0) return c; end
@@ -108,7 +116,7 @@ module picture_tb;
     return layers[0] ? m8((page ? 'h1B0000 : 'h1A0000) + y*160, x) : 8'd0;
   endfunction
 
-  int wrong = 0, errors = 0; bit cmp = 0;
+  int wrong = 0, errors = 0; bit cmp = 0; logic [7:0] at4 [0:7];
   always @(negedge cpx) begin
     automatic int x = cx >= 1648 ? cx - 1648 : cx + 2, y = cx >= 1648 ? (cy == 749 ? 0 : cy + 1) : cy;
     if (cmp && x < 1280 && y < 720 && ((x + y/2) % 2 == 0 || x < 40)) begin
@@ -183,7 +191,23 @@ module picture_tb;
     rw(16'h010A, 9); w(16'hC0B0, 8'h8F); wide = 1; over = 0; mshow = 0; layers = 1; check("the 1280x720 page");
     at(1280*719 + 1279); w(16'hC0B2, 8'h77); pointer(640, 360, 1, 0); rw(16'h010D, 1); over = 1; repeat (300) @(posedge c54); check("with text and a pointer");
     if (m8('h040000 + 719*320, 1279) !== 8'h77) begin errors++; $display("bad: the last pixel of 1280x720"); end
-    blit(100, 100, 1000, 500, 0, 0, 0, 8'h22); check("and while the blitter copies"); w(16'hC0B0, 8'hAF); page = 1; repeat (8) blank(); check("its other page");
+    blit(100, 100, 1000, 500, 0, 0, 0, 8'h22); check("and while the blitter copies"); while (dout_busy()) @(posedge c54);
+    // 40 tile rows of sprites on each line, over a page that is scrolled and the
+    // other one below it, with the text, the pointer and the blitter as well.
+    for (int n = 0; n < 256; n++) begin automatic int t = 128 + $urandom % 1900;
+      {tab[n*8 + 1], tab[n*8]} = 16'((n % 10)*130 - 20); {tab[n*8 + 3], tab[n*8 + 2]} = 16'((n/10)*64 - 9); tab[n*8 + 4] = 8'(t); tab[n*8 + 5] = 8'(t >> 8) | (n < 120 ? 8'h80 : 8'h00) | (8'($urandom) & 8'h70); tab[n*8 + 6] = 8'h0F; tab[n*8 + 7] = 0; end
+    ri(16'h3000); for (int k = 0; k < 2048; k++) w(16'hC0BD, tab[k]); rw(16'h0149, 0); rw(16'h0148, 8'h09); layers = 9; check("with 40 strips of sprites on every line");
+    ri(16'h0178); w(16'hC0BD, 8'(333)); w(16'hC0BD, 8'(333 >> 8)); w(16'hC0BD, 8'(500)); w(16'hC0BD, 8'(500 >> 8)); w(16'hC0BD, 8'(600)); w(16'hC0BD, 8'(600 >> 8)); w(16'hC0BD, 8'h43); scrolled = 1;
+    check("scrolled, with margins and the other page below");
+    blit(0, 0, 1200, 300, 0, 0, 0, 8'h22); check("and while the blitter copies"); while (dout_busy()) @(posedge c54);
+    // Through the table: 10 more to each, over the last rows of the page below.
+    ri(16'h0600); for (int k = 0; k < 256; k++) w(16'hC0BD, 8'(k + 10));
+    for (int k = 0; k < 8; k++) at4[k] = m8('h080000 + 700*320, 1001 + k);
+    begin automatic longint t = $time; blit(1001, 700, 200, 20, 1001, 700, 0, 8'h34); while (dout_busy()) @(posedge c54); $display("200x20 through the table with everything shown: %0d us", ($time - t)/1000); end
+    repeat (300) @(posedge c54);
+    for (int k = 0; k < 8; k++) if (m8('h080000 + 700*320, 1001 + k) !== 8'(at4[k] + 10)) begin errors++; $display("bad: byte %0d through the table: %h from %h", k, m8('h080000 + 700*320, 1001 + k), at4[k]); end
+    check("a darkened piece"); rw(16'h017E, 0); scrolled = 0; rw(16'h0148, 1); layers = 1;
+    w(16'hC0B0, 8'hAF); page = 1; repeat (8) blank(); check("its other page");
     if (model.errors != 0) begin errors++; $display("bad: %0d SDRAM timing errors", model.errors); end
     if (errors != 0) $fatal(1, "picture_tb: %0d errors", errors);
     $display("picture_tb: PASS"); $finish;

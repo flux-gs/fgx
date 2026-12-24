@@ -124,6 +124,7 @@ module a2fpga_register_file #(
     output logic [1:0]  pointer_ctl_o,
     output logic [39:0] scrolls_o,         // A's y and x, B's y and x
     output logic [5:0]  layers_o,
+    output logic [36:0] page_at_o,         // $0178-$017E (card_layers.sv)
     output logic [39:0] window_o,          // bottom, top, right, left
     output logic [74:0] cell_at_o,         // C, A, B
     output logic [2:0]  cells_o,
@@ -137,6 +138,7 @@ module a2fpga_register_file #(
     output logic        live_react_we_o,
     output logic        live_emit_we_o,
     output logic        wire_we_o,
+    output logic        color_we_o,        // the blitter's table
     output logic        line_we_o,         // a row of the rows' table
     output logic        line_color_we_o,   // or its color
     output logic [8:0]  line_addr_o,
@@ -173,11 +175,13 @@ module a2fpga_register_file #(
     localparam logic [15:0] REG_LIVE          = 16'h0170;
     localparam logic [15:0] REG_LIVE_EDGE     = 16'h0171;
     localparam logic [15:0] REG_WIRES         = 16'h0172;
+    localparam logic [15:0] REG_PAGE_AT       = 16'h017E;
     // Text over, pointer, 1280x720, tiles, sprites, the microcontroller's
     // mailbox (card_mailbox.sv), the SD card (sd_card.sv, $0500-$0508), cells.
     localparam logic [7:0]  FEATURES2         = 8'hFF;
-    // The rows' effects and wide maps; the wires from the sound; the living layer.
-    localparam logic [7:0]  FEATURES3         = 8'h07;
+    // The rows' effects and wide maps; the wires from the sound; the living layer;
+    // the page's place, and sprites at 1280x720; the blitter's table.
+    localparam logic [7:0]  FEATURES3         = 8'h1F;
     // The font, write-only: a write is a visible bitmap row with the
     // leftmost pixel in bit 7, the order bitmap fonts are kept in; the font
     // RAM stores rows active-low with the leftmost pixel in bit 0 (the IIgs
@@ -257,6 +261,7 @@ module a2fpga_register_file #(
             REG_LINES:         reg_read_w = {4'd0, lines_o};
             REG_LIVE:          reg_read_w = {7'd0, live_o};
             REG_WIRES:         reg_read_w = {7'd0, wires_o};
+            REG_PAGE_AT:       reg_read_w = {page_at_o[36:33], 2'd0, page_at_o[32:31]};
             16'h00F0:          reg_read_w = {7'd0, sound_split_o};
             16'h00E0, 16'h00E1, 16'h00E2, 16'h00E3, 16'h00E4, 16'h00E5,
             16'h00E6, 16'h00E7, 16'h00E8, 16'h00E9, 16'h00EA, 16'h00EB,
@@ -287,6 +292,7 @@ module a2fpga_register_file #(
     logic [159:0] cells_r;              // $0150-$0163, until $0164
     wire [15:0] cells_index_w = index_r - 16'h0150;
     logic [31:0] line_at_r;             // $0168-$016B, until $016C
+    logic [47:0] page_at_r;             // $0178-$017D, until $017E
     logic [39:0] line_low_r;            // a row's first five bytes
 
     wire data_write_w = access_i && write_i &&
@@ -364,12 +370,13 @@ module a2fpga_register_file #(
             line_at_r <= 32'd0;
             lines_o <= 4'd0;
             {live_o, live_edge_o, wires_o, wave_o} <= 50'd0;
+            {page_at_o, page_at_r} <= 85'd0;
             sprite_commit_o <= 1'b0;
             pointer_we_o <= 1'b0;
             sprite_we_o <= 1'b0;
             line_we_o <= 1'b0;
             line_color_we_o <= 1'b0;
-            {live_mat_we_o, live_react_we_o, live_emit_we_o, wire_we_o} <= 4'd0;
+            {live_mat_we_o, live_react_we_o, live_emit_we_o, wire_we_o, color_we_o} <= 5'd0;
             ram_addr_o <= 11'd0;
             ram_data_o <= 8'd0;
         end else if (clear_i) begin
@@ -414,12 +421,13 @@ module a2fpga_register_file #(
             line_at_r <= 32'd0;
             lines_o <= 4'd0;
             {live_o, live_edge_o, wires_o, wave_o} <= 50'd0;
+            {page_at_o, page_at_r} <= 85'd0;
             sprite_commit_o <= 1'b0;
             pointer_we_o <= 1'b0;
             sprite_we_o <= 1'b0;
             line_we_o <= 1'b0;
             line_color_we_o <= 1'b0;
-            {live_mat_we_o, live_react_we_o, live_emit_we_o, wire_we_o} <= 4'd0;
+            {live_mat_we_o, live_react_we_o, live_emit_we_o, wire_we_o, color_we_o} <= 5'd0;
             ram_addr_o <= 11'd0;
             ram_data_o <= 8'd0;
         end else begin
@@ -433,7 +441,7 @@ module a2fpga_register_file #(
             sprite_we_o <= 1'b0;
             line_we_o <= 1'b0;
             line_color_we_o <= 1'b0;
-            {live_mat_we_o, live_react_we_o, live_emit_we_o, wire_we_o} <= 4'd0;
+            {live_mat_we_o, live_react_we_o, live_emit_we_o, wire_we_o, color_we_o} <= 5'd0;
             ram_addr_o <= index_r[10:0];
             ram_data_o <= data_i;
             if (format_reset_i) begin
@@ -451,6 +459,7 @@ module a2fpga_register_file #(
             line_at_r <= 32'd0;
             lines_o <= 4'd0;
             {live_o, live_edge_o, wires_o, wave_o} <= 50'd0;
+            {page_at_o, page_at_r} <= 85'd0;
             end
 
             // Advance one clock after the commit so cell_col_o names the
@@ -524,6 +533,8 @@ module a2fpga_register_file #(
                     REG_LIVE:          live_o <= data_i[0];
                     REG_LIVE_EDGE:     live_edge_o <= data_i;
                     REG_WIRES:         wires_o <= data_i[0];
+                    REG_PAGE_AT:
+                        page_at_o <= {data_i[7:4], data_i[1:0], page_at_r[41:32], page_at_r[25:16], page_at_r[10:0]};
                     16'h0173:          wave_o[39:32] <= data_i;
                     16'h0174:          wave_o[7:0] <= data_i;
                     16'h0175:          wave_o[15:8] <= data_i;
@@ -534,6 +545,9 @@ module a2fpga_register_file #(
                             cells_r[8*cells_index_w[4:0] +: 8] <= data_i;
                         if (index_r[15:2] == 14'h005A)
                             line_at_r[8*index_r[1:0] +: 8] <= data_i;
+                        if (index_r[15:3] == 13'h002F && index_r[2:1] != 2'b11)
+                            page_at_r[8*index_r[2:0] +: 8] <= data_i;
+                        color_we_o <= index_r[15:8] == 8'h06;
                         live_mat_we_o <= index_r[15:7] == 9'h003;
                         live_react_we_o <= index_r[15:8] == 8'h90;
                         live_emit_we_o <= index_r[15:7] == 9'h122;

@@ -11,8 +11,10 @@
 //   10-11 source y
 //   12    fill color or transparent key
 //
-// A command byte then starts fill (1), copy (2) or transparent copy (3); its
-// bits 4 and 5 are the source and destination pages.  A rectangle that is
+// A command byte then starts fill (1), copy (2), transparent copy (3) or a copy
+// through the table (4), which makes byte b into the table's entry b: a rectangle
+// copied so onto itself is darkened or tinted.  Its bits 4 and 5 are the source
+// and destination pages.  A rectangle that is
 // empty or leaves the page is refused.
 //
 // A copy reads a whole row into a row buffer, 8 words a read, then writes it,
@@ -39,6 +41,10 @@ module indexed_framebuffer_blitter #(
     input  logic [7:0]  command_data_i,
     input  logic        error_clear_i,
 
+    input  logic        table_we_i,             // the table, a byte
+    input  logic [7:0]  table_addr_i,
+    input  logic [7:0]  table_data_i,
+
     output logic        write_request_o,
     output logic [20:0] write_word_address_o,
     output logic [31:0] write_data_o,
@@ -60,6 +66,7 @@ module indexed_framebuffer_blitter #(
     localparam logic [3:0] COMMAND_FILL        = 4'h1;
     localparam logic [3:0] COMMAND_COPY        = 4'h2;
     localparam logic [3:0] COMMAND_TRANSPARENT = 4'h3;
+    localparam logic [3:0] COMMAND_TABLE       = 4'h4;
     localparam logic [3:0] PACKET_BYTE_COUNT   = 4'd13;
 
     typedef enum logic [3:0] {
@@ -91,13 +98,13 @@ module indexed_framebuffer_blitter #(
     end
 
     wire [3:0] opcode_w = command_data_i[3:0];
-    wire copy_w = opcode_w == COMMAND_COPY || opcode_w == COMMAND_TRANSPARENT;
+    wire copy_w = opcode_w == COMMAND_COPY || opcode_w == COMMAND_TRANSPARENT || opcode_w == COMMAND_TABLE;
     wire command_valid_w = command_enable_i && state_r == IDLE &&
         packet_index_r == PACKET_BYTE_COUNT &&
         (opcode_w == COMMAND_FILL || copy_w) &&
         to_fits_r && (!copy_w || from_fits_r);
 
-    logic        fill_r, transparent_r, wide_r, upward_r;
+    logic        fill_r, transparent_r, table_r, wide_r, upward_r;
     logic [7:0]  color_r;
     logic [1:0]  pages_r;                       // destination, source
     logic [9:0]  rows_left_r;
@@ -136,7 +143,21 @@ module indexed_framebuffer_blitter #(
     wire [19:0] apart_w = from_r - to_r;
     wire [63:0] pair_w = {buffer_q_r, low_r};
     wire [31:0] moved_w = 32'(pair_w >> {apart_w[1:0], 3'b000});
-    wire [31:0] data_w = fill_r ? {4{color_r}} : moved_w;
+
+    // The table has one reader, so a word's four bytes go through it in turn.
+    logic [7:0]  color_table [0:255] /* synthesis syn_ramstyle="block_ram" */;
+    logic [7:0]  color_q_r;
+    logic [2:0]  turn_r;                        // 0 to 4: byte 0's color comes in 1
+    logic [31:0] colored_r;
+    wire         colored_w = !table_r || turn_r == 3'd5;
+    always_ff @(posedge clk_i) begin
+        if (table_we_i) color_table[table_addr_i] <= table_data_i;
+        color_q_r <= color_table[moved_w[8*turn_r[1:0] +: 8]];
+        if (state_r != WRITE || (colored_w && room_w)) turn_r <= 3'd0;
+        else if (!colored_w) turn_r <= turn_r + 3'd1;
+        if (turn_r != 3'd0 && !colored_w) colored_r <= {color_q_r, colored_r[31:8]};
+    end
+    wire [31:0] data_w = fill_r ? {4{color_r}} : table_r ? colored_r : moved_w;
     logic [3:0] mask_w;
     always_comb
         for (int b = 0; b < 4; b++)
@@ -164,7 +185,7 @@ module indexed_framebuffer_blitter #(
             error_r <= 1'b0;
             pending_r <= 1'b0;
             for (int i = 0; i < 13; i++) packet_r[i] <= 8'd0;
-            {fill_r, transparent_r, wide_r, upward_r, color_r, pages_r} <= '0;
+            {fill_r, transparent_r, table_r, wide_r, upward_r, color_r, pages_r} <= '0;
             {rows_left_r, width_less_one_r, from_row_r, to_row_r, from_x_r, to_x_r} <= '0;
             {from_r, to_r, from_last_r, to_last_r, read_word_r, write_word_r, beat_r} <= '0;
             from_base_r <= PAGE0_WORD_BASE;
@@ -204,6 +225,7 @@ module indexed_framebuffer_blitter #(
                 IDLE: if (command_write_i && command_valid_w) begin
                     fill_r        <= !copy_w;
                     transparent_r <= opcode_w == COMMAND_TRANSPARENT;
+                    table_r       <= opcode_w == COMMAND_TABLE;
                     wide_r        <= wide_i;
                     color_r       <= packet_r[12];
                     pages_r       <= command_data_i[5:4];
@@ -264,7 +286,7 @@ module indexed_framebuffer_blitter #(
                     low_r   <= buffer_q_r;
                     state_r <= WRITE;
                 end
-                WRITE: if (room_w) begin
+                WRITE: if (room_w && colored_w) begin
                     pending_r            <= mask_w != 4'd0;
                     write_word_address_o <= to_base_r + {3'b0, write_word_r};
                     write_data_o         <= data_w;
