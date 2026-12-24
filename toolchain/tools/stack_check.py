@@ -43,6 +43,13 @@ byte/pad), and `[_fcc_fb]` (indirect through the frame base) must never reappear
 in checked output — each is a resurrection of a deleted mechanism and a silent
 garbage-bank hazard the assembler would happily build.
 
+An __asm block may point S at something else than the stack for a while -- a
+table in bank 0 that is written with PHA, or read with PLA.  The line that
+moves S there carries `; fccstk away', the one that puts it back `; fccstk
+back'.  Between them pushes and pulls are the table's and are not counted; an
+n,S operand, a call or a return there is an error, and so is a branch that
+joins the two states.
+
 Fails CLOSED: an unmodeled stack mnemonic (PLP, a stray TCS, PHD/PLD if not
 modelled) is an error, not a silent skip — a checker that guesses is theatre.
 
@@ -66,6 +73,7 @@ ANNOT_RE = re.compile(r";\s*fccstk\s+d=(-?\d+)\s+b=(-?\d+)(\s+fs)?")
 # `; fccstk pops=N` on a JSL: the callee pops N pushed arg bytes itself
 # (Pascal-convention IIgs toolbox calls, e.g. WriteTimeHex via $E10000).
 # Without this the checker sees the pushes and never their pulls.
+AWAY_RE  = re.compile(r";\s*fccstk\s+(away|back)\b")
 POPS_RE  = re.compile(r";\s*fccstk\s+pops=(\d+)")
 
 # n,S operand: `<expr>,S`  (expr = sum of ints and <fn>_FRAMESIZE terms)
@@ -278,6 +286,13 @@ def check_fn(fn, equs, path):
     label_depth = {}          # label -> depth on entry
     pending = {}              # forward-branch target -> expected depth
 
+    away = False              # S is not in the stack (`; fccstk away')
+    state = {}                # label -> `away' there
+
+    def at_label(name, lineno):
+        if state.setdefault(name, away) != away:
+            err(lineno, f"{name} is reached with S in the stack and away from it")
+
     lines = fn.lines
     n = len(lines)
     idx = 0
@@ -318,6 +333,14 @@ def check_fn(fn, equs, path):
         # strip trailing comment for mnemonic parsing, keep raw for annotation
         code = raw.split(";", 1)[0].rstrip()
 
+        # an __asm block's own label: where S is is followed through it, the
+        # depth is not
+        if code.startswith("@"):
+            name = code.split()[0]
+            if dead:
+                away = state.get(name, away)
+            at_label(name, lineno)
+
         # label in column 0?
         lab = LABEL_RE.match(code)
         if lab and not code[:1].isspace():
@@ -326,6 +349,9 @@ def check_fn(fn, equs, path):
             rest = code[lab.end():]
             if re.search(r"\bEQU\b", rest):
                 break
+            if dead:
+                away = state.get(name, False)
+            at_label(name, lineno)
             incoming = None if dead else depth
             exp = pending.pop(name, None)
             prior = label_depth.get(name)
@@ -384,6 +410,26 @@ def check_fn(fn, equs, path):
 
         if dead:
             # unreachable code between an uncond jump and the next label; skip
+            continue
+
+        # ---- S away from the stack ----
+        ma = AWAY_RE.search(raw)
+        if ma:
+            if mnem not in ("TCS", "TXS"):
+                err(lineno, f"`fccstk {ma.group(1)}' on {mnem}")
+            if away == (ma.group(1) == "away"):
+                err(lineno, f"`fccstk {ma.group(1)}' twice")
+            away = not away
+            continue
+        if away:
+            if mnem in ("JSR", "JSL", "RTL", "RTS", "RTI", "PLB", "PLP", "PLD", "PHB", "PHP", "PHD",
+                        "TCS", "TXS", "FGX2_FARCALL") or NS_RE.match(operand):
+                err(lineno, f"{mnem} {operand} with S away from the stack".replace("  ", " "))
+            if mnem in COND_BR or mnem in ("BRA", "BRL"):
+                if not operand.startswith("*"):
+                    at_label(operand.strip(), lineno)
+                    pending.setdefault(operand.strip(), depth)
+                dead = mnem in ("BRA", "BRL")
             continue
 
         # ---- width tracking ----
@@ -582,6 +628,8 @@ def check_fn(fn, equs, path):
         # takes its depth from here.
         if mnem in COND_BR or mnem in ("BRA", "BRL"):
             tgt = operand.strip()
+            if not tgt.startswith("*"):
+                at_label(tgt, lineno)
             if tgt.startswith("*"):
                 pass                     # PC-relative skip (`*+5`), not a label
             elif tgt in label_depth:
@@ -801,6 +849,22 @@ _RED_SWAP = _GREEN_NOFB.replace("STX     _fcc_img16", "STX     _fcc_img17")
 # red (k): _fcc_fb saved and not restored.
 _RED_FBLOST = _GREEN.replace("                PLA\n                STA     _fcc_fb\n                TYA\n", "                TYA\n")
 
+# green: an __asm block that writes a table through S.
+_GREEN_AWAY = _GREEN.replace("                PHA\n                LDA     5,S              ; fccstk d=2 b=3\n                PLA\n",
+"""                TSX
+                LDA     table
+                TCS     ; fccstk away
+@loop           PHA
+                PHA
+                DEY
+                BNE     @loop
+                TXS     ; fccstk back
+""")
+# red (l): and one that reads a local meanwhile, or leaves with S there.
+_RED_AWAY_NS = _GREEN_AWAY.replace("                DEY\n", "                LDA     3,S\n                DEY\n")
+_RED_AWAY_JOIN = _GREEN_AWAY.replace("BNE     @loop\n                TXS     ; fccstk back\n",
+                                     "BNE     @out\n                TXS     ; fccstk back\n@out\n")
+
 # red (a): uncounted push — a PHA/PLA window around a correct access; the
 # annotation d stays 0 but the tracker sees depth 2.
 _RED_BIAS = _GREEN.replace(
@@ -855,6 +919,9 @@ def self_test():
     one("green: code after `BRA *+5' is live", _GREEN_SKIP, True)
     one("green: callee-saved band words and the shared tail", _GREEN_BAND, True)
     one("green: no frame base, locals by the word", _GREEN_NOFB, True)
+    one("green: a table written through S", _GREEN_AWAY, True)
+    one("red(l) n,S while S is away", _RED_AWAY_NS, False)
+    one("red(m) a branch out with S away", _RED_AWAY_JOIN, False)
     one("red(a) g_s_delta bias (uncounted push)", _RED_BIAS, False)
     one("red(b) unpopped push -> teardown imbalance", _RED_LEAK, False)
     one("red(c) return-address band clobber", _RED_BAND, False)
