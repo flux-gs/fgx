@@ -8,6 +8,9 @@
  *   frame, both ways:     $A5 lenlo lenhi payload(1..2048) crclo crchi
  *   event, to the card:   $5A type 7-bytes sum
  *
+ *   sound, to the card:   $C3 and 64 samples: left, right, 16 bits each
+ *   and from the card:    $C3, between frames: send a block
+ *
  * The CRC is CRC-16/CCITT-FALSE over the length and the payload; an event's ten
  * bytes add to 0 mod 256.
  */
@@ -25,6 +28,7 @@ extern "C" {
 #define CARDLINK_MAXPAYLOAD     2048
 #define CARDLINK_MAXFRAME       (CARDLINK_MAXPAYLOAD + 5)
 #define CARDLINK_EVENT          10      /* bytes in an event */
+#define CARDLINK_SOUND          0xc3    /* before a block, and to ask for one */
 #define CARDLINK_EVENT_MS       500     /* "I am here" is sent this often */
 
 #define CARDLINK_EV_HERE        0

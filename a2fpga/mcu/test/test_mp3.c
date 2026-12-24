@@ -73,6 +73,33 @@ through(int form, uint8_t *to, int again)
         return got;
 }
 
+/* All of the file for HDMI, blocks being taken whenever there are some. */
+static size_t
+hdmi(int loud, uint8_t *to, int slow)
+{
+        size_t at = 0, got = 0, room = MP3_IN, n;
+        int num = 0, k, idle = 0;
+
+        q[0] = MPF_HDMI, q[1] = (uint8_t)loud;
+        if (mp3_request(CARDMCU_MPNEW, q, 2, o, 2044, &l))
+                return 0;
+        while (idle < 50) {
+                n = room < 1800 ? room : 1800;
+                n = n > size - at ? size - at : n;
+                q[0] = (uint8_t)num++, q[1] = at + n == size, q[2] = q[3] = 0;
+                memcpy(q + 4, file + at, n);
+                if (mp3_request(CARDMCU_MPMORE, q, n + 4, o, 2044, &l) || l != 8)
+                        return 0;
+                at += n;
+                room = o[4] | o[5] << 8;
+                for (k = rand() % 4; k--;)
+                        mp3_work();
+                for (k = rand() % slow, idle++; k-- && mp3_block(to + got); idle = 0)
+                        got += MP3_BLOCK;
+        }
+        return at == size ? got : 0;
+}
+
 int
 main(int argc, char **argv)
 {
@@ -105,7 +132,18 @@ main(int argc, char **argv)
                 far += s < -1 || s > 1;
         }
         is(g == n / 4 && far == 0 && hz == 22050, "both channels in one, 8 bits, half as many");
-        is(fresh(16) == CARDMCU_EARGS && fresh(0) == 0, "a form there is not");
+        g = hdmi(255, got, 30);
+        for (k = 0; k < 2 * n && got[k] == ((uint8_t *)whole)[k]; k++)
+                ;
+        /* The first sample is a line from nothing: one is before it. */
+        for (far = 0, k = 2; k < n; k++)
+                far += abs((int16_t)(got[2 * k] | got[2 * k + 1] << 8) - whole[k - 2]) > 0;
+        is(g >= 2 * n && g < 2 * n + 2 * MP3_BLOCK && far == 0, "for HDMI it is the same, a sample later");
+        g = hdmi(127, got, 3);
+        for (far = 0, k = 2; k < n; k++)
+                far += abs((int16_t)(got[2 * k] | got[2 * k + 1] << 8) - whole[k - 2] / 2) > 1;
+        is(g >= 2 * n && far == 0, "half as loud, and in a hurry");
+        is(fresh(17) == CARDMCU_EARGS && fresh(0) == 0, "a form there is not");
         q[0] = 1, q[1] = 0, q[2] = 0xff, q[3] = 0xff;
         is(mp3_request(CARDMCU_MPMORE, q, 4, o, 2044, &l) == CARDMCU_EARGS, "more than an answer holds");
         for (s = 0, i = 0; i < 60000; i++) {
@@ -115,10 +153,15 @@ main(int argc, char **argv)
                 for (at = rand() % 40; at--;)
                         q[rand() % 2048] = (uint8_t)rand();
                 q[0] = (uint8_t)i, q[1] &= 1, q[3] &= 7;
-                if (rand() % 500 == 0)
-                        fresh(rand() & 15);
+                if (rand() % 500 == 0) {
+                        o[0] = q[0], o[1] = q[1];
+                        q[0] = rand() & 1 ? rand() & 15 : MPF_HDMI, q[1] = (uint8_t)rand();
+                        mp3_request(CARDMCU_MPNEW, q, 1 + (q[0] == MPF_HDMI), keep, 2044, &l);
+                        q[0] = o[0], q[1] = o[1];
+                }
                 s += mp3_request(CARDMCU_MPMORE, q, k, o, 2044, &l) == 0;
                 mp3_work();
+                mp3_block(keep);
         }
         is(s > 1000, "60,000 pieces of anything");
         return bad != 0;

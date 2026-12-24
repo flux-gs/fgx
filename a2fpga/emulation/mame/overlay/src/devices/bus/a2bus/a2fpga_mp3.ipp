@@ -33,8 +33,10 @@ extern "C" {
 #define MPF_16                  2       /* signed, low byte first, or 8, 128 is 0 */
 #define MPF_HALF                4       /* of the samples a second, */
 #define MPF_QUARTER             8       /* or a quarter */
+#define MPF_HDMI                16      /* alone, with a byte for how loud: they do not
+                                         * come back, but go to the card, for HDMI */
 
-#define MP3_IN                  8192    /* bytes of MP3 it holds */
+#define MP3_IN                  24576   /* bytes of MP3 it holds */
 #define MP3_OUT                 16384   /* and of samples */
 
 /* As cardmcu.c's run2(): the status, and the answer's data and its length. */
@@ -44,6 +46,17 @@ int mp3_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
 /* When there is nothing else to do: a frame, if there is one, and room for it.
  * 1 if there was. */
 int mp3_work(void);
+
+/*
+ * With MPF_HDMI, for whoever has the wire.  mp3_block() puts the next 64 samples of
+ * both channels in to, if they are there or the end is, and returns 1; it can be
+ * called from an interrupt.  mp3_begins() is 1 when there is enough to begin with.
+ * mp3_heard() says what is known of the card: 1 it asks for blocks, 2 it does not.
+ */
+#define MP3_BLOCK               256
+int mp3_block(uint8_t *to);
+int mp3_begins(void);
+void mp3_heard(int how);
 
 #ifdef __cplusplus
 }
@@ -2028,6 +2041,11 @@ static struct {
         uint8_t kept[CARDMCU_MAXPAYLOAD];       /* the last answer */
         size_t nkept;
         int form, last, hz, channels, begun;
+        /* For HDMI, out is a ring: bytes in, and bytes out. */
+        volatile uint32_t rin, rout;
+        volatile int heard;
+        int loud, was[2];
+        uint32_t part;
 } m;
 
 /* The k samples of each channel in pcm to the end of out, as form has them. */
@@ -2058,6 +2076,60 @@ put(int k, int channels)
         m.channels = two ? 2 : 1;
 }
 
+/* The same for HDMI: both channels, 16 bits, 44,100 a second whatever there is. */
+static void
+put44(int k, int channels, int hz)
+{
+        uint32_t step = (uint32_t)(((uint64_t)hz << 16) / 44100), at = m.rin;
+        const int16_t *s = m.pcm;
+        int c, now[2];
+        int32_t v;
+
+        for (; k > 0; k--, s += channels) {
+                now[0] = s[0];
+                now[1] = s[channels - 1];
+                /* Between two samples, a straight line. */
+                for (; m.part < 65536; m.part += step)
+                        for (c = 0; c < 2; c++) {
+                                v = m.was[c] + (int32_t)(((int64_t)(now[c] - m.was[c]) * m.part) >> 16);
+                                v = (v * m.loud) >> 8;
+                                m.out[at++ % MP3_OUT] = (uint8_t)v;
+                                m.out[at++ % MP3_OUT] = (uint8_t)(v >> 8);
+                        }
+                m.part -= 65536;
+                m.was[0] = now[0];
+                m.was[1] = now[1];
+        }
+        m.rin = at;                     /* all of it is there now */
+}
+
+int
+mp3_block(uint8_t *to)
+{
+        uint32_t there = m.rin - m.rout, k;
+
+        if (!(m.form & MPF_HDMI) || there == 0 ||
+            (there < MP3_BLOCK && !(m.last && m.nin == 0)))
+                return 0;
+        for (k = 0; k < MP3_BLOCK; k++)
+                to[k] = k < there ? m.out[(m.rout + k) % MP3_OUT] : 0;
+        m.rout += there < MP3_BLOCK ? there : MP3_BLOCK;
+        return 1;
+}
+
+int
+mp3_begins(void)
+{
+        return m.form & MPF_HDMI && m.heard != 2 && (m.rin - m.rout >= MP3_OUT / 2 ||
+            (m.last && m.nin == 0 && m.rin != m.rout));
+}
+
+void
+mp3_heard(int how)
+{
+        m.heard = how;
+}
+
 int
 mp3_work(void)
 {
@@ -2065,8 +2137,13 @@ mp3_work(void)
         size_t gone;
         int k;
 
-        if (!m.begun || m.nin == 0 || (m.nin < MANY && !m.last) ||
-            m.nout + sizeof m.pcm > sizeof m.out)
+        if (!m.begun || m.nin == 0 || (m.nin < MANY && !m.last))
+                return 0;
+        if (m.form & MPF_HDMI) {
+                k = m.hz == 0 ? 0 : 4 * ((m.hz < 32000 ? 576 : 1152) * 44100 / m.hz + 2);
+                if (m.rin - m.rout + k > MP3_OUT)
+                        return 0;
+        } else if (m.nout + sizeof m.pcm > sizeof m.out)
                 return 0;
         k = mp3dec_decode_frame(&m.dec, m.in, (int)m.nin, m.pcm, &f);
         gone = (size_t)f.frame_bytes;
@@ -2076,7 +2153,10 @@ mp3_work(void)
                 gone = m.nin;
         m.nin -= gone;
         memmove(m.in, m.in + gone, m.nin);
-        if (k > 0) {
+        if (k > 0 && m.form & MPF_HDMI) {
+                m.hz = f.hz;
+                put44(k, f.channels, f.hz);
+        } else if (k > 0) {
                 put(k, f.channels);
                 m.hz = f.hz >> (m.form & MPF_QUARTER ? 2 : m.form & MPF_HALF ? 1 : 0);
         }
@@ -2097,10 +2177,12 @@ mp3_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
         size_t want;
 
         switch (op) {
-        case CARDMCU_MPNEW:             /* form (1) */
-                if (n != 1 || p[0] > 15)
+        case CARDMCU_MPNEW:             /* form (1), with MPF_HDMI how loud (1) */
+                if (!(n == 1 && p[0] < MPF_HDMI) && !(n == 2 && p[0] == MPF_HDMI))
                         return CARDMCU_EARGS;
+                m.form = 0;             /* mp3_block() has nothing from here on */
                 memset(&m, 0, sizeof m);
+                m.loud = n == 2 ? p[1] + 1 : 0;
                 mp3dec_init(&m.dec);
                 m.form = p[0];
                 m.begun = 1;
@@ -2110,7 +2192,8 @@ mp3_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
                 if (n < 4 || !m.begun)
                         return CARDMCU_EARGS;
                 want = (size_t)(p[2] | p[3] << 8);
-                if (p[1] > 1 || want + 8 > max || max > sizeof m.kept)
+                if (p[1] > 1 || want + 8 > max || max > sizeof m.kept ||
+                    (want && m.form & MPF_HDMI))
                         return CARDMCU_EARGS;
                 if (m.nkept == 0 || p[0] != m.kept[0]) {
                         if (n - 4 > sizeof m.in - m.nin)
@@ -2123,13 +2206,13 @@ mp3_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
                         if (want > m.nout)
                                 want = m.nout;
                         m.kept[0] = p[0];
-                        m.kept[1] = (uint8_t)m.channels;
+                        m.kept[1] = (uint8_t)(m.form & MPF_HDMI ? m.heard : m.channels);
                         two(m.kept + 2, (size_t)m.hz);
                         two(m.kept + 4, sizeof m.in - m.nin);
                         memcpy(m.kept + 8, m.out, want);
                         m.nout -= want;
                         memmove(m.out, m.out + want, m.nout);
-                        two(m.kept + 6, m.nout);
+                        two(m.kept + 6, m.form & MPF_HDMI ? m.rin - m.rout : m.nout);
                         m.nkept = want + 8;
                 }
                 if (m.nkept > max)

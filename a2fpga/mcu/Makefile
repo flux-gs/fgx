@@ -103,7 +103,7 @@ $(MAMEMP3): $(MP3) Makefile
 	 sed -n '/^#define MINIMP3_/p' core/mp3.c; cat minimp3/minimp3.h; \
 	 grep -hv '^#include "\|^#define MINIMP3_' core/mp3.c; \
 	 echo '}'; echo '#pragma GCC diagnostic pop'; \
-	 cat minimp3/minimp3.h core/mp3.c | \
+	 cat minimp3/minimp3.h core/mp3.c | grep -v MP3_BLOCK | \
 	 sed -n 's/^[ 	]*#[ 	]*define[ 	]*\([A-Za-z_][A-Za-z_0-9]*\).*/#undef \1/p' | sort -u) > $@
 # Its names are common ones, so it is a namespace.
 $(MAMEPHYS): $(PHYS) chipmunk/onefile.py Makefile

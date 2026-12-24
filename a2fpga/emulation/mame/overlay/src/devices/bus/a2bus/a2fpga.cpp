@@ -245,7 +245,8 @@ constexpr std::array<std::array<u8, 3>, 16> GS_COLORS =
 class a2bus_a2fpga_device :
 	public device_t,
 	public device_video_interface,
-	public device_a2bus_card_interface
+	public device_a2bus_card_interface,
+	public device_sound_interface
 {
 public:
 	a2bus_a2fpga_device(
@@ -323,6 +324,7 @@ private:
 	TIMER_CALLBACK_MEMBER(light);
 	static const update_io UPDATE_IO;
 	update_io m_update_io = UPDATE_IO;      // with this card for its ctx
+	virtual void sound_stream_update(sound_stream &stream) override;
 	void mcu_send();
 	TIMER_CALLBACK_MEMBER(mcu_answered);
 	static int mcu_random(void *device, u8 *data, size_t length);
@@ -428,6 +430,10 @@ private:
 	// The mailbox (card_mailbox.sv).
 	cardmcu m_mcu;
 	emu_timer *m_mcu_timer = nullptr;
+	sound_stream *m_mcu_stream = nullptr;    // card_sound.sv: an MP3, for HDMI
+	std::array<u8, MP3_BLOCK> m_mcu_block{};
+	u32 m_mcu_block_at = MP3_BLOCK;
+	bool m_mcu_plays = false;
 	attotime m_mcu_free;                    // when it has done what it does after an answer
 	std::array<u8, CARDMCU_MAXPAYLOAD> m_mcu_request{};
 	std::array<u8, CARDMCU_MAXPAYLOAD> m_mcu_answer{};
@@ -503,6 +509,7 @@ a2bus_a2fpga_device::a2bus_a2fpga_device(
 	device_t(mconfig, A2BUS_A2FPGA, tag, owner, clock),
 	device_video_interface(mconfig, *this),
 	device_a2bus_card_interface(mconfig, *this),
+	device_sound_interface(mconfig, *this),
 	m_screen(*this, "screen"),
 	m_doc(*this, "doc"),
 	m_docram(*this, "docram", 0x20000, ENDIANNESS_LITTLE)
@@ -534,6 +541,8 @@ void a2bus_a2fpga_device::device_add_mconfig(machine_config &config)
 	// left.  MAME output 0 is the even channel and output 1 is the odd one.
 	m_doc->add_route(0, "doc_speaker", 1.0, 1);
 	m_doc->add_route(1, "doc_speaker", 1.0, 0);
+	add_route(0, "doc_speaker", 1.0, 0);    // card_sound.sv: left and right
+	add_route(1, "doc_speaker", 1.0, 1);
 }
 
 
@@ -565,6 +574,7 @@ void a2bus_a2fpga_device::device_start()
 	m_mcu.up = &m_update;
 	m_mcu.phys = a2fpga_phys::phys_request;
 	m_mcu.mp3 = a2fpga_mp3::mp3_request;
+	m_mcu_stream = stream_alloc(0, 2, 44100);
 	if (const char *const loss = std::getenv("A2FPGA_MCU_LOSS"))
 		m_mcu_loss = std::strtoul(loss, nullptr, 10);
 	memory_region *const chars =
@@ -1489,6 +1499,37 @@ std::pair<u32, u32> a2bus_a2fpga_device::stream_target() const
 // The request goes out, the far end works, and the answer is read back: at
 // 2,000,000 baud a byte is 5 us, and a frame has 5 more than its payload.  If no
 // answer comes the card waits 10 s for it and says so.
+// Sound from the microcontroller, as card_sound.sv has it: it begins when there is
+// enough and goes on until there is none.
+void a2bus_a2fpga_device::sound_stream_update(sound_stream &stream)
+{
+	for (int i = 0; i < stream.samples(); i++)
+	{
+		if (m_mcu_block_at >= MP3_BLOCK)
+		{
+			if (!m_mcu_plays && a2fpga_mp3::mp3_begins())
+			{
+				m_mcu_plays = true;
+				a2fpga_mp3::mp3_heard(1);
+			}
+			if (m_mcu_plays && a2fpga_mp3::mp3_block(m_mcu_block.data()))
+				m_mcu_block_at = 0;
+			else
+			{
+				m_mcu_plays = false;
+				return;     // the rest is silence
+			}
+			while (a2fpga_mp3::mp3_work())
+				;
+		}
+		const u8 *const p = &m_mcu_block[m_mcu_block_at];
+		stream.put_int(0, i, s16(p[0] | (p[1] << 8)), 32768);
+		stream.put_int(1, i, s16(p[2] | (p[3] << 8)), 32768);
+		m_mcu_block_at += 4;
+	}
+}
+
+
 void a2bus_a2fpga_device::mcu_send()
 {
 	if (m_mcu_busy || !m_mcu_request_length)
@@ -1502,7 +1543,11 @@ void a2bus_a2fpga_device::mcu_send()
 	u32 work = step ? 5000 * (((m_mcu_request[3] >> 4) & 7) + 1) : 0;
 	const bool after = sound || (step && BIT(m_mcu_request[3], 7));
 	// What it did after its last answer may not be over.
-	const attotime wait = std::max(m_mcu_free - machine().time(), attotime::zero);
+	attotime wait = std::max(m_mcu_free - machine().time(), attotime::zero);
+	m_mcu_stream->update();
+	// Sound is before it on the wire, a block or two.
+	if (m_mcu_plays)
+		wait += attotime::from_usec(2600);
 	size_t length = cardmcu_request(&m_mcu, m_mcu_request.data(),
 			m_mcu_request_length, m_mcu_answer.data(), m_mcu_answer.size());
 	// It goes on with the MP3 after the answer: 320,000 instructions a frame.

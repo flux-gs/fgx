@@ -7,7 +7,7 @@ card's BL616 microcontroller, and MAME.
 
 | Directory | What is in it |
 |---|---|
-| `core/` | `cardmcu`: one request in, one answer out. `seal`: a cipher and a MAC in one. `cardlink`: the frames and events on the wire. `sha`, `aes`: what they need. `phys`: a world of things that fall, by Chipmunk. `mp3`: MP3 made into samples, by minimp3. `update`, `gowin`: new programs for the card's chips. Portable C99 that is also C++17; no allocation, no system calls |
+| `core/` | `cardmcu`: one request in, one answer out. `seal`: a cipher and a MAC in one. `cardlink`: the frames and events on the wire. `sha`, `aes`: what they need. `phys`: a world of things that fall, by Chipmunk. `mp3`: MP3 made into samples, or into sound for HDMI, by minimp3. `update`, `gowin`: new programs for the card's chips. Portable C99 that is also C++17; no allocation, no system calls |
 | `monocypher/` | X25519, Ed25519, ChaCha20 and Poly1305: Monocypher 4.0.3, unchanged |
 | `chipmunk/` | Boxes, balls and joints: Chipmunk2D 7, commit f2f3d662, its files unchanged; `config.h` is ours, and `onefile.py` |
 | `minimp3/` | The MP3 decoder: lieff/minimp3, commit 0dd168c4, CC0, unchanged |

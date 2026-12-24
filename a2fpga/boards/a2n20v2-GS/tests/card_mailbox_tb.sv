@@ -32,12 +32,14 @@ module card_mailbox_tb;
   logic [7:0] rdata; logic rd_en, card_tx, far_tx = 1;
   card_mailbox #(.TICK_BITS(10), .ANSWER_TICKS(ANSWER_TICKS), .HERE_TICKS(HERE_TICKS), .GAP_BITS(3)) dut (
     .clk, .rst_n, .system_reset_n_i(sys_n), .access_i(access), .a2bus_if(a2),
-    .data_o(rdata), .rd_en_o(rd_en), .uart_tx_o(card_tx), .uart_rx_i(far_tx));
+    .data_o(rdata), .rd_en_o(rd_en), .sound_data_o(), .sound_valid_o(), .sound_start_o(), .sound_end_o(),
+    .sound_want_i(1'b0), .sound_asked_o(), .uart_tx_o(card_tx), .uart_rx_i(far_tx));
 
   // Never clocked: here for its parameters.
   logic [7:0] d2; logic r2, t2;
   card_mailbox as_built (.clk(1'b0), .rst_n(1'b0), .system_reset_n_i(1'b0), .access_i(1'b0), .a2bus_if(a2),
-    .data_o(d2), .rd_en_o(r2), .uart_tx_o(t2), .uart_rx_i(1'b1));
+    .data_o(d2), .rd_en_o(r2), .sound_data_o(), .sound_valid_o(), .sound_start_o(), .sound_end_o(),
+    .sound_want_i(1'b0), .sound_asked_o(), .uart_tx_o(t2), .uart_rx_i(1'b1));
 
   int errors = 0; string now = "start";
   function automatic void bad(input string s);

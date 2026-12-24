@@ -828,6 +828,12 @@ These registers need no index, so they can be used between a driver's own
 sequences, but with 8-bit accesses only: a 16-bit access to `$C0B0` or `$C0BE`
 touches them too. They answer only while the window is open.
 
+The far end can also send sound: 16 bits, two channels, 44,100 samples a second. The
+card keeps 1,024 samples, asks for more as they are played, and adds them to the
+Ensoniq's after its filter (`hdl/mcu/card_sound.sv`). It goes to HDMI alone. No
+register has anything to do with it; Apple reset stops it. `mcu/PROTOCOL.md` has
+what goes over the wire.
+
 ## The SD card
 
 The Tang Nano 20K's SD card slot, as a disk. The card sends and checks the

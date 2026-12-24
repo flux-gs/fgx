@@ -201,13 +201,27 @@ minimp3.  There is one, for whoever asked last.
 
 | Op | Data | Answer |
 |---|---|---|
-| `$B0` a new one | form: bit 0 both channels, or the mean of them; 1 16 bits, signed, low byte first, or 8, 128 for silence; 2 half the samples a second, 3 a quarter | |
+| `$B0` a new one | form: bit 0 both channels, or the mean of them; 1 16 bits, signed, low byte first, or 8, 128 for silence; 2 half the samples a second, 3 a quarter; or 16, for HDMI, and how loud, 0 to 255 | |
 | `$B1` more | a number of its own; 1 with the last piece, or 0; how many bytes of samples are wanted (2), 2,036 at most; a piece of the MP3 | the number; channels; samples a second (2); how many bytes of MP3 there is room for (2); how many of samples are left (2); samples |
 
 A request with the number of the one before gets the same answer again.  A piece that
 there is no room for is a bad argument, and nothing of it is taken.  Samples come once
 4 KB of the MP3 are there, or its end.  After the last piece, an answer without samples
 is the end.
+
+**For HDMI** (from 0.9) no samples come back, and none may be asked for: they go to the
+card as below, both channels, 16 bits, 44,100 a second whatever the MP3 has.  The
+answer has, in place of the channels, 0, 1 once the card has asked for sound, or 2 if
+it was sent some and never asked, as one does whose FPGA has no `card_sound`; and how
+many bytes of samples have not gone yet.  It is over when the last piece has gone and
+that is 0.
+
+## Sound on the wire
+
+Between frames and events, `$C3` and 256 bytes: 64 samples, left then right, 16 bits
+each, low byte first, with no check.  The card asks for each with the one byte `$C3`
+between its own frames, as many ahead as it has room for of its 1,024 samples.  The
+first is sent unasked.  This is 178 KB of the 200 a second that the wire carries.
 
 ## New programs for the card
 

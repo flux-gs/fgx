@@ -23,8 +23,10 @@ extern "C" {
 #define MPF_16                  2       /* signed, low byte first, or 8, 128 is 0 */
 #define MPF_HALF                4       /* of the samples a second, */
 #define MPF_QUARTER             8       /* or a quarter */
+#define MPF_HDMI                16      /* alone, with a byte for how loud: they do not
+                                         * come back, but go to the card, for HDMI */
 
-#define MP3_IN                  8192    /* bytes of MP3 it holds */
+#define MP3_IN                  24576   /* bytes of MP3 it holds */
 #define MP3_OUT                 16384   /* and of samples */
 
 /* As cardmcu.c's run2(): the status, and the answer's data and its length. */
@@ -34,6 +36,17 @@ int mp3_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
 /* When there is nothing else to do: a frame, if there is one, and room for it.
  * 1 if there was. */
 int mp3_work(void);
+
+/*
+ * With MPF_HDMI, for whoever has the wire.  mp3_block() puts the next 64 samples of
+ * both channels in to, if they are there or the end is, and returns 1; it can be
+ * called from an interrupt.  mp3_begins() is 1 when there is enough to begin with.
+ * mp3_heard() says what is known of the card: 1 it asks for blocks, 2 it does not.
+ */
+#define MP3_BLOCK               256
+int mp3_block(uint8_t *to);
+int mp3_begins(void);
+void mp3_heard(int how);
 
 #ifdef __cplusplus
 }
