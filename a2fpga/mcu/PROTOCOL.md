@@ -62,7 +62,8 @@ has data.
 - alg: 1 SHA-1, 2 SHA-256, 3 SHA-512.  flags: 1 FIRST, 2 LAST; other bits are
   bad arguments.
 - abilities: bit 0 `DH`, 1 `EDPUB`, 2 `EDSIGN`, 3 `EDCHECK`, 4 `STRETCH`: `$001F`; and 5,
-  `$90` and on, which only the BL616 and MAME's model of it have.
+  `$90` and on, which only the BL616 and MAME's model of it have; and 6, `$A0` and on,
+  which the BL616 has from program 0.6 and MAME's model has too.
 - `$01`, the old `info`, is how a program finds out what it is talking to.  It is
   `seq, 1` and the answer `seq, 0, 2, name`, neither with a check; the 2 is the
   protocol.  The other ops under `$80` are protocol 1's, without checks, and will
@@ -133,6 +134,64 @@ has data.
   that comes back is no use for going on from the middle of it.
 - cipher 2: 16 bytes alone are plain CBC with the iv.  MIT's krb5 takes no iv and
   gives none back there: send 0.
+
+## A world of things
+
+Ability bit 6: boxes, balls and other solid shapes that fall, push, roll, hang
+from each other and break apart, worked out by Chipmunk2D.  A dot is the unit of
+length and a frame that of time; y goes down.  There is one world, for whoever asked
+last.  Two-byte numbers are signed, low byte first.
+
+| Op | Data | Answer |
+|---|---|---|
+| `$A0` a new world | gravity across (2) and down (2), 1/1024 dot a frame a frame; rounds of the solver; how much speed is kept in a frame, 1/65536 less one (2); frames at rest before a thing sleeps, 0 never | |
+| `$A1` add to it | a number of its own, then things | how many bodies there are, and joints |
+| `$A2` a step | a number of its own; bits 3:0 the parts a frame is worked out in, 1 to 8, 6:4 frames less one, 7 the answer first; commands of 6 bytes | below |
+
+A request whose number is the one before's was done already: `$A1` adds nothing, and
+`$A2` gives the same answer again.  So both can be sent again when an answer is
+lost.  Status 3: there is no world.  Status 4: it is full (some 90 bodies), and gone.
+
+**Things.**  Bodies are numbered from 0 as they come, and so are joints.
+
+| Byte 0 | A body: then flags, group, mass (2, 1/16), bounce and friction (1/64), x and y (2 each, 1/16 dot), angle (256 to a turn), a zero, and |
+|---|---|
+| 1 a box | width and height (2 each, 1/16) |
+| 2 a ball | radius (2, 1/16) |
+| 3 a shape | in place of the zero, how many corners, 3 to 8; then x and y of each (1 and 1, dots), clockwise on the screen |
+
+Flags: 1 it is told of in each answer, 2 only commands move it, 4 it does not turn.
+Bodies of one group, but 0, go through each other.
+
+`4`, a line of ground: group, bounce, friction, half its thickness, two ends (x and y,
+2 each, dots).
+
+A joint: its kind, two bodies (`$FF` the ground), what it bears (2, 1/16; 0
+anything), a place on each (x and y, 2 each, dots from the body's middle, or for the
+ground in the world), and two numbers (2 each):
+
+| Kind | | Numbers |
+|---|---|---|
+| 16 | a pivot | |
+| 17 | a rod | |
+| 18 | a rope | its length, dots |
+| 19 | a spring, as long as it is now | stiffness, damping, 1/256 |
+| 20 | a groove down the first body, from its place | its length, dots |
+| 21 | a motor | turns a frame, 1/65536; force |
+| 22 | a limit to how far one turns from the other | least and most, 1/65536 turn |
+| 23 | a spring that turns | stiffness, damping |
+
+**Commands:** what, which, two numbers (2 each).  1 a body's speed (1/256 dot a
+frame), 2 a push (1/16), 3 a motor's turns and force, 4 cut a joint, 5 put a body
+somewhere (1/16 dot), 6 its spin (1/65536 turn a frame).
+
+**The answer first.**  With bit 7 set the answer is how things were before the step,
+and comes at once; the step is worked out while whoever asked shows that.
+
+**A step's answer:** its number; how many bodies it tells of, and for each x and y (2
+each, 1/16 dot) and the angle; how many blows, the six hardest at most, and for each
+how hard (2, 1/16), x and y (2 each, dots) and the two bodies, from 1, 0 the ground;
+how many joints broke, and which.
 
 ## New programs for the card
 

@@ -23,6 +23,7 @@
 
 #include "cardlink.h"
 #include "cardmcu.h"
+#include "phys.h"
 #include "update_io.h"
 
 /*
@@ -168,10 +169,11 @@ main(void)
         int got;
 
         board_init();
-        cardmcu_init(&mcu, "BL616 cardmcu 0.5", trng, NULL, MAX_ROUNDS);
+        cardmcu_init(&mcu, "BL616 cardmcu 0.6", trng, NULL, MAX_ROUNDS);
         update_io_start();
         update_init(&up, &update_io);
         mcu.up = &up;
+        mcu.phys = phys_request;
         cardlink_rx_init(&rx, 0);
         cardlink_event(here, CARDLINK_EV_HERE, none);
         uart_start();
@@ -194,5 +196,7 @@ main(void)
                         for (got = cardlink_rx_idle(&rx); got;
                             got = cardlink_rx_next(&rx))
                                 serve(rx.data, rx.len);
+                else if (rx.n == 0)
+                        phys_work();            /* the answer has gone: the step */
         }
 }

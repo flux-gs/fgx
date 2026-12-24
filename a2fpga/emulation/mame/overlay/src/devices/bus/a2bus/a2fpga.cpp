@@ -49,6 +49,7 @@
 
 // Outside the namespace: it includes the standard headers.
 #include "a2fpga_mcu.ipp"
+#include "a2fpga_phys.ipp"
 #include "a2fpga_effects.ipp"
 
 
@@ -426,6 +427,7 @@ private:
 	// The mailbox (card_mailbox.sv).
 	cardmcu m_mcu;
 	emu_timer *m_mcu_timer = nullptr;
+	attotime m_mcu_free;                    // when it has done what it does after an answer
 	std::array<u8, CARDMCU_MAXPAYLOAD> m_mcu_request{};
 	std::array<u8, CARDMCU_MAXPAYLOAD> m_mcu_answer{};
 	u16 m_mcu_request_length = 0;
@@ -560,6 +562,7 @@ void a2bus_a2fpga_device::device_start()
 	m_update_io.ctx = this;
 	update_init(&m_update, &m_update_io);
 	m_mcu.up = &m_update;
+	m_mcu.phys = a2fpga_phys::phys_request;
 	if (const char *const loss = std::getenv("A2FPGA_MCU_LOSS"))
 		m_mcu_loss = std::strtoul(loss, nullptr, 10);
 	memory_region *const chars =
@@ -671,6 +674,7 @@ void a2bus_a2fpga_device::device_start()
 	save_item(NAME(m_mcu_busy));
 	save_item(NAME(m_mcu_error));
 	save_item(NAME(m_mcu_count));
+	save_item(NAME(m_mcu_free));
 	save_item(NAME(m_text_font16));
 	save_item(NAME(m_ext_format));
 	save_item(NAME(m_control));
@@ -1490,6 +1494,12 @@ void a2bus_a2fpga_device::mcu_send()
 	m_mcu_answer_length = m_mcu_answer_read = 0;
 	m_mcu_busy = true;
 	m_mcu_error = false;
+	// A step of the world: 1,100,000 instructions was the most of 90 things.
+	const bool step = (m_mcu_request_length > 3) && (m_mcu_request[1] == CARDMCU_PHSTEP);
+	const u32 work = step ? 5000 * (((m_mcu_request[3] >> 4) & 7) + 1) : 0;
+	const bool after = step && BIT(m_mcu_request[3], 7);
+	// What it did after its last answer may not be over.
+	const attotime wait = std::max(m_mcu_free - machine().time(), attotime::zero);
 	size_t length = cardmcu_request(&m_mcu, m_mcu_request.data(),
 			m_mcu_request_length, m_mcu_answer.data(), m_mcu_answer.size());
 	if (length && m_mcu_loss && !(++m_mcu_count % m_mcu_loss))
@@ -1501,9 +1511,11 @@ void a2bus_a2fpga_device::mcu_send()
 	}
 	m_mcu_timer->adjust(
 			length
-				? attotime::from_usec(5 * (m_mcu_request_length + length + 10))
+				? wait + attotime::from_usec((after ? 0 : work) + 5 * (m_mcu_request_length + length + 10))
 				: attotime::from_seconds(10),
 			s32(length));
+	if (after)
+		m_mcu_free = machine().time() + wait + attotime::from_usec(work + 5 * (m_mcu_request_length + length + 10));
 	m_mcu_request_length = 0;
 }
 

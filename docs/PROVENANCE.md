@@ -826,6 +826,11 @@ lettered in Aileron (CC0).
 Drywell's town (`src/userland/drywell/drywell.dat`) is modeled, rendered and
 composed the same way by `tools/mkdrywell.py`.
 
+Tumble's scenes (`src/userland/tumble/tumble.dat`) are `tools/mktumble.py`'s.  What
+moves in them is worked out on the card by Chipmunk2D, which is not part of FGX's
+own programs: `a2fpga/mcu/chipmunk`, MIT license, Scott Lembcke and Howling Moon
+Software, commit f2f3d662, unchanged.
+
 ## The window system's letters (`src/userland/ws/art`)
 
 Made by `tools/mkwsart.py`: the interface's are Aileron (Sora Sagano; CC0), from

@@ -20,12 +20,19 @@ target_sources(app PRIVATE
     ../core/cardlink.c
     ../core/cardmcu.c
     ../core/gowin.c
+    ../core/phys.c
     ../core/seal.c
     ../core/sha.c
     ../core/update.c
     ../monocypher/monocypher.c
     ../monocypher/monocypher-ed25519.c
 )
+# The world of things: Chipmunk, as chipmunk/config.h has it.
+file(GLOB chipmunk ../chipmunk/*.c)
+target_sources(app PRIVATE ${chipmunk})
+sdk_add_include_directories(../chipmunk/include)
+set_source_files_properties(${chipmunk} ../core/phys.c PROPERTIES COMPILE_FLAGS
+    "-include ${CMAKE_CURRENT_SOURCE_DIR}/../chipmunk/config.h -w -ffp-contract=off")
 sdk_set_main_file(main.c)
 
 project(cardmcu)

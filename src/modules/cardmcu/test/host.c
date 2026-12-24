@@ -41,7 +41,7 @@ static struct cardmcu mcu;
 static long	now;
 static int	there = 1, old, deaf;
 static int	extra;			/* bytes too many in a good answer */
-static int	spoil;			/* one answer in so many */
+static int	spoil;			/* one answer in so many, and never 8 running */
 static int	requests, spoiled, stray;
 static int	stopat;			/* gone after so many requests ... */
 static long	backat;			/*   until then */
@@ -95,6 +95,7 @@ cm_stat(void)
 void
 cm_cmd(int v)
 {
+	static int running;
 	u_char *ans;
 	long when;
 	int i, n;
@@ -128,7 +129,9 @@ cm_cmd(int v)
 		ans[n - 2] = c, ans[n - 1] = c >> 8;
 	}
 	when = now + 1 + rnd() % 15;
-	if (spoil && rnd() % spoil == 0) {
+	if (!spoil || rnd() % spoil != 0 || ++running == 8)
+		running = 0;
+	else {
 		spoiled++;
 		switch (rnd() % 4) {
 		case 0:	when = 0; break;
@@ -547,8 +550,17 @@ test_card(void)
 	c.co_op = CO_ABOUT;
 	c.co_ans = (caddr_t)a;
 	c.co_max = sizeof a;
-	uid = 100;
-	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EPERM);
+	uid = 100;				/* no program of the card's for them */
+	was = requests;
+	for (c.co_op = 0; c.co_op < 0x100; c.co_op++)
+		if (c.co_op != CO_ABOUT && (c.co_op & ~0x0F) != CO_WORLD)
+			CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EPERM);
+	CHECK(requests == was);
+	c.co_op = CO_STEP;			/* asked, but this one has no world */
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EINVAL && requests == was + 1);
+	c.co_op = CO_ABOUT;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0);
+	c.co_max = sizeof a;
 	uid = 0;
 	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && c.co_max > 3 && a[0] == 2 &&
 	    a[1] == 0x1f);
@@ -573,9 +585,9 @@ test_card(void)
 	c.co_max = 0;
 	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && c.co_max == 0 && up.waiting);
 	was = requests;				/* unanswered, it goes once */
-	spoil = 1;
+	deaf = 1;
 	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == ENXIO && requests == was + 1);
-	spoil = 0;
+	deaf = 0;
 	up.waiting = 0;				/* a new program on trial, at boot */
 	up.now.kind = 1;
 	up.now.state = UPDATE_TRIAL;

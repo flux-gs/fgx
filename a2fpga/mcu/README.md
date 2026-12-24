@@ -7,8 +7,9 @@ card's BL616 microcontroller, and MAME.
 
 | Directory | What is in it |
 |---|---|
-| `core/` | `cardmcu`: one request in, one answer out. `seal`: a cipher and a MAC in one. `cardlink`: the frames and events on the wire. `sha`, `aes`: what they need. `update`, `gowin`: new programs for the card's chips. Portable C99 that is also C++17; no allocation, no system calls |
+| `core/` | `cardmcu`: one request in, one answer out. `seal`: a cipher and a MAC in one. `cardlink`: the frames and events on the wire. `sha`, `aes`: what they need. `phys`: a world of things that fall, by Chipmunk. `update`, `gowin`: new programs for the card's chips. Portable C99 that is also C++17; no allocation, no system calls |
 | `monocypher/` | X25519, Ed25519, ChaCha20 and Poly1305: Monocypher 4.0.3, unchanged |
+| `chipmunk/` | Boxes, balls and joints: Chipmunk2D 7, commit f2f3d662, its files unchanged; `config.h` is ours, and `onefile.py` |
 | `host/` | `cardmcud`, which serves a serial port from a Mac or a Linux PC |
 | `bl616/` | Firmware around the same core for the Tang Nano 20K's BL616 |
 | `test/` | The tests |
@@ -17,7 +18,8 @@ card's BL616 microcontroller, and MAME.
 protocol 2: complete in themselves, with a second check, and safe to send again.
 The ones below are protocol 1, for programs that have not moved yet.
 
-Everything here is MIT licensed but `monocypher/`, which is BSD 2-clause or CC0.
+Everything here is MIT licensed, `chipmunk/` by its own `LICENSE.txt`, but
+`monocypher/`, which is BSD 2-clause or CC0.
 The AES S-box is Boyar and Peralta's published circuit.
 
 ## Warning: the BL616 is also the programmer

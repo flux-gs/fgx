@@ -154,8 +154,9 @@ struct crypt_kop {
 #define CRK_MAXSIGN		1948	/* bytes of message */
 
 /*
- * FGX: a request to the card's microcontroller as it is, for cardflash(8) and the
- * super-user.  a2fpga/mcu/PROTOCOL.md has them; only CO_ABOUT and $90 to $9F pass.
+ * FGX: a request to the card's microcontroller as it is.  a2fpga/mcu/PROTOCOL.md
+ * has them.  CO_ABOUT and $A0 to $AF, the world of things, pass for anybody, $90 to
+ * $9F for the super-user (cardflash(8)), and no others.
  */
 struct card_op {
 	u_short	co_op;
@@ -170,6 +171,9 @@ struct card_op {
 #define CO_SUM		0x93
 #define CO_GO		0x94		/* sent once, for it may be at work */
 #define CO_GOOD		0x95
+#define CO_WORLD	0xA0		/* a new world of things; add to it; a step */
+#define CO_ADD		0xA1
+#define CO_STEP		0xA2
 #define CO_TRIAL	3		/* CO_INFO's second byte: say CO_GOOD */
 
 /* The low 16 bits of upstream's _IOWR and _IOR. */
