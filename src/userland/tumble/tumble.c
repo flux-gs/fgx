@@ -182,16 +182,10 @@ send()
 	card_reg(CR_SPRITES, 0);
 }
 
-int p_n;
-
 static void
 blank()
 {
-	__asm("SEP #$20", "MX %10", "LDX #0",
-	    "@dv1", "LDAL $E0C0BE", "AND #$04", "BNE @dv1",
-	    "@dv2", "INX", "LDAL $E0C0BE", "AND #$04", "BEQ @dv2",
-	    "STX p_n", "REP #$20", "MX %00");
-	polls += (unsigned)p_n;
+	polls += card_blank();
 }
 
 static void
@@ -259,6 +253,7 @@ pour()
 		n = len > 4096 ? 4096 : (int)len;
 		if (take(card_buf, n) < 0)
 			return (-1);
+		yield();		/* others have work too */
 		if (kind < 16)
 			card_stream(at, n);
 		else if (kind == 17)

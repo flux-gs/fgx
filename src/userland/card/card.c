@@ -137,6 +137,20 @@ void card_vblank(void)
 		;
 }
 
+/* The next blank has begun, for a program that has drawn its picture and has nothing
+ * to do until then: whoever else is ready gets the processor first.  How often it
+ * asked after that says how long there was. */
+unsigned card_blank(void)
+{
+	while (card_rd(14) & 0x04)
+		;
+	yield();
+	__asm("SEP #$20", "MX %10", "LDX #0",
+	    "@cd_vb", "INX", "LDAL $E0C0BE", "AND #$04", "BEQ @cd_vb",
+	    "STX card_n", "REP #$20", "MX %00");
+	return card_n;
+}
+
 void card_blit(int op, int dx, int dy, int w, int h, int sx, int sy, int c)
 {
 	int *p = (int *)card_buf;

@@ -459,8 +459,8 @@ class Show:
                  live.argmax(), len(pts) // 4, len(steps), len(out)))
         # What cardplay.c has room for.
         for what, n, most in (("animations", len(self.anims), 64), ("frames", len(self.frames), 512),
-                              ("objects", len(self.obj), 1024), ("points", len(heads), 2600),
-                              ("paths", len(self.paths) + 1, 48), ("steps", len(steps), 800), ("stores", len(stores), 160),
+                              ("objects", len(self.obj), 960), ("points", len(heads), 2600),
+                              ("paths", len(self.paths) + 1, 48), ("steps", len(steps), 480), ("stores", len(stores), 160),
                               ("captions", len(lines), 24), ("live objects", live.max(), 64),
                               ("tiles", len(self.tiles_), 2048), ("high tiles", len(self.high), 2048),
                               ("cells", len(self.cells), 1024), ("bytes of music", len(song) + len(self.blob), 65500),

@@ -68,10 +68,10 @@ struct caption {
 /* No more than these of each; tools/cardplay.py knows them. */
 #define NANIM	64
 #define NFRAME	512
-#define NOBJ	1024
+#define NOBJ	960
 #define NPOINT	2600
 #define NPATH	48
-#define NSTEP	800
+#define NSTEP	480
 #define NSTORE	160
 #define NCAPTION 24
 #define NLIVE	64
@@ -290,6 +290,7 @@ load()
 			n = len > 4096 ? 4096 : (int)len;
 			if (take(card_buf, n) < 0)
 				return (-1);
+			yield();		/* others have work too */
 			if (kind < 16)
 				card_stream(at, n);
 			else if (kind == 16) {
@@ -578,17 +579,10 @@ send()
 	anew &= ~2;
 }
 
-/* The next blank has begun.  How often it asked says how long there was. */
-int p_n;
-
 static void
 blank()
 {
-	__asm("SEP #$20", "MX %10", "LDX #0",
-	    "@dv1", "LDAL $E0C0BE", "AND #$04", "BNE @dv1",
-	    "@dv2", "INX", "LDAL $E0C0BE", "AND #$04", "BEQ @dv2",
-	    "STX p_n", "REP #$20", "MX %00");
-	polls += (unsigned)p_n;
+	polls += card_blank();
 }
 
 static void
