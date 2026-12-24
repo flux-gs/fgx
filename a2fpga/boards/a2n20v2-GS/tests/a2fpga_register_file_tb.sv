@@ -50,8 +50,14 @@ module a2fpga_register_file_tb;
     wire [39:0] scrolls;
     wire [4:0] layers;
     wire [39:0] window;
-    wire [71:0] cell_at;
-    wire [1:0] cells;
+    wire [74:0] cell_at;
+    wire [31:0] line_at; wire [1:0] lines; wire line_we, line_color_we; wire [8:0] line_addr; wire [47:0] line_data;
+    logic [47:0] rows_seen [0:511], colors_seen [0:511]; int row_writes = 0, color_writes = 0;
+    always @(posedge clk) begin
+        if (line_we) begin rows_seen[line_addr] <= line_data; row_writes++; end
+        if (line_color_we) begin colors_seen[line_addr] <= line_data; color_writes++; end
+    end
+    wire [2:0] cells;
     wire sprite_commit, pointer_we, sprite_we;
     wire [10:0] ram_addr;
     wire [7:0] ram_data;
@@ -124,6 +130,12 @@ module a2fpga_register_file_tb;
         .layers_o(layers),
         .window_o(window),
         .cell_at_o(cell_at),
+        .line_at_o(line_at),
+        .lines_o(lines),
+        .line_we_o(line_we),
+        .line_color_we_o(line_color_we),
+        .line_addr_o(line_addr),
+        .line_data_o(line_data),
         .cells_o(cells),
         .sprite_commit_o(sprite_commit),
         .pointer_we_o(pointer_we),
@@ -217,7 +229,8 @@ module a2fpga_register_file_tb;
                 8'h01,                            // mode count
                 8'h06,                            // entry size
                 8'hFF,                            // second feature byte
-                8'h00, 8'h00, 8'h00,              // reserved $12-$17
+                8'h01,                            // third feature byte
+                8'h00, 8'h00,                     // reserved $13-$17
                 8'h00, 8'h00, 8'h00,
                 // extended mode 8, 160x45 in 8x16 cells
                 8'h08, 8'd160, 8'd45, 8'd8, 8'd16, 8'h07,
@@ -610,18 +623,34 @@ module a2fpga_register_file_tb;
                 bus_write(16'hC0BD, 8'(20 + k)); bus_write(16'hC0BD, 8'(9 + k));
                 bus_write(16'hC0BD, 8'(8'h70 + k)); bus_write(16'hC0BD, 8'((24 + k)*8 + k + 1));
             end
-            check({window, cell_at, cells} === 114'd0, "the cells moved before their commit");
-            bus_write(16'hC0BD, 8'h03);
+            check({window, cell_at, cells} === 118'd0, "the cells moved before their commit");
+            bus_write(16'hC0BD, 8'h07);
             @(negedge clk);
-            check(window === {10'h324, 10'h223, 10'h122, 10'h021} && cells === 2'b11, "the cells' window");
-            check(cell_at === {5'd26, 10'h372, 4'd11, 5'd22, 5'd25, 10'h271, 4'd10, 5'd21, 5'd24, 10'h170, 4'd9, 5'd20}, "where the cells start");
+            check(window === {10'h324, 10'h223, 10'h122, 10'h021} && cells === 3'b111, "the cells' window");
+            check(cell_at === {5'd26, 10'h372, 5'd11, 5'd22, 5'd25, 10'h271, 5'd10, 5'd21, 5'd24, 10'h170, 5'd9, 5'd20}, "where the cells start");
+            set_index(16'h0168);
+            bus_write(16'hC0BD, 8'h34); bus_write(16'hC0BD, 8'h12); bus_write(16'hC0BD, 8'h56); bus_write(16'hC0BD, 8'h78);
+            @(negedge clk) check({line_at, lines} === 34'd0, "the rows' effects before their commit");
+            set_index(16'h016C); bus_write(16'hC0BD, 8'h03);
+            @(negedge clk) check(line_at === 32'h78561234 && lines === 2'b11, "the rows' effects");
+            // Rows 0 and 359 of the table, whole; row 5 but for its last byte.
+            set_index(16'h8000); for (int k = 0; k < 8; k++) bus_write(16'hC0BD, 8'(8'hA0 + k));
+            set_index(16'h8B38); for (int k = 0; k < 8; k++) bus_write(16'hC0BD, 8'(8'hB0 + k));
+            set_index(16'h8028); for (int k = 0; k < 5; k++) bus_write(16'hC0BD, 8'(8'hC0 + k));
+            repeat (2) @(negedge clk);
+            check(row_writes == 2 && rows_seen[0] === 48'hA5A4A3A2A1A0 && rows_seen[359] === 48'hB5B4B3B2B1B0, "the rows' table");
+            // Two of the colors, through the wide port.
+            set_index(16'hCC00); bus_write(16'hC0BC, 8'h21); bus_write(16'hC0BD, 8'hF3); bus_write(16'hC0BC, 8'h54); bus_write(16'hC0BD, 8'h06);
+            set_index(16'h8ECE); bus_write(16'hC0BD, 8'h87); bus_write(16'hC0BD, 8'h09);
+            repeat (2) @(negedge clk);
+            check(color_writes == 3 && row_writes == 2 && colors_seen[0][11:0] === 12'h321 && colors_seen[1][11:0] === 12'h654 && colors_seen[359][11:0] === 12'h987, "the rows' colors");
             set_index(16'h010D); bus_write(16'hC0BD, 8'h05);
             set_index(16'h0130); bus_write(16'hC0BD, 8'h05);
             @(negedge clk);
             check(text_over === 3'b101 && stream_target === 3'd5, "text over and the stream's target");
             @(negedge clk) format_reset = 1'b1;
             @(negedge clk) format_reset = 1'b0;
-            check({text_over, stream_target, pointer_ctl, scrolls, layers, window, cell_at, cells} === {3'd0, 3'd0, 2'd0, 40'd0, 5'd1, 114'd0}, "a new format did not put them away");
+            check({text_over, stream_target, pointer_ctl, scrolls, layers, window, cell_at, cells, line_at, lines} === {3'd0, 3'd0, 2'd0, 40'd0, 5'd1, 152'd0}, "a new format did not put them away");
         end
     endtask
 

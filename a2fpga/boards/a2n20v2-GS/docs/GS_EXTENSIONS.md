@@ -277,7 +277,8 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card, 7 cells |
 | `$00E0-$00EF` | R | The DOC copy's counters, low byte first (below; zero under MAME) |
 | `$00F0` | R/W | Bit 0: the DOC copy is split from the native GLU (below) |
-| `$0012-$0017` | R | Reserved, `$00` |
+| `$0012` | R | Third feature byte: 0 the rows' effects and maps of 32 columns |
+| `$0013-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |
 | `$0100` | R/W | `CURSOR_COL`, screen column |
@@ -298,9 +299,13 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$0149` | W | Any value shows the sprite table as it now is |
 | `$0150-$0157` | W | The cells' window: left, right, top, bottom, each low byte then high; right and bottom are the first pixel outside |
 | `$0158-$0163` | W | Where layers B, A and C start, 4 bytes each (below) |
-| `$0164` | R/W | `CELLS`: bit 0 layers of 24x28 cells, 1 layer A averages. Writing it takes `$0150-$0163` |
+| `$0164` | R/W | `CELLS`: bit 0 layers of 24x28 cells, 1 layer A averages, 2 maps of 32 columns. Writing it takes `$0150-$0163` |
+| `$0168-$016B` | W | The rows' effects: pan, low byte then high; the sine's phase; its step from a row to the next |
+| `$016C` | R/W | `LINES`: bit 0 each row moved by its table, 1 each row's own color for index 0. Writing it takes `$0168-$016B` |
 | `$0800-$0FFF` | W | The pointer's two shapes: `shape*1024 + row*32 + column` |
 | `$3000-$37FF` | W | The sprite table, 8 bytes a sprite |
+| `$8000-$8B3F` | W | The rows' table, 8 bytes a row (below) |
+| `$8C00-$8ECF` | W | The rows' colors, 2 bytes a row: `GB`, then `R`, which stores both |
 | `$0200+2n` | W | Palette entry n, packed RGB444 bits 7:0 (`GB`) |
 | `$0400+n` | R/W | Row map entry n, bits 5:0: the memory row ring row n shows (n < 64) |
 | `$0201+2n` | W | Palette entry n, bits 11:8 (`R`) in bits 3:0; commits the entry |
@@ -405,7 +410,7 @@ either format, signed, so it can be part off an edge. It is also shown over the
 text format.
 
 **A change of format puts all of this away**: `$010D`, `POINTER_CTL`, `$0130` and
-`$0140-$0164` go back to their power-on values when a write to `$C0B0` changes
+`$0140-$016C` go back to their power-on values when a write to `$C0B0` changes
 its bits 7 or 2-0, or between the two extended formats. Set them after it. The
 pointer's shapes, the sprite table, the tiles and the maps are kept.
 
@@ -490,12 +495,47 @@ whole level fits, so that to scroll is to say where the window starts:
 | Byte | |
 |---:|---|
 | 0 | Pixel across in the first cell, 0-23 |
-| 1 | The first cell's column |
+| 1 | The first cell's column, 0-15, or 0-31 with maps of 32 |
 | 2 | The first cell's row, bits 7:0 |
 | 3 | Bits 1:0 the row's bits 9:8; bits 7:3 the pixel down in the first cell, 0-27 |
 
 `CELLS` bit 1 makes layer A average with what is under it, as a sprite of mode 2
 does.
+
+`CELLS` bit 2 makes the maps 512 rows of 32 entries, 768 pixels across, for a
+picture that moves sideways: entry `(column,row)` is then at
+`32768*k + 64*row + 2*column`.
+
+### The rows' effects
+
+With `LINES` bit 0 set each of the picture's 360 rows has the cell layers
+somewhere of its own. A program writes a table once and then sends pan and phase,
+three bytes, a frame. For row r, a layer is moved by
+
+    wave   = (amplitude * sine(phase + step*r)) >> 10      sine: -127 to 127, 256 steps round
+    across = ((rate * pan) >> 6) + wave                    pan: 0 to 65,535
+    down   = the row's down, and half of wave if flags bit 7 is set
+
+in pixels: what it shows at x is what would have been at x + across. Each `>>`
+rounds down. The row's 8 bytes at `$8000 + 8*r`:
+
+| Byte | |
+|---:|---|
+| 0, 1, 2 | The rate of layer B, of A and of C, signed |
+| 3 | Down, bits 7:0 |
+| 4 | Flags: bit 0 down's sign; 1, 2, 3 layer B, A, C takes down; 4, 5, 6 layer B, A, C takes the wave; 7 the wave moves it down too |
+| 5 | The amplitude, 0 to 255. Writing it stores the row |
+| 6, 7 | Not used |
+
+Rates that grow from row to row make a floor in perspective; a down of minus twice
+the distance from a shore makes a reflection, and a wave on it, water. The table
+and the colors are used as they are written, and a frame may show some of a
+change; pan, phase and `LINES` change at vertical blank. A change of format keeps
+the table and the colors, but puts `LINES` away.
+
+With `LINES` bit 1 set a pixel of index 0 shows its row's color, from `$8C00 + 2*r`,
+in place of palette entry 0: a sky of up to 360 colors that uses none of the
+palette's. That is any pixel, text's background too.
 
 These are OpenTyrian's backgrounds, and a line has the clocks for all three with
 64 tile rows of sprites over them.

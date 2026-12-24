@@ -13,7 +13,13 @@
 // layer C, in front of A with sprites that go behind it, sprites can go behind B
 // too, and layers and sprites show only inside a window.  A layer's map is then
 // 1,024 rows of 16 cells, so a whole level is on the card and a scroll is only
-// where the window starts: its first cell, and the pixel of that cell.
+// where the window starts: its first cell, and the pixel of that cell.  With
+// wide_map_i it is 512 rows of 32 cells.
+//
+// With lines_i each row of the screen has the cell layers somewhere else: a
+// table says for each row how much of pan_i each layer moves across by, how far
+// down it looks, and how much of a sine wave moves it, so that a program sends
+// two numbers a frame for a floor in perspective or for water.
 //
 // A sprite's mode says what its pixels do to what is already there: cover it,
 // darken it (a shadow), average with it, or cover it in another hue.  Indices
@@ -41,7 +47,7 @@ module card_layers #(
     parameter logic [20:0] TILE2_BASE  = 21'h140000,   // tiles 2,048 to 4,095, for sprites
     parameter logic [20:0] MAP_A_BASE  = 21'h0E0000,   // 64 rows of 32 words
     parameter logic [20:0] MAP_B_BASE  = 21'h0E0800,
-    parameter logic [20:0] CELL_MAP_BASE = 21'h0E2000, // B, A, C: 1,024 rows of 8 words
+    parameter logic [20:0] CELL_MAP_BASE = 21'h0E2000, // B, A, C: 8,192 words each
     parameter logic [20:0] CELL_BASE   = 21'h100000    // 1,024 of 256 words, 8 a row
 ) (
     input  logic        clk,            // 54 MHz
@@ -56,7 +62,17 @@ module card_layers #(
     input  logic        cells_i,        // 24x28 cells and the window
     input  logic        a_average_i,    // layer A's cells average, as a sprite can
     input  logic [39:0] window_i,       // bottom, top, right, left; ends excluded
-    input  logic [71:0] cell_at_i,      // C, A, B: pixel down, row, column, pixel across
+    input  logic [74:0] cell_at_i,      // C, A, B: pixel down, row, column, pixel across
+    input  logic        wide_map_i,     // 512 rows of 32 cells, not 1,024 of 16
+    input  logic        lines_i,        // move each row by the table
+    input  logic [31:0] line_at_i,      // the sine's step a row, its phase, pan
+
+    // The rows' table: {amplitude, flags, down 7:0, rates of C, A and B}; flags
+    // 0: down bit 8, 3:1: B, A and C look down by it, 6:4: B, A and C take the
+    // wave, 7: half of the wave moves them down too.
+    input  logic        line_we_i,
+    input  logic [8:0]  line_addr_i,
+    input  logic [47:0] line_data_i,
 
     // The sprite table, 8 bytes a sprite: x and y (16 bits each, signed); tile
     // low; tile bits 10:8, behind C (3), behind A (4), behind B (both), flip
@@ -113,17 +129,19 @@ module card_layers #(
 
     logic        wide_r, page_r;
     logic [4:0]  layers_r;
-    logic        cells_r, a_average_r;
+    logic        cells_r, a_average_r, wide_map_r, lines_r;
+    logic [31:0] line_at_r;
     logic [9:0]  left_edge_r, right_edge_r, top_r, bottom_r;
-    logic [23:0] cell_at_r [0:2];
+    logic [24:0] cell_at_r [0:2];
     logic [9:0]  a_x_r, a_y_r, b_x_r, b_y_r;
     wire         frame_w = ask_r && line_r == 10'd738;
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             {wide_r, page_r, layers_r} <= 7'b0;
-            {cells_r, a_average_r} <= 2'b0;
+            {cells_r, a_average_r, wide_map_r, lines_r} <= 4'b0;
+            line_at_r <= 32'b0;
             {bottom_r, top_r, right_edge_r, left_edge_r} <= 40'b0;
-            for (int n = 0; n < 3; n++) cell_at_r[n] <= 24'b0;
+            for (int n = 0; n < 3; n++) cell_at_r[n] <= 25'b0;
             {a_x_r, a_y_r, b_x_r, b_y_r} <= 40'b0;
         end else if (frame_w) begin
             wide_r   <= wide_i;
@@ -131,8 +149,11 @@ module card_layers #(
             layers_r <= wide_i ? 5'b00001 : layers_i;
             cells_r  <= cells_i && !wide_i;
             a_average_r <= a_average_i;
+            wide_map_r <= wide_map_i;
+            lines_r  <= lines_i;
+            line_at_r <= line_at_i;
             {bottom_r, top_r, right_edge_r, left_edge_r} <= window_i;
-            for (int n = 0; n < 3; n++) cell_at_r[n] <= cell_at_i[24*n +: 24];
+            for (int n = 0; n < 3; n++) cell_at_r[n] <= cell_at_i[25*n +: 25];
             {a_x_r, a_y_r, b_x_r, b_y_r} <= {a_x_i, a_y_i, b_x_i, b_y_i};
         end
     end
@@ -317,6 +338,108 @@ module card_layers #(
     end
 
     // ------------------------------------------------------------------
+    // Where the cell layers are on a row, worked out while its bitmap is
+    // painted: the column and the pixel across at the window's left edge, and
+    // the row of the map and of its cells.  About 60 clocks.
+
+    localparam logic [6:0] SINE [0:64] = '{
+        7'd0, 7'd3, 7'd6, 7'd9, 7'd12, 7'd16, 7'd19, 7'd22, 7'd25, 7'd28, 7'd31, 7'd34, 7'd37, 
+        7'd40, 7'd43, 7'd46, 7'd49, 7'd51, 7'd54, 7'd57, 7'd60, 7'd63, 7'd65, 7'd68, 7'd71, 7'd73, 
+        7'd76, 7'd78, 7'd81, 7'd83, 7'd85, 7'd88, 7'd90, 7'd92, 7'd94, 7'd96, 7'd98, 7'd100, 7'd102, 
+        7'd104, 7'd106, 7'd107, 7'd109, 7'd111, 7'd112, 7'd113, 7'd115, 7'd116, 7'd117, 7'd118, 7'd120, 7'd121, 
+        7'd122, 7'd122, 7'd123, 7'd124, 7'd125, 7'd125, 7'd126, 7'd126, 7'd126, 7'd127, 7'd127, 7'd127, 7'd127};
+    function automatic logic signed [7:0] sine(input logic [7:0] a);
+        automatic logic [6:0] q = SINE[a[6] ? 7'd64 - {1'b0, a[5:0]} : {1'b0, a[5:0]}];
+        return a[7] ? -$signed({1'b0, q}) : $signed({1'b0, q});
+    endfunction
+
+    logic [47:0] line_ram [0:511] /* synthesis syn_ramstyle="block_ram" */;
+    logic [47:0] line_q_r;
+    always_ff @(posedge clk) begin
+        if (line_we_i) line_ram[line_addr_i] <= line_data_i;
+        line_q_r <= line_ram[row_r[8:0]];
+    end
+
+    logic [4:0]  cell_col_r [0:2], cell_px_r [0:2], cell_down_r [0:2];
+    logic [9:0]  cell_row_r [0:2];
+    logic [4:0]  calc_r;                // 0: done
+    logic [1:0]  calc_n_r;              // the layer
+    logic [7:0]  angle_r;
+    logic signed [7:0]  sine_r;
+    logic signed [16:0] wave_r;         // the product, then its top
+    logic signed [24:0] pan_r;
+    logic [18:0] cx_r;                  // reduced to a pixel of a cell
+    logic [15:0] cy_r;
+    logic [11:0] crow_r;
+    logic [4:0]  ccol_r;
+    wire  [24:0] cat_w = cell_at_r[calc_n_r];
+    wire         waves_w = lines_r && line_q_r[36 + calc_n_r];
+    wire signed [16:0] by_wave_w = waves_w ? wave_r : 17'sd0;
+    wire signed [8:0]  by_down_w = lines_r && line_q_r[33 + calc_n_r] ? line_q_r[32:24] : 9'sd0;
+    wire signed [7:0]  rate_w = line_q_r[8*calc_n_r +: 8];
+    // What is taken away if it can be: from 384 << 9 to 384 (or to 768), then
+    // from 24 << 4 to 24; and from 28 << 11 to 28.
+    wire  [4:0]  calc_k_w = calc_r - 5'd7;
+    wire  [18:0] cx_less_w = calc_k_w < 5'd10 ? 19'd196608 >> calc_k_w : 19'd384 >> (calc_k_w - 5'd10);
+    wire         cx_off_w = cx_r >= cx_less_w && !(calc_k_w == 5'd9 && wide_map_r);
+    wire  [15:0] cy_less_w = 16'd57344 >> calc_k_w;
+    wire         cy_off_w = calc_k_w < 5'd12 && cy_r >= cy_less_w;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            calc_r   <= 5'd0;
+            calc_n_r <= 2'd0;
+            angle_r  <= 8'd0;
+            sine_r   <= 8'sd0;
+            wave_r   <= 17'sd0;
+            pan_r    <= 25'sd0;
+            cx_r     <= 19'd0;
+            cy_r     <= 16'd0;
+            crow_r   <= 12'd0;
+            ccol_r   <= 5'd0;
+            for (int n = 0; n < 3; n++) begin
+                cell_col_r[n]  <= 5'd0;
+                cell_px_r[n]   <= 5'd0;
+                cell_row_r[n]  <= 10'd0;
+                cell_down_r[n] <= 5'd0;
+            end
+        end else if (start_r) begin
+            calc_r   <= 5'd1;
+            calc_n_r <= 2'd0;
+        end else if (calc_r != 5'd0) begin
+            calc_r <= calc_r + 5'd1;
+            case (calc_r)
+                5'd1: angle_r <= line_at_r[23:16] + 8'(line_at_r[31:24] * row_r[7:0]);
+                5'd2: sine_r  <= sine(angle_r);
+                5'd3: wave_r  <= $signed({1'b0, line_q_r[47:40]}) * sine_r;
+                5'd4: wave_r  <= wave_r >>> 10;
+                5'd5: pan_r   <= $signed({1'b0, line_at_r[15:0]}) * rate_w;
+                5'd6: begin
+                    // Both a whole number of turns more than they are, to be positive.
+                    cx_r <= 19'(20'sd196608 + $signed({10'b0, cat_w[9:5], 4'b0}) + $signed({11'b0, cat_w[9:5], 3'b0}) +
+                                $signed({15'b0, cat_w[4:0]}) + (lines_r ? 20'(pan_r >>> 6) : 20'sd0) + 20'(by_wave_w));
+                    cy_r <= 16'(18'sd28672 + $signed({3'b0, cat_w[19:10], 5'b0}) - $signed({6'b0, cat_w[19:10], 2'b0}) +
+                                $signed({13'b0, cat_w[24:20]}) + $signed({8'b0, row_r}) - $signed({8'b0, top_r}) +
+                                18'(by_down_w) + (line_q_r[39] ? 18'(by_wave_w >>> 1) : 18'sd0));
+                end
+                default: begin
+                    if (cx_off_w) cx_r <= cx_r - cx_less_w;
+                    if (cy_off_w) cy_r <= cy_r - cy_less_w;
+                    if (calc_k_w < 5'd12) crow_r <= {crow_r[10:0], cy_off_w};
+                    if (calc_k_w >= 5'd10) ccol_r <= {ccol_r[3:0], cx_off_w};
+                    if (calc_k_w == 5'd15) begin
+                        cell_col_r[calc_n_r]  <= ccol_r;
+                        cell_px_r[calc_n_r]   <= cx_r[4:0];
+                        cell_row_r[calc_n_r]  <= crow_r[9:0];
+                        cell_down_r[calc_n_r] <= cy_r[4:0];
+                        calc_n_r <= calc_n_r + 2'd1;
+                        calc_r   <= calc_n_r == 2'd2 ? 5'd0 : 5'd5;
+                    end
+                end
+            endcase
+        end
+    end
+
+    // ------------------------------------------------------------------
     // The line: which reads to make, in painting order.
 
     typedef enum logic [3:0] {
@@ -330,10 +453,6 @@ module card_layers #(
     logic [20:0] bitmap_r;
     logic [9:0]  scroll_x_r, tile_y_r;
     logic [6:0]  left_r;                // strips still to paint
-    // The cell layers, B, A, C: the row of the map and of its cells that now_r
-    // is, counted down the window.
-    logic [9:0]  cell_row_r [0:2];
-    logic [4:0]  cell_down_r [0:2];
     logic        in_window_r;           // now_r is; without cells, always
     logic signed [11:0] cell_x_r;       // the next cell's left edge
     wire  [1:0]  layer_w = step_r == 3'd2 ? 2'd0 : step_r == 3'd4 ? 2'd1 : 2'd2;
@@ -354,7 +473,7 @@ module card_layers #(
 
     logic [31:0] map_words [0:31];
     wire  [5:0]  map_sum_w = scroll_x_r[9:4] + count_reads_r;
-    wire  [5:0]  map_column_w = cells_r ? {2'b0, map_sum_w[3:0]} : map_sum_w;
+    wire  [5:0]  map_column_w = !cells_r ? map_sum_w : wide_map_r ? {1'b0, map_sum_w[4:0]} : {2'b0, map_sum_w[3:0]};
     wire  [31:0] map_word_w = map_words[map_column_w[5:1]];
     wire  [15:0] map_entry_w = map_column_w[0] ? map_word_w[31:16] : map_word_w[15:0];
     wire  [3:0]  map_row_w = tile_y_r[3:0] ^ {4{map_entry_w[15]}};
@@ -379,10 +498,6 @@ module card_layers #(
             left_r        <= 7'd0;
             in_window_r   <= 1'b0;
             cell_x_r      <= 12'd0;
-            for (int n = 0; n < 3; n++) begin
-                cell_row_r[n]  <= 10'd0;
-                cell_down_r[n] <= 5'd0;
-            end
             want_r        <= 1'b0;
             want_kind_r   <= PIXELS;
             want_addr_r   <= 21'd0;
@@ -419,13 +534,13 @@ module card_layers #(
                     end
                 end
                 // Between layers: what is next?
-                L_DONE: begin
+                L_DONE: if (!cells_r || calc_r == 5'd0) begin
                     count_reads_r <= 6'd0;
                     left_r <= count_r[now_r[0]];
                     step_r <= step_r + 3'd1;
                     case (step_r)
                         3'd1: if (layers_r[1] && in_window_r) begin
-                            scroll_x_r <= cells_r ? {2'b0, cell_at_r[0][8:5], 4'b0} : b_x_r;
+                            scroll_x_r <= cells_r ? {1'b0, cell_col_r[0], 4'b0} : b_x_r;
                             tile_y_r   <= now_r + b_y_r;
                             state_r    <= L_MAP;
                         end
@@ -434,11 +549,11 @@ module card_layers #(
                         3'd4: if (sprites_w && behind_r[now_r[0]][1]) state_r <= L_LIST;
                         3'd6: if (sprites_w && count_r[now_r[0]] != 7'd0) state_r <= L_LIST;
                         3'd5: if (layers_r[4] && cells_r && in_window_r) begin
-                            scroll_x_r <= {2'b0, cell_at_r[2][8:5], 4'b0};
+                            scroll_x_r <= {1'b0, cell_col_r[2], 4'b0};
                             state_r    <= L_MAP;
                         end
                         3'd3: if (layers_r[2] && in_window_r) begin
-                            scroll_x_r <= cells_r ? {2'b0, cell_at_r[1][8:5], 4'b0} : a_x_r;
+                            scroll_x_r <= cells_r ? {1'b0, cell_col_r[1], 4'b0} : a_x_r;
                             tile_y_r   <= now_r + a_y_r;
                             state_r    <= L_MAP;
                         end
@@ -449,16 +564,17 @@ module card_layers #(
                     want_r      <= 1'b1;
                     want_kind_r <= MAP;
                     want_addr_r <= cells_r ?
-                        CELL_MAP_BASE + {6'b0, layer_w, cell_row_r[layer_w], 3'b0} :
+                        CELL_MAP_BASE + {6'b0, layer_w, wide_map_r ? {cell_row_r[layer_w][8:0], count_reads_r[0]} :
+                                                         cell_row_r[layer_w], 3'b0} :
                         (step_r == 3'd2 ? MAP_B_BASE : MAP_A_BASE) +
                                    {10'b0, tile_y_r[9:4], count_reads_r[1:0], 3'b0};
                     want_x_r    <= {7'b0, count_reads_r[1:0], 3'b0};
                     count_reads_r <= count_reads_r + 6'd1;
-                    if (cells_r || count_reads_r == 6'd3) state_r <= L_MAPWAIT;
+                    if (cells_r ? count_reads_r[0] == wide_map_r : count_reads_r == 6'd3) state_r <= L_MAPWAIT;
                 end
                 L_MAPWAIT: if (free_w && !want_r && all_free_w) begin
                     count_reads_r <= 6'd0;
-                    cell_x_r <= $signed({2'b0, left_edge_r}) - $signed({7'b0, cell_at_r[layer_w][4:0]});
+                    cell_x_r <= $signed({2'b0, left_edge_r}) - $signed({7'b0, cell_px_r[layer_w]});
                     state_r <= cells_r ? L_CELLS : L_TILES;
                 end
                 // 41 tiles cover 640 pixels at any scroll.  Tile 0 is empty.
@@ -518,15 +634,6 @@ module card_layers #(
             // it is; the reads already made are let finish.
             if (start_r) begin
                 in_window_r <= !cells_r || (row_r >= top_r && row_r < bottom_r);
-                for (int n = 0; n < 3; n++)
-                    if (row_r == top_r) begin
-                        cell_row_r[n]  <= cell_at_r[n][18:9];
-                        cell_down_r[n] <= cell_at_r[n][23:19];
-                    end else if (cell_down_r[n] == 5'd27) begin
-                        cell_row_r[n]  <= cell_row_r[n] + 10'd1;
-                        cell_down_r[n] <= 5'd0;
-                    end else
-                        cell_down_r[n] <= cell_down_r[n] + 5'd1;
                 if (state_r != L_IDLE) begin
                     late_lines_o <= late_lines_o + 8'd1;
                     want_r  <= want_r && !taken_w;

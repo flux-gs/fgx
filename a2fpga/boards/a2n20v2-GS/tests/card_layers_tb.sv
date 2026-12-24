@@ -21,10 +21,12 @@ module card_layers_tb;
   logic [9:0] ax = 0, ay = 0, bx = 0, by = 0; logic [10:0] sa = 0; logic [7:0] sd = 0, index, late; logic idle;
   logic cells = 0, aver = 0; int wl = 0, wr = 640, wt0 = 0, wb = 360; int cr [3], cc [3], cu [3], cv [3];
   wire [39:0] window = {10'(wb), 10'(wt0), 10'(wr), 10'(wl)};
-  wire [71:0] cell_at = {5'(cv[2]), 10'(cr[2]), 4'(cc[2]), 5'(cu[2]), 5'(cv[1]), 10'(cr[1]), 4'(cc[1]), 5'(cu[1]), 5'(cv[0]), 10'(cr[0]), 4'(cc[0]), 5'(cu[0])};
+  wire [74:0] cell_at = {5'(cv[2]), 10'(cr[2]), 5'(cc[2]), 5'(cu[2]), 5'(cv[1]), 10'(cr[1]), 5'(cc[1]), 5'(cu[1]), 5'(cv[0]), 10'(cr[0]), 5'(cc[0]), 5'(cu[0])};
+  // The rows' table as it was written, and what moves with it.
+  logic wmap = 0, lines = 0, lwe = 0; logic [8:0] la = 0; logic [47:0] ld = 0, ltab [0:511]; int pan = 0, phase = 0, step = 0;
   mem_port_if #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32)) m0(), m1();
   card_layers dut(.clk(clk), .clk_pixel(px), .rst_n(rst_n), .enable_i(en), .wide_i(wide), .page_i(page), .layers_i(layers),
-    .a_x_i(ax), .a_y_i(ay), .b_x_i(bx), .b_y_i(by), .cells_i(cells), .a_average_i(aver), .window_i(window), .cell_at_i(cell_at), .sprite_we_i(we), .sprite_addr_i(sa), .sprite_data_i(sd), .sprite_commit_i(commit),
+    .a_x_i(ax), .a_y_i(ay), .b_x_i(bx), .b_y_i(by), .cells_i(cells), .a_average_i(aver), .window_i(window), .cell_at_i(cell_at), .wide_map_i(wmap), .lines_i(lines), .line_at_i({8'(step), 8'(phase), 16'(pan)}), .line_we_i(lwe), .line_addr_i(la), .line_data_i(ld), .sprite_we_i(we), .sprite_addr_i(sa), .sprite_data_i(sd), .sprite_commit_i(commit),
     .read0_if(m0), .read1_if(m1), .hdmi_cx(cx), .hdmi_cy(cy), .index_o(index), .late_lines_o(late), .idle_o(idle));
 
   // Memory: 8 words on each port, the first `lat` clocks after the request;
@@ -60,8 +62,20 @@ module card_layers_tb;
   endfunction
   // Cell layer n (B, A, C) at a place in the window.
   function automatic logic [7:0] cell_px(input int n, input int x, input int y);
-    automatic int u = x - wl + cu[n], v = y - wt0 + cv[n], col = (cc[n] + u/24) % 16, row = (cr[n] + v/28) % 1024;
-    automatic int e = int'(mem['h0E2000 + n*'h2000 + row*8 + col/2][16*(col % 2) +: 16]) % 1024;
+    automatic int cols = wmap ? 32 : 16, rows = wmap ? 512 : 1024;
+    automatic int u = cu[n] + cc[n]*24, v = y - wt0 + cv[n] + cr[n]*28, col, row, e;
+    if (lines) begin
+      automatic logic [47:0] l = ltab[y];
+      automatic int rate = (int'(l[8*n +: 8]) ^ 128) - 128, down = (int'(l[32:24]) ^ 256) - 256;
+      automatic int sn = int'(127.0 * $sin(6.283185307179586 * real'((phase + step*y) % 256) / 256.0));
+      automatic int wave = (int'(l[47:40]) * sn) >>> 10;
+      u += (rate * pan) >>> 6;
+      if (l[33 + n]) v += down;
+      if (l[36 + n]) begin u += wave; if (l[39]) v += wave >>> 1; end
+    end
+    u = ((u % (cols*24)) + cols*24) % (cols*24) + x - wl; v = ((v % (rows*28)) + rows*28) % (rows*28);
+    col = u/24 % cols; row = v/28;
+    e = int'(mem['h0E2000 + n*'h2000 + row*(cols/2) + col/2][16*(col % 2) +: 16]) % 1024;
     if (e == 0) return 0;
     return byte_at('h100000 + e*256, (v % 28)*32 + u % 24);
   endfunction
@@ -201,6 +215,19 @@ module card_layers_tb;
     wl = 0; wr = 640; wt0 = 0; wb = 360; layers = 5'b10111; check("cells over the whole picture");
     wl = 101; wr = 102; wt0 = 50; wb = 51; layers = 5'b11111; check("a window of one pixel");
     wl = 300; wr = 300; check("an empty window");
+    // The rows' effects: any table at all, then with everything over it.
+    wl = 0; wr = 640; wt0 = 0; wb = 360; layers = 5'b10111;
+    wmap = 1; foreach (cr[n]) begin cr[n] = 510 - 200*n; cc[n] = 31 - 13*n; cu[n] = 23 - 9*n; cv[n] = 27 - 11*n; end
+    check("maps of 32 columns");
+    for (int k = 0; k < 512; k++) begin ltab[k] = 48'({$urandom, $urandom}); @(posedge clk); lwe <= 1; la <= 9'(k); ld <= ltab[k]; end
+    @(posedge clk); lwe <= 0; check("a table that is not used");
+    lines = 1; pan = 0; phase = 0; step = 0; check("the rows' table, with nothing to move by but down");
+    pan = 65535; phase = 200; step = 3; check("every row somewhere else, wide maps");
+    wmap = 0; pan = 12345; phase = 255; step = 255; check("every row somewhere else, narrow maps");
+    foreach (cr[n]) begin cr[n] = 1023*(n % 2); cc[n] = 15*(n % 2); cu[n] = 23*(n % 2); cv[n] = 27*(n % 2); end
+    pan = 32768; check("the same from the maps' corners");
+    layers = 5'b11111; aver = 1; wmap = 1; wl = 31; wr = 611; wt0 = 17; wb = 333; pan = 777; phase = 40; step = 9;
+    sprites(1); check("effects, a window, and 64 strips on every line"); aver = 0; lines = 0; wmap = 0;
     cells = 0; layers = 15;
     // Too many on a line: the first are whole and nothing is late.
     for (int s = 0; s < 256; s++) one(s, s, 100, 7, 0, 4, 4);

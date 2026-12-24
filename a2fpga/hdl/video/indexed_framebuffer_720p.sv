@@ -268,8 +268,14 @@ module indexed_framebuffer_720p #(
     wire [39:0] scrolls_w;
     wire [4:0] layers_w;
     wire [39:0] window_w;
-    wire [71:0] cell_at_w;
-    wire [1:0] cells_w;
+    wire [74:0] cell_at_w;
+    wire [2:0] cells_w;
+    wire [31:0] line_at_w;
+    wire [1:0] lines_w;
+    wire line_we_w;
+    wire line_color_we_w;
+    wire [8:0] line_addr_w;
+    wire [47:0] line_data_w;
     wire sprite_commit_w;
     wire pointer_we_w;
     wire sprite_we_w;
@@ -322,6 +328,12 @@ module indexed_framebuffer_720p #(
         .window_o(window_w),
         .cell_at_o(cell_at_w),
         .cells_o(cells_w),
+        .line_at_o(line_at_w),
+        .lines_o(lines_w),
+        .line_we_o(line_we_w),
+        .line_color_we_o(line_color_we_w),
+        .line_addr_o(line_addr_w),
+        .line_data_o(line_data_w),
         .sprite_commit_o(sprite_commit_w),
         .pointer_we_o(pointer_we_w),
         .sprite_we_o(sprite_we_w),
@@ -1192,6 +1204,12 @@ module indexed_framebuffer_720p #(
         .a_average_i(cells_w[1]),
         .window_i(window_w),
         .cell_at_i(cell_at_w),
+        .wide_map_i(cells_w[2]),
+        .lines_i(lines_w[0]),
+        .line_at_i(line_at_w),
+        .line_we_i(line_we_w),
+        .line_addr_i(line_addr_w),
+        .line_data_i(line_data_w),
         .sprite_we_i(sprite_we_w),
         .sprite_addr_i(ram_addr_w),
         .sprite_data_i(ram_data_w),
@@ -1238,6 +1256,21 @@ module indexed_framebuffer_720p #(
 
     logic [11:0] palette [0:255]
         /* synthesis syn_ramstyle="block_ram" */;
+
+    // A color for each of 360 rows, shown in place of palette entry 0.
+    logic [11:0] line_colors [0:511]
+        /* synthesis syn_ramstyle="block_ram" */;
+    logic [11:0] line_color_q_r, line_color_r;
+    logic line_colors_s1_r, line_colors_r, index_zero_s6_r;
+    always_ff @(posedge clk)
+        if (line_color_we_w) line_colors[line_addr_w] <= line_data_w[11:0];
+    always_ff @(posedge clk_pixel) begin
+        {line_colors_r, line_colors_s1_r} <= {line_colors_s1_r, lines_w[1]};
+        line_color_q_r <= line_colors[pixel_y_p0_r[9:1]];
+        line_color_r <= line_color_q_r;
+        index_zero_s6_r <= pixel_index_s5_r == 8'd0;
+    end
+    wire [11:0] shown_rgb_w = line_colors_r && index_zero_s6_r ? line_color_r : palette_rgb_s6_r;
 
     logic [7:0] palette_init_index_r;
     logic palette_init_active_r;
@@ -1678,9 +1711,9 @@ module indexed_framebuffer_720p #(
             ready_s6_r <= ready_s5_r;
 
             if (mode_pixel_sync2_r && active_s6_r && ready_s6_r) begin
-                r_o <= {palette_rgb_s6_r[11:8], palette_rgb_s6_r[11:8]};
-                g_o <= {palette_rgb_s6_r[7:4], palette_rgb_s6_r[7:4]};
-                b_o <= {palette_rgb_s6_r[3:0], palette_rgb_s6_r[3:0]};
+                r_o <= {shown_rgb_w[11:8], shown_rgb_w[11:8]};
+                g_o <= {shown_rgb_w[7:4], shown_rgb_w[7:4]};
+                b_o <= {shown_rgb_w[3:0], shown_rgb_w[3:0]};
             end else begin
                 r_o <= 8'd0;
                 g_o <= 8'd0;

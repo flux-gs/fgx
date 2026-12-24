@@ -142,6 +142,10 @@ constexpr u16 REG_LAYERS = 0x0148;
 constexpr u16 REG_SPRITES = 0x0149;
 constexpr u16 REG_CELL_PLACES = 0x0150;  // $0150-$0163
 constexpr u16 REG_CELLS = 0x0164;
+constexpr u16 REG_LINE_AT = 0x0168;      // $0168-$016B: pan, phase, step
+constexpr u16 REG_LINES = 0x016c;
+constexpr u16 REG_ROWS = 0x8000;         // 8 bytes a row
+constexpr u16 REG_ROW_COLORS = 0x8c00;   // 2
 constexpr u16 REG_ROW_MAP = 0x0400;   // $0400-$043F, entry n = ring row n's memory row
 constexpr u16 REG_FEATURES = 0xfcdf;
 constexpr u8 REG_FEATURES2 = 0xff;
@@ -151,7 +155,7 @@ constexpr u8 REG_IDENTITY[] = {
 	0x41, 0x32, 0x46, 0x47, 0x01, 0x18,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	u8(REG_FEATURES), u8(REG_FEATURES >> 8), 1, 6,
-	REG_FEATURES2, 0, 0, 0, 0, 0, 0,
+	REG_FEATURES2, 1, 0, 0, 0, 0, 0,
 	// Mode 8 and up are extended: write the number to $010A, then enable
 	// format 111.
 	0x08, 160, 45, 8, 16, 0x07,
@@ -349,6 +353,8 @@ private:
 		std::array<u16, 4> scroll{};    // B x, B y, A x, A y
 		u8 cells = 0;                   // $0164
 		std::array<u8, 20> places{};    // $0150-$0163 as they were then
+		u8 lines = 0;                   // $016C
+		std::array<u8, 4> line_at{};    // $0168-$016B
 		int edge(unsigned n) const      // left, right, top, bottom
 		{
 			return (places[2 * n] | (places[2 * n + 1] << 8)) & 0x3ff;
@@ -361,6 +367,10 @@ private:
 	s16 m_pointer_y = 0;
 	std::array<u8, 8> m_scroll_bytes{};
 	std::array<u8, 20> m_cell_places{};
+	std::array<u8, 4> m_line_at{};
+	std::array<u8, 5> m_row_low{};
+	std::array<u8, 512 * 6> m_rows{};           // $8000: 6 bytes a row are kept
+	std::array<u16, 512> m_row_colors{};        // $8C00
 	std::array<u8, 0x800> m_pointer_shapes{};
 	std::array<u8, 0x800> m_sprites{};
 	bool m_sprites_commit = false;
@@ -562,6 +572,8 @@ void a2bus_a2fpga_device::device_start()
 		save_item(NAME(o->scroll), index);
 		save_item(NAME(o->cells), index);
 		save_item(NAME(o->places), index);
+		save_item(NAME(o->lines), index);
+		save_item(NAME(o->line_at), index);
 	}
 	save_item(NAME(m_wide));
 	save_item(NAME(m_pointer_bytes));
@@ -569,6 +581,10 @@ void a2bus_a2fpga_device::device_start()
 	save_item(NAME(m_pointer_y));
 	save_item(NAME(m_scroll_bytes));
 	save_item(NAME(m_cell_places));
+	save_item(NAME(m_line_at));
+	save_item(NAME(m_row_low));
+	save_item(NAME(m_rows));
+	save_item(NAME(m_row_colors));
 	save_item(NAME(m_pointer_shapes));
 	save_item(NAME(m_sprites));
 	save_item(NAME(m_sprites_commit));
@@ -845,6 +861,7 @@ u8 a2bus_a2fpga_device::read_register_file()
 	case REG_STREAM_TARGET: return m_over.stream;
 	case REG_LAYERS: return m_over.layers;
 	case REG_CELLS: return m_over.cells;
+	case REG_LINES: return m_over.lines;
 	case REG_CELL_B0:
 	case REG_CELL_B0 + 1:
 	case REG_CELL_B0 + 2:
@@ -896,7 +913,11 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 	case REG_SPRITES: m_sprites_commit = true; break;
 	case REG_CELLS:
 		m_over.places = m_cell_places;
-		m_over.cells = data & 0x03;
+		m_over.cells = data & 0x07;
+		break;
+	case REG_LINES:
+		m_over.line_at = m_line_at;
+		m_over.lines = data & 0x03;
 		break;
 	case REG_CELL_B0:
 	case REG_CELL_B0 + 1:
@@ -929,6 +950,27 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 			m_scroll_bytes[m_reg_index & 7] = data;
 		else if ((m_reg_index >= REG_CELL_PLACES) && (m_reg_index < REG_CELLS))
 			m_cell_places[m_reg_index - REG_CELL_PLACES] = data;
+		else if ((m_reg_index & 0xfffc) == REG_LINE_AT)
+			m_line_at[m_reg_index & 3] = data;
+		else if ((m_reg_index & 0xfc00) == REG_ROW_COLORS)
+		{
+			if (BIT(m_reg_index, 0))
+				m_row_colors[(m_reg_index >> 1) & 0x1ff] = m_row_low[0] | ((data & 0x0f) << 8);
+			else
+				m_row_low[0] = data;
+		}
+		else if ((m_reg_index & 0xf000) == REG_ROWS)
+		{
+			const unsigned n = m_reg_index & 7;
+			if (n < 5)
+				m_row_low[n] = data;
+			else if (n == 5)
+			{
+				u8 *const row = &m_rows[((m_reg_index >> 3) & 0x1ff) * 6];
+				std::copy(m_row_low.begin(), m_row_low.end(), row);
+				row[5] = data;
+			}
+		}
 		else if ((m_reg_index & 0xf800) == 0x0800)
 			m_pointer_shapes[m_reg_index & 0x07ff] = data;
 		else if ((m_reg_index & 0xf800) == 0x3000)
@@ -1121,6 +1163,7 @@ void a2bus_a2fpga_device::write_c0nx(u8 offset, u8 data)
 			m_over = over();
 			m_scroll_bytes.fill(0);
 			m_cell_places.fill(0);
+			m_line_at.fill(0);
 			m_blitter_packet_mode = false;
 		}
 		break;
@@ -1889,7 +1932,8 @@ void a2bus_a2fpga_device::render_card(
 			draw_pointer_line(y, output.data());
 		u32 *const pixels = &bitmap.pix(y);
 		for (int x = cliprect.left(); x <= cliprect.right(); x++)
-			pixels[x] = rgb444(m_palette[output[x]]);
+			pixels[x] = rgb444((!output[x] && BIT(m_display_over.lines, 1)) ?
+					m_row_colors[y >> 1] : m_palette[output[x]]);
 	}
 }
 
@@ -1990,13 +2034,32 @@ void a2bus_a2fpga_device::draw_cell_line(int line, unsigned layer, u8 *output)
 {
 	const over &o = m_display_over;
 	const u8 *const at = &o.places[8 + 4 * layer];
-	const unsigned y = unsigned(line - o.edge(2)) + (at[3] >> 3);
-	const unsigned row = ((at[2] | ((at[3] & 3) << 8)) + y / 28) & 0x3ff;
-	int x = o.edge(0) - (at[0] & 0x1f);
+	const int columns = BIT(o.cells, 2) ? 32 : 16;
+	const int rows = 16384 / columns;
+	int across = (at[0] & 0x1f) + (at[1] & 0x1f) * 24;
+	int down = line - o.edge(2) + (at[3] >> 3) + (at[2] | ((at[3] & 3) << 8)) * 28;
+	if (BIT(o.lines, 0))
+	{
+		const u8 *const row = &m_rows[line * 6];
+		const int pan = o.line_at[0] | (o.line_at[1] << 8);
+		const u8 angle = o.line_at[2] + o.line_at[3] * line;
+		const int sine = int(std::lround(127.0 * std::sin(angle * M_PI / 128)));
+		const int wave = BIT(row[4], 4 + layer) ? ((row[5] * sine) >> 10) : 0;
+		across += ((s8(row[layer]) * pan) >> 6) + wave;
+		if (BIT(row[4], 1 + layer))
+			down += row[3] - (BIT(row[4], 0) ? 256 : 0);
+		if (BIT(row[4], 7))
+			down += wave >> 1;
+	}
+	across = (across + 256 * 768) % (columns * 24);
+	down = (down + 2 * 28672) % (rows * 28);
+	const unsigned y = down;
+	const unsigned row = down / 28;
+	int x = o.edge(0) - across % 24;
 	for (unsigned n = 0; (n < 32) && ((n == 0) || (x < o.edge(1))); n++, x += 24)
 	{
 		const u32 entry_at = CELL_MAPS + layer * CELL_MAP_BYTES +
-				(row * 16 + (((at[1] & 15) + n) & 15)) * 2;
+				(row * columns + ((across / 24 + n) & (columns - 1))) * 2;
 		const unsigned entry = (m_sdram[entry_at] | (m_sdram[entry_at + 1] << 8)) & 0x3ff;
 		if (entry)
 			draw_pixels(&m_sdram[CELLS + entry * 1024 + (y % 28) * 32], 24, false, x, output,
