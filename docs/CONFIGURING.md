@@ -25,18 +25,21 @@ three.  Edit the line to choose the programs, or put a `#` in front of it.
 ## Logins and passwords
 
 The console (Option-1) is a root shell as soon as the machine has booted.  The
-other consoles (Option-2 and Option-3) and telnet ask for a login.  Three
+other consoles (Option-2 and Option-3) and telnet ask for a login.  Four
 accounts can log in, and **every password is `fgx`**:
 
 | Account | What it is |
 |---|---|
-| `root` | the super-user |
-| `fgx` | an ordinary user, in group `wheel`, so it can `su` to root |
-| `fgxz` | the same, with zsh as its shell where `fgx` has tcsh |
+| `root` | the super-user, with `sh` |
+| `fgx` | an ordinary user, in group `wheel`, so it can `su` to root; its shell is `fsh(1)`, after zsh |
+| `fgxt` | the same, with tcsh as its shell |
+| `fgxz` | the same, with zsh as its shell |
 
-Change them with `passwd(1)` -- as root, `passwd root`, `passwd fgx` and
-`passwd fgxz` -- before
-the machine is on a network you do not control, and before turning on telnet
+The shell is the last field of a line in `/etc/passwd`, which root can edit; it
+has to be one that `/etc/shells` names.
+
+Change them with `passwd(1)` -- as root, `passwd root`, `passwd fgx`, `passwd
+fgxt` and `passwd fgxz` -- before the machine is on a network you do not control, and before turning on telnet
 logins (see [Network services](#network-services)).
 
 ## The clock and the time zone
