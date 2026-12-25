@@ -33,9 +33,9 @@ EXAMPLES
      The pictures and the music of the shows are most of what is on
      the root.  They can live there, and reimage(8) follows them:
 
-          cp -r /usr/fgx/lib/shows /data/shows
-          rm -r /usr/fgx/lib/shows
-          ln -s /data/shows /usr/fgx/lib/shows
+          cd /usr/fgx/lib
+          cp -r shows /data/shows && rm -r shows &&
+                  ln -s /data/shows shows
 
 SEE ALSO
      fdisk(8), fsck(8), mmc(4), mount(8), fstab(5)
