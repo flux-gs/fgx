@@ -26,7 +26,11 @@ extern "C" {
 #define MPF_HDMI                16      /* alone, with a byte for how loud: they do not
                                          * come back, but go to the card, for HDMI */
 
-#define MP3_IN                  45056   /* bytes of MP3 it holds: 1.1 s of the densest */
+/* Bytes of MP3 it holds, 4 s of the densest.  The first of the two pieces that they are
+ * in is what the BL616 has set aside for a radio, and nobody uses. */
+#define MP3_IN_A                65536
+#define MP3_IN_B                102400
+#define MP3_IN                  (MP3_IN_A + MP3_IN_B)
 #define MP3_OUT                 16384   /* and of samples */
 
 /* As cardmcu.c's run2(): the status, and the answer's data and its length. */

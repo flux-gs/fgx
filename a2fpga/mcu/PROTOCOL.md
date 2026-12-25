@@ -213,7 +213,7 @@ is the end.
 card as below, both channels, 16 bits, 44,100 a second whatever the MP3 has.  The
 answer has, in place of the channels, 0, 1 once the card has asked for sound, or 2 if
 it was sent some and never asked, as one does whose FPGA has no `card_sound`; and how
-many bytes of samples have not gone yet.  It is over when the last piece has gone and
+many bytes of samples have not gone yet, at least 1 while there is some of the MP3.  It is over when the last piece has gone and
 that is 0.
 
 ## The radio

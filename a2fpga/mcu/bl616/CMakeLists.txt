@@ -56,7 +56,7 @@ file(GLOB chipmunk ../chipmunk/*.c)
 target_sources(app PRIVATE ${chipmunk})
 sdk_add_include_directories(../chipmunk/include ../minimp3)
 set_source_files_properties(../core/mp3.c PROPERTIES COMPILE_FLAGS
-    "-w -O3 -ffp-contract=off -fbuiltin -fno-math-errno")
+    "-include ${CMAKE_CURRENT_SOURCE_DIR}/mp3_far.h -w -O3 -ffp-contract=off -fbuiltin -fno-math-errno")
 set_source_files_properties(${chipmunk} ../core/phys.c PROPERTIES COMPILE_FLAGS
     "-include ${CMAKE_CURRENT_SOURCE_DIR}/../chipmunk/config.h -w -O3 -ffp-contract=off -fbuiltin -fno-math-errno")
 endif()
