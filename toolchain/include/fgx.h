@@ -65,6 +65,7 @@ struct procinfo {
     long stime;                 /* clock ticks charged in system mode (u_ru.ru_stime) */
 };
 
+#define NPROCREC 33                     /* the most procs() has: the kernel, NPROC tasks */
 int  procs(char *buf, int max);         /* fill an array of struct procinfo */
 int  listdir(char *path, char *buf, int size);
 

@@ -56,7 +56,6 @@
 #define FIRSTPROC 7
 #define NCACHE 32
 #define MAXCOMLEN (PROC_NAME_MAX - 1)
-#define NPROCREC 33             /* the kernel's record and NPROC tasks */
 
 /* Three views keep sampling separate from presentation:
  * - procs is one snapshot of the kernel's fixed-size process slots;

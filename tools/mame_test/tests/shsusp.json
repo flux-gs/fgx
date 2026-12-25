@@ -17,7 +17,7 @@
  "post_commands": [
   "",
   "echo ALI''VE",
-  "while :; do sleep 1; done & P=$!; sleep 1; kill -STOP $P; sleep 1; kill -STOP $P; kill -CONT $P; sleep 1; ps | grep \"^ *$P .* T \" && echo STI''LL; kill -9 $P; echo FI''NI"
+  "while :; do sleep 1; done & P=$!; sleep 1; kill -STOP $P; sleep 1; kill -STOP $P; kill -CONT $P; sleep 1; ps v | grep \"^ *$P .* T \" && echo STI''LL; kill -9 $P; echo FI''NI"
  ],
  "post_gap_frames": 300,
  "timeout_s": 50,
