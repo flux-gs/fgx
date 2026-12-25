@@ -4512,8 +4512,8 @@ _kfp917         JSL     KFAR_VFS_DEVRW          ; bank byte patched by Far_Init
                 RTS
                 ; NEGATIVE MEANS -errno, and the two cannot collide: no errno
                 ; is zero and no count is negative.  dev_rw returns the COUNT
-                ; in preference to the errno when a transfer moved bytes and
-                ; then failed, so reaching here means nothing moved.
+                ; in preference to EINTR when a transfer moved bytes, so EINTR
+                ; here means nothing moved.
 @dv_err         EOR     #$FFFF
                 INC                             ; A = errno
                 SEP     #$20
@@ -4948,9 +4948,9 @@ _Sys_RdUio      MX      %00                     ; readv(2) joins here
                 BCS     @rd_devRet
                 ; EINTR IS A RESTART, 2.11BSD rwuio (sys_generic.c:152-162):
                 ; a sleep interrupted with `uio_resid == count' returns and the
-                ; call is re-entered.  An error here already means nothing
-                ; moved -- dev_rw answers the count in preference once any
-                ; byte has -- which is _Sys_MarkRestart's precondition.
+                ; call is re-entered.  EINTR here already means nothing
+                ; moved -- dev_rw answers the count in preference to it once
+                ; any byte has -- which is _Sys_MarkRestart's precondition.
                 CMP     #EINTR
                 BNE     @rd_devErr
                 JSR     _Sys_MarkRestart
