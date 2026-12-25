@@ -39,6 +39,10 @@
 #define SO_RCVTIMEO  0x1006  /* receive timeout */
 #define SO_ERROR     0x1007  /* get error status and clear */
 #define SO_TYPE      0x1008  /* get socket type */
+#define SO_DIRECT    0x1080  /* FGX: int, on or off: a connected UDP socket's
+                                send(2) and recv(2) go straight to its Uthernet
+                                II.  EAGAIN until the peer's Ethernet address
+                                is known; EOPNOTSUPP where it cannot be. */
 
 #define MSG_OOB      0x0001
 #define MSG_PEEK     0x0002

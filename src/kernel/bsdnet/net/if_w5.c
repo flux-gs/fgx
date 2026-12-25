@@ -72,7 +72,7 @@ unsigned w5_end;		/* where a w5_asm.s copy stops */
 
 struct	arpcom w5_ac[NETHER];
 long	w5_iqdrops;		/* frames with no mbuf to go into, on any card */
-static	int w5_slot[NW5];	/* the card's slot, shifted, and 0 past the last card */
+int	w5_slot[NW5];	/* the card's slot, shifted, and 0 past the last card */
 static	int w5_up[NW5];
 #define	W5_LOCK(unit)	w5_lock(w5_slot[unit], (unit))
 #ifdef NETPROBE
@@ -360,6 +360,8 @@ w5ioctl(ifp, cmd, data)
 
 	if (cmd != SIOCSIFADDR)
 		return (EINVAL);
+	if (w5_dso && w5_dcard == unit)
+		(void) w5_direct(w5_dso, 0);
 	ifp->if_flags |= IFF_UP | IFF_RUNNING;
 	if (ifa->ifa_addr.sa_family == AF_INET) {
 		ac->ac_ipaddr = IA_SIN(ifa)->sin_addr;
@@ -592,7 +594,9 @@ w5input(ac, eh, m)
 	switch (ntohs((u_short)eh->ether_type)) {
 
 	case ETHERTYPE_IP:
-		schednetisr(NETISR_IP);
+		/* Not schednetisr: that asks for a drain, and this is one.  netintr
+		 * looks at netisr when the cards' frames are in. */
+		netisr |= 1 << NETISR_IP;
 		inq = &ipintrq;
 		break;
 
@@ -682,6 +686,15 @@ w5rint1(unit)
 		return;
 	}
 #endif
+	if (w5_dso && unit == w5_dcard) {		/* if_w5d.c */
+		if (w5_dlook && !w5_dother) {
+			w5_dlook = 0;
+			w5_dcount();
+			w5start(unit);
+			return;
+		}
+		w5_dother = 0;
+	}
 	for (frames = 0; frames < W5_MAXBURST; frames++) {
 		W5_LOCK(unit);
 		rsr = w5_rsr();

@@ -642,6 +642,8 @@ sorflush(so)
 	sbrelease(&asb);
 }
 
+extern	int w5_direct();	/* FGX: net/if_w5d.c */
+
 sosetopt(so, level, optname, m0)
 	register struct socket *so;
 	int level, optname;
@@ -722,6 +724,14 @@ sosetopt(so, level, optname, m0)
 				so->so_rcv.sb_timeo = *mtod(m, int *);
 				break;
 			}
+			break;
+
+		case SO_DIRECT:		/* FGX: net/if_w5d.c */
+			if (m == NULL || m->m_len < sizeof (int)) {
+				error = EINVAL;
+				goto bad;
+			}
+			error = w5_direct(so, *mtod(m, int *));
 			break;
 
 		default:

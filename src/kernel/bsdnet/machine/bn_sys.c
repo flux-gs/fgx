@@ -71,6 +71,9 @@ extern	int kc_curuid(), kc_sigraise(), kc_wakeup();
 extern	int bind(), connect(), sendto(), send(), recvfrom(), recv();
 extern	int setsockopt(), getsockname(), getpeername(), shutdown();
 extern	int listen(), accept(), sendmsg(), recvmsg();
+extern	struct socket *w5_dso;		/* net/if_w5d.c */
+extern	int w5_direct(), w5_dlook;
+extern	void setsoftnet();
 
 int	netoff;			/* uipc_syscalls.c tests it: the network is on */
 
@@ -425,6 +428,14 @@ bn_call(cp, so)
 	struct socket *nso;
 	int resid;
 
+	if (so && so == w5_dso)
+		switch (cp->c_op) {
+		case BNOP_BIND:
+		case BNOP_CONNECT:
+		case BNOP_SHUTDOWN:
+		case BNOP_CLOSE:
+			(void) w5_direct(so, 0);	/* if_w5d.c */
+		}
 	switch (cp->c_op) {
 
 	case BNOP_SOCKET:
@@ -596,6 +607,10 @@ bn_call(cp, so)
 		return;
 
 	case BNOP_SELECT:
+		if (so == w5_dso) {	/* what waits in the card, if_w5d.c */
+			w5_dlook = 0;
+			setsoftnet();
+		}
 		/* bit 0 readable, bit 1 writable, as NETOP_SockStatus answers;
 		 * r_val2 is FIONREAD's count.  soo_select arms sb_sel. */
 		u.u_r.r_val1 = (soo_select(so, FREAD) ? 1 : 0) |

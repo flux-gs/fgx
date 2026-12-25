@@ -15,3 +15,9 @@
 
 extern	struct arpcom w5_ac[NETHER];
 extern	long w5_iqdrops;
+
+/* if_w5d.c: the socket whose datagrams go straight to a card, and which card. */
+extern	struct socket *w5_dso;
+extern	int w5_dcard, w5_dlook, w5_dother, w5_dout, w5_din;
+extern	int w5_direct();
+extern	void w5_dcount();

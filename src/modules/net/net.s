@@ -262,11 +262,11 @@ net_op_recvfrom MX      %00
                 BRA     _So_Ebadf
 net_op_send     MX      %00
                 LDY     #BNOP_SEND
-                JSR     _Kso_Try
+                JSR     _Kso_TryDir
                 BRA     _So_Ebadf
 net_op_recv     MX      %00
                 LDY     #BNOP_RECV
-                JSR     _Kso_Try
+                JSR     _Kso_TryDir
                 BRA     _So_Ebadf
 net_op_getpeername MX   %00
                 LDY     #BNOP_GETPEERNAME

@@ -245,6 +245,23 @@ arpresolve(ac, m, destip, desten, usetrailers)
 }
 
 /*
+ * FGX: the Ethernet address of a host that has answered, for net/if_w5d.c.
+ * 0 if it has not.
+ */
+arpknown(destip, desten)
+	struct in_addr *destip;
+	u_char *desten;
+{
+	register struct arptab *at;
+
+	ARPTAB_LOOK(at, destip->s_addr);
+	if (at == 0 || (at->at_flags & ATF_COM) == 0)
+		return (0);
+	bcopy((caddr_t)at->at_enaddr, (caddr_t)desten, sizeof(at->at_enaddr));
+	return (1);
+}
+
+/*
  * Called from 10 Mb/s Ethernet interrupt handlers
  * when ether packet type ETHERTYPE_ARP
  * is received.  Common length and type checks are done here,

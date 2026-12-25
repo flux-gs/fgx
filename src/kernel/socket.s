@@ -50,6 +50,11 @@ _Sock_FdToDesc  MX      %00
 ; keeps on the caller's stack and puts back.
 ;------------------------------------------------------------------------------
 _sockTmpSo      DS      2               ; the fd's struct socket (_Sock_FdToDesc)
+; The socket with SO_DIRECT, 0 if none has it, and where its send(2) and recv(2)
+; go, less one for an RTL (the network modules' machine/w5_asm.s w5_dhook).
+_sockDirSo      DS      2
+_sockDirFn      DS      2
+_sockDirBank    DS      2
 _sockRxLen      DS      2               ; FIONREAD's count, from select's poll
 _sockUio        DS      2               ; read/write's struct uio, a far pointer:
 _sockUioBank    DS      2               ;   offset, then bank
