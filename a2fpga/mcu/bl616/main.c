@@ -39,8 +39,8 @@
 #include "mp3.h"
 #include "usb.h"
 #include "usb_io.h"
-#define NAME            "BL616 cardmcu 0.20"
-#define idle()          (void)(phys_work(), mp3_work(), usb_io_work())
+#define NAME            "BL616 cardmcu 0.21"
+#define idle()          (void)(phys_work(), mp3_work(), usb_io_work(), tell())
 #endif
 #include "update_io.h"
 
@@ -269,6 +269,20 @@ timer_start(void)
         bflb_irq_enable(timer->irq_num);
         bflb_timer_start(timer);
 }
+
+#ifndef CARDMCU_RADIO
+/* What the mice do goes to the card by itself. */
+static void
+tell(void)
+{
+        uint8_t what[7], ev[CARDLINK_EVENT];
+
+        if (usb_event(what, (uint32_t)bflb_mtimer_get_time_ms())) {
+                cardlink_event(ev, CARDLINK_EV_MOUSE, what);
+                send(ev, sizeof ev);
+        }
+}
+#endif
 
 static void
 serve(const uint8_t *req, size_t len)

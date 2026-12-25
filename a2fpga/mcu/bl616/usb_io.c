@@ -344,6 +344,22 @@ came(void *arg, int n)
         in[k].asked = false;
 }
 
+/* A keyboard or a mouse with the reports that every one of its kind has (HID 1.11, 7.2.6).
+ * The driver's own call for this always means the device's first interface. */
+static void
+simple(struct usbh_hid *h)
+{
+        struct usb_setup_packet *s = h->hport->setup;
+
+        s->bmRequestType = USB_REQUEST_DIR_OUT | USB_REQUEST_CLASS | USB_REQUEST_RECIPIENT_INTERFACE;
+        s->bRequest = HID_REQUEST_SET_PROTOCOL;
+        s->wValue = 0;
+        s->wIndex = h->intf;
+        s->wLength = 0;
+        if (usbh_control_transfer(h->hport, s, NULL) < 0)
+                usb_io_printf("input %d: keeps its own reports\n", h->minor);
+}
+
 void
 usbh_hid_run(struct usbh_hid *h)
 {
@@ -352,6 +368,8 @@ usbh_hid_run(struct usbh_hid *h)
         if (h->minor >= USB_INPUTS || h->intin == NULL)
                 return;
         memset(u, 0, sizeof *u);
+        if (h->hport->config.intf[h->intf].altsetting[0].intf_desc.bInterfaceSubClass == 1)
+                simple(h);
         u->vendor = h->hport->device_desc.idVendor;
         u->product = h->hport->device_desc.idProduct;
         u->speed = h->hport->speed;
@@ -373,7 +391,7 @@ usbh_hid_stop(struct usbh_hid *h)
 {
         if (h->minor < USB_INPUTS) {
                 in[h->minor].hid = NULL;
-                usb_inputs[h->minor].kind = 0;
+                usb_gone(h->minor);
         }
 }
 

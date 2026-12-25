@@ -101,10 +101,36 @@ u32 air_where(int k)
 
 const a2fpga_radio::radio_io AIR = { air_set, air_state, air_now, air_now, air_where };
 
-// What would be plugged into the BL616's USB port: a keyboard with its A held down, and a
-// pad.  An escape in what a device says must not come through either.
+// What would be plugged into the BL616's USB port: a keyboard with its A held down, a pad,
+// and a mouse.  An escape in what a device says must not come through either.
+//
+// 6 seconds after the port was last asked for, the mouse goes 160 to the right and 80 down,
+// its left button is pressed and let go, and it goes 40 left and 20 up.
+struct mouse_does { u32 when; u8 report[3]; };
+const mouse_does MOUSE_DOES[] = {
+	{ 6000, { 0, 80, 40 } }, { 6050, { 0, 80, 40 } }, { 7000, { 1, 0, 0 } },
+	{ 7100, { 0, 0, 0 } }, { 9000, { 0, 0xd8, 0xec } } };
+unsigned mouse_next = std::size(MOUSE_DOES);
+bool mouse_begins = false;
+u32 mouse_from = 0;
+
+bool mouse_event(u8 (&event)[8], u32 now)
+{
+	if (mouse_begins)
+	{
+		mouse_begins = false;
+		mouse_from = now;
+		mouse_next = 0;
+	}
+	while (mouse_next < std::size(MOUSE_DOES) && now - mouse_from >= MOUSE_DOES[mouse_next].when)
+		a2fpga_usb::usb_report(2, MOUSE_DOES[mouse_next++].report, 3);
+	event[0] = 2;       // cardlink.h: CARDLINK_EV_MOUSE
+	return a2fpga_usb::usb_event(event + 1, now) != 0;
+}
+
 int port_start()
 {
+	mouse_begins = true;
 	static const u8 KEYS[] = { 0, 0, 4, 0, 0, 0, 0, 0 };
 	static const u8 PAD[] = { 1, 0x80, 0x7f, 0x81, 0x80, 0, 0, 0x20, 8, 0, 0 };
 
@@ -114,6 +140,7 @@ int port_start()
 		a2fpga_usb::usb_say("Product: a\033[7mkeyboard\r\n");
 		a2fpga_usb::usb_inputs[0] = { 0x046d, 0xc31c, 1, 1, 0, 0, {} };
 		a2fpga_usb::usb_inputs[1] = { 0x054c, 0x0ce6, 3, 3, 0, 0, {} };
+		a2fpga_usb::usb_inputs[2] = { 0x046d, 0xc077, 2, 1, 0, 0, {} };
 		a2fpga_usb::usb_report(0, KEYS, sizeof KEYS);
 		a2fpga_usb::usb_report(1, PAD, sizeof PAD);
 	}
@@ -506,6 +533,8 @@ private:
 	u16 m_mcu_answer_read = 0;
 	bool m_mcu_busy = false;
 	bool m_mcu_error = false;
+	std::deque<std::array<u8, 8>> m_mcu_events;     // card_mailbox.sv keeps 8
+	u8 m_mcu_event_read = 0;
 	u32 m_mcu_loss = 0;                     // A2FPGA_MCU_LOSS
 	u32 m_mcu_count = 0;
 
@@ -1256,14 +1285,25 @@ u8 a2bus_a2fpga_device::read_c0nx(u8 offset)
 		return m_pixel_pointer >> 8;
 
 	case 0x5:
-		// The far end is always there, and has no events.
+		// The far end is always there.
+		if (u8 event[8]; !machine().side_effects_disabled() &&
+				mouse_event(event, machine().time().as_ticks(1000)) && m_mcu_events.size() < 8)
+			m_mcu_events.push_back(std::to_array(event));
 		return 0x41 |
+				(m_mcu_events.empty() ? 0x00 : 0x08) |
 				((m_mcu_answer_read < m_mcu_answer_length) ? 0x80 : 0x00) |
 				(m_mcu_busy ? 0x20 : 0x00) |
 				(m_mcu_error ? 0x10 : 0x00);
 
 	case 0xf:
-		return 0;
+	{
+		if (m_mcu_events.empty())
+			return 0;
+		const u8 data = m_mcu_events.front()[m_mcu_event_read];
+		if (!machine().side_effects_disabled())
+			m_mcu_event_read = (m_mcu_event_read + 1) & 7;
+		return data;
+	}
 
 	case 0x6:
 		if (text_format())
@@ -1365,6 +1405,11 @@ void a2bus_a2fpga_device::write_c0nx(u8 offset, u8 data)
 		}
 		else if (BIT(data, 0))
 			mcu_send();
+		if (BIT(data, 2) && !m_mcu_events.empty())
+		{
+			m_mcu_events.pop_front();
+			m_mcu_event_read = 0;
+		}
 		break;
 
 	case 0x2:

@@ -84,6 +84,7 @@ class Dev:
     def __init__(s, name, speed, vid, pid, cls, conf, mps0=64, reports=()):
         s.name, s.speed, s.conf, s.reports = name, speed, conf, list(reports)
         s.dd = struct.pack('<BBHBBBBHHHBBBB', 18, 1, 0x200, cls, 0, 1 if cls == 9 else 0, mps0, vid, pid, 0x100, 0, 0, 0, 1); s.reset()
+    simple = False
     def reset(s): s.addr = 0; s.live = True; s.configured = 0; s.data = b''
     def setup(s, p):
         rt, rq, val, idx, ln = struct.unpack('<BBHHH', p); s.after = None; s.data = b''
@@ -96,7 +97,9 @@ class Dev:
         s.data = s.data[:ln]; return True
     def own(s, rt, rq, val, idx, ln):
         if rt == 0x81 and rq == 6: return bytes(63)
-        if rt == 0x21: return b''
+        if rt == 0x21:
+            if rq == 0x0b: s.simple = (val, idx) == (0, 0)
+            return b''
     def intr(s, ep, n): return s.reports.pop(0) if s.reports and s.configured else None
 class Hub(Dev):
     asked = 0
@@ -237,6 +240,9 @@ while us[0] < end:
     for i in range(8):
         b = bytes(uc.mem_read(inp + i * isz, isz))
         if seen.get(i) != b and any(b): seen[i] = b; print('   input %d: %s' % (i, b.hex(' ')[:120]))
-st, sz = next((v, z) for v, z in sy['stack'] if z >= 4096); b = bytes(uc.mem_read(st, sz)); gone = [k.name for k in kids if k.reports] + ([] if b'type 0c, from 2048' in all_[0] and b'nothing in it' in all_[0] else ['reader'])
+st, sz = next((v, z) for v, z in sy['stack'] if z >= 4096); b = bytes(uc.mem_read(st, sz)); EV = 0x23000100
+if not (call(sym('usb_event'), EV, us[0] // 1000 + 1000) == 1 and bytes(uc.mem_read(EV, 7)) == bytes([4, 1, 0xff, 0, 0, 0, 0])):
+    print('BAD: the mouse has no event, or another: ' + bytes(uc.mem_read(EV, 7)).hex()); sys.exit(1)
+gone = [k.name for k in kids if k.reports or k.speed == 1 and not k.simple] + ([] if b'type 0c, from 2048' in all_[0] and b'nothing in it' in all_[0] else ['reader'])
 print('thread stack: %d of %d bytes used' % (sz - next(i for i in range(sz) if b[i]), sz), 'after %d turns' % loops)
 print('BAD: nothing heard of ' + ', '.join(gone) if gone else 'good'); sys.exit(bool(gone))

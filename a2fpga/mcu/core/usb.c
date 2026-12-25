@@ -13,9 +13,27 @@ static int (*start_)(void);
 static char text[USB_LOG];
 static uint32_t said;                   /* bytes in all; the last USB_LOG are in text[] */
 
+/*
+ * All mice are one.  Their reports are the boot protocol's: buttons, right, down.  They
+ * count about 1,000 to the inch, and the IIgs's own mouse, for which FGX's speeds are
+ * made, about 200.
+ */
+#define FINER           4
+#define EVERY           15              /* ms: FGX looks 60 times a second */
+#define AGAIN           100             /* ms */
+#define FURTHEST        63              /* in one event */
+static struct {
+        int32_t x, y;
+        uint8_t held[USB_INPUTS];       /* 4 left, 2 middle, 1 right */
+        uint8_t told;
+        int again;                      /* what is held is to be said once more */
+        uint32_t when;
+} mice;
+
 void
 usb_init(int (*start)(void))
 {
+        memset(&mice, 0, sizeof mice);
         start_ = start;
         said = 0;
         memset(usb_inputs, 0, sizeof usb_inputs);
@@ -40,6 +58,61 @@ usb_report(int which, const uint8_t *p, size_t n)
         in->len = (uint8_t)(n > USB_REPORT ? USB_REPORT : n);
         memcpy(in->report, p, in->len);
         in->times++;
+        if (in->kind == 2 && n >= 3) {
+                mice.held[which] = (uint8_t)((p[0] & 1) << 2 | (p[0] & 4) >> 1 | (p[0] & 2) >> 1);
+                mice.x += (int8_t)p[1];
+                mice.y += (int8_t)p[2];
+        }
+}
+
+void
+usb_gone(int which)
+{
+        if (which < 0 || which >= USB_INPUTS)
+                return;
+        usb_inputs[which].kind = 0;
+        mice.held[which] = 0;
+}
+
+static int32_t
+step(int32_t *left)
+{
+        int32_t n = *left / FINER;
+
+        n = n > FURTHEST ? FURTHEST : n < -FURTHEST ? -FURTHEST : n;
+        *left -= n * FINER;
+        return n;
+}
+
+/* The card may have no room for an event, and then it is lost.  So each has all that is held,
+ * and after a change it is said again. */
+int
+usb_event(uint8_t event[7], uint32_t now)
+{
+        int32_t x, y;
+        uint8_t held = 0;
+        int k;
+
+        if (now - mice.when < EVERY)
+                return 0;
+        for (k = 0; k < USB_INPUTS; k++)
+                held |= mice.held[k];
+        x = step(&mice.x);
+        y = step(&mice.y);
+        if (held != mice.told)
+                mice.again = 1;
+        else if (x == 0 && y == 0) {
+                if (!mice.again || now - mice.when < AGAIN)
+                        return 0;
+                mice.again = 0;
+        }
+        mice.told = held;
+        mice.when = now;
+        memset(event, 0, 7);
+        event[0] = held;
+        event[1] = (uint8_t)x;
+        event[2] = (uint8_t)y;
+        return 1;
 }
 
 static void

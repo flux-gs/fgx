@@ -6,7 +6,8 @@
  * SPDX-License-Identifier: MIT
  *
  * This keeps what the port has to say for itself, and the last report of each keyboard,
- * mouse and pad.  The port is the chip's (bl616/usb_io.c).
+ * mouse and pad, and makes events of what the mice do.  The port is the chip's
+ * (bl616/usb_io.c).
  */
 #ifndef USB_H
 #define USB_H
@@ -45,6 +46,12 @@ void usb_say(const char *s);
 
 /* A report from input `which'. */
 void usb_report(int which, const uint8_t *p, size_t n);
+
+/* That input is there no more. */
+void usb_gone(int which);
+
+/* 1, and an event's 7 bytes, if the mice have something to say at this time, in ms. */
+int usb_event(uint8_t event[7], uint32_t now);
 
 /* As cardmcu.c's run2(): the status, and the answer's data and its length. */
 int usb_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,

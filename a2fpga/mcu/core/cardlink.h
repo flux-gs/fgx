@@ -33,7 +33,7 @@ extern "C" {
 
 #define CARDLINK_EV_HERE        0
 #define CARDLINK_EV_KEYBOARD    1
-#define CARDLINK_EV_MOUSE       2
+#define CARDLINK_EV_MOUSE       2       /* held (4 left, 2 middle, 1 right), right, down */
 
 #define CARDLINK_GOT_FRAME      1
 #define CARDLINK_GOT_EVENT      2

@@ -270,6 +270,13 @@ host until the card loses its power, or a new program for the card is begun.
   full, 3 high; who made it (2); what it is (2); the report's length; 0; how many have come
   (4).  The report is as the device sends it, by its own report descriptor.
 
+- **Mice** speak up by themselves, from program 0.21: event type 2, no more than one in 15 ms,
+  whenever something moves or a button changes, for all mice together.  Its bytes: what is
+  held (4 left, 2 middle, 1 right); how far to the right and how far down, -63 to 63, in
+  the counts of the IIgs's own mouse, four of the USB mouse's to one; four of 0.  After
+  a change of the buttons it is said once more, 0.1 s later, for the card drops an event
+  that it has no room for.
+
 ## Sound on the wire
 
 Between frames and events, `$C3` and 256 bytes: 64 samples, left then right, 16 bits

@@ -62,6 +62,38 @@ main(void)
         q[0] = USB_INPUTS;
         is(usb_request(CARDMCU_USBREPORT, q, 1, o, sizeof o, &l) == CARDMCU_EARGS, "there is no such input");
 
+        {
+                uint8_t m[3] = { 1, 100, 0xf6 }, e[7];
+                int x = 0, y = 0;
+
+                is(!usb_event(e, 1000), "no mouse, no event");
+                usb_inputs[1].kind = 2;
+                usb_report(1, m, 3);
+                is(usb_event(e, 1000) && e[0] == 4 && e[1] == 25 && e[2] == 0xfe, "left held, right and up");
+                is(!usb_event(e, 1050), "nothing new");
+                is(usb_event(e, 1100) && e[0] == 4 && e[1] == 0 && e[2] == 0, "what is held, once more");
+                is(!usb_event(e, 9000), "and no more");
+                m[0] = 6;
+                m[1] = 0x80;
+                m[2] = 127;
+                for (k = 0; k < 10; k++)
+                        usb_report(1, m, 3);
+                is(usb_event(e, 9000) && e[0] == 3 && e[1] == 0xc1 && e[2] == 63, "far: as much as one takes");
+                is(!usb_event(e, 9014), "not at once");
+                x = -63;
+                y = 63;
+                for (at = 9015; at < 9400; at += 15)
+                        if (usb_event(e, at)) {
+                                x += (int8_t)e[1];
+                                y += (int8_t)e[2];
+                        }
+                is(x == -320 && y == 317, "and the rest after it, none lost");
+                usb_gone(1);
+                is(usb_event(e, 9500) && e[0] == 0 && usb_inputs[1].kind == 0, "gone, it holds nothing");
+                usb_gone(-1);
+                usb_gone(USB_INPUTS);
+        }
+
         for (k = 0; k < 200000; k++) {
                 for (op = 0; op < 4; op++)
                         q[op] = (uint8_t)rand();
