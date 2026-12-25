@@ -903,12 +903,12 @@ dirloop:
 
     /* TRAILING SLASHES DO NOT MAKE A COMPONENT.  "/a/b/" and "/a/b" name the
      * same thing, so the run of slashes is consumed here and what follows
-     * decides whether this was the last component. */
+     * decides whether this was the last component.  ni_pathlen still counts
+     * from ni_next, as Reno's does until nextname: nexpand copies that many
+     * bytes from there. */
     cp = ndp->ni_next;
-    while (*cp == '/') {
+    while (*cp == '/')
         cp++;
-        ndp->ni_pathlen--;
-    }
     lastcomponent = (*cp == '\0');
 
     /* Only the last component may be left in the cache, and only if the
@@ -1141,6 +1141,7 @@ nextname:
          * straight into the next round.  A walk that held every directory it
          * passed through would pin the whole path. */
         vrele(ndp->ni_dvp);
+        ndp->ni_pathlen -= (unsigned short)(cp - ndp->ni_next);
         ndp->ni_ptr = cp;
         goto dirloop;
     }
