@@ -39,7 +39,7 @@
 #include "mp3.h"
 #include "usb.h"
 #include "usb_io.h"
-#define NAME            "BL616 cardmcu 0.15"
+#define NAME            "BL616 cardmcu 0.16"
 #define idle()          (void)(phys_work(), mp3_work(), usb_io_work())
 #endif
 #include "update_io.h"

@@ -12,6 +12,7 @@
  *   while it needs them; the button's is not touched.
  * - set the flash up: update_io.c does.
  * - the USB port's clocks: usb_io.c, once somebody asks for the port.
+ * - a heap: malloc() has none here, and nothing may call it.
  * - the eFuses' version count, the version banner, the radio, PSRAM.
  *
  * With no console, printf goes nowhere, and nothing here calls it.

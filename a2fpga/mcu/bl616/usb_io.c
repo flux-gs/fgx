@@ -16,7 +16,6 @@
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "bflb_clock.h"
@@ -135,25 +134,25 @@ usb_osal_thread_schedule_other(void)
         others();
 }
 
-/* ---- what it waits for ---- */
+/* ---- what it waits for: there is no heap, and all of it is made once ---- */
 
-struct sem { volatile uint32_t up; };
-struct mq { uintptr_t q[8]; volatile uint32_t in, out; };
+static struct sem { volatile uint32_t up; } sems[CONFIG_USB_EHCI_QH_NUM];
+static struct mq { uintptr_t q[8]; volatile uint32_t in, out; } queue;
+static unsigned int nsems;
 
 usb_osal_sem_t
 usb_osal_sem_create(uint32_t up)
 {
-        struct sem *s = malloc(sizeof *s);
-
-        if (s != NULL)
-                s->up = up;
-        return s;
+        if (nsems == CONFIG_USB_EHCI_QH_NUM)
+                return NULL;
+        sems[nsems].up = up;
+        return &sems[nsems++];
 }
 
 void
 usb_osal_sem_delete(usb_osal_sem_t s)
 {
-        free(s);
+        (void)s;
 }
 
 int
@@ -193,13 +192,13 @@ int usb_osal_mutex_give(usb_osal_mutex_t m) { (void)m; return 0; }
 usb_osal_mq_t
 usb_osal_mq_create(uint32_t n)
 {
-        return n < 8 ? calloc(1, sizeof(struct mq)) : NULL;
+        return n < 8 ? &queue : NULL;
 }
 
 void
 usb_osal_mq_delete(usb_osal_mq_t m)
 {
-        free(m);
+        (void)m;
 }
 
 /* From the interrupts as well. */
@@ -304,8 +303,21 @@ strike(void)
 
 size_t usb_osal_enter_critical_section(void) { return bflb_irq_save(); }
 void usb_osal_leave_critical_section(size_t flags) { bflb_irq_restore(flags); }
-void *usb_osal_malloc(size_t n) { return malloc(n); }
-void usb_osal_free(void *p) { free(p); }
+
+/* What a device says of itself, and a 0: given back before the next one is asked. */
+void *
+usb_osal_malloc(size_t n)
+{
+        static uint8_t room[CONFIG_USBHOST_REQUEST_BUFFER_LEN + 1] __attribute__((aligned(4)));
+
+        return n <= sizeof room ? room : NULL;
+}
+
+void
+usb_osal_free(void *p)
+{
+        (void)p;
+}
 
 /* ---- keyboards, mice and pads ---- */
 
@@ -400,11 +412,11 @@ int
 usb_io_start(void)
 {
         if (is == NOT_YET) {
-                is = HOST;
                 /* Without a clock the first look at one of its registers never ends. */
                 PERIPHERAL_CLOCK_USB_ENABLE();
                 GLB_Set_USB_CLK_From_WIFIPLL(ENABLE);
                 usbh_initialize(0, USB_AT);
+                is = its != NULL ? HOST : STOPPED;      /* is there a thread? */
         }
         return is == HOST ? 0 : -1;
 }

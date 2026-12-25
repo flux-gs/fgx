@@ -30,6 +30,13 @@ if echo "$names" | grep -q ' usbh_initialize$' &&
 	exit 1
 fi
 
+# Without a heap malloc() gives nothing.
+if echo "$names" | grep -qE ' (malloc|calloc|kmalloc)$' &&
+    ! echo "$names" | grep -q ' mem_manager_init$'; then
+	echo "REFUSED: it calls malloc(), and there is no heap"
+	exit 1
+fi
+
 # The stack is all there is in its section below __StackTop.
 at() { echo "$names" | awk -v s="$1" '$3 == s { print "0x" $1 }'; }
 stack=$(($(at __StackTop) - $(at __ram_noinit_start__)))

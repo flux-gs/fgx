@@ -65,7 +65,7 @@ has data.
   `$90` and on, which only the BL616 and MAME's model of it have; and 6, `$A0` and on,
   which the BL616 has from program 0.6 and MAME's model has too; and 7, `$B0` and on,
   from 0.8.  The second byte's bit 0: `$B8` and on, in the BL616's radio program; 1: `$BC`
-  and on, from 0.15.
+  and on, from 0.16.
 - `$01`, the old `info`, is how a program finds out what it is talking to.  It is
   `seq, 1` and the answer `seq, 0, 2, name`, neither with a check; the 2 is the
   protocol.  The other ops under `$80` are protocol 1's, without checks, and will
