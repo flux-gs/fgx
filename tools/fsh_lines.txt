@@ -315,3 +315,4 @@ for ((i=0;i<2;i++))\ndo\necho $i\ndone
 echo a | { read x; read y; echo "$x-$y"; }
 printf '1\n2\n3\n' | { read x; read y; echo $y; cat; }
 echo $((i=3, i+1)) $i
+false; echo $status ${status}x; (exit 4); echo "$status"

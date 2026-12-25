@@ -122,6 +122,8 @@ int n;
 	}
 	if (*s >= '1' && *s <= '9')
 		return 0;
+	if (n == 6 && strncmp(s, "status", 6) == 0)
+		return number((long)status);	/* zsh has it by this name too */
 	return getvar(s, n);
 }
 

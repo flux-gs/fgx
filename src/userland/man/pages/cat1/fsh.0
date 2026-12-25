@@ -44,7 +44,8 @@ DESCRIPTION
      ${x:-w}  ${x:+w}  ${x:?w}     w if x is empty; w if not; an error
      ${x%p}  ${x%%p}  ${x#p}  ${x##p}   without its end, or beginning, that
                   matches p; the shortest, or the longest
-     $?  $$  $!            the last status; this shell; the last & command
+     $?  $$  $!            the last status, also $status; this shell; the last
+                  & command
      $(commands)  `commands`       what they print
      $((1 + x * 2))        arithmetic in 32 bits, with C's operators
      ~  ~user              home directories
