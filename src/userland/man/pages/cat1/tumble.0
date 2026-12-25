@@ -46,8 +46,8 @@ DESCRIPTION
      must have version 0.6 of FGX's program.
 
 FILES
-     /usr/fgx/lib/tumble.dat       the scenes, their pictures and the
-                                  music, made by tools/mktumble.py
+     /usr/fgx/lib/shows/tumble.dat  the scenes, their pictures and the
+                                    music, made by tools/mktumble.py
      /dev/crypto                   the microcontroller
 
 SEE ALSO

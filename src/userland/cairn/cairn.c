@@ -12,7 +12,7 @@
  * People are sprites, and so is what is seen of a stone when somebody is behind it.
  * All places are dots of the area; a person's own is his feet, in 1/16 dot.
  *
- * The file, /usr/fgx/lib/cairn.dat, or /data/cairn.dat, is chunks of a type byte, a
+ * The file, /usr/fgx/lib/shows/cairn.dat, is chunks of a type byte, a
  * zero, an address (4 bytes), a length (4 bytes) and that many bytes.
  *
  *	16, 17	the Ensoniq's memory and the music (../cardplay/tune.c)
@@ -1555,8 +1555,8 @@ char **argv;
 		fprintf(stderr, "usage: cairn [-dqv] [-t seconds]\n");
 		return (1);
 	}
-	if ((fd = open("/usr/fgx/lib/cairn.dat", O_RDONLY)) < 0 && (fd = open("/data/cairn.dat", O_RDONLY)) < 0) {
-		perror("/usr/fgx/lib/cairn.dat");
+	if ((fd = open("/usr/fgx/lib/shows/cairn.dat", O_RDONLY)) < 0) {
+		perror("/usr/fgx/lib/shows/cairn.dat");
 		return (1);
 	}
 	if ((song = (long)malloc(65536L)) == 0) {

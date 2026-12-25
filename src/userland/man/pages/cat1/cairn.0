@@ -43,9 +43,8 @@ DESCRIPTION
      ends, the console comes back as it was.
 
 FILES
-     /usr/fgx/lib/cairn.dat        the area, the people and the sounds,
-     /data/cairn.dat               made by tools/mkcairn.py; the second
-                                   is for a root that has no room
+     /usr/fgx/lib/shows/cairn.dat  the area, the people and the sounds,
+                                   made by tools/mkcairn.py
      /dev/mouse
 
 SEE ALSO

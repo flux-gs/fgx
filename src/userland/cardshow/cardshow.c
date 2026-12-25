@@ -199,7 +199,7 @@ int point()
 
 /* ---- the pictures ---- */
 
-#define LIB	"/usr/fgx/lib/cardshow/"
+#define LIB	"/usr/fgx/lib/shows/cardshow/"
 
 /* The files are kept in memory as they are read, since the disk is slow: a
  * bank to each UNIT bytes, which is what malloc(3) gives a request so large. */

@@ -3,7 +3,7 @@
  *
  * FGX-Provenance: none.  Original FGX code.
  *
- * The program plays the file /usr/fgx/lib/NAME.dat, NAME being what it was
+ * The program plays the file /usr/fgx/lib/shows/NAME.dat, NAME being what it was
  * called by.  Nothing is decided here: tools/mkstarfall.py, mkmoonmere.py,
  * mkgenesis.py, mktinband.py and mkpinwheel.py have worked out
  * who is where at each tick, how the layers move, and what the Ensoniq is told;
@@ -742,7 +742,7 @@ char **argv;
 	else
 		p = argv[0];
 	strncpy(name, p, 60);
-	sprintf(file, "/usr/fgx/lib/%s.dat", name);
+	sprintf(file, "/usr/fgx/lib/shows/%s.dat", name);
 	quiet = tell = 0;
 	limit = 0;
 	while (argc > 1 && argv[1][0] == '-') {

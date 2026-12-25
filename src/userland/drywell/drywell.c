@@ -13,7 +13,7 @@
  * that m goes from one to the other.  All places here are 1280x720 dots, of the
  * whole town; at 640x360 they are halved as they go to the card.
  *
- * The file, /usr/fgx/lib/drywell.dat, is made by tools/mkdrywell.py: chunks of a
+ * The file, /usr/fgx/lib/shows/drywell.dat, is made by tools/mkdrywell.py: chunks of a
  * type byte, a zero, an address (4 bytes), a length (4 bytes) and that many bytes.
  *
  *	0, 1	page 1 of 1280x720, and of 640x360
@@ -889,8 +889,8 @@ char **argv;
 		fprintf(stderr, "usage: drywell [-dlqv] [-t seconds]\n");
 		return (1);
 	}
-	if ((fd = open("/usr/fgx/lib/drywell.dat", O_RDONLY)) < 0) {
-		perror("/usr/fgx/lib/drywell.dat");
+	if ((fd = open("/usr/fgx/lib/shows/drywell.dat", O_RDONLY)) < 0) {
+		perror("/usr/fgx/lib/shows/drywell.dat");
 		return (1);
 	}
 	if ((song = (long)malloc(65536L)) == 0) {

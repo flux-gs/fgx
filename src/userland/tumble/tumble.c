@@ -11,7 +11,7 @@
  * Each thing is a sprite, its angle one of the pictures drawn for it; each blow a
  * sound.
  *
- * The file, /usr/fgx/lib/tumble.dat, is made by tools/mktumble.py: chunks of a type
+ * The file, /usr/fgx/lib/shows/tumble.dat, is made by tools/mktumble.py: chunks of a type
  * byte, a zero, an address (4 bytes), a length (4 bytes) and that many bytes.
  *
  *	1, 6	tiles, and those from 2,048
@@ -542,8 +542,8 @@ char **argv;
 		fprintf(stderr, "usage: tumble [-bdqv] [-t seconds] [1-4]\n");
 		return (1);
 	}
-	if ((fd = open("/usr/fgx/lib/tumble.dat", O_RDONLY)) < 0) {
-		perror("/usr/fgx/lib/tumble.dat");
+	if ((fd = open("/usr/fgx/lib/shows/tumble.dat", O_RDONLY)) < 0) {
+		perror("/usr/fgx/lib/shows/tumble.dat");
 		return (1);
 	}
 	if ((mcu = open("/dev/crypto", O_RDWR)) < 0) {

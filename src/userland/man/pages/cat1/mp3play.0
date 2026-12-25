@@ -35,8 +35,8 @@ DESCRIPTION
      program, or a later one, and its FPGA one with card_sound.
 
 FILES
-     /usr/fgx/lib/moonmere.mp3     half a minute of moonmere(1)'s
-                                   music
+     /usr/fgx/lib/shows/moonmere.mp3  half a minute of moonmere(1)'s
+                                      music
      /dev/crypto                   the microcontroller
 
 SEE ALSO

@@ -30,8 +30,8 @@ DESCRIPTION
      ends, the console comes back as it was.
 
 FILES
-     /usr/fgx/lib/pinwheel.dat     the pictures, the motion and the music,
-                                  made by tools/mkpinwheel.py
+     /usr/fgx/lib/shows/pinwheel.dat  the pictures, the motion and the
+                                      music, made by tools/mkpinwheel.py
 
 SEE ALSO
      starfall(1), moonmere(1), genesis(1), tinband(1), cardtiles(1),

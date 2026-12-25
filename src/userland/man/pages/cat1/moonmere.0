@@ -39,8 +39,8 @@ DESCRIPTION
      back as it was.
 
 FILES
-     /usr/fgx/lib/moonmere.dat    the pictures, the story and the
-                                  music, made by tools/mkmoonmere.py
+     /usr/fgx/lib/shows/moonmere.dat  the pictures, the story and the
+                                      music, made by tools/mkmoonmere.py
 
 SEE ALSO
      starfall(1), cardtiles(1), cardshow(1), a2fcon(4)

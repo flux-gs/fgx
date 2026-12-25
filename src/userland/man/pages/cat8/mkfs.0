@@ -30,6 +30,13 @@ EXAMPLES
           mkdir /data
           mount /dev/mmc0b /data
 
+     The pictures and the music of the shows are most of what is on
+     the root.  They can live there, and reimage(8) follows them:
+
+          cp -r /usr/fgx/lib/shows /data/shows
+          rm -r /usr/fgx/lib/shows
+          ln -s /data/shows /usr/fgx/lib/shows
+
 SEE ALSO
      fdisk(8), fsck(8), mmc(4), mount(8), fstab(5)
 

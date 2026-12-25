@@ -2135,7 +2135,7 @@
   },
   {
    "src": "src/userland/cardplay/starfall.dat",
-   "dst": "disk_src/usr/fgx/lib/starfall.dat"
+   "dst": "disk_src/usr/fgx/lib/shows/starfall.dat"
   },
   {
    "src": "bin/cardplay.bin",
@@ -2143,7 +2143,7 @@
   },
   {
    "src": "src/userland/cardplay/moonmere.dat",
-   "dst": "disk_src/usr/fgx/lib/moonmere.dat"
+   "dst": "disk_src/usr/fgx/lib/shows/moonmere.dat"
   },
   {
    "src": "bin/cardplay.bin",
@@ -2151,7 +2151,7 @@
   },
   {
    "src": "src/userland/cardplay/genesis.dat",
-   "dst": "disk_src/usr/fgx/lib/genesis.dat"
+   "dst": "disk_src/usr/fgx/lib/shows/genesis.dat"
   },
   {
    "src": "bin/cardplay.bin",
@@ -2159,7 +2159,7 @@
   },
   {
    "src": "src/userland/cardplay/tinband.dat",
-   "dst": "disk_src/usr/fgx/lib/tinband.dat"
+   "dst": "disk_src/usr/fgx/lib/shows/tinband.dat"
   },
   {
    "src": "bin/cardplay.bin",
@@ -2167,7 +2167,7 @@
   },
   {
    "src": "src/userland/cardplay/pinwheel.dat",
-   "dst": "disk_src/usr/fgx/lib/pinwheel.dat"
+   "dst": "disk_src/usr/fgx/lib/shows/pinwheel.dat"
   },
   {
    "src": "bin/drywell.bin",
@@ -2175,7 +2175,7 @@
   },
   {
    "src": "src/userland/drywell/drywell.dat",
-   "dst": "disk_src/usr/fgx/lib/drywell.dat"
+   "dst": "disk_src/usr/fgx/lib/shows/drywell.dat"
   },
   {
    "src": "bin/cairn.bin",
@@ -2183,7 +2183,7 @@
   },
   {
    "src": "src/userland/cairn/cairn.dat",
-   "dst": "disk_src/usr/fgx/lib/cairn.dat"
+   "dst": "disk_src/usr/fgx/lib/shows/cairn.dat"
   },
   {
    "src": "bin/cardradio.bin",
@@ -2195,7 +2195,7 @@
   },
   {
    "src": "src/userland/mp3play/moonmere.mp3",
-   "dst": "disk_src/usr/fgx/lib/moonmere.mp3"
+   "dst": "disk_src/usr/fgx/lib/shows/moonmere.mp3"
   },
   {
    "src": "bin/tumble.bin",
@@ -2203,7 +2203,7 @@
   },
   {
    "src": "src/userland/tumble/tumble.dat",
-   "dst": "disk_src/usr/fgx/lib/tumble.dat"
+   "dst": "disk_src/usr/fgx/lib/shows/tumble.dat"
   },
   {
    "src": "bin/gxbench.bin",
@@ -2215,35 +2215,35 @@
   },
   {
    "src": "src/userland/cardshow/pics/sunset.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/sunset.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/sunset.pic"
   },
   {
    "src": "src/userland/cardshow/pics/cliffs.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/cliffs.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/cliffs.pic"
   },
   {
    "src": "src/userland/cardshow/pics/spring.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/spring.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/spring.pic"
   },
   {
    "src": "src/userland/cardshow/pics/wzo.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/wzo.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/wzo.pic"
   },
   {
    "src": "src/userland/cardshow/pics/night.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/night.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/night.pic"
   },
   {
    "src": "src/userland/cardshow/pics/nightwin.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/nightwin.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/nightwin.pic"
   },
   {
    "src": "src/userland/cardshow/pics/day.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/day.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/day.pic"
   },
   {
    "src": "src/userland/cardshow/pics/daywin.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/daywin.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/daywin.pic"
   },
   {
    "src": "bin/cardcrypt.bin",

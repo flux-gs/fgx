@@ -39,8 +39,8 @@ DESCRIPTION
      have sprites at 1280x720, which came after release 2.5.0.
 
 FILES
-     /usr/fgx/lib/drywell.dat      the town, its people and the music,
-                                  made by tools/mkdrywell.py
+     /usr/fgx/lib/shows/drywell.dat  the town, its people and the music,
+                                     made by tools/mkdrywell.py
 
 SEE ALSO
      starfall(1), pinwheel(1), cardtiles(1), a2fcon(4)

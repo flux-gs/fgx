@@ -32,8 +32,8 @@ DESCRIPTION
      back as it was.
 
 FILES
-     /usr/fgx/lib/tinband.dat      the stage, the wires and the music,
-                                  made by tools/mktinband.py
+     /usr/fgx/lib/shows/tinband.dat  the stage, the wires and the music,
+                                     made by tools/mktinband.py
 
 SEE ALSO
      starfall(1), moonmere(1), genesis(1), pinwheel(1), cardtiles(1), a2fcon(4)
