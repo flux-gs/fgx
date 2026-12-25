@@ -27,7 +27,8 @@
 
     The SD card in its slot is the file that A2FPGA_SD names in the environment.
     It takes 0.3 ms to find a sector and as long again to give it, and 1 ms to
-    write one; sd_card.sv reads ahead and queues in the same way.
+    write one; sd_card.sv reads ahead and queues in the same way.  Straight to the
+    card's memory a sector takes 0.2 ms.
 
     TODO:
       * Cycle-level upload queue timing and dropped-write behavior
@@ -218,7 +219,7 @@ constexpr u8 REG_IDENTITY[] = {
 	0x41, 0x32, 0x46, 0x47, 0x01, 0x18,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	u8(REG_FEATURES), u8(REG_FEATURES >> 8), 1, 6,
-	REG_FEATURES2, 0x1f, 0, 0, 0, 0, 0,
+	REG_FEATURES2, 0x3f, 0, 0, 0, 0, 0,
 	// Mode 8 and up are extended: write the number to $010A, then enable
 	// format 111.
 	0x08, 160, 45, 8, 16, 0x07,
@@ -507,8 +508,9 @@ private:
 	u32 m_sd_sectors = 0;
 	u8 m_sd_ctl = 0;
 	u32 m_sd_lba = 0;
+	u8 m_sd_count = 0;                      // sectors for the card's memory
 	u8 m_sd_error = 0;
-	u8 m_sd_mode = 0;                       // the ports: 1 read, 2 write
+	u8 m_sd_mode = 0;                       // the ports: 1 read, 2 write; 8 neither
 	u32 m_sd_next = ~0;                     // what a stream would give now
 	u16 m_sd_at = 0;
 	std::array<char, 512> m_sd_buffer{};
@@ -1199,7 +1201,7 @@ u8 a2bus_a2fpga_device::read_c0nx(u8 offset)
 {
 	if (m_dark)
 		return machine().side_effects_disabled() ? 0xff : u8(machine().rand());
-	if (m_extension_access && (m_sd_mode != 0) && ((offset & 0x0e) == 0x02))
+	if (m_extension_access && ((m_sd_mode & 3) != 0) && ((offset & 0x0e) == 0x02))
 		return machine().side_effects_disabled() ? 0xff : sd_port_read();
 	if (!m_extension_access)
 	{
@@ -1294,7 +1296,7 @@ void a2bus_a2fpga_device::write_c0nx(u8 offset, u8 data)
 {
 	if (m_dark)
 		return;
-	if (m_extension_access && (m_sd_mode != 0) && ((offset & 0x0e) == 0x02))
+	if (m_extension_access && ((m_sd_mode & 3) != 0) && ((offset & 0x0e) == 0x02))
 	{
 		sd_port_write(data);
 		return;
@@ -1635,6 +1637,7 @@ u8 a2bus_a2fpga_device::sd_read_register(u8 reg)
 	case 7:
 		return ((m_sd_mode != 0) && !m_sd_error && sd_waits() ? 0x80 : 0x00) | (m_sd_error ? 0x40 : 0x00);
 	case 8: return m_sd_error;
+	case 9: return m_sd_count;
 	default: return 0;
 	}
 }
@@ -1650,10 +1653,44 @@ void a2bus_a2fpga_device::sd_write_register(u8 reg, u8 data)
 	case 2: case 3: case 4: case 5:
 		m_sd_lba = (m_sd_lba & ~(0xff << (8 * (reg - 2)))) | (u32(data) << (8 * (reg - 2)));
 		break;
+	case 9: m_sd_count = data; break;
 	case 6:
 		m_sd_at = 0;
 		m_sd_error = 0;
-		m_sd_mode = data & 3;
+		m_sd_mode = data & 11;
+		if (BIT(data, 3))
+		{
+			const attotime start = (m_sd_lba == m_sd_next) ? now : std::max(now, m_sd_ready) + attotime::from_usec(600);
+			int done = 0;
+			m_sd_next = ~0;
+			do
+			{
+				if (m_sd_idle || (m_sd_lba >= m_sd_sectors))
+				{
+					m_sd_error = m_sd_sectors ? 2 : 1;
+					break;
+				}
+				m_sd_file.seekg(std::streamoff(m_sd_lba) * 512);
+				m_sd_file.read(m_sd_buffer.data(), 512);
+				m_sd_file.clear();
+				const auto [base, last_byte] = stream_target();
+				for (int at = 0; at < 512; at += 4)
+				{
+					if (text_format() || !m_blitter_packet_mode)
+					{
+						if (BIT(m_control, 7) && (m_pixel_pointer <= last_byte))
+							std::copy_n(&m_sd_buffer[at], 4, &m_sdram[base + (m_pixel_pointer & ~3)]);
+						if (BIT(m_control, 3) && ((m_pixel_pointer >> 2) != (last_byte >> 2)))
+							m_pixel_pointer += 4;
+					}
+				}
+				done++;
+				m_sd_next = ++m_sd_lba;
+			}
+			while (--m_sd_count != 0);
+			m_sd_ready = m_sd_ahead = start + attotime::from_usec(204 * done);
+			break;
+		}
 		if (BIT(data, 0))
 		{
 			if (m_sd_idle || (m_sd_lba >= m_sd_sectors))

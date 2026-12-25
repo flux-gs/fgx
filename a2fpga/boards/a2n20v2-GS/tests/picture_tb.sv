@@ -62,7 +62,16 @@ module picture_tb;
   wire [7:0] r, g, b, dout, drops, late; wire on, rden, idle;
   indexed_framebuffer_720p con(.clk(c54), .clk_pixel(cpx), .rst_n(rst_n), .port_enable_i(on), .access_enable_i(1'b1), .a2bus_if(a2),
     .fb_write_port(p[6]), .fb_read_port(p[3]), .layer0_port(p[1]), .layer1_port(p[2]), .living_port(p[8]), .turn_i(turn), .turn_osc_i(5'd3), .turn_sound_i(18'sd20000), .turn_last_i(1'b0), .hdmi_cx(cx), .hdmi_cy(cy),
-    .r_o(r), .g_o(g), .b_o(b), .mode_enable_o(on), .data_o(dout), .rd_en_o(rden), .write_drops_o(drops), .late_lines_o(late), .ports_idle_o(idle));
+    .r_o(r), .g_o(g), .b_o(b), .mode_enable_o(on), .data_o(dout), .rd_en_o(rden), .write_drops_o(drops), .late_lines_o(late), .ports_idle_o(idle),
+    .direct_valid_i(dv), .direct_data_i(dd), .direct_take_o(dt));
+
+  // The SD card's sectors, as fast as they are taken, or n clocks apart.
+  logic dv = 0; logic [31:0] dd = 0; wire dt;
+  function automatic logic [31:0] sector_word(input int k); return 32'(k*32'h01030507 + 32'h11223344); endfunction
+  task automatic direct(input int from, input int n, input int apart);
+    #0.1; for (int k = from; k < from + n; k++) begin
+      dd = sector_word(k); dv = 1; do @(posedge c54); while (!dt); #0.1 dv = 0; repeat (apart) @(posedge c54); #0.1; end
+  endtask
 
   task automatic w(input [15:0] a, input [7:0] v);
     @(posedge c54); #0.1 addr = a; data = v; wr = 1; repeat (20) @(posedge c54); #0.1 strobe = 1; @(posedge c54); #0.1 strobe = 0;
@@ -167,6 +176,15 @@ module picture_tb;
     for (int n = 0; n < 256; n++) begin automatic int sx = (n % 16)*40 - 14, sy = (n/16)*23 - 5, t = $urandom % 2048;
       {tab[n*8 + 1], tab[n*8]} = 16'(sx); {tab[n*8 + 3], tab[n*8 + 2]} = 16'(sy); tab[n*8 + 4] = 8'(t); tab[n*8 + 5] = 8'(t >> 8) | 8'h80 | (8'($urandom) & 8'h70); tab[n*8 + 6] = 8'(n % 16 == 0 ? 10 : 0); tab[n*8 + 7] = 0; end
     ri(16'h3000); for (int k = 0; k < 2048; k++) w(16'hC0BD, tab[k]); rw(16'h0149, 0); show_layers(6'b001111); check("256 sprites as well");
+    // The SD card's, into tiles that nothing shows, while everything is shown and the blitter copies; and past the end.
+    rw(16'h0130, 1); at('h7F000); blit(0, 0, 640, 360, 0, 0, 0, 8'h32); at('h7F000);
+    fork direct(0, 768, 60); check("while the SD card's come in and the blitter copies"); join
+    direct(768, 260, 0); repeat (3000) @(posedge c54);
+    begin automatic int bad_ = 0; for (int k = 0; k < 1023; k++) if (model.mem['h0C0000 + 'h7F000/4 + k] !== sector_word(k)) bad_++;
+      if (bad_ != 0 || con.pixel_pointer_r !== 20'h7FFFC || model.mem['h0E0000 + 0] === sector_word(1024)) begin errors++; $display("bad: %0d words of the SD card's, the pointer at %h", bad_, con.pixel_pointer_r); end end
+    w(16'hC0B6, 8'h80); direct(0, 8, 0); at(16);
+    if (con.pixel_pointer_r[19:16] !== 0) begin errors++; $display("bad: the pointer at %h", con.pixel_pointer_r); end
+    while (dout_busy()) @(posedge c54);
     // The living layer: shown, then alive under all of it, each pass over within
     // its frame and no line late.
     rw(16'h0130, 7); at(57596); for (int k = 0; k < 4; k++) w(16'hC0B2, 8'h31 + 8'(k)); repeat (200) @(posedge c54);

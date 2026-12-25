@@ -177,11 +177,12 @@ module a2fpga_register_file #(
     localparam logic [15:0] REG_WIRES         = 16'h0172;
     localparam logic [15:0] REG_PAGE_AT       = 16'h017E;
     // Text over, pointer, 1280x720, tiles, sprites, the microcontroller's
-    // mailbox (card_mailbox.sv), the SD card (sd_card.sv, $0500-$0508), cells.
+    // mailbox (card_mailbox.sv), the SD card (sd_card.sv, $0500-$0509), cells.
     localparam logic [7:0]  FEATURES2         = 8'hFF;
     // The rows' effects and wide maps; the wires from the sound; the living layer;
-    // the page's place, and sprites at 1280x720; the blitter's table.
-    localparam logic [7:0]  FEATURES3         = 8'h1F;
+    // the page's place, and sprites at 1280x720; the blitter's table; the SD card's sectors
+    // straight to the card's memory.
+    localparam logic [7:0]  FEATURES3         = 8'h3F;
     // The font, write-only: a write is a visible bitmap row with the
     // leftmost pixel in bit 7, the order bitmap fonts are kept in; the font
     // RAM stores rows active-low with the leftmost pixel in bit 0 (the IIgs

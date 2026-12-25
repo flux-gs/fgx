@@ -277,7 +277,7 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card, 7 cells |
 | `$00E0-$00EF` | R | The DOC copy's counters, low byte first (below; zero under MAME) |
 | `$00F0` | R/W | Bit 0: the DOC copy is split from the native GLU (below) |
-| `$0012` | R | Third feature byte: 0 the rows' effects and maps of 32 columns, 1 the wires from the sound, 2 the living layer, 3 the page's place and sprites at 1280x720, 4 the blitter's table |
+| `$0012` | R | Third feature byte: 0 the rows' effects and maps of 32 columns, 1 the wires from the sound, 2 the living layer, 3 the page's place and sprites at 1280x720, 4 the blitter's table, 5 the SD card's sectors straight to the card's memory |
 | `$0013-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |
@@ -846,9 +846,10 @@ program does that, with raw bytes. `hdl/sd/sd_card.sv` has it, and
 | `$0500` | As written | Bit 0 select the SD card, 2-1 clock (0: 422 kHz, 1: 13.5 MHz, 2: 27 MHz), 3 it is addressed by bytes, 4 it is set up |
 | `$0501` | The byte that came back | A byte to the SD card |
 | `$0502-$0505` | | The sector, low byte first |
-| `$0506` | | `$01` read it, `$02` write it, `$04` finish everything |
+| `$0506` | | `$01` read it, `$02` write it, `$04` finish everything, `$08` read `$0509`'s number of sectors to the card's memory |
 | `$0507` | Bit 7 wait, 6 error, 3 a raw byte is on its way, 2 sectors or the card's own work not finished. The index stays here | |
 | `$0508` | What the error was: 1 no answer, 2 refused, 3 no data in time, 4 an error instead of data, 5 checksum, 6 a write refused, 7 busy too long | |
+| `$0509` | How many sectors are left | How many command `$08` is for, 0 for 256 |
 
 **A sector.** Write the index `$0502`, the sector's four bytes and the command:
 six writes, and the index is at the status. Read that until bit 7 is clear. If
@@ -866,6 +867,16 @@ queue of two and to the SD card in one stream while the sectors follow one anoth
 and are finished 20 ms after the last one, or by command `$04`. So the error of a
 write shows at a later command's wait. The card gives up by itself after half a
 second at most.
+
+**To the card's memory** (`$0012` bit 5). Command `$08` reads up to 256 sectors in a
+row and puts them where writes to `$C0B2` would go, by `STREAM_TARGET` and the picture's
+pointer, without the IIgs. The picture is on, its pointer is a multiple of four and
+not at the blitter's packet, and it moves on with the sectors. Write `$0509` first, then the
+sector and the command as above, and read the status until bit 7 is clear: then the
+last byte is on its way to the memory, behind whatever is written next. The IIgs is free
+meanwhile, but `$C0B2`-`$C0B6` and `$0500-$0509` have to be left alone. After an error
+the sectors before it are there, `$0509` says how many are missing, and the pointer is
+where the next one goes. A sector takes 0.2 ms.
 
 **Starting the SD card**, as `src/kernel/tty/mmc.c` in FGX does it: command `$04`
 and wait, for a stream that somebody left open takes no raw bytes; control `$00`

@@ -551,6 +551,9 @@ module top #(
     wire [7:0] sd_d_w;
     wire sd_rd_w;
     wire sd_ports_w;
+    wire sd_direct_w;                       // straight to the picture's memory
+    wire [31:0] sd_direct_d_w;
+    wire sd_direct_take_w;
     sd_card sd_card (
         .clk(clk_logic_w),
         .reset_n_i(device_reset_n_w),
@@ -560,6 +563,9 @@ module top #(
         .data_o(sd_d_w),
         .rd_en_o(sd_rd_w),
         .ports_o(sd_ports_w),
+        .direct_valid_o(sd_direct_w),
+        .direct_data_o(sd_direct_d_w),
+        .direct_take_i(sd_direct_take_w),
         .sd_clk_o(sd_clk),
         .sd_cmd_o(sd_cmd),
         .sd_dat0_i(sd_dat0),
@@ -883,6 +889,9 @@ module top #(
         .write_drops_o(indexed_write_drops_w),
         .late_lines_o(indexed_late_w),
         .ports_idle_o(indexed_fb_ports_idle_w),
+        .direct_valid_i(sd_direct_w),
+        .direct_data_i(sd_direct_d_w),
+        .direct_take_o(sd_direct_take_w),
         .sound_diag_i({sg_mixes_w, sg_clips_w, sg_wq_drops_w, sg_late_w, sg_fetches_w}),
         .sound_split_o(sg_split_w),
         .turn_i(sg_turn_w),

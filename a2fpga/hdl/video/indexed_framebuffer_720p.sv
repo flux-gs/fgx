@@ -54,6 +54,9 @@ module indexed_framebuffer_720p #(
     output logic [7:0] write_drops_o,
     output logic [7:0] late_lines_o,
     output logic ports_idle_o,
+    input  logic direct_valid_i,          // the SD card's, as if through $C0B2:
+    input  logic [31:0] direct_data_i,    //   four bytes, the pointer at the first
+    output logic direct_take_o,
     input  logic [127:0] sound_diag_i,    // {mixes, clips, GLU drops, late, fetches}
     output logic sound_split_o,           // the card's DOC ignores $C03C-$C03F
     input  logic turn_i,                  // each oscillator's turn (doc5503.sv)
@@ -680,8 +683,14 @@ module indexed_framebuffer_720p #(
         wq_room_w && !framebuffer_write_request_w;
     assign fill_accept_w = fill_write_request_w && wq_room_w &&
         !framebuffer_write_request_w && !blitter_write_request_w;
+    // Taken in any case, or the SD card would wait for ever.
+    assign direct_take_o = direct_valid_i && wq_room_w &&
+        !register_write_w && !framebuffer_write_request_w &&
+        !blitter_write_request_w && !fill_write_request_w;
+    wire direct_push_w = direct_take_o && !blitter_command_mode_r &&
+        control_r[7] && (pixel_pointer_r <= stream_last_r);
     wire wq_push_w = cpu_wq_push_w || blitter_write_accept_w ||
-        fill_accept_w;
+        fill_accept_w || direct_push_w;
     wire [20:0] selected_word_addr_w =
         regfile_cell_we_w ? cell_word_address_r :
         stream_base_r + {3'd0, pixel_pointer_r[19:2]};
@@ -696,10 +705,11 @@ module indexed_framebuffer_720p #(
         fill_accept_w ? fill_address_w : selected_word_addr_w;
     wire [31:0] queued_write_data_w =
         blitter_write_accept_w ? blitter_write_data_w :
-        fill_accept_w ? fill_data_w : selected_write_data_w;
+        fill_accept_w ? fill_data_w :
+        direct_push_w ? direct_data_i : selected_write_data_w;
     wire [3:0] queued_write_byte_enable_w =
         blitter_write_accept_w ? blitter_write_byte_enable_w :
-        fill_accept_w ? 4'b1111 : selected_write_byte_enable_w;
+        fill_accept_w || direct_push_w ? 4'b1111 : selected_write_byte_enable_w;
 
     indexed_framebuffer_blitter #(
         .PAGE0_WORD_BASE(PAGE0_BASE - PORT_BASE),
@@ -829,6 +839,10 @@ module indexed_framebuffer_720p #(
                     end
                 endcase
             end
+
+            if (direct_push_w && control_r[3] &&
+                (pixel_pointer_r[19:2] != stream_last_r[19:2]))
+                pixel_pointer_r <= pixel_pointer_r + 20'd4;
 
             if (regfile_palette_we_w) begin
                 palette_write_index_r <= regfile_palette_index_w;

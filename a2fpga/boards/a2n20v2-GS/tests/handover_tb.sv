@@ -99,7 +99,7 @@ module handover_tb;
   always @(posedge c54 or negedge rst_n) if (!rst_n) console_on_r <= 0; else if (want_w || idle_w) console_on_r <= want_w;
   indexed_framebuffer_720p con(.clk(c54), .clk_pixel(cpx), .rst_n(rst_n),
     .port_enable_i(console_on_r), .access_enable_i(1'b1), .a2bus_if(a2), .fb_write_port(p[6]), .fb_read_port(p[3]), .layer0_port(p[1]), .layer1_port(p[2]), .living_port(p[8]), .turn_i(1'b0), .turn_osc_i(5'd0), .turn_sound_i(18'sd0), .turn_last_i(1'b0), .hdmi_cx(cx), .hdmi_cy(cy),
-    .r_o(ir), .g_o(ig), .b_o(ib), .mode_enable_o(imode), .data_o(ido), .rd_en_o(ird), .write_drops_o(idrop), .late_lines_o(clate), .ports_idle_o(idle_w));
+    .r_o(ir), .g_o(ig), .b_o(ib), .mode_enable_o(imode), .data_o(ido), .rd_en_o(ird), .write_drops_o(idrop), .late_lines_o(clate), .ports_idle_o(idle_w), .direct_valid_i(1'b0), .direct_data_i(32'd0), .direct_take_o());
   indexed_visible_select sel(.clk_pixel_i(cpx), .system_reset_n_i(sys_n), .indexed_port_selected_i(console_on_r), .indexed_mode_i(imode), .indexed_visible_o(vis));
   wire [23:0] out = vis ? {ir,ig,ib} : {r,g,b};
   longint h = 0, done = 0; int colors = 0; logic [23:0] last = 0;
