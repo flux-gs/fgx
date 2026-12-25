@@ -28,7 +28,7 @@
 #include "cardmcu.h"
 #ifdef CARDMCU_RADIO            /* the radio in place of things and of MP3 */
 #include "radio_io.h"
-#define NAME            "BL616 cardmcu 0.10 radio"
+#define NAME            "BL616 cardmcu 0.11 radio"
 #define MP3_BLOCK       256
 #define mp3_block(to)   ((void)(to), 0)
 #define mp3_begins()    0
@@ -37,7 +37,7 @@
 #else
 #include "phys.h"
 #include "mp3.h"
-#define NAME            "BL616 cardmcu 0.10"
+#define NAME            "BL616 cardmcu 0.11"
 #define idle()          (void)(phys_work(), mp3_work())
 #endif
 #include "update_io.h"
@@ -134,22 +134,47 @@ taken(uint8_t c, uint32_t now)
         return 0;
 }
 
-/* The first block goes unasked, and then the card asks.  If it never does, its FPGA
- * has no program for sound. */
-static void
+/*
+ * The first block goes unasked, and then the card asks.  If it never does, its FPGA
+ * has no program for sound.
+ *
+ * The card counts what it has asked for and not got, and asks for no more than it has room
+ * for with those.  Whenever a byte of its asking is lost, it waits for that block for as
+ * long as others come, and asks for one less at a time from then on; after nine or ten
+ * it runs dry with every request, and most of the sound is silence.  It asks every 1.5 ms,
+ * and only a request can keep it from that, 9 ms, in which it uses up six blocks.  So when
+ * it has not asked for LOST milliseconds it gets one all the same, which it takes for one
+ * of those that it waits for.
+ *
+ * And what is wanted waits here when there was no sound at the time: then nobody's
+ * interrupt comes to send it.
+ */
+#define LOST            4
+
+ATTR_TCM_SECTION static void
 begin_sound(void)
 {
-        uint32_t now = (uint32_t)bflb_mtimer_get_time_ms();
-        uintptr_t flags;
+        static uint32_t given_ms;
+        uint32_t now;
+        /* The clock too: an interrupt after it was read would be later than now. */
+        uintptr_t flags = bflb_irq_save();
 
-        if (now - wanted_ms < 100 || !mp3_begins())
-                return;
-        flags = bflb_irq_save();
-        wanted = 1;
-        wanted_ms = now;
-        if (++unasked > 5)
-                mp3_heard(2);
-        sound();
+        now = (uint32_t)bflb_mtimer_get_time_ms();
+        if (now - wanted_ms >= 100) {
+                if (mp3_begins()) {
+                        wanted = 1;             /* the card has forgotten the others */
+                        wanted_ms = now;
+                        if (++unasked > 5)
+                                mp3_heard(2);
+                        sound();
+                }
+        } else if (sending_out == sending_in) {
+                if (wanted == 0 && now - wanted_ms >= LOST && now - given_ms >= LOST) {
+                        wanted = 1;
+                        given_ms = now;
+                }
+                sound();
+        }
         bflb_irq_restore(flags);
 }
 
