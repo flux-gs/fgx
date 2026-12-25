@@ -23,13 +23,16 @@
 #define PIECE	1800
 #define WANT	2036
 #define BURST	8			/* pieces */
+#define HOLD	2			/* with a piece: not to begin yet */
+#define WIDE	40			/* the bar */
 #define HDMI	16			/* begin()'s form */
 #define PLAYER	"/usr/fgx/bin/ensoniqplay"
 
 static unsigned char req[4 + PIECE], ans[2048];
 static struct card_op op;
 static int mcu, loud = 60, form = HDMI;
-static int stop, tell = -1;		/* whom to tell when it is heard */
+static int stop, tell = -1;		/* whom to tell how full it is, and when it is heard */
+static int store;			/* KB that the card holds, if it says so */
 
 static int
 ask(what, len)
@@ -84,7 +87,42 @@ begin()
 		perror("mp3play: the card's microcontroller");
 		return (-1);
 	}
+	store = op.co_max >= 2 ? *(int *)ans : 0;
 	return (0);
+}
+
+/*
+ * The card is filled before the sound begins, and this says how far that is, of WIDE; WIDE
+ * is the end.  A program that runs this gets a byte of 1 for each.  A terminal has a bar,
+ * but from the background a line alone, for others write there.
+ */
+static void
+filling(name, n)
+char *name;
+int n;
+{
+	static int was = -1, bar;
+	int pg;
+
+	if (tell >= 0) {
+		for (; was < n; was++)
+			if (was >= 0)
+				write(tell, "\1", 1);
+		return;
+	}
+	if (was < 0)
+		bar = isatty(2) ? ioctl(2, TIOCGPGRP, &pg) == 0 && pg == getpgrp() ? 2 : 1 : 0;
+	if (bar == 1 && was < 0)
+		fprintf(stderr, "mp3play: %s: filling the card's store first\n", name);
+	if (bar == 2) {
+		if (n < WIDE)
+			fprintf(stderr, "\rfilling the card [%.*s%.*s]", n,
+			    "########################################", WIDE - n,
+			    "                                        ");
+		else
+			fprintf(stderr, "\r%*s\r", WIDE + 19, "");
+	}
+	was = n < WIDE ? n : -1;
 }
 
 /* A tag before the music (ID3v2) can hold a picture: past it. */
@@ -108,7 +146,8 @@ int fd;
 /*
  * The card has it all, but for what is in the file.  It holds some seconds of it, and
  * they are for when others have the processor: pieces go one after the other until it
- * is full, and then again when there is room for BURST of them.
+ * is full, and then again when there is room for BURST of them.  Beside a show they go
+ * one at a time, for a burst is a jerk in the picture.
  *
  * A piece is on its way for 9 ms.  The driver has each go while the next is read
  * (CO_LATER), so an answer is that of the piece before: the room that it tells
@@ -122,7 +161,13 @@ char *name;
 	static int num;
 	struct timeval tv;
 	int k, had, last = 0, later = CO_LATER, room = 0, all = 0, full = 0;
+	int hold = store ? HOLD : 0, burst = BURST, bar = -1, n;
+	long sent = 0, nap = 100000L;
 
+	if (tell >= 0) {			/* a show */
+		burst = 1;
+		nap = 50000L;
+	}
 	had = start(fd);
 	while (!stop) {
 		if (had >= 0 && !last && had < PIECE) {
@@ -140,6 +185,9 @@ char *name;
 		k = room >= had ? had : 0;
 		req[0] = ++num;
 		req[1] = last && k == had;
+		if (req[1])
+			hold = 0;
+		req[1] |= hold;
 		*(int *)&req[2] = 0;
 		/* The last ones, and those without a piece, are to know how it stands. */
 		if (ask(CO_MP3MORE | (k && !last ? later : 0), 4 + k) < 0) {
@@ -154,6 +202,9 @@ char *name;
 		}
 		if (k)
 			had = 0;
+		sent += k;
+		if (hold && (n = (int)(sent * WIDE / (store * 1024L))) != bar && n < WIDE)
+			filling(name, bar = n);
 		if (op.co_max >= 8) {
 			room = *(int *)&ans[4];
 			if (ans[1] == 1 && tell >= 0) {
@@ -179,10 +230,16 @@ char *name;
 			return (0);
 		}
 		if (k == 0 && !last)
-			full = room < (full ? BURST * PIECE : PIECE);
+			full = room < (full ? burst * PIECE : PIECE);
+		if (full)
+			hold = 0;
+		if (!hold && bar >= 0) {
+			filling(name, WIDE);
+			bar = -1;
+		}
 		if (last || full) {
 			tv.tv_sec = 0;
-			tv.tv_usec = last ? 30000 : 100000;
+			tv.tv_usec = last ? 30000L : nap;
 			select(0, (void *)0, (void *)0, (void *)0, &tv);
 			if (!last)
 				room = 0;		/* ask */

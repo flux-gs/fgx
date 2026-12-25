@@ -16,6 +16,8 @@ DESCRIPTION
 
      The card keeps some of the file ahead, for when other programs
      are busy: 4 seconds of one with 320 kbit/s, and 10 with 128.
+     It is filled with them before the sound begins, some 2 seconds,
+     and a bar shows how far that is.
 
      The options:
 
@@ -23,8 +25,9 @@ DESCRIPTION
      -e          through the Ensoniq in place of HDMI: one channel, 8
                  bits, half the file's samples a second.  A fast
                  machine does not quite keep up with it.
-     -s n        for a program that runs this: a byte goes to file
-                 descriptor n when the music begins to be heard
+     -s n        for a program that runs this: a byte of 1 goes to
+                 file descriptor n for each fortieth of the card that
+                 is filled, and a 0 when the music begins to be heard
      -b          do not play: decode it as for -e, as fast as that
                  goes, and say how long it took
 

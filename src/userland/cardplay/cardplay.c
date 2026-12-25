@@ -637,13 +637,13 @@ blank()
 	polls += card_blank();
 }
 
-/* An MP3 beside the show: mp3play(1), which sends a zero when it is heard, or says
- * why it will not be.  What it said is kept: nobody sees it under the picture. */
+/* An MP3 beside the show: mp3play(1), which first fills the card and sends a 1 for each
+ * fortieth of that, and a zero when it is heard, or says why it will not be.  What it said is kept: nobody sees it under the picture. */
 static void
 play(file)
 char *file;
 {
-	int p[2], k, n;
+	int p[2], k, n, bar;
 
 	mute[0] = 0;
 	player = 0;
@@ -669,9 +669,18 @@ char *file;
 		close(p[0]);
 		return;
 	}
-	for (n = 0; n < sizeof mute - 1; n += k)
-		if ((k = read(p[0], mute + n, sizeof mute - 1 - n)) <= 0 || mute[0] == 0)
+	for (n = bar = 0; n < sizeof mute - 1; ) {
+		if ((k = read(p[0], mute + n, 1)) <= 0 || mute[n] == 0)
 			break;
+		if (mute[n] != 1)
+			n++;
+		else if (++bar == 1)
+			card_bar(23, 11, 1, 0L, 40L * 64);
+		else
+			card_bar(23, 11, 1, bar * 64L, 40L * 64);
+	}
+	if (bar)
+		card_bar(23, 0, 0, 0L, 0L);
 	if (n == 0 && k <= 0)
 		sprintf(mute, "%s: %s\n", MP3PLAY, lack ? strerror(lack) : "it ended");
 	else
