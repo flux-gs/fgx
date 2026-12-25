@@ -198,7 +198,8 @@ same yield request as quantum expiry.
 ## Job control (BSD-shaped)
 
 - **`setpgid`** / **`getpgrp`** (`SYS_SETPGID` / `SYS_GETPGRP`) -- read/write
-  `SE_PGroup`; pid 0 = caller, pgid 0 = make the pid its own group leader.
+  `SE_PGroup`; pid 0 = caller, and pgid 0 is no group, as in 2.11BSD's
+  `setpgrp`; libc's `setpgid(pid, 0)` passes the pid.
 - **`tcsetpgrp` / `tcgetpgrp`** are the `TIOCSPGRP` / `TIOCGPGRP` ioctls,
   reading/writing the terminal's `TTY_FgPgrp`.
 - **`waitpid`** (`SYS_WAITPID`) with `WUNTRACED` reaps a ZOMBIE child or reports

@@ -12,6 +12,6 @@
  "expect": {
   "screen_lacks": ["PANIC", "BRK", "core dumped", "nobody has this"],
   "card_screen_min": 1,
-  "screen_contains": ["WS out 0", "WS typed in a xterm", "WS still here", "WS pastedword", "WS smaller", "WSDONE"]
+  "screen_contains": ["WS out 0", "WS typed in a xterm", "WS has a terminal", "WS still here", "WS pastedword", "WS smaller", "WSDONE"]
  }
 }

@@ -4754,8 +4754,10 @@ _waitpid_WriteStatus MX %00
 ;------------------------------------------------------------------------------
 ; _Sys_Setpgid (#80) - setpgid(pid, pgid): place a task in a process group.
 ;
-; A = pid  (0 = the calling task), X = pgid (0 = use the (resolved) pid, i.e.
-; "make pid a group leader").  Sets SE_PGroup[pid] = pgid.  The shell uses this
+; A = pid  (0 = the calling task), X = pgid.  Sets SE_PGroup[pid] = pgid, and 0 is
+; no group, as in 2.11BSD's setpgrp() (sys/kern_prot.c, `p->p_pgrp = uap->pgrp'):
+; a task in none takes the first terminal it opens (_Se_TtyOpenPg).  POSIX's
+; setpgid(pid, 0), a group of its own, is libc's.  The shell uses this
 ; to put each job's tasks in their own group so signals (^C/^Z, kill -pgid) and
 ; the tty foreground-group gate target a whole job.
 ;
@@ -4898,9 +4900,7 @@ _Sys_Setpgid    ENT
                 STA     _spg_pid
 @spg_havePid    TXA
                 AND     #$00FF
-                BNE     @spg_havePgid
-                LDA     _spg_pid                    ; pgid 0 -> use pid
-@spg_havePgid   STA     _spg_pgid
+                STA     _spg_pgid
                 ; Validate the pid is a live task.
                 LDA     _spg_pid
                 JSR     Task_Lookup
