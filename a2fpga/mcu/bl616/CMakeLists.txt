@@ -38,13 +38,14 @@ target_sources(app PRIVATE
 )
 if(DEFINED ENV{CARDMCU_RADIO})
 # make radio: Bluetooth LE listened to, in place of the world of things and of MP3, for
-# which there is no room beside it.  Of the SDK's Bluetooth no more than the controller.
+# which there is no room beside it.  Of the SDK's Bluetooth no more than the controller:
+# the one with m0 in its name, for no master, cannot scan.
 sdk_add_compile_definitions(-DCARDMCU_RADIO)
-sdk_add_link_options(-Wl,--wrap=exception_entry)
+sdk_add_link_options(-Wl,--wrap=exception_entry -Wl,--wrap=lld_rxdesc_free)
 target_sources(app PRIVATE ../core/radio.c radio_io.c)
 set(BT ${BL_SDK_BASE}/components/wireless/bluetooth/btblecontroller)
 sdk_add_include_directories(${BT}/btble_inc)
-sdk_add_static_library(${BT}/lib/libbtblecontroller_bl616_ble1m0s1bredr0.a)
+sdk_add_static_library(${BT}/lib/libbtblecontroller_bl616_ble1m10s1bredr0.a)
 set(RF ${BL_SDK_BASE}/drivers/soc/bl616/phyrf)
 sdk_add_include_directories(${RF}/include)
 sdk_add_static_library(${RF}/lib-gcc_10.2.0-toolchain_V2.6.1/libbl616_phyrf.a)

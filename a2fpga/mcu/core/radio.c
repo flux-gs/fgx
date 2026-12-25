@@ -19,7 +19,7 @@ static struct {
         const struct radio_io *io;
         struct one all[RADIO_MOST];
         int n;
-        uint32_t reports, bad, since;
+        uint32_t reports, bad;
 } r;
 
 void
@@ -95,6 +95,12 @@ radio_report(const uint8_t *p, size_t n)
         }
 }
 
+void
+radio_spoiled(void)
+{
+        r.bad++;
+}
+
 static void
 put(uint8_t *p, uint32_t v, int n)
 {
@@ -121,7 +127,6 @@ radio_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
                 if (p[0] != RADIO_OFF) {
                         r.n = 0;
                         r.reports = r.bad = 0;
-                        r.since = r.io->now();
                 }
                 return CARDMCU_OK;
 
@@ -138,7 +143,7 @@ radio_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
                 else {
                         put(out + 4, r.reports, 4);
                         put(out + 8, r.bad, 4);
-                        put(out + 12, now - r.since, 4);
+                        put(out + 12, r.io->signs(), 4);
                 }
                 *len = RADIO_HEAD;
                 for (k = p[0]; k < r.n && *len + RADIO_EACH <= max; k++) {

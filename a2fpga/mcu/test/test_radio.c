@@ -24,9 +24,10 @@ is(int right, const char *what)
 static int set(int m) { mode = m; return 0; }
 static int is_ = RADIO_IS_ON;
 static int state(uint8_t *step, uint8_t *error) { *step = 7; *error = 0; return is_; }
+static uint32_t calls(void) { return 9; }
 static uint32_t where(int k) { return 0xa0010203u + (uint32_t)k; }
 static uint32_t now(void) { return now_; }
-static const struct radio_io io = { set, state, now, where };
+static const struct radio_io io = { set, state, now, calls, where };
 
 /* A report of one: its data are what is given, its strength last. */
 static size_t

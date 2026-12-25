@@ -4,7 +4,7 @@ NAME
      cardradio - list the Bluetooth LE senders that are near
 
 SYNOPSIS
-     cardradio [ -a ] [ -t _s_e_c_o_n_d_s ]
+     cardradio [ -av ] [ -t _s_e_c_o_n_d_s ]
 
 DESCRIPTION
      _C_a_r_d_r_a_d_i_o listens for 20 seconds with the radio of the A2FPGA
@@ -26,6 +26,12 @@ DESCRIPTION
      -t _s_e_c_o_n_d_s  how long to listen
      -a          ask those who offer it for more, as their names.
                  Without it the card only listens, and sends nothing.
+     -v          a line for each second, with how often the radio called
+                 and how far the receiver's signal swings: 20 to 30
+                 for noise, and more when anything at all sends near by
+
+     Meanwhile it counts what is heard, and what came spoiled, which
+     is what comes of a sender too far away.
 
      The radio is off before and after.  An interrupt ends the
      listening, and shows what has been heard.

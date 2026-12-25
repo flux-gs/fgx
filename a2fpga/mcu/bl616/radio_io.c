@@ -122,7 +122,35 @@ btblecontroller_task_delay(uint32_t ms)
 int
 btblecontroller_xport_is_inside_interrupt(void)
 {
-        return 0;                       /* both kinds of sending are one here */
+        uint32_t s;
+
+        /* mintstatus, whose top byte is the level of the interrupt that is being served.  From
+         * inside of one the controller sends a message for what is to be done after it; in
+         * the main loop it does it at once, and sends none. */
+        __asm volatile("csrr %0, 0x346" : "=r"(s));
+        return s >> 24 != 0;
+}
+
+/* The link layer's interrupt, 60 a second and more while it scans. */
+static void (*served)(void);
+static volatile uint32_t interrupts;
+
+static void
+serve_it(int irq, void *arg)
+{
+        (void)irq;
+        (void)arg;
+        interrupts++;
+        served();
+}
+
+void
+btblecontroller_dm_irq_init(void *handler)
+{
+        served = (void (*)(void))handler;
+        bflb_irq_clear_pending(DM_IRQn);
+        bflb_irq_attach(DM_IRQn, serve_it, NULL);
+        bflb_irq_enable(DM_IRQn);
 }
 
 /* It takes a few pieces as it starts, and gives none back while it runs. */
@@ -215,7 +243,7 @@ crystal(void)
                 v = trim(0xf0 * 8 + 31, 0xf0 * 8 + 30, 0xf4 * 8 + 26, 6);
         if (v < 0)
                 v = trim(0xec * 8 + 7, 0xec * 8 + 6, 0xec * 8 + 0, 6);
-        return (uint8_t)either(v, AON_Get_Xtal_CapCode());
+        return (uint8_t)either(v, 36);     /* the SDK's, for a chip without */
 }
 
 static void
@@ -430,10 +458,31 @@ came(uint8_t kind, uint16_t from, uint8_t *p, uint8_t n)
                         answered = true;
                 }
                 break;
+        case BT_HCI_CMD_STAT_EVT:               /* it was not taken: there is none such */
+                if (is_ == RADIO_IS_STARTING && step_ < COMMANDS && from == commands[step_].opcode) {
+                        error_ = n > 0 && p[0] != 0 ? p[0] : 0xf6;
+                        answered = true;
+                }
+                break;
         case BT_HCI_LE_EVT:
                 radio_report(p, n);
                 break;
         }
+}
+
+/* The link layer gives every packet's place back with this, and says nothing of those that
+ * it leaves out (--wrap).  Which of the eight it is at is lld_env's first byte; the bits are
+ * those that lld_scan.o looks at: no sync, a wrong length, a wrong check and so on. */
+void __real_lld_rxdesc_free(void);
+void __wrap_lld_rxdesc_free(void);
+extern uint8_t lld_env[];
+
+void
+__wrap_lld_rxdesc_free(void)
+{
+        if (*(volatile uint16_t *)(0x28010d72u + 32u * lld_env[0]) & 0x2d)
+                radio_spoiled();
+        __real_lld_rxdesc_free();
 }
 
 static int
@@ -538,7 +587,47 @@ where(int k)
         return stop_.pc[k];
 }
 
-const struct radio_io radio_io = { set, state, now, where };
+/*
+ * The receiver's last sample, 11 bits each of I and Q around 0x400, and 0 while it is off.
+ * No document has the register: it was found on a card by reading it with the radio off and
+ * on.  How far the samples spread is what is in the air at all, before anything
+ * is made of it: some 20 to 30 of noise.
+ */
+#define SAMPLE  (*(const volatile uint32_t *)0x20001098)
+static uint16_t low[2] = { 0xffff, 0xffff }, high[2];
+
+static void
+sample(void)
+{
+        uint32_t v = SAMPLE;
+        int k;
+
+        for (k = 0; k < 2; k++, v >>= 16) {
+                if ((v & 0x7ff) == 0)
+                        return;
+                if ((v & 0x7ff) < low[k])
+                        low[k] = v & 0x7ff;
+                if ((v & 0x7ff) > high[k])
+                        high[k] = v & 0x7ff;
+        }
+}
+
+static uint32_t
+signs(void)
+{
+        uint32_t most = 0;
+        int k;
+
+        for (k = 0; k < 2; k++) {
+                if (high[k] > low[k] && (uint32_t)(high[k] - low[k]) > most)
+                        most = high[k] - low[k];
+                low[k] = 0xffff;
+                high[k] = 0;
+        }
+        return most << 16 | (interrupts & 0xffff);
+}
+
+const struct radio_io radio_io = { set, state, now, signs, where };
 
 void
 radio_work(void)
@@ -547,6 +636,8 @@ radio_work(void)
         int k;
 
         quiet = 0;
+        if (is_ == RADIO_IS_ON)
+                sample();
         for (k = 0; k < 8 && queue_out != queue_in; k++) {
                 memcpy(msg, queue_[queue_out % ITEMS], sizeof msg);
                 queue_out++;

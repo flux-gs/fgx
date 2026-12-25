@@ -41,12 +41,15 @@ extern "C" {
 #define RADIO_IS_STOPPED        4
 
 /* The chip's part: set the radio to one of the above, 0 if it can be tried; and how it
- * is, with how far it came and what went wrong in *step and *error; the milliseconds; and, when it stopped the program, three
+ * is, with how far it came and what went wrong in *step and *error; the milliseconds; how often the
+ * radio has interrupted, and in the upper half how far the receiver's samples have spread
+ * since the last time; and, when it stopped the program, three
  * addresses that tell where. */
 struct radio_io {
         int (*set)(int mode);
         int (*state)(uint8_t *step, uint8_t *error);
         uint32_t (*now)(void);
+        uint32_t (*signs)(void);
         uint32_t (*where)(int k);
 };
 void radio_init(const struct radio_io *io);
@@ -54,6 +57,9 @@ void radio_init(const struct radio_io *io);
 /* An LE advertising report as HCI has it (Core Specification, vol. 4, part E,
  * 7.7.65.2), from its subevent code, 2, on. */
 void radio_report(const uint8_t *p, size_t n);
+
+/* One came in that was spoiled on the way. */
+void radio_spoiled(void);
 
 /* As cardmcu.c's run2(): the status, and the answer's data and its length. */
 int radio_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,

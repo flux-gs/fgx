@@ -23,7 +23,7 @@
 
 static unsigned char req[1], ans[2048], all[MOST * EACH];
 static struct card_op op;
-static int mcu, stop;
+static int mcu, stop, verbose;
 
 /* The numbers that the Bluetooth SIG gave the makers: a few of them. */
 static struct maker {
@@ -145,6 +145,8 @@ char **argv;
 	for (; argc > 1 && argv[1][0] == '-'; argc--, argv++)
 		if (strcmp(argv[1], "-a") == 0)
 			mode = 2;
+		else if (strcmp(argv[1], "-v") == 0)
+			verbose = 1;
 		else if (strcmp(argv[1], "-t") == 0 && argc > 2) {
 			secs = atoi(argv[2]);
 			argc--;
@@ -152,7 +154,7 @@ char **argv;
 		} else
 			break;
 	if (argc > 1 || secs < 1) {
-		fprintf(stderr, "usage: cardradio [-a] [-t seconds]\n");
+		fprintf(stderr, "usage: cardradio [-av] [-t seconds]\n");
 		return (1);
 	}
 	if ((mcu = open("/dev/crypto", O_RDWR)) < 0) {
@@ -191,9 +193,12 @@ char **argv;
 			break;
 		}
 		if (isatty(1)) {
-			printf("\r%s, %d of %d s: %ld reports, %d senders ",
+			printf("\r%s, %d of %d s: %ld heard, %ld spoiled, %d senders ",
 			    ans[0] == 2 ? "listening" : "starting", t + 1, secs,
-			    *(long *)&ans[4], n);
+			    *(long *)&ans[4], *(long *)&ans[8], n);
+			if (verbose)
+				printf("(%u calls, swing %u)%c", *(unsigned *)&ans[12],
+				    *(unsigned *)&ans[14], '\n');
 			fflush(stdout);
 		}
 	}

@@ -232,8 +232,10 @@ MP3 nor the world of things.  The radio is off until it is asked for, and goes o
 `$B9`'s answer.  Status 4 if the radio could not be started before.
 
 - **The 16 bytes:** 0 off, 1 being set up, 2 listening, 3 broken; how far the setting up
-  came; what went wrong; how many are in the list, 48 at most; reports (4); reports that
-  made no sense (4); milliseconds since `$B8` (4).
+  came; what went wrong; how many are in the list, 48 at most; reports (4); those that
+  came spoiled (4); how often the radio has
+  interrupted, modulo 65,536 (2); how far the receiver's samples have spread since the last
+  `$B9`, 20 to 30 for noise alone (2).
   Or first 4: the radio is off, and the last time it stopped the BL616's program, which
   looks after itself and has started again; then how far it had come, the exception or
   `$F0` for none, 0 in the list, and three addresses in the program that say where (12).
