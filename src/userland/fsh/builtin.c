@@ -8,10 +8,38 @@
 
 int leaving;				/* exit has warned of stopped jobs */
 
-static char *names[] = { ".", ":", "[", "alias", "bg", "break", "cd", "continue", "echo",
-	"exec", "exit", "export", "false", "fg", "history", "jobs", "kill", "pwd", "read",
-	"source", "test", "true", "type", "umask", "unalias", "unset", "wait", "which",
-	"logout", 0 };
+static char *names[] = { ".", "source", ":", "true", "false", "[", "test", "alias", "unalias",
+	"bg", "fg", "break", "continue", "cd", "echo", "exec", "exit", "logout", "export",
+	"history", "jobs", "kill", "pwd", "read", "type", "which", "umask", "unset", "wait", 0 };
+#define B_DOT	0
+#define B_SOURCE 1
+#define B_COLON	2
+#define B_TRUE	3
+#define B_FALSE	4
+#define B_BRACKET 5
+#define B_TEST	6
+#define B_ALIAS	7
+#define B_UNALIAS 8
+#define B_BG	9
+#define B_FG	10
+#define B_BREAK	11
+#define B_CONTINUE 12
+#define B_CD	13
+#define B_ECHO	14
+#define B_EXEC	15
+#define B_EXIT	16
+#define B_LOGOUT 17
+#define B_EXPORT 18
+#define B_HISTORY 19
+#define B_JOBS	20
+#define B_KILL	21
+#define B_PWD	22
+#define B_READ	23
+#define B_TYPE	24
+#define B_WHICH	25
+#define B_UMASK	26
+#define B_UNSET	27
+#define B_WAIT	28
 
 int isbuiltin(s)
 char *s;
@@ -191,7 +219,7 @@ int n;
 {
 	static char *two[] = { "=", "==", "!=", "-eq", "-ne", "-lt", "-le", "-gt", "-ge",
 		"-nt", "-ot", 0 };
-	struct stat sb, sc;
+	static struct stat sc;
 	char *cmd, *s;
 	int any, all, not, r, i;
 	long x, y;
@@ -349,30 +377,33 @@ char **a;
 	return end;
 }
 
-static int b_type(a)
+/* type, or which: they say it in other words. */
+static int b_type(a, which)
 char **a;
+int which;
 {
 	int r;
 	char *s;
 
-	for (r = 0; *++a; ) {
+	for (r = 0; *++a; outc('\n')) {
 		if ((s = getalias(*a, strlen(*a))) != 0) {
 			outs(*a);
-			outs(" is an alias for ");
+			outs(which ? ": aliased to " : " is an alias for ");
 			outs(s);
 		} else if (isbuiltin(*a) >= 0) {
 			outs(*a);
-			outs(" is a shell builtin");
+			outs(which ? ": shell built-in command" : " is a shell builtin");
 		} else if ((s = findcmd(*a)) != 0 && access(s, 0) == 0) {
-			outs(*a);
-			outs(" is ");
+			if (!which) {
+				outs(*a);
+				outs(" is ");
+			}
 			outs(s);
 		} else {
 			outs(*a);
 			outs(" not found");
 			r = 1;
 		}
-		outc('\n');
 	}
 	return r;
 }
@@ -500,99 +531,78 @@ char **a;
 	return 0;
 }
 
+/* unset, unalias. */
+static int b_unset(a, alias)
+char **a;
+int alias;
+{
+	int r;
+
+	for (r = 0; *++a; )
+		if (!alias)
+			unsetvar(*a);
+		else if (!setalias(*a, strlen(*a), (char *)0))
+			r = bad("unalias", "no such hash table element", *a);
+	return r;
+}
+
+static int b_exit(a)
+char **a;
+{
+	if (interactive && !leaving && stopped()) {
+		say("you have suspended jobs.");
+		leaving = 3;
+		return 1;
+	}
+	finish(a[1] ? atoi(a[1]) : status);
+	return 0;
+}
+
+static int b_pwd()
+{
+	static char d[MAXPATHLEN];
+
+	if (getwd(d) == 0)
+		return bad("pwd", errname(errno), (char *)0);
+	outs(d);
+	outc('\n');
+	return 0;
+}
+
 int builtin(which, a, n)
 int which, n;
 char **a;
 {
-	static char d[MAXPATHLEN];
-	char *s, *e;
-	int i, k;
-
-	s = names[which];
-	switch (*s) {
-	case '.':
-		return b_source(a);
-	case ':':
-		return 0;
-	case '[':
-		return b_test(a, n);
-	case 'a':
-		return b_alias(a);
-	case 'b':
-		if (s[1] == 'g')
-			return b_fg(a);
-		/* break */
-	case 'c':
-		if (s[1] == 'd')
-			return b_cd(a);
-		if (!breakloop(a[1] ? atoi(a[1]) : 1, *s == 'c'))
-			return bad(s, "not in while, until, select, or repeat loop", (char *)0);
-		return 0;
-	case 'e':
-		if (s[1] == 'c')
-			return b_echo(a);
-		if (s[2] == 'p')
-			return b_export(a);
-		/* exit */
-	case 'l':
-		if (interactive && !leaving && stopped()) {
-			complain("you have suspended jobs.", (char *)0);
-			leaving = 3;
-			return 1;
-		}
-		finish(a[1] ? atoi(a[1]) : status);
-	case 'f':
-		return s[1] == 'g' ? b_fg(a) : 1;
-	case 'h':
-		return b_history(a);
-	case 'j':
-		return b_jobs(a);
-	case 'k':
-		return b_kill(a);
-	case 'p':
-		if (getwd(d) == 0)
-			return bad("pwd", errname(errno), (char *)0);
-		outs(d);
-		outc('\n');
-		return 0;
-	case 'r':
-		return b_read(a);
-	case 's':
-		return b_source(a);
-	case 't':
-		if (s[1] == 'r')
+	switch (which) {
+	case B_DOT:
+	case B_SOURCE:	return b_source(a);
+	case B_BRACKET:
+	case B_TEST:	return b_test(a, n);
+	case B_ALIAS:	return b_alias(a);
+	case B_UNALIAS:
+	case B_UNSET:	return b_unset(a, which == B_UNALIAS);
+	case B_BG:
+	case B_FG:	return b_fg(a);
+	case B_BREAK:
+	case B_CONTINUE:
+		if (breakloop(a[1] ? atoi(a[1]) : 1, which == B_CONTINUE))
 			return 0;
-		return s[1] == 'e' ? b_test(a, n) : b_type(a);
-	case 'u':
-		if (s[1] == 'm')
-			return b_umask(a);
-		for (k = 0, i = 1; a[i]; i++)
-			if (s[2] == 's')
-				unsetvar(a[i]);
-			else if (!setalias(a[i], strlen(a[i]), (char *)0))
-				k = bad("unalias", "no such hash table element", a[i]);
-		return k;
-	case 'w':
-		if (s[1] == 'a')
-			return b_wait(a);
-		for (k = 0; *++a; ) {
-			if ((e = getalias(*a, strlen(*a))) != 0) {
-				outs(*a);
-				outs(": aliased to ");
-				outs(e);
-			} else if (isbuiltin(*a) >= 0) {
-				outs(*a);
-				outs(": shell built-in command");
-			} else if ((e = findcmd(*a)) != 0)
-				outs(e);
-			else {
-				outs(*a);
-				outs(" not found");
-				k = 1;
-			}
-			outc('\n');
-		}
-		return k;
+		return bad(*a, "not in while, until, select, or repeat loop", (char *)0);
+	case B_CD:	return b_cd(a);
+	case B_ECHO:	return b_echo(a);
+	case B_EXIT:
+	case B_LOGOUT:	return b_exit(a);
+	case B_EXPORT:	return b_export(a);
+	case B_HISTORY:	return b_history(a);
+	case B_JOBS:	return b_jobs(a);
+	case B_KILL:	return b_kill(a);
+	case B_PWD:	return b_pwd();
+	case B_READ:	return b_read(a);
+	case B_TYPE:
+	case B_WHICH:	return b_type(a, which == B_WHICH);
+	case B_UMASK:	return b_umask(a);
+	case B_WAIT:	return b_wait(a);
+	case B_FALSE:	return 1;
 	}
-	return 1;
+	return 0;
 }

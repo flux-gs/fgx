@@ -51,7 +51,7 @@ int umask(int mask);
 #define NPROCS	24
 #define NJOB	16
 #define NREDIR	10
-#define NJTEXT	48			/* a job's text */
+#define NJTEXT	54			/* a job's text: struct job is 64 bytes */
 #define NSAVE	4
 
 /* Steps.  a is a place in text[] or a step's number; n as said. */
@@ -158,7 +158,6 @@ extern struct step steps[];
 extern int nsrc, ntext, nsteps;
 extern char *openkind;
 int parse(int from);
-char *skipword(char *p);
 int isname(int c);
 int namelen(char *s);
 
@@ -170,6 +169,7 @@ extern char **av;
 extern int an, ac, xfail;
 void expand(char *raw, int mode);
 void put(int c);
+void toolong(void);
 long arith(char *s);
 
 /* glob.c */
@@ -232,12 +232,15 @@ int getcmd(struct frame *f);
 void catch(int sig, void (*f)());
 
 /* out.c */
+extern struct stat sb;			/* one for all: 52 bytes are much for a stack */
 void outc(int c);
 void outs(char *s);
 void outn(long n);
 void flush(void);
 void errflush(void);
 void complain(char *a, char *b);
+void say(char *a);
+void stop1(char *a);
 char *errname(int e);
 void bye(int st);
 

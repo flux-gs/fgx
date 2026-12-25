@@ -19,7 +19,7 @@ int at, n;
 		if (j->state == J_FREE)
 			break;
 	if (j == jobs + NJOB) {
-		complain("too many jobs", (char *)0);
+		say("too many jobs");
 		return -1;
 	}
 	j->state = J_RUN;
@@ -428,7 +428,7 @@ char **a;
 
 	fg = a[0][0] == 'f';
 	if (!mon) {
-		complain("no job control in this shell.", (char *)0);
+		say("no job control in this shell.");
 		return 1;
 	}
 	if ((n = which(a[1], a[0])) < 0)
@@ -485,7 +485,7 @@ char **a;
 		}
 	}
 	if (*a == 0) {
-		complain("kill: not enough arguments", (char *)0);
+		say("kill: not enough arguments");
 		return 1;
 	}
 	for (bad = 0; *a; a++) {

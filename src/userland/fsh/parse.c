@@ -31,39 +31,56 @@
 
 #define NCTX	9
 #define NOPEN	24
-
-struct ctx {
-	char type;
-	char some;			/* it has a command */
-	int list, pipe, elem;		/* its open steps, or -1 */
-	int andor;			/* the && or || to be told where to go */
-	int red;			/* S_RED of the block it is, in the one below */
-	int a, b, c;
-	char loop;			/* C_DO: a while's */
-};
+#define NAL	4
 
 char src[NSRC], text[NTEXT];
 struct step steps[NSTEP];
 int nsrc, ntext, nsteps;
 char *openkind;
 
-static struct ctx ctx[NCTX], *cx;
-static char *p;				/* the next character */
-static char *tok0;			/* the token's first */
+/* What is open, cx the last: tables rather than one of structures, which costs half
+ * the code.  A step's number is -1 while it is not there. */
+static int cx;
+static char ctype[NCTX];
+static char csome[NCTX];		/* it has a command */
+static char cloop[NCTX];		/* C_DO: a while's */
+static int clist[NCTX], cpipe[NCTX], celem[NCTX];
+static int candor[NCTX];		/* the && or || to be told where to go */
+static int cred[NCTX];			/* S_RED of the block it is, in the one below */
+static int ca[NCTX], cb[NCTX], cc[NCTX];
+
+static int p;				/* the next character, a place in src[] */
+static int tok0;			/* the token's first */
 static int tok, tokn, tokr, quoted;	/* its kind, place in text[], a redirection's n */
 static int unfinished;			/* T_BAD: more would make it good */
 static int pending;			/* |& is 2>&1 and then | */
-static char *bad;			/* a full table */
-static int alrem[4];			/* aliases in use: what is left of src[] after them */
-static char *alname[4];
+static char *bad;			/* a full table, or what fsh has not */
+static int alrem[NAL];			/* aliases in use: what is left of src[] after them */
+static char *alname[NAL];
 static int nal;
 static int alnext;			/* the last one ended in a space: src[] left there */
 
 static char outer[64];
 static char *kinds[] = { "", "if", "then", "else", "while", "for", "subsh", "cursh" };
-static char *words[] = { "if", "then", "elif", "else", "fi", "while", "until",
-	"for", "do", "done", "{", "}", "!", "case", "select", "function", "repeat",
-	"foreach", "[[", "esac", 0 };
+
+/* Reserved words; the first letter of each is looked at first. */
+#define W_IF	0
+#define W_THEN	1
+#define W_ELIF	2
+#define W_ELSE	3
+#define W_FI	4
+#define W_DO	5
+#define W_DONE	6
+#define W_CLOSE	7			/* to here: they want a finished list before them */
+#define W_WHILE	8
+#define W_UNTIL	9
+#define W_FOR	10
+#define W_OPEN	11
+#define W_NOT	12
+#define W_CASE	13			/* from here: not in fsh */
+static char *words[] = { "if", "then", "elif", "else", "fi", "do", "done", "}", "while",
+	"until", "for", "{", "!", "case", "select", "function", "repeat", "foreach", "[[",
+	"esac", 0 };
 
 int isname(c)
 int c;
@@ -80,126 +97,150 @@ char *s;
 
 	if (*s >= '0' && *s <= '9')
 		return 0;
-	for (n = 0; isname(s[n]); n++)
-		;
+	for (n = 0; isname(*s); s++)
+		n++;
 	return n;
 }
 
-/* The end of the word at s, past quotes and brackets; 0 if it is not all there, and
- * then openkind says what is open. */
-char *skipword(s)
+static void full(s)
 char *s;
 {
-	char open[NOPEN];
-	int n, c;
+	if (bad == 0)
+		bad = s;
+}
 
-	n = 0;
-	for (; (c = *s) != 0; s++) {
-		if (n && open[n - 1] == '\'') {
-			if (c == '\'')
-				n--;
+/* The end of the word at place i of src[], past quotes and brackets; -1 if it is not
+ * all there, and then openkind says what is open. */
+static int skipword(i)
+int i;
+{
+	static char open[NOPEN];
+	int n, c, in;
+
+	n = in = 0;				/* in = open[n], what was opened last */
+	for (; (c = src[i]) != 0; i++) {
+		if (in == '\'') {
+			if (c == in)
+				in = open[--n];
 			continue;
 		}
 		if (c == '\\') {
-			if (s[1] == 0) {
+			if (src[++i] == 0) {
 				openkind = "";
-				return 0;
-			}
-			s++;
-			continue;
-		}
-		if (n && c == open[n - 1]) {
-			n--;
-			continue;
-		}
-		if (n >= NOPEN - 1) {
-			bad = "nested too deep";
-			return 0;
-		}
-		if (c == '$' && s[1] == '\'' && !(n && open[n - 1] == '"')) {
-			for (s += 2; *s && *s != '\''; s++)	/* $'...', where \' is a ' */
-				if (*s == '\\' && s[1])
-					s++;
-			if (*s == 0) {
-				openkind = "quote";
-				return 0;
+				return -1;
 			}
 			continue;
 		}
-		if (c == '`')
-			open[n++] = '`';
-		else if (c == '$' && s[1] == '(')
-			open[n++] = ')', s++;
-		else if (c == '$' && s[1] == '{')
-			open[n++] = '}', s++;
-		else if (n && open[n - 1] == '"')
-			;
-		else if (c == '"')
-			open[n++] = c;
-		else if (c == '\'' && !(n && open[n - 1] == '}' && n > 1 &&
-		    open[n - 2] == '"'))
-			open[n++] = c;
-		else if (n && open[n - 1] == ')' && c == '(')
-			open[n++] = ')';
-		else if (n == 0 && (c == ' ' || c == '\t' || c == '\n' || c == ';' ||
-		    c == '&' || c == '|' || c == '<' || c == '>' || c == '(' || c == ')'))
-			break;
+		if (c == in) {
+			in = open[--n];
+			continue;
+		}
+		if (c == '$') {
+			c = src[i + 1];
+			if (c == '\'' && in != '"') {	/* $'...', where \' is a ' */
+				for (i += 2; (c = src[i]) != 0 && c != '\''; i++)
+					if (c == '\\' && src[i + 1])
+						i++;
+				if (c == 0) {
+					openkind = "quote";
+					return -1;
+				}
+				continue;
+			}
+			if (c != '(' && c != '{')
+				continue;
+			i++;
+			c = c == '(' ? ')' : '}';
+		} else if (c != '`') {
+			if (in == '"')
+				continue;
+			if (c == '\'') {
+				if (in == '}' && open[n - 1] == '"')
+					continue;
+			} else if (c == '(' && in == ')')
+				c = ')';
+			else if (c != '"') {
+				if (n == 0 && strchr(" \t\n;&|<>()", c))
+					return i;
+				continue;
+			}
+		}
+		if (n == NOPEN - 1) {
+			full("nested too deep");
+			return -1;
+		}
+		open[++n] = in = c;
 	}
 	if (n == 0)
-		return s;
-	n = open[n - 1];
-	openkind = n == '\'' ? "quote" : n == '"' ? "dquote" : n == '`' ? "bquote" :
-	    n == ')' ? "cmdsubst" : "braceparam";
-	return 0;
+		return i;
+	openkind = in == '\'' ? "quote" : in == '"' ? "dquote" : in == '`' ? "bquote" :
+	    in == ')' ? "cmdsubst" : "braceparam";
+	return -1;
 }
 
-static int keep(s, n)
-char *s;
-int n;
+/* src[] from i to e into text[]; its place there. */
+static int keep(i, e)
+int i, e;
 {
-	int at;
+	int at, n;
 
 	at = ntext;
+	n = e - i;
 	if (ntext + n >= NTEXT) {
-		bad = "line too long";
+		full("line too long");
 		return 0;
 	}
-	bcopy(s, text + ntext, n);
-	text[ntext + n] = 0;
-	ntext += n + 1;
+	bcopy(src + i, text + ntext, n);
+	ntext += n;
+	text[ntext++] = 0;
 	return at;
+}
+
+static void blanks()
+{
+	while (src[p] == ' ' || src[p] == '\t')
+		p++;
+}
+
+/* If c is next, past it. */
+static int take1(c)
+int c;
+{
+	if (src[p] != c)
+		return 0;
+	p++;
+	return 1;
 }
 
 static int next()
 {
-	char *e;
-	int c, t, d;
+	int c, t, d, e;
 
 	if (pending) {
 		pending = 0;
 		return tok = T_PIPE;
 	}
 	for (;;) {
-		while (*p == ' ' || *p == '\t')
-			p++;
-		if (*p == '\\' && p[1] == '\n') {
+		blanks();
+		if (src[p] == '\\' && src[p + 1] == '\n') {
 			p += 2;
 			continue;
 		}
-		if (*p != '#')
+		if (src[p] != '#')
 			break;
-		while (*p && *p != '\n')
+		while (src[p] && src[p] != '\n')
 			p++;
 	}
 	tok0 = p;
-	c = *p;
+	c = src[p];
 	if (c == 0)
 		return tok = T_EOF;
 	d = -1;
-	if (c >= '0' && c <= '9' && (p[1] == '<' || p[1] == '>')) {
+	if (c >= '0' && c <= '9' && (src[p + 1] == '<' || src[p + 1] == '>')) {
 		d = c - '0';
-		c = *++p;
+		c = src[++p];
 	}
+	t = R_IN;
 	switch (c) {
 	case '\n':
 		p++;
@@ -215,83 +256,67 @@ static int next()
 		return tok = T_LP;
 	case '|':
 		p++;
-		if (*p == '|') {
-			p++;
+		if (take1('|'))
 			return tok = T_OR;
-		}
-		if (*p != '&')
+		if (!take1('&'))
 			return tok = T_PIPE;
-		p++;
 		pending = 1;
 		tokr = 2 + R_DUP * 16;
-		tokn = keep("1", 1);
+		tokn = ntext;
+		if (ntext + 2 < NTEXT) {
+			text[ntext++] = '1';
+			text[ntext++] = 0;
+		}
 		return tok = T_REDIR;
 	case '&':
 		p++;
-		if (*p == '&') {
-			p++;
+		if (take1('&'))
 			return tok = T_AND;
-		}
-		if (*p != '>')
+		if (!take1('>'))
 			return tok = T_AMP;
-		p++;
-		t = R_ALL;
-		if (*p == '>') {
-			p++;
-			t = R_ALLAPP;
-		}
+		t = take1('>') ? R_ALLAPP : R_ALL;
 		d = 1;
 		break;
 	case '<':
 		p++;
-		if (*p == '<' || *p == '(') {
-			bad = *p == '(' ? "<( ) is not in fsh" : "<< is not in fsh";
+		if (src[p] == '<' || src[p] == '(') {
+			full(src[p] == '(' ? "<( ) is not in fsh" : "<< is not in fsh");
 			return tok = T_BAD;
 		}
 		if (d < 0)
 			d = 0;
-		t = R_IN;
-		if (*p == '&') {
-			p++;
+		if (take1('&'))
 			t = R_DUP;
-		}
 		break;
 	case '>':
 		p++;
 		if (d < 0)
 			d = 1;
-		t = R_OUT;
-		if (*p == '>') {
-			p++;
-			t = R_APP;
-		} else if (*p == '|')
-			p++;
-		else if (*p == '&') {
-			p++;
-			t = R_DUP;
-		}
+		t = take1('>') ? R_APP : take1('&') ? R_DUP : R_OUT;
+		take1('|');
 		break;
 	default:
-		if ((e = skipword(p)) == 0) {
+		if ((e = skipword(p)) < 0) {
 			unfinished = 1;
 			return tok = T_BAD;
 		}
-		tokn = keep(p, (int)(e - p));
+		tokn = keep(p, e);
 		quoted = 0;
-		for (; p < e; p++)
-			if (*p == '\'' || *p == '"' || *p == '\\' || *p == '$' || *p == '`')
+		for (; p < e; p++) {
+			c = src[p];
+			if (c == '\'' || c == '"' || c == '\\' || c == '$' || c == '`')
 				quoted = 1;
+		}
 		return tok = T_WORD;
 	}
-	while (*p == ' ' || *p == '\t')
-		p++;
-	if ((e = skipword(p)) == 0 || e == p) {
-		unfinished = e == 0;
+	blanks();
+	if ((e = skipword(p)) < 0 || e == p) {
+		unfinished = e < 0;
 		tok0 = p;
 		return tok = T_BAD;
 	}
 	tokr = d + t * 16;
-	tokn = keep(p, (int)(e - p));
+	tokn = keep(p, e);
 	p = e;
 	return tok = T_REDIR;
 }
@@ -299,122 +324,135 @@ static int next()
 static int emit(op, n, a)
 int op, n, a;
 {
+	struct step *s;
+
 	if (nsteps >= NSTEP - 1) {
-		bad = "line too long";
+		full("line too long");
 		return nsteps;
 	}
-	steps[nsteps].op = op;
-	steps[nsteps].n = n;
-	steps[nsteps].a = a;
+	s = &steps[nsteps];
+	s->op = op;
+	s->n = n;
+	s->a = a;
 	return nsteps++;
+}
+
+static int emit1(op)
+int op;
+{
+	return emit(op, 0, 0);
+}
+
+/* Step i goes to the next one. */
+static void here(i)
+int i;
+{
+	steps[i].a = nsteps;
+}
+
+static void flag(i, n)
+int i, n;
+{
+	steps[i].n |= n;
 }
 
 static void open1(type)
 int type;
 {
 	if (type == C_TOP)
-		cx = ctx;
-	else if (cx == &ctx[NCTX - 1]) {
-		bad = "nested too deep";
+		cx = 0;
+	else if (cx == NCTX - 1) {
+		full("nested too deep");
 		return;
 	} else
 		cx++;
-	cx->type = type;
-	cx->some = cx->loop = 0;
-	cx->list = cx->pipe = cx->elem = cx->andor = -1;
-	cx->b = -1;
+	ctype[cx] = type;
+	csome[cx] = cloop[cx] = 0;
+	clist[cx] = cpipe[cx] = celem[cx] = candor[cx] = cb[cx] = -1;
 }
 
 /* A command begins: the steps it is in, if they are not there yet. */
 static void begin()
 {
-	if (cx->list < 0)
-		cx->list = emit(S_LIST, 0, 0);
-	if (cx->pipe < 0) {
-		cx->pipe = emit(S_PIPE, cx == ctx ? 0 : PI_IN, 0);
-		emit(S_TEXT, 0, (int)(tok0 - src));
+	if (clist[cx] < 0)
+		clist[cx] = emit1(S_LIST);
+	if (cpipe[cx] < 0) {
+		cpipe[cx] = emit(S_PIPE, cx ? PI_IN : 0, 0);
+		emit(S_TEXT, 0, tok0);
 	}
-	if (cx->elem < 0)
-		cx->elem = emit(S_ELEM, 0, 0);
-	cx->some = 1;
+	if (celem[cx] < 0)
+		celem[cx] = emit1(S_ELEM);
+	csome[cx] = 1;
 }
 
-static void endelem(last)
-int last;
+/* A block begins; its S_RED. */
+static int block()
 {
-	steps[cx->elem].a = nsteps;
-	if (last)
-		steps[cx->elem].n |= EL_LAST;
-	cx->elem = -1;
+	begin();
+	flag(cpipe[cx], PI_BLOCK);
+	return emit1(S_RED);
 }
 
-static void endpipe(e)
-char *e;
+static void endelem(n)
+int n;
 {
-	int at, n;
+	here(celem[cx]);
+	flag(celem[cx], n);
+	celem[cx] = -1;
+}
 
-	if (cx->pipe < 0)
+static void endpipe()
+{
+	int i, n, e;
+
+	if ((i = cpipe[cx]) < 0)
 		return;
-	endelem(1);
-	at = steps[cx->pipe + 1].a;
-	while (e > src + at && (e[-1] == ' ' || e[-1] == '\t'))
-		e--;
-	n = (int)(e - src) - at;
-	steps[cx->pipe + 1].n = n > 255 ? 255 : n;
-	emit(S_PEND, 0, 0);
-	steps[cx->pipe].a = nsteps;
-	if (cx->andor >= 0)
-		steps[cx->andor].a = nsteps;
-	cx->andor = cx->pipe = -1;
+	endelem(EL_LAST);
+	for (e = tok0; src[e - 1] == ' ' || src[e - 1] == '\t'; e--)
+		;
+	n = e - steps[i + 1].a;
+	flag(i + 1, n > 255 ? 255 : n);
+	emit1(S_PEND);
+	here(i);
+	if (candor[cx] >= 0)
+		here(candor[cx]);
+	candor[cx] = cpipe[cx] = -1;
 }
 
 static void endlist(bg)
 int bg;
 {
-	if (cx->list < 0)
+	if (clist[cx] < 0)
 		return;
-	endpipe(tok0);
-	steps[cx->list].n = bg;
-	steps[cx->list].a = nsteps;
-	cx->list = -1;
-}
-
-/* Every step of the chain that begins at i goes to here. */
-static void chain(i)
-int i;
-{
-	int j;
-
-	for (; i >= 0; i = j) {
-		j = steps[i].a;
-		steps[i].a = nsteps;
-	}
+	endpipe();
+	flag(clist[cx], bg);
+	here(clist[cx]);
+	clist[cx] = -1;
 }
 
 /* An alias's text takes the word's place in src[].  One whose text the word is in is
  * not used again. */
-static int alias(s)
-char *s;
+static int alias()
 {
 	char *al;
 	int i, n;
 
-	if (nal == 4 || (al = getalias(s, strlen(s))) == 0)
+	if (quoted || nal == NAL || (al = getalias(text + tokn, ntext - tokn - 1)) == 0)
 		return 0;
-	n = strlen(p);
+	n = strlen(src + p);
 	while (nal > 0 && n < alrem[nal - 1])
 		nal--;
 	for (i = 0; i < nal; i++)
 		if (alname[i] == al)
 			return 0;
 	i = strlen(al);
-	if ((int)(tok0 - src) + i + n + 1 >= NSRC) {
-		bad = "line too long";
+	if (tok0 + i + n + 1 >= NSRC) {
+		full("line too long");
 		return 0;
 	}
 	ntext = tokn;
-	bcopy(p, tok0 + i, n + 1);
-	bcopy(al, tok0, i);
+	bcopy(src + p, src + tok0 + i, n + 1);
+	bcopy(al, src + tok0, i);
 	p = tok0;
 	alrem[nal] = n;
 	alname[nal++] = al;
@@ -428,19 +466,93 @@ char *s;
 static int upto(c)
 int c;
 {
-	char *s;
-	int n, i;
+	int n, d, i;
 
-	s = p;
-	for (n = 0; *p && !(n == 0 && *p == c); p++)
-		n += *p == '(' ? 1 : *p == ')' ? -1 : 0;
-	if (*p == 0) {
-		openkind = "math";
-		return -1;
+	i = p;
+	for (n = 0; (d = src[p]) != 0; p++) {
+		if (n == 0 && d == c)
+			return keep(i, p++);
+		if (d == '(')
+			n++;
+		else if (d == ')')
+			n--;
 	}
-	i = keep(s, (int)(p - s));
-	p++;
-	return i;
+	openkind = "math";
+	return -1;
+}
+
+/* What ended a `for' that is not all there. */
+#define G_OK	0
+#define G_MORE	1
+#define G_SYNTAX 2
+
+/* `do' comes, after newlines. */
+static int wantdo()
+{
+	while (next() == T_NL)
+		;
+	if (tok == T_EOF || tok == T_BAD && unfinished) {
+		if (tok == T_EOF)
+			openkind = "for";
+		return G_MORE;
+	}
+	return tok == T_WORD && !quoted && strcmp(text + tokn, "do") == 0 ? G_OK : G_SYNTAX;
+}
+
+/* for x in ...; do, or for ((a; b; c)); do. */
+static int loop()
+{
+	int i, w, n;
+	char *s;
+
+	next();
+	if (tok == T_EOF) {
+		openkind = "for";
+		return G_MORE;
+	}
+	if (tok == T_LP && src[p] == '(') {
+		/* a; loop: go to b; c; b, out if not; the body, and back to c. */
+		p++;
+		if ((i = upto(';')) < 0)
+			return G_MORE;
+		if (text[i])
+			emit(S_ARITH, 0, i);
+		if ((w = upto(';')) < 0 || (n = upto(')')) < 0)
+			return G_MORE;
+		if (!take1(')'))
+			return G_SYNTAX;
+		emit(S_LOOP, 1, 0);
+		i = emit(S_JMP, 0, nsteps + 2);
+		emit(text[n] ? S_ARITH : S_NOP, 0, n);
+		emit(text[w] ? S_ARITH : S_ZERO, 0, w);
+		open1(C_DO);
+		ca[cx] = i;
+		cc[cx] = emit1(S_IFBAD);
+		take1(';');
+		return wantdo();
+	}
+	s = text + tokn;
+	if (tok != T_WORD || quoted || *s == 0 || s[namelen(s)])
+		return G_SYNTAX;
+	emit(S_FOR, 0, tokn);
+	while (next() == T_NL)
+		;
+	if (tok == T_WORD && strcmp(text + tokn, "in") == 0)
+		while (next() == T_WORD && !bad)
+			emit(S_WORD, 0, tokn);
+	if (tok == T_EOF)
+		openkind = "for";
+	if (tok == T_EOF || tok == T_BAD && unfinished)
+		return G_MORE;
+	if (tok != T_SEMI && tok != T_NL)
+		return G_SYNTAX;
+	if ((n = wantdo()) != G_OK)
+		return n;
+	i = emit1(S_FORGO);
+	open1(C_DO);
+	ca[cx] = i;
+	cc[cx] = emit1(S_NEXT);
+	return G_OK;
 }
 
 /* src[] from `from' into steps from nsteps on. */
@@ -455,7 +567,7 @@ int from;
 
 	np0 = nsteps;
 	nt0 = ntext;
-	p = src + from;
+	p = from;
 	bad = 0;
 	nal = 0;
 	pending = unfinished = 0;
@@ -467,21 +579,19 @@ int from;
 	for (;;) {
 		next();
 		if (bad)
-			break;
+			goto fail;
 		if (tok == T_BAD) {
-			if (!unfinished)
-				goto syntax;
-			goto more;
+			if (unfinished)
+				goto more;
+			goto syntax;
 		}
 again:
 		if (st == 1) {
 			if (tok == T_WORD) {
-				if (alnext >= 0 && strlen(tok0) <= alnext) {
+				if (alnext >= 0 && strlen(src + tok0) <= alnext) {
 					alnext = -1;
-					if (!quoted && alias(text + tokn))
+					if (alias())
 						continue;
-					if (bad)
-						break;
 				}
 				emit(S_WORD, 0, tokn);
 				continue;
@@ -491,12 +601,12 @@ again:
 				continue;
 			}
 			if (tok == T_LP) {
-				if (steps[nsteps - 1].op == S_WORD && p[0] == ')')
-					bad = "functions are not in fsh";
+				if (steps[nsteps - 1].op == S_WORD && src[p] == ')')
+					full("functions are not in fsh");
 				goto syntax;
 			}
-			emit(S_CMD, 0, 0);
-			steps[cx->elem].n |= EL_PLAIN;
+			emit1(S_CMD);
+			flag(celem[cx], EL_PLAIN);
 			plain = 0;
 			st = 2;
 			red = -1;
@@ -504,30 +614,30 @@ again:
 		if (st == 2) {
 			if (tok == T_REDIR && red >= 0) {
 				if (jmp < 0) {
-					jmp = emit(S_JMP, 0, 0);
-					steps[red].n = 1;
-					steps[red].a = nsteps;
+					jmp = emit1(S_JMP);
+					flag(red, 1);
+					here(red);
 				}
 				emit(S_REDIR, tokr, tokn);
 				continue;
 			}
 			if (jmp >= 0) {
-				emit(S_RDONE, 0, 0);
-				steps[jmp].a = nsteps;
-				emit(S_UNRED, 0, 0);
+				emit1(S_RDONE);
+				here(jmp);
+				emit1(S_UNRED);
 				jmp = -1;
 			}
 			st = 0;
 			switch (tok) {
 			case T_PIPE:
-				steps[cx->pipe].n |= PI_MULTI;
+				flag(cpipe[cx], PI_MULTI);
 				endelem(0);
 				need = 1;
 				continue;
 			case T_AND:
 			case T_OR:
-				endpipe(tok0);
-				cx->andor = emit(tok == T_AND ? S_IFBAD : S_IFOK, 0, 0);
+				endpipe();
+				candor[cx] = emit1(tok == T_AND ? S_IFBAD : S_IFOK);
 				need = 1;
 				continue;
 			case T_AMP:
@@ -545,273 +655,196 @@ again:
 		}
 
 		/* A command, or what ends a block. */
-		if (!plain && (tok == T_NL || tok == T_SEMI && !need))
-			continue;
 		if (plain && tok != T_WORD && tok != T_REDIR) {
 			st = 1;			/* only assignments and redirections */
 			goto again;
 		}
-		if (tok == T_EOF) {
-			if (need || cx != ctx) {
-				if (need)
-					openkind = cx->andor < 0 ? "pipe" :
-					    steps[cx->andor].op == S_IFBAD ? "cmdand" : "cmdor";
+		switch (tok) {
+		case T_NL:
+			continue;
+		case T_SEMI:
+			if (need)
+				goto syntax;
+			continue;
+		case T_EOF:
+			if (need) {
+				openkind = candor[cx] < 0 ? "pipe" :
+				    steps[candor[cx]].op == S_IFBAD ? "cmdand" : "cmdor";
 				goto more;
 			}
-			emit(S_END, 0, 0);
+			if (cx)
+				goto more;
+			emit1(S_END);
 			if (bad)
-				break;
+				goto fail;
 			return P_OK;
-		}
-		if (tok == T_RP) {
-			if (cx->type != C_SUB || need || !cx->some)
+		case T_RP:
+			if (ctype[cx] != C_SUB || need || !csome[cx])
 				goto syntax;
-			endlist(0);
-			steps[cx->a].a = nsteps;
+			here(ca[cx]);
 			goto close;
-		}
-		if (tok == T_REDIR) {
+		case T_REDIR:
 			begin();
 			emit(S_REDIR, tokr, tokn);
 			plain = 1;
 			need = 0;
 			continue;
-		}
-		if (tok == T_LP) {
+		case T_LP:
 			if (plain)
 				goto syntax;
-			begin();
+			red = block();
 			need = 0;
-			steps[cx->pipe].n |= PI_BLOCK;
-			if (*p == '(') {	/* (( ... )) */
-				p++;
+			if (take1('(')) {		/* (( ... )) */
 				if ((i = upto(')')) < 0)
 					goto more;
-				if (*p != ')')
+				if (!take1(')'))
 					goto syntax;
-				p++;
 				emit(S_ARITH, 0, i);
-				red = emit(S_NOP, 0, 0);
 				st = 2;
 				continue;
 			}
-			red = emit(S_RED, 0, 0);
-			i = emit(S_SUB, 0, 0);
+			i = emit1(S_SUB);
 			open1(C_SUB);
-			cx->red = red;
-			cx->a = i;
+			ca[cx] = i;
+			cred[cx] = red;
 			continue;
-		}
-		if (tok != T_WORD)
-			goto syntax;
-
-		w = -1;
-		s = text + tokn;
-		if (!quoted && !plain)
-			for (w = 0; words[w] && strcmp(words[w], s) != 0; w++)
-				;
-		if (w < 0 || words[w] == 0)
-			w = -1;
-		if (w < 0 && !quoted && alias(s))
-			continue;
-		if (bad)
+		case T_WORD:
 			break;
-		if (w >= 13) {
-			bad = 0;
+		default:
+			goto syntax;
+		}
+
+		s = text + tokn;
+		w = W_CASE - 1;
+		if (!quoted && !plain)
+			for (i = 0; words[i]; i++)
+				if (*s == *words[i] && strcmp(words[i], s) == 0) {
+					w = i;
+					break;
+				}
+		if (w == W_CASE - 1 && *s != '!') {
+			if (alias())
+				continue;
+			w = -1;
+		}
+		if (w >= W_CASE) {
 			complain(s, "not in fsh");
-			goto fail;
+			goto fail1;
 		}
-		if (w >= 0 && (w == 1 || w == 2 || w == 3 || w == 4 || w == 8 || w == 9 ||
-		    w == 11)) {
-			/* These want a finished list before them. */
-			if (need || !cx->some)
-				goto syntax;
-			endlist(0);
-		}
-		if (w == 0 || w >= 5 && w <= 7 || w == 10) {
-			begin();
+		n = ctype[cx];
+		if (w >= 0) {
+			if (w == W_IF || w >= W_WHILE && w <= W_OPEN)
+				red = block();
+			else if (w <= W_CLOSE) {
+				if (need || !csome[cx])
+					goto syntax;
+				endlist(0);
+				csome[cx] = 0;
+			}
 			need = 0;
-			steps[cx->pipe].n |= PI_BLOCK;
-			red = emit(S_RED, 0, 0);
 		}
 		switch (w) {
-		case 0:				/* if */
+		case W_IF:
 			open1(C_IF);
-			cx->red = red;
+			cred[cx] = red;
 			continue;
-		case 1:				/* then */
-			if (cx->type != C_IF)
+		case W_THEN:
+			if (n != C_IF)
 				goto syntax;
-			cx->a = emit(S_IFBAD, 0, 0);
-			cx->type = C_THEN;
-			cx->some = 0;
+			ca[cx] = emit1(S_IFBAD);
+			ctype[cx] = C_THEN;
 			continue;
-		case 2:				/* elif */
-		case 3:				/* else */
-		case 4:				/* fi */
-			if (cx->type == C_THEN) {
-				cx->b = emit(S_JMP, 0, cx->b);
-				steps[cx->a].a = nsteps;
-				if (w == 4)
-					emit(S_ZERO, 0, 0);
-			} else if (cx->type != C_ELSE || w != 4)
+		case W_ELIF:
+		case W_ELSE:
+		case W_FI:
+			if (n == C_THEN) {
+				cb[cx] = emit(S_JMP, 0, cb[cx]);
+				here(ca[cx]);
+				if (w == W_FI)
+					emit1(S_ZERO);
+			} else if (n != C_ELSE || w != W_FI)
 				goto syntax;
-			if (w == 4) {
-				chain(cx->b);
+			if (w == W_FI) {		/* all the S_JMPs come here */
+				for (i = cb[cx]; i >= 0; i = n) {
+					n = steps[i].a;
+					here(i);
+				}
 				goto close;
 			}
-			cx->type = w == 2 ? C_IF : C_ELSE;
-			cx->some = 0;
+			ctype[cx] = w == W_ELIF ? C_IF : C_ELSE;
 			continue;
-		case 5:				/* while */
-		case 6:				/* until */
-			i = emit(S_LOOP, 0, 0);
+		case W_WHILE:
+		case W_UNTIL:
+			i = emit1(S_LOOP);
 			open1(C_WHILE);
-			cx->red = red;
-			cx->a = i;
-			cx->c = w == 5 ? S_IFBAD : S_IFOK;
+			cred[cx] = red;
+			ca[cx] = i;
+			cc[cx] = w == W_WHILE ? S_IFBAD : S_IFOK;
 			continue;
-		case 7:				/* for */
-			next();
-			s = text + tokn;
+		case W_FOR:
+			i = loop();
 			if (bad)
-				break;
-			if (tok == T_EOF) {
-				openkind = "for";
+				goto fail;
+			if (i == G_MORE)
 				goto more;
-			}
-			if (tok == T_LP && *p == '(') {
-				/* for ((a; b; c)): a; loop: go to b; c; b, out if not;
-				 * the body, and back to c. */
-				p++;
-				if ((i = upto(';')) < 0)
-					goto more;
-				if (text[i])
-					emit(S_ARITH, 0, i);
-				if ((w = upto(';')) < 0 || (n = upto(')')) < 0)
-					goto more;
-				if (*p != ')')
-					goto syntax;
-				p++;
-				i = emit(S_LOOP, 1, 0);
-				emit(S_JMP, 0, nsteps + 2);
-				emit(text[n] ? S_ARITH : S_NOP, 0, n);
-				emit(text[w] ? S_ARITH : S_ZERO, 0, w);
-				open1(C_DO);
-				cx->red = red;
-				cx->a = i + 1;
-				cx->c = emit(S_IFBAD, 0, 0);
-				while (next() == T_NL || tok == T_SEMI)
-					;
-				if (tok == T_EOF) {
-					openkind = "for";
-					goto more;
-				}
-				if (tok != T_WORD || quoted || strcmp(text + tokn, "do") != 0)
-					goto syntax;
-				continue;
-			}
-			if (tok != T_WORD || quoted || *s == 0 || namelen(s) != strlen(s))
+			if (i == G_SYNTAX)
 				goto syntax;
-			emit(S_FOR, 0, tokn);
-			while (next() == T_NL)
-				;
-			if (tok == T_WORD && strcmp(text + tokn, "in") == 0)
-				while (next() == T_WORD && !bad)
-					emit(S_WORD, 0, tokn);
-			if (bad)
-				break;
-			if (tok == T_BAD && unfinished)
-				goto more;
-			if (tok == T_EOF) {
-				openkind = "for";
-				goto more;
-			}
-			if (tok != T_SEMI && tok != T_NL)
-				goto syntax;
-			while (next() == T_NL)
-				;
-			if (tok == T_EOF) {
-				openkind = "for";
-				goto more;
-			}
-			if (tok != T_WORD || quoted || strcmp(text + tokn, "do") != 0)
-				goto syntax;
-			i = emit(S_FORGO, 0, 0);
-			open1(C_DO);
-			cx->red = red;
-			cx->a = i;
-			cx->c = emit(S_NEXT, 0, 0);
+			cred[cx] = red;
 			continue;
-		case 8:				/* do */
-			if (cx->type != C_WHILE)
+		case W_DO:
+			if (n != C_WHILE)
 				goto syntax;
-			cx->c = emit(cx->c, 0, 0);
-			cx->type = C_DO;
-			cx->loop = 1;
-			cx->some = 0;
+			cc[cx] = emit1(cc[cx]);
+			ctype[cx] = C_DO;
+			cloop[cx] = 1;
 			continue;
-		case 9:				/* done */
-			if (cx->type != C_DO)
+		case W_DONE:
+			if (n != C_DO)
 				goto syntax;
 			/* A for goes back to its S_NEXT, a while to its condition. */
-			emit(S_DONE, 0, steps[cx->c].op == S_NEXT ? cx->c : cx->a + 1);
-			steps[cx->c].a = nsteps;
-			if (steps[cx->a].op == S_JMP)	/* for (( )): cx->a is after it */
-				cx->a--;
-			steps[cx->a].a = nsteps;
-			emit(S_LPOP, 0, 0);
+			emit(S_DONE, 0, steps[cc[cx]].op == S_NEXT ? cc[cx] : ca[cx] + 1);
+			here(cc[cx]);
+			if (steps[ca[cx]].op == S_JMP)	/* for (( )): ca is after its S_LOOP */
+				ca[cx]--;
+			here(ca[cx]);
+			emit1(S_LPOP);
 			goto close;
-		case 10:			/* { */
+		case W_OPEN:
 			open1(C_BRACE);
-			cx->red = red;
+			cred[cx] = red;
 			continue;
-		case 11:			/* } */
-			if (cx->type != C_BRACE)
+		case W_CLOSE:
+			if (n != C_BRACE)
 				goto syntax;
 			goto close;
-		case 12:			/* ! */
+		case W_NOT:
 			begin();
-			steps[cx->pipe].n ^= PI_NOT;
+			steps[cpipe[cx]].n ^= PI_NOT;
 			need = 1;
 			continue;
 		}
-		if (bad)
-			break;
 		begin();
 		need = 0;
 		n = namelen(s);
-		if (n && s[n] == '=') {
-			emit(S_ASG, 0, tokn);
-			plain = 1;
-		} else {
-			emit(S_WORD, 0, tokn);
-			plain = 0;
-			st = 1;
-		}
+		plain = n && s[n] == '=';
+		emit(plain ? S_ASG : S_WORD, 0, tokn);
+		st = !plain;
 		continue;
 close:
-		red = cx->red;
-		cx--;
+		red = cred[cx--];
 		st = 2;
 		need = 0;
 	}
-	if (bad) {
-		complain(bad, (char *)0);
-		goto fail;
-	}
 more:
-	if (bad) {
-		complain(bad, (char *)0);
+	if (bad)
 		goto fail;
-	}
 	nsteps = np0;
 	ntext = nt0;
 	/* As zsh's prompt says it: all that is open, the outermost first. */
 	outer[0] = 0;
-	for (n = 1; &ctx[n] <= cx && strlen(outer) < sizeof outer - 20; n++) {
-		strcat(outer, kinds[ctx[n].loop ? C_WHILE : ctx[n].type & 7]);
-		if (&ctx[n] < cx || *openkind)
+	for (n = 1; n <= cx && strlen(outer) < sizeof outer - 20; n++) {
+		strcat(outer, kinds[cloop[n] ? C_WHILE : ctype[n] & 7]);
+		if (n < cx || *openkind)
 			strcat(outer, " ");
 	}
 	strcat(outer, openkind);
@@ -819,25 +852,26 @@ more:
 	return P_MORE;
 syntax:
 	if (bad)
-		complain(bad, (char *)0);
+		goto fail;
+	flush();
+	outs("fsh: parse error near `");
+	i = tok0;
+	if (tok == T_NL || tok == T_EOF || src[i] == 0 || src[i] == '\n')
+		outs("\\n");
 	else {
-		flush();
-		s = tok0;
-		if (tok == T_NL || tok == T_EOF || *s == 0 || *s == '\n')
-			complain("parse error near `\\n'", (char *)0);
-		else {
-			if (tok == T_WORD)
-				p = skipword(s);
-			else if (p <= s)
-				p = s + 1;
-			outs("fsh: parse error near `");
-			while (s < p)
-				outc(*s++);
-			outs("'\n");
-			errflush();
-		}
+		if (tok == T_WORD)
+			p = skipword(i);
+		else if (p <= i)
+			p = i + 1;
+		while (i < p)
+			outc(src[i++]);
 	}
+	outs("'\n");
+	errflush();
+	goto fail1;
 fail:
+	say(bad);
+fail1:
 	nsteps = np0;
 	ntext = nt0;
 	return P_ERR;

@@ -155,6 +155,7 @@ char *s;
 				if ((t = getvar("USER", 4)) == 0 && (t = getvar("LOGNAME", 7)) == 0)
 					t = (pw = getpwuid(getuid())) ? pw->pw_name : "?";
 				strncpy(user, t, sizeof user - 1);
+				setvar("USER", 4, user, 1);	/* not looked up again */
 			}
 			adds(user);
 			break;

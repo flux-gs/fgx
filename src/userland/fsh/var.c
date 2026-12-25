@@ -42,8 +42,7 @@ int *n, max, flag, len;
 
 	k = strlen(value);
 	if (*n + len + k + 3 > max) {
-		complain(t == vars ? "no room for the variable" : "no room for the alias", (char *)0);
-		xfail = 1;
+		stop1(t == vars ? "no room for the variable" : "no room for the alias");
 		return;
 	}
 	q = t + *n;

@@ -34,8 +34,7 @@ int type;
 	int below;
 
 	if (nfr == NFRAME) {
-		complain("nested too deep", (char *)0);
-		xfail = 1;
+		stop1("nested too deep");
 		return 0;
 	}
 	below = nfr ? fr[nfr - 1].an : 0;
@@ -92,7 +91,7 @@ int fd;
 		if (f->fd[i] == fd)
 			return 0;
 	if (i == NSAVE) {
-		complain("too many redirections", (char *)0);
+		say("too many redirections");
 		return -1;
 	}
 	k = fcntl(fd, F_DUPFD, 10);
@@ -130,7 +129,7 @@ struct frame *f;
 				continue;
 			}
 			if (r->fd != 1) {
-				complain("file number expected", (char *)0);
+				say("file number expected");
 				return -1;
 			}
 			type = R_ALL;
@@ -160,8 +159,7 @@ struct step *s;
 	int n;
 
 	if (nrd == NREDIR) {
-		complain("too many redirections", (char *)0);
-		xfail = 1;
+		stop1("too many redirections");
 		return;
 	}
 	n = ac;
@@ -180,7 +178,6 @@ char *findcmd(name)
 char *name;
 {
 	static char path[128];
-	struct stat sb;
 	char *p, *d;
 	int n;
 
@@ -587,8 +584,7 @@ int run()
 			break;
 		case S_ASG:
 			if (nas == NASG) {
-				complain("too many assignments", (char *)0);
-				xfail = 1;
+				stop1("too many assignments");
 				break;
 			}
 			t = text + s->a;

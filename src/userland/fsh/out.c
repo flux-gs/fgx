@@ -5,6 +5,7 @@
  */
 #include "fsh.h"
 
+struct stat sb;
 static char obuf[256];
 static int no;
 
@@ -82,6 +83,20 @@ char *a, *b;
 	}
 	outc('\n');
 	errflush();
+}
+
+void say(a)
+char *a;
+{
+	complain(a, (char *)0);
+}
+
+/* The same, and the line is over. */
+void stop1(a)
+char *a;
+{
+	complain(a, (char *)0);
+	xfail = 1;
 }
 
 /* As zsh, which begins them with a small letter. */

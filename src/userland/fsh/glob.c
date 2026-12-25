@@ -116,7 +116,6 @@ void globword(from)
 int from;
 {
 	static char part[256];
-	struct stat sb;
 	struct direct *dp;
 	DIR *dir;
 	char *w, *q;
@@ -212,8 +211,7 @@ int from;
 	first = ac;
 	for (q = arena + from, i = 0; i < n; i++, q += strlen(q) + 1) {
 		if (ac >= NAV) {
-			complain("argument list too long", (char *)0);
-			xfail = 1;
+			toolong();
 			return;
 		}
 		for (k = ac++; k > first && strcmp(av[k - 1], q) > 0; k--)

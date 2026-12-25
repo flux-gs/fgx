@@ -54,7 +54,6 @@ char *d, *p;
 int run;
 {
 	static char path[MAXPATHLEN];
-	struct stat sb;
 	struct direct *dp;
 	DIR *dir;
 	int k, i, end;

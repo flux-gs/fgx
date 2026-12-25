@@ -30,13 +30,18 @@ static struct hold hold[NHOLD], *hp;
 static char rbuf[NSRC / 2];
 static int fs, some, pat;		/* the word so far: start, quotes, a pattern */
 
+void toolong()
+{
+	if (!xfail)
+		stop1("argument list too long");
+}
+
 void put(c)
 int c;
 {
 	if (an >= NARENA - 1) {
 		if (!xfail)
-			complain("argument list too long", (char *)0);
-		xfail = 1;
+			toolong();
 		return;
 	}
 	arena[an++] = c;
@@ -68,8 +73,7 @@ int mode;
 	if (an == fs && !some && mode == X_WORDS)
 		return;
 	if (ac >= NAV) {
-		complain("argument list too long", (char *)0);
-		xfail = 1;
+		toolong();
 		return;
 	}
 	if (pat && mode == X_WORDS)
@@ -119,6 +123,18 @@ int n;
 	if (*s >= '1' && *s <= '9')
 		return 0;
 	return getvar(s, n);
+}
+
+/* The length of the name after a $: a variable's, or one character. */
+static int parmlen(s)
+char *s;
+{
+	int n;
+
+	n = namelen(s);
+	if (n == 0 && *s && (strchr("?$!#@*", *s) || *s >= '0' && *s <= '9'))
+		n = 1;
+	return n;
 }
 
 /* The } that ends what is open at s. */
@@ -202,8 +218,7 @@ int op;
 	put(0);
 	n = strlen(hp->value);
 	if (an + 3 * n + 2 >= NARENA) {		/* putq makes two of some */
-		complain("argument list too long", (char *)0);
-		xfail = 1;
+		toolong();
 		return;
 	}
 	v = arena + NARENA - n - 1;		/* out of putq's way */
@@ -234,8 +249,7 @@ int op;
 
 static void badsub()
 {
-	complain("bad substitution", (char *)0);
-	xfail = 1;
+	stop1("bad substitution");
 }
 
 static struct hold *holds(type, q)
@@ -430,10 +444,7 @@ int mode;
 				continue;
 			}
 			if (*s != '{') {
-				n = namelen(s);
-				if (n == 0 && *s && (strchr("?$!#@*", *s) || *s >= '0' && *s <= '9'))
-					n = 1;
-				if (n == 0)
+				if ((n = parmlen(s)) == 0)
 					break;
 				if ((v = value(s, n)) != 0)
 					putsq(v);
@@ -453,10 +464,7 @@ int mode;
 				continue;
 			}
 			name = s;
-			n = namelen(s);
-			if (n == 0 && *s && (strchr("?$!#@*", *s) || *s >= '0' && *s <= '9'))
-				n = 1;
-			if (n == 0) {
+			if ((n = parmlen(s)) == 0) {
 				badsub();
 				continue;
 			}
@@ -634,8 +642,7 @@ char *s;
 			for (u = t; *u && *u != '}'; u = skipq(u + (*u == '{')))
 				;
 			if (*u && strchr(u, '}') != strrchr(u, '}')) {
-				complain("{ } in { } is not in fsh", (char *)0);
-				xfail = 1;
+				stop1("{ } in { } is not in fsh");
 				return 0;
 			}
 		}
@@ -644,8 +651,7 @@ char *s;
 			continue;
 		}
 		if (nb == NBRACE) {
-			complain("more than 4 { } in a word are not in fsh", (char *)0);
-			xfail = 1;
+			stop1("more than 4 { } in a word are not in fsh");
 			return 0;
 		}
 		b = &br[nb];
@@ -722,8 +728,7 @@ int mode;
 		d = copy(d, s, s + strlen(s));
 		*d = 0;
 		if (d == rbuf + sizeof rbuf - 1) {
-			complain("word too long", (char *)0);
-			xfail = 1;
+			stop1("word too long");
 		} else
 			one(rbuf, mode);
 		if (xfail || intr)
@@ -767,7 +772,7 @@ static void bada(s)
 char *s;
 {
 	if (!mathbad)
-		complain(s, (char *)0);
+		say(s);
 	mathbad = xfail = 1;
 }
 

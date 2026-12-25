@@ -20,7 +20,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SRC = ROOT / "src/userland/fsh"
+SRC = pathlib.Path(os.environ.get("FSH_SRC", ROOT / "src/userland/fsh"))
 OUT = ROOT / "build/host"
 
 
@@ -108,6 +108,19 @@ def on_fgx(cases):
     return got
 
 
+def recursion():
+    """The functions of the FGX build that call themselves, directly or not.  There
+    must be none: a stack is in bank 0, which all processes share."""
+    asm = [ROOT / "tools/fsh-fgx2" / (l.split("/")[-1].strip()[:-2] + ".s")
+           for l in ["fsh.c"] + (ROOT / "src/userland/fsh/tu.list").read_text().split("\n")
+           if l.strip().endswith(".c") and l[0] != "#"]
+    if not all(a.exists() for a in asm):
+        return []
+    r = subprocess.run([sys.executable, str(ROOT / "tools/stack_measure.py"), "--emit-scc",
+                        *map(str, asm)], stdout=subprocess.PIPE, text=True, check=True)
+    return [l for l in r.stdout.split("\n") if l and l[0] != "#"]
+
+
 def main():
     args = sys.argv[1:]
     fgx = "--fgx" in args
@@ -135,7 +148,10 @@ def main():
         elif verbose:
             print(f"ok  {c!r} {w!r}")
     print(f"{len(cases) - bad} of {len(cases)} alike")
-    return bad != 0
+    again = recursion()
+    if again:
+        print("these call themselves:", *again)
+    return bad != 0 or again != []
 
 
 if __name__ == "__main__":

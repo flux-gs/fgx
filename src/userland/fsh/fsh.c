@@ -100,7 +100,7 @@ struct frame *f;
 
 	n = strlen(raw) + 1;
 	if (f->ns + n > NSRC) {
-		complain("line too long", (char *)0);
+		say("line too long");
 		return P_ERR;
 	}
 	bcopy(raw, src + f->ns, n);
@@ -134,7 +134,7 @@ struct frame *f;
 		if (r == 0 && at == 0) {
 			if (stopped() && !leaving) {
 				outs("\n");
-				complain("you have suspended jobs.", (char *)0);
+				say("you have suspended jobs.");
 				leaving = 3;
 				continue;
 			}
@@ -147,7 +147,7 @@ struct frame *f;
 			continue;
 		}
 		if (at + len + 2 > NSRC) {
-			complain("line too long", (char *)0);
+			say("line too long");
 			at = 0;
 			continue;
 		}
@@ -177,7 +177,7 @@ struct frame *f;
 			return 0;
 		f->b = 1;
 		if ((r = parse(0)) == P_MORE)
-			complain("parse error near `\\n'", (char *)0);
+			say("parse error near `\\n'");
 		if (r != P_OK)
 			finish(1);
 		return 1;
@@ -186,11 +186,14 @@ struct frame *f;
 		return typed(f);
 	for (at = 0; ; at = strlen(raw)) {
 		k = fileline(f->a, at);
-		if (k < 0)
-			complain("line too long", (char *)0);
-		if (k <= 0) {
+		if (k < 0) {
+			say("line too long");
+			status = 1;
+			return 0;
+		}
+		if (k == 0) {
 			if (at)
-				complain("parse error near `\\n'", (char *)0);
+				say("parse error near `\\n'");
 			return 0;
 		}
 		r = take(f);
@@ -253,7 +256,7 @@ struct frame *f;
 		ttypgrp(shpid);
 		setpgrp(0, shpid);
 	} else
-		complain("no job control in this shell.", (char *)0);
+		say("no job control in this shell.");
 	s = getvar("TERM", 4);
 	bracket = s && strncmp(s, "xterm", 5) == 0;
 	hload();
@@ -283,11 +286,11 @@ char **argv;
 		setvar("PWD", 3, d, 1);
 	if (argc > 1 && argv[1][0] == '-' && argv[1][1] == 'c') {
 		if (argc < 3) {
-			complain("string expected after -c", (char *)0);
+			say("string expected after -c");
 			return 1;
 		}
 		if (strlen(argv[2]) >= NSRC) {
-			complain("line too long", (char *)0);
+			say("line too long");
 			return 1;
 		}
 		strcpy(src, argv[2]);
