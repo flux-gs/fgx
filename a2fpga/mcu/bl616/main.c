@@ -104,53 +104,34 @@ send(const uint8_t *p, size_t n)
         } while (!done);
 }
 
-/* With interrupts off: as many of the blocks asked for as there are. */
+/* With interrupts off: one of the blocks asked for.  No more at once, for they take
+ * time, and the line fills the 32 bytes that the UART has for it in 0.16 ms.  Once it is
+ * on its way the sender's interrupt comes for the next. */
 ATTR_TCM_SECTION static void
 sound(void)
 {
-        while (wanted > 0 && SENDING - (sending_in - sending_out) >= sizeof block &&
+        if (wanted > 0 && SENDING - (sending_in - sending_out) >= sizeof block &&
             mp3_block(block + 1)) {
                 queue(block, sizeof block);
                 wanted--;
         }
 }
 
-/*
- * What the card sends: 1 if it is for the main loop.  Between frames $C3 asks for a
- * block, and there are never more than 15 to come.
- */
+/* What the card sends: 1 if it is for the main loop.  There are never more than 15
+ * blocks to come. */
 ATTR_TCM_SECTION static int
-taken(uint8_t c)
+taken(uint8_t c, uint32_t now)
 {
-        static uint32_t left;
-        static int state;
+        static struct cardlink_sift sift;
 
-        switch (state) {
-        case 0:
-                if (c == CARDLINK_SOUND) {
-                        if (wanted < 15)
-                                wanted++;
-                        wanted_ms = (uint32_t)bflb_mtimer_get_time_ms();
-                        unasked = 0;
-                        mp3_heard(1);
-                        return 0;
-                }
-                state = c == 0xa5;
-                break;
-        case 1:
-                left = c;
-                state = 2;
-                break;
-        case 2:
-                left |= (uint32_t)c << 8;
-                state = left <= CARDLINK_MAXPAYLOAD ? 3 : 0;
-                left += 2;
-                break;
-        default:
-                if (--left == 0)
-                        state = 0;
-        }
-        return 1;
+        if (cardlink_sift(&sift, c, now))
+                return 1;
+        if (wanted < 15)
+                wanted++;
+        wanted_ms = now;
+        unasked = 0;
+        mp3_heard(1);
+        return 0;
 }
 
 /* The first block goes unasked, and then the card asks.  If it never does, its FPGA
@@ -176,13 +157,14 @@ ATTR_TCM_SECTION static void
 uart_isr(int irq, void *arg)
 {
         uint32_t why = bflb_uart_get_intstatus(uart);
+        uint32_t now = (uint32_t)bflb_mtimer_get_time_ms();
         int c;
 
         (void)irq;
         (void)arg;
         while (bflb_uart_rxavailable(uart)) {
                 c = bflb_uart_getchar(uart);
-                if (c >= 0 && taken((uint8_t)c) && ring_in - ring_out < RING) {
+                if (c >= 0 && taken((uint8_t)c, now) && ring_in - ring_out < RING) {
                         ring[ring_in % RING] = (uint8_t)c;
                         ring_in++;
                 }

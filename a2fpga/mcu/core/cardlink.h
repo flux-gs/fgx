@@ -61,6 +61,49 @@ struct cardlink_rx {
         uint8_t buf[CARDLINK_MAXFRAME];
 };
 
+/*
+ * What the card sends, before a receiver sees it: 1 if the byte is part of a frame, 0 if
+ * it is $C3 between frames, which asks for a block of sound.  A frame may hold any
+ * byte, so its length is followed; and its bytes come one behind the other, so after
+ * CARDLINK_GAP milliseconds without one what comes next begins anew.  Without that, a
+ * byte that was lost on the way would have the next frames taken for the rest of its
+ * frame, and their $C3 taken out of them.  Here, so that an interrupt has it at hand.
+ */
+#define CARDLINK_GAP            2
+
+struct cardlink_sift {
+        uint32_t when, left;
+        int state;                      /* 0 between frames; then what comes next */
+};
+
+static inline int
+cardlink_sift(struct cardlink_sift *s, uint8_t c, uint32_t ms)
+{
+        if (ms - s->when >= CARDLINK_GAP)
+                s->state = 0;
+        s->when = ms;
+        switch (s->state) {
+        case 0:
+                if (c == CARDLINK_SOUND)
+                        return 0;
+                s->state = c == 0xa5;
+                break;
+        case 1:
+                s->left = c;
+                s->state = 2;
+                break;
+        case 2:
+                s->left |= (uint32_t)c << 8;
+                s->state = s->left <= CARDLINK_MAXPAYLOAD ? 3 : 0;
+                s->left += 2;
+                break;
+        default:
+                if (--s->left == 0)
+                        s->state = 0;
+        }
+        return 1;
+}
+
 /* events: nonzero at the card's end, 0 at the far end, which gets none. */
 void cardlink_rx_init(struct cardlink_rx *rx, int events);
 int cardlink_rx_byte(struct cardlink_rx *rx, uint8_t byte);

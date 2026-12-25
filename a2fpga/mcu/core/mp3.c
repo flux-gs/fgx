@@ -15,7 +15,7 @@
 static struct {
         mp3dec_t dec;
         uint8_t in[MP3_IN];
-        size_t nin;
+        size_t at, nin;                 /* from at on there are nin of them */
         uint8_t out[MP3_OUT];
         size_t nout;
         int16_t pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
@@ -126,14 +126,14 @@ mp3_work(void)
                         return 0;
         } else if (m.nout + sizeof m.pcm > sizeof m.out)
                 return 0;
-        k = mp3dec_decode_frame(&m.dec, m.in, (int)m.nin, m.pcm, &f);
+        k = mp3dec_decode_frame(&m.dec, m.in + m.at, (int)m.nin, m.pcm, &f);
         gone = (size_t)f.frame_bytes;
         if (gone == 0)                  /* no frame, and none to come in this */
                 gone = m.last ? m.nin : 1;
         if (gone > m.nin)
                 gone = m.nin;
         m.nin -= gone;
-        memmove(m.in, m.in + gone, m.nin);
+        m.at = m.nin > 0 ? m.at + gone : 0;
         if (k > 0 && m.form & MPF_HDMI) {
                 m.hz = f.hz;
                 put44(k, f.channels, f.hz);
@@ -179,7 +179,11 @@ mp3_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
                 if (m.nkept == 0 || p[0] != m.kept[0]) {
                         if (n - 4 > sizeof m.in - m.nin)
                                 return CARDMCU_EARGS;
-                        memcpy(m.in + m.nin, p + 4, n - 4);
+                        if (n - 4 > sizeof m.in - m.at - m.nin) {
+                                memmove(m.in, m.in + m.at, m.nin);
+                                m.at = 0;
+                        }
+                        memcpy(m.in + m.at + m.nin, p + 4, n - 4);
                         m.nin += n - 4;
                         m.last |= p[1];
                         while (m.nout < want && mp3_work())
@@ -189,7 +193,8 @@ mp3_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
                         m.kept[0] = p[0];
                         m.kept[1] = (uint8_t)(m.form & MPF_HDMI ? m.heard : m.channels);
                         two(m.kept + 2, (size_t)m.hz);
-                        two(m.kept + 4, sizeof m.in - m.nin);
+                        /* mp3play(1) has it in an int of 16 bits. */
+                        two(m.kept + 4, sizeof m.in - m.nin > 32767 ? 32767 : sizeof m.in - m.nin);
                         memcpy(m.kept + 8, m.out, want);
                         m.nout -= want;
                         memmove(m.out, m.out + want, m.nout);

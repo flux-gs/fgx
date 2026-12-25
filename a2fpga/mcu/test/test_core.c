@@ -723,6 +723,38 @@ speed(void)
         }
 }
 
+/* A frame of 1,800 bytes, $C3 and $A5 among them, through what takes the card's asking
+ * for sound out: all of it has to come out, and does again after a loss and a silence. */
+static void
+test_sift(void)
+{
+        static struct cardlink_sift sift;
+        static uint8_t p[1800], f[CARDLINK_MAXFRAME];
+        uint32_t ms = 5, bad = 0, asks = 0;
+        size_t len, i, lost, at;
+        int k;
+
+        for (k = 0; k < 500; k++) {
+                for (i = 0; i < sizeof p; i++)
+                        p[i] = (uint8_t)(rand() % 8 ? rand() : rand() % 2 ? 0xc3 : 0xa5);
+                len = cardlink_frame(f, sizeof f, p, sizeof p);
+                lost = 1 + (size_t)rand() % 160;
+                at = (size_t)rand() % (len - lost);
+                for (i = 0; i < len; i++)
+                        if (i < at || i >= at + lost)
+                                cardlink_sift(&sift, f[i], ms + (uint32_t)(i / 200));
+                ms += 9 + 2 + CARDLINK_GAP;             /* it takes 9 ms, and then nothing comes */
+                asks += !cardlink_sift(&sift, CARDLINK_SOUND, ms);
+                for (i = 0; i < len; i++)
+                        bad += !cardlink_sift(&sift, f[i], ms + (uint32_t)(i / 200));
+                ms += 9;
+                asks += !cardlink_sift(&sift, CARDLINK_SOUND, ms);
+                ms += CARDLINK_GAP;
+        }
+        CHECK(bad == 0);
+        CHECK(asks == 1000);
+}
+
 int
 main(int argc, char **argv)
 {
@@ -744,6 +776,7 @@ main(int argc, char **argv)
         test_x25519(slow);
         test_misc();
         test_link();
+        test_sift();
         if (tape != NULL)
                 fclose(tape);
         printf("%d checks, %d failed\n", checks, failures);

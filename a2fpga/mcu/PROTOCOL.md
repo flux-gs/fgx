@@ -204,7 +204,7 @@ minimp3.  There is one, for whoever asked last.
 | `$B0` a new one | form: bit 0 both channels, or the mean of them; 1 16 bits, signed, low byte first, or 8, 128 for silence; 2 half the samples a second, 3 a quarter; or 16, for HDMI, and how loud, 0 to 255 | |
 | `$B1` more | a number of its own; 1 with the last piece, or 0; how many bytes of samples are wanted (2), 2,036 at most; a piece of the MP3 | the number; channels; samples a second (2); how many bytes of MP3 there is room for (2); how many of samples are left (2); samples |
 
-A request with the number of the one before gets the same answer again.  A piece that
+Room is told up to 32,767 bytes, though there may be more.  A request with the number of the one before gets the same answer again.  A piece that
 there is no room for is a bad argument, and nothing of it is taken.  Samples come once
 4 KB of the MP3 are there, or its end.  After the last piece, an answer without samples
 is the end.

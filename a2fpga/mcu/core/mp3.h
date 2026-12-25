@@ -26,7 +26,7 @@ extern "C" {
 #define MPF_HDMI                16      /* alone, with a byte for how loud: they do not
                                          * come back, but go to the card, for HDMI */
 
-#define MP3_IN                  24576   /* bytes of MP3 it holds */
+#define MP3_IN                  45056   /* bytes of MP3 it holds: 1.1 s of the densest */
 #define MP3_OUT                 16384   /* and of samples */
 
 /* As cardmcu.c's run2(): the status, and the answer's data and its length. */
