@@ -26,6 +26,11 @@ extern "C" {
 #define MPF_HDMI                16      /* alone, with a byte for how loud: they do not
                                          * come back, but go to the card, for HDMI */
 
+/* MPMORE's second byte. */
+#define MPM_LAST                1       /* no more pieces come */
+#define MPM_HOLD                2       /* it does not begin for HDMI yet, but when it is full,
+                                         * or with a piece that says so no more */
+
 /* Bytes of MP3 it holds, 4 s of the densest.  The first of the two pieces that they are
  * in is what the BL616 has set aside for a radio, and nobody uses. */
 #define MP3_IN_A                65536

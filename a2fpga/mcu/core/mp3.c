@@ -22,7 +22,7 @@ static struct {
         int16_t pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
         uint8_t kept[CARDMCU_MAXPAYLOAD];       /* the last answer */
         size_t nkept;
-        int form, last, hz, channels, begun;
+        int form, last, hold, hz, channels, begun;
         /* For HDMI, out is a ring: bytes in, and bytes out. */
         volatile uint32_t rin, rout;
         volatile int heard;
@@ -157,6 +157,8 @@ mp3_block(uint8_t *to)
 int
 mp3_begins(void)
 {
+        if (m.hold && !m.last && MP3_IN - m.held >= MANY)
+                return 0;
         return m.form & MPF_HDMI && m.heard != 2 && (m.rin - m.rout >= MP3_OUT / 2 ||
             (m.last && m.nin + m.held == 0 && m.rin != m.rout));
 }
@@ -226,20 +228,25 @@ mp3_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
                 mp3dec_init(&m.dec);
                 m.form = p[0];
                 m.begun = 1;
+                if (m.form & MPF_HDMI && max >= 2) {
+                        two(out, MP3_IN / 1024);
+                        *len = 2;
+                }
                 return CARDMCU_OK;
 
-        case CARDMCU_MPMORE:            /* number (1), last (1), want (2), MP3 */
+        case CARDMCU_MPMORE:            /* number (1), MPM_* (1), want (2), MP3 */
                 if (n < 4 || !m.begun)
                         return CARDMCU_EARGS;
                 want = (size_t)(p[2] | p[3] << 8);
-                if (p[1] > 1 || want + 8 > max || max > sizeof m.kept ||
+                if (p[1] > (MPM_LAST | MPM_HOLD) || want + 8 > max || max > sizeof m.kept ||
                     (want && m.form & MPF_HDMI))
                         return CARDMCU_EARGS;
                 if (m.nkept == 0 || p[0] != m.kept[0]) {
                         if (n - 4 > MP3_IN - m.held)
                                 return CARDMCU_EARGS;
                         keep(p + 4, n - 4);
-                        m.last |= p[1];
+                        m.last |= p[1] & MPM_LAST;
+                        m.hold = p[1] & MPM_HOLD;
                         while (m.nout < want && mp3_work())
                                 ;
                         if (want > m.nout)

@@ -100,6 +100,33 @@ hdmi(int loud, uint8_t *to, int slow)
         return at == size ? got : 0;
 }
 
+/* Held back, it begins with the store full and not before; and when it is told to. */
+static int
+held(int until)
+{
+        size_t room = MP3_IN, at = 0;
+        int num = 0, k, early = 0;
+
+        q[0] = MPF_HDMI, q[1] = 255;
+        if (mp3_request(CARDMCU_MPNEW, q, 2, o, 2044, &l) || l != 2 ||
+            (o[0] | o[1] << 8) != MP3_IN / 1024)
+                return 0;
+        do {
+                early += room >= 4096 && mp3_begins();
+                q[0] = (uint8_t)num++, q[1] = MPM_HOLD, q[2] = q[3] = 0;
+                if (until && num == until)
+                        q[1] = 0;
+                memcpy(q + 4, file + at, 1800);
+                if (mp3_request(CARDMCU_MPMORE, q, 1804, o, 2044, &l))
+                        return 0;
+                at += 1800;
+                room = o[4] | o[5] << 8;
+                for (k = 0; k < 9; k++)
+                        mp3_work();
+        } while (room >= 1800 && num != until);
+        return !early && mp3_begins() && (until || at > MP3_IN - 4096);
+}
+
 int
 main(int argc, char **argv)
 {
@@ -163,6 +190,8 @@ main(int argc, char **argv)
                 mp3_work();
                 mp3_block(keep);
         }
+        is(held(0), "held back until it is full");
+        is(held(20), "or until it is told");
         is(s > 1000, "60,000 pieces of anything");
         return bad != 0;
 }

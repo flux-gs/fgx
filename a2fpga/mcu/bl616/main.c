@@ -28,7 +28,7 @@
 #include "cardmcu.h"
 #ifdef CARDMCU_RADIO            /* the radio in place of things and of MP3 */
 #include "radio_io.h"
-#define NAME            "BL616 cardmcu 0.12 radio"
+#define NAME            "BL616 cardmcu 0.13 radio"
 #define MP3_BLOCK       256
 #define mp3_block(to)   ((void)(to), 0)
 #define mp3_begins()    0
@@ -37,7 +37,7 @@
 #else
 #include "phys.h"
 #include "mp3.h"
-#define NAME            "BL616 cardmcu 0.12"
+#define NAME            "BL616 cardmcu 0.13"
 #define idle()          (void)(phys_work(), mp3_work())
 #endif
 #include "update_io.h"
