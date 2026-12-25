@@ -23,6 +23,13 @@ if [ -n "$bad" ]; then
 fi
 python3 "$(dirname "$0")/check_calls.py" "${cross}objdump" "$elf" || exit 1
 
+# A block of the chip without a clock stops the processor at the first look at it.
+if echo "$names" | grep -q ' usbh_initialize$' &&
+    ! echo "$names" | grep -q ' GLB_Set_USB_CLK_From_WIFIPLL$'; then
+	echo "REFUSED: the USB port has no clock"
+	exit 1
+fi
+
 # The stack is all there is in its section below __StackTop.
 at() { echo "$names" | awk -v s="$1" '$3 == s { print "0x" $1 }'; }
 stack=$(($(at __StackTop) - $(at __ram_noinit_start__)))

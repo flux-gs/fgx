@@ -19,8 +19,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bflb_clock.h"
 #include "bflb_irq.h"
 #include "bflb_mtimer.h"
+#include "bl616_glb.h"
 #include "usbh_core.h"
 #include "usbh_hid.h"
 
@@ -399,6 +401,9 @@ usb_io_start(void)
 {
         if (is == NOT_YET) {
                 is = HOST;
+                /* Without a clock the first look at one of its registers never ends. */
+                PERIPHERAL_CLOCK_USB_ENABLE();
+                GLB_Set_USB_CLK_From_WIFIPLL(ENABLE);
                 usbh_initialize(0, USB_AT);
         }
         return is == HOST ? 0 : -1;
