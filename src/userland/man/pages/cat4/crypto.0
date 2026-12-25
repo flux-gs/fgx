@@ -117,6 +117,12 @@ DESCRIPTION
      the card has one world and one song for all who ask.  Those from $90 to
      $9F are for cardflash(8), and only the super-user's.
 
+     With CO_LATER in co_op as well, which is for CO_MP3MORE alone, it
+     does not wait: the request goes, and the answer is that of the
+     last one that went so, or none, and co_max is 0.  If that one
+     came to nothing, the error is its, and this one has not gone.
+     Any other CIOCCARD forgets such an answer.
+
      select(2) always reports the device ready.  read(2) and write(2)
      fail.
 

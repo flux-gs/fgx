@@ -165,6 +165,16 @@ cm_in(void)
 	return n;
 }
 
+int
+cm_getc(void)
+{
+	int c = boxn ? box[0] : 0;
+
+	if (boxn)
+		memmove(box, box + 1, --boxn);
+	return c;
+}
+
 void	cm_copy(caddr_t to, caddr_t from, u_int n) { if (n) memcpy(to, from, n); }
 long	cm_now(void) { return now; }
 void	cm_yield(void) { now++; }
@@ -605,6 +615,88 @@ test_card(void)
 	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0);
 }
 
+/* An MP3's pieces, as the card takes them: one with the number of the last is the same. */
+static u_char	song[40000], heard[40000];
+static u_int	nheard;
+static int	lastnum;
+
+static int
+mp3(int op, const uint8_t *p, size_t n, uint8_t *o, size_t max, size_t *len)
+{
+	(void)max;
+	if (op != CO_MP3MORE || n < 1 || p[0] == 255)
+		return CARDMCU_EARGS;
+	if (p[0] != lastnum && nheard + n - 1 <= sizeof heard) {
+		memcpy(heard + nheard, p + 1, n - 1);
+		nheard += n - 1;
+		lastnum = p[0];
+	}
+	memset(o, 0, 8);
+	o[0] = p[0];
+	*len = 8;
+	return CARDMCU_OK;
+}
+
+static void
+test_later(void)
+{
+	static u_char q[2000], a[64];
+	struct card_op c;
+	u_int at, n, i;
+	int num = 0, was, prev = -1, r;
+
+	memset(&c, 0, sizeof c);
+	c.co_arg = (caddr_t)q, c.co_ans = (caddr_t)a;
+	for (i = 0; i < sizeof song; i++)
+		song[i] = rnd();
+	mcu.mp3 = mp3;
+	nheard = 0, lastnum = -1;
+	for (at = 0; at < sizeof song; at += n) {
+		n = rnd() % 1800;
+		if (n > sizeof song - at)
+			n = sizeof song - at;
+		q[0] = num = (num + 1) % 250;
+		memcpy(q + 1, song + at, n);
+		c.co_op = CO_MP3MORE | CO_LATER, c.co_len = n + 1, c.co_max = sizeof a;
+		r = cm_ioctl(CIOCCARD, (caddr_t)&c);
+		memset(q, 0xee, sizeof q);	/* it is theirs again, whatever becomes of it */
+		CHECK(r == 0);
+		CHECK(prev < 0 ? c.co_max == 0 : c.co_max == 8 && a[0] == prev);
+		prev = num;
+		if (rnd() % 3 == 0) {		/* somebody else in between */
+			struct sha s;
+
+			sha_init(&s, 2), sha_update(&s, msg, 500), sha_final(&s, wtag);
+			CHECK(hash(CRYPTO_SHA2_256, COP_F_FIRST | COP_F_LAST, msg, 500) == 0 &&
+			    !memcmp(tag, wtag, 32));
+		}
+	}
+	q[0] = 251;				/* and one that is waited for */
+	c.co_op = CO_MP3MORE, c.co_len = 1, c.co_max = sizeof a;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && a[0] == 251);
+	CHECK(nheard == sizeof song && !memcmp(heard, song, sizeof song));
+
+	q[0] = 255;				/* what is wrong with it is told the next time */
+	c.co_op = CO_MP3MORE | CO_LATER, c.co_max = sizeof a;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && c.co_max == 0);
+	q[0] = 1, c.co_max = sizeof a, was = requests;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EINVAL && (spoil || requests == was));
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && c.co_max == 0);
+	c.co_op = CO_ABOUT | CO_LATER;		/* not for this one */
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EINVAL);
+	if (spoil == 0) {
+		deaf = 1;
+		c.co_op = CO_MP3MORE | CO_LATER, c.co_max = sizeof a;
+		CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && c.co_max == 8);
+		c.co_max = sizeof a;
+		CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == ENXIO);
+		deaf = 0;
+	}
+	c.co_op = CO_ABOUT, c.co_len = 0, c.co_max = sizeof a;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0);
+	mcu.mp3 = NULL;
+}
+
 int
 main(void)
 {
@@ -630,6 +722,7 @@ main(void)
 		test_crypt();
 		test_hash();
 		test_key();
+		test_later();
 	}
 	CHECK(stray == 0);			/* CM_QUIET is long enough */
 	printf("%s: %d checks, %d requests, %d answers spoiled, %d too late\n",
