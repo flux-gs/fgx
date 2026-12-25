@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 flux and the FGX contributors
 """reimage.py -- serve a root disk image to reimage(8).
 
-    tools/reimage.py disk/fgxroot.fs [port]
+    tools/reimage.py [-t] disk/fgxroot.fs [port]
     tools/reimage.py --manifest disk/fgxroot.fs
 
 Serves the image over HTTP until it is interrupted, and prints the commands to
@@ -16,6 +16,10 @@ GET is the whole volume, less the blocks that hold nothing.  Every number is a
     "FGXIMG1\\n"  blocks that follow  size of the volume
     then runs:    first block  count (1 to 16)  the blocks
     and the end:  0  0
+
+-u leaves out /testbin and /testdata, 4 MB that only the tests in the emulator use, and
+removes them from a machine that has them; -t sends them too.  The whole volume always has
+them.
 
 A block is left out only when it is on the free list AND all zero.  The free
 list is chained through some of the free blocks, and those have to arrive.
@@ -54,6 +58,7 @@ import fgxfs
 BLK, RUN = fgxfs.DEV_BSIZE, 16
 MANIFEST = "/etc/manifest"
 EDITED = ("/etc/", "/root/", "/home/", "/var/", "/usr/adm/")
+TESTS = ("/testbin", "/testdata")
 RESTART = ("/fgxunix", "/lib/", "/netnix", "/sbin/init")    # read at boot only
 
 
@@ -92,15 +97,16 @@ def unpack(data, n):
         at += k * BLK
 
 
-def files(path):
-    """The volume's names, parents first: path -> (manifest line, inode)."""
+def files(path, skip=()):
+    """The volume's names but for those of skip, parents first:
+    path -> (manifest line, inode)."""
     vol = fgxfs.Volume(path)
     out, seen = {}, {}
 
     def walk(dp, at):
         for ino, name, _, _ in sorted(vol.readdir(dp), key=lambda e: e[1]):
             p = f"{at}/{name}"
-            if name in (".", "..") or p in ("/lost+found", MANIFEST):
+            if name in (".", "..") or p in ("/lost+found", MANIFEST) + skip:
                 continue
             if " " in p:
                 raise fgxfs.FsError(f"{p!r}: a manifest cannot hold a space")
@@ -129,15 +135,15 @@ def files(path):
     return out, f"B {zlib.crc32(sector):08x} -"
 
 
-def manifest(path):
-    names, boot = files(path)
+def manifest(path, skip=()):
+    names, boot = files(path, skip)
     return "".join(f"{line}\n" for line in
                    [boot] + [line for line, _ in names.values()])
 
 
-def changes(path, old):
+def changes(path, old, skip=()):
     """The answer to a machine whose /etc/manifest is `old'."""
-    names, boot = files(path)
+    names, boot = files(path, skip)
     was = {}
     for line in old.splitlines():
         w = line.split(" ")
@@ -183,7 +189,7 @@ def changes(path, old):
         if line[0] == "h" and p not in new and line.split(" ")[1] in new:
             rest.append(line + "\n")
     rest += [f"x {crc(p)} {p}\n" for p in gone]
-    text = manifest(path).encode()
+    text = manifest(path, skip).encode()
     body.append(f"f 644 0 0 0 {len(text)} {MANIFEST}\n".encode() + text)
     rest.append(f"m - {MANIFEST}\n")
     if any(p.startswith(RESTART) for p in new + gone):
@@ -199,8 +205,12 @@ def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--manifest":
         sys.stdout.write(manifest(sys.argv[2]))
         return
+    skip = TESTS
+    if sys.argv[1:2] == ["-t"]:
+        skip = ()
+        del sys.argv[1]
     if len(sys.argv) not in (2, 3):
-        sys.exit("usage: reimage.py image [port]")
+        sys.exit("usage: reimage.py [-t] image [port]")
     path = sys.argv[1]
     port = int(sys.argv[2]) if len(sys.argv) == 3 else 8000
     whole, used, n = pack(path)
@@ -220,7 +230,8 @@ def main():
 
         def do_POST(self):
             size = int(self.headers.get("Content-Length", 0))
-            data = changes(path, self.rfile.read(size).decode("ascii", "replace"))
+            data = changes(path, self.rfile.read(size).decode("ascii", "replace"),
+                           skip)
             print(f"{len(data)} bytes of changes", flush=True)
             self.answer(data)
 
