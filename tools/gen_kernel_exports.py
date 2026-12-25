@@ -491,8 +491,10 @@ MANIFESTS = {
         ('_kTodSec', '_kTodSec', 0, 'lo16'),
     ],
     # mouse: /dev/mouse.  The clock, the drain and the yield request its
-    # interrupt half uses, the speed, and ioctl(2)'s staged command.
+    # interrupt half uses, the speed, ioctl(2)'s staged command, and
+    # whether the card is there.
     'mouse': [
+        ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
         ('_kMouseSpeed', '_kMouseSpeed', 0, 'lo16'),
         ('_kTodSec', '_kTodSec', 0, 'lo16'),
         ('_kTodFrac', '_kTodFrac', 0, 'lo16'),

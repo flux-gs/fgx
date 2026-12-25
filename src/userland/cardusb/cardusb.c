@@ -99,17 +99,19 @@ int argc;
 char **argv;
 {
 	static struct timeval tick;
-	int c, secs = 0;
+	int c, secs = 0, quiet = 0;
 	time_t until;
 	extern char *optarg;
 	extern int optind;
 
-	while ((c = getopt(argc, argv, "t:")) != EOF)
-		if (c != 't' || (secs = atoi(optarg)) < 1)
+	while ((c = getopt(argc, argv, "st:")) != EOF)
+		if (c == 's')
+			quiet = 1;
+		else if (c != 't' || (secs = atoi(optarg)) < 1)
 			goto usage;
 	if (optind != argc) {
 usage:
-		fprintf(stderr, "usage: cardusb [-t seconds]\n");
+		fprintf(stderr, "usage: cardusb [-s] [-t seconds]\n");
 		return (1);
 	}
 	if ((mcu = open("/dev/crypto", O_RDWR)) < 0)
@@ -125,6 +127,8 @@ usage:
 	signal(SIGHUP, stopped);
 	if (ask(CO_USB, 0) < 0)
 		fail("the USB port");
+	if (quiet)
+		return (0);
 	for (until = time((time_t *)0) + secs; !stop && (secs == 0 || time((time_t *)0) < until);) {
 		said();
 		reports();

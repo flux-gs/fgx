@@ -4,7 +4,7 @@ NAME
      cardusb - show what is plugged into the card's USB port
 
 SYNOPSIS
-     cardusb [ -t _s_e_c_o_n_d_s ]
+     cardusb [ -s ] [ -t _s_e_c_o_n_d_s ]
 
 DESCRIPTION
      _C_a_r_d_u_s_b makes the USB port of the A2FPGA card a host for
@@ -16,9 +16,13 @@ DESCRIPTION
      last report of each keyboard, mouse and other device, in
      hexadecimal and as the device sends it.
 
-     Until _c_a_r_d_u_s_b has run once, the port does nothing, whatever is
-     plugged in.  From then on it is a host until the card loses its
-     power.
+     A mouse on the port moves the pointer like the Apple IIgs's own:
+     see mouse(4).
+
+     The port does nothing, whatever is plugged in, until it is asked
+     to once.  From then on it is a host until the card loses its
+     power.  With -s _c_a_r_d_u_s_b does that and no more; /etc/rc
+     says it at every start.
 
      The port gives a device the power of the Apple IIgs's slot.  That
      is enough for a keyboard and a mouse behind a hub without power
@@ -31,7 +35,7 @@ SEE ALSO
      cardflash(8), mouse(4), crypto(4)
 
 DIAGNOSTICS
-     The card's microcontroller has no program for this: it wants 0.14
+     The card's microcontroller has no program for this: it wants 0.21
      or later.
 
      The USB port: Input/output error: a new program for the card was
@@ -39,6 +43,7 @@ DIAGNOSTICS
      lost its power.
 
 BUGS
-     FGX: nothing uses what comes in yet: it is shown, and no more.
+     FGX: nothing uses a keyboard, a pad or a disk yet: they are shown,
+     and no more.
 
                                                         CARDUSB(1)
