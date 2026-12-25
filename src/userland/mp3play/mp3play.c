@@ -22,6 +22,7 @@
 
 #define PIECE	1800
 #define WANT	2036
+#define BURST	8			/* pieces */
 #define HDMI	16			/* begin()'s form */
 #define PLAYER	"/usr/fgx/bin/ensoniqplay"
 
@@ -104,7 +105,15 @@ int fd;
 	return (0);
 }
 
-/* The card has it all, but for what is in the file: a piece whenever there is room. */
+/*
+ * The card has it all, but for what is in the file.  It holds some seconds of it, and
+ * they are for when others have the processor: pieces go one after the other until it
+ * is full, and then again when there is room for BURST of them.
+ *
+ * A piece is on its way for 9 ms.  The driver has each go while the next is read
+ * (CO_LATER), so an answer is that of the piece before: the room that it tells
+ * has not got the last one in it.
+ */
 static int
 hdmi(fd, name)
 int fd;
@@ -112,7 +121,7 @@ char *name;
 {
 	static int num;
 	struct timeval tv;
-	int k, had, last = 0, room = PIECE, all = 0;
+	int k, had, last = 0, later = CO_LATER, room = 0, all = 0, full = 0;
 
 	had = start(fd);
 	while (!stop) {
@@ -132,26 +141,36 @@ char *name;
 		req[0] = ++num;
 		req[1] = last && k == had;
 		*(int *)&req[2] = 0;
-		if (ask(CO_MP3MORE, 4 + k) < 0) {
+		/* The last ones, and those without a piece, are to know how it stands. */
+		if (ask(CO_MP3MORE | (k && !last ? later : 0), 4 + k) < 0) {
 			if (errno == EINTR)
 				continue;
+			if (k && !last && later && (errno == EINVAL || errno == EPERM)) {
+				later = 0;		/* a driver that has none such */
+				continue;
+			}
 			perror("mp3play: the card's microcontroller");
 			break;
 		}
 		if (k)
 			had = 0;
-		room = *(int *)&ans[4];
-		if (ans[1] == 1 && tell >= 0) {
-			write(tell, "", 1);
-			close(tell);
-			tell = -1;
-		}
-		if (ans[1] == 2) {
-			fprintf(stderr, "mp3play: the card's FPGA has no program for this; try -e\n");
-			break;
-		}
-		if (all == 0 || room > all)
-			all = room;		/* what there is when it is empty */
+		if (op.co_max >= 8) {
+			room = *(int *)&ans[4];
+			if (ans[1] == 1 && tell >= 0) {
+				write(tell, "", 1);
+				close(tell);
+				tell = -1;
+			}
+			if (ans[1] == 2) {
+				fprintf(stderr, "mp3play: the card's FPGA has no program for this; try -e\n");
+				break;
+			}
+			if (k && !last && later)
+				room -= k;
+			else if (room > all)
+				all = room;		/* what there is when it is empty */
+		} else
+			room -= k;
 		if (last && had == 0 && *(int *)&ans[6] == 0 && room >= all) {
 			if (*(int *)&ans[2] == 0) {
 				fprintf(stderr, "mp3play: %s: no MP3 in it\n", name);
@@ -159,10 +178,14 @@ char *name;
 			}
 			return (0);
 		}
-		if (room < PIECE || last) {	/* a piece takes 45 ms at the least */
+		if (k == 0 && !last)
+			full = room < (full ? BURST * PIECE : PIECE);
+		if (last || full) {
 			tv.tv_sec = 0;
-			tv.tv_usec = 30000;
+			tv.tv_usec = last ? 30000 : 100000;
 			select(0, (void *)0, (void *)0, (void *)0, &tv);
+			if (!last)
+				room = 0;		/* ask */
 		}
 	}
 	begin();				/* silence */
