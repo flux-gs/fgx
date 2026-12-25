@@ -2067,7 +2067,7 @@
   },
   {
    "src": "bin/telnetd.bin",
-   "dst": "disk_src/testbin/telnetd"
+   "dst": "disk_src/usr/libexec/telnetd"
   },
   {
    "src": "bin/trunkfree.bin",
