@@ -2147,7 +2147,8 @@ def emit(tools, out_path):
     # halves were outside the graph entirely, while disk_src/etc/modload.conf
     # (tracked) loads the results at boot.
     KEXPORTS = ("serial", "bpf", "net", "ramdisk", "pty", "cda", "sscon",
-                "klog", "mem", "a2fcon", "mouse", "random", "cardmcu")
+                "klog", "mem", "a2fcon", "mouse", "random", "cardmcu",
+                "conmouse")
     cfg = _cfg_values()
     probes = any(cfg.get(g, "0") != "0" for g in _UFSPROBE_GATES)
     # A module too big for one bank is built as several images.  They are
@@ -2167,12 +2168,12 @@ def emit(tools, out_path):
                                 "vfs", "ufs", "ufsprobe", "ufsdir", "prodos",
                                 "prodosw", "cda", "sscon", "klog", "mem", "fpsim",
                                 "ld", "isofs", "nfs", "a2fcon", "mouse",
-                                "random", "cardmcu")
+                                "random", "cardmcu", "conmouse")
                     if m != "ufsprobe" or probes)
     MODCHECK = ("bpf",)
     # Modules built from C IN PLACE: the .c compiles to <m>_c.s + <m>_c.data.s,
     # which the module root PUTs alongside the fcc runtime.
-    MODULEC = ("cardmcu",)
+    MODULEC = ("cardmcu", "conmouse")
     # ...and modules whose C is compiled ELSEWHERE and merely PUT here.  vfs.mod
     # carries the same generated .s files the far bank does, from the same
     # `kernelc` edges: fcc runs with identical flags for both, so a second

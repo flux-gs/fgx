@@ -424,8 +424,16 @@
                 JMP     Sound_TickExec          ; slot 97
                 DFB     0
 
-                ; --- slots 98.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
-                LUP     KFAR_SLOT_COUNT-98
+                ; --- slots 98-100: the console mouse (console_mark.s) ---
+                JMP     _Far_ConMark            ; slot 98
+                DFB     0
+                JMP     _Far_ConCell            ; slot 99
+                DFB     0
+                JMP     _Far_ConSize            ; slot 100
+                DFB     0
+
+                ; --- slots 101.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
+                LUP     KFAR_SLOT_COUNT-101
                 JMP     _Far_StubHalt
                 DFB     0
                 --^
@@ -1573,6 +1581,28 @@ _Far_ConApplyGeom MX    %00
                 JSR     Con_ApplyGeometry
                 PLB
                 RTL
+; Slots 98-100, for conmouse.mod: Con_Mark, Con_Cell, Con_Size (console_mark.s).
+_Far_ConMark    MX      %00
+                PHB
+                PHK
+                PLB
+                JSR     Con_Mark
+                PLB
+                RTL
+_Far_ConCell    MX      %00
+                PHB
+                PHK
+                PLB
+                JSR     Con_Cell
+                PLB
+                RTL
+_Far_ConSize    MX      %00
+                PHB
+                PHK
+                PLB
+                JSR     Con_Size
+                PLB
+                RTL
 _Far_ConCardVideo MX    %00                     ; slot 94: A = 0 the IIgs's
                 JSR     Con_CardVideo           ;   video, else the card's
                 RTL                             ;   console (long writes only)
@@ -1640,6 +1670,7 @@ Far_BootChime   MX      %00
                 PUT     console/console_char.s
                 PUT     console/console_render.s
                 PUT     console/console_backend.s
+                PUT     console/console_mark.s
                 PUT     console/console_scroll.s
                 PUT     console/console_color.s
                 PUT     console/console_altscreen.s

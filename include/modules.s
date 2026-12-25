@@ -757,6 +757,15 @@ VT_NET                  EQU     $0008       ; networking stack (net.mod) — mod
                                             ; via _Net_Dispatch (net_dispatch.s).
 VT_BSDNET               EQU     $000C       ; bsdnetd: the network modules' shared
                                             ;   data bank (tools/build_bsdnet.py)
+VT_MOUSE                EQU     $000D       ; mouse.mod, for conmouse.mod.  Not entry
+                                            ;   points: words, each an offset in its bank
+MSOPS_ENTRY             EQU     0           ;   where to put a long address to be called
+MSOPS_HAS               EQU     2           ;   and, when it is there, a 1
+MSOPS_QUEUE             EQU     4           ;   the events, and two offsets into them:
+MSOPS_GET               EQU     6           ;     the next to take
+MSOPS_PUT               EQU     8           ;     and where there are none yet
+MSOPS_DUE               EQU     10          ;   ticks until the call, 0 for none
+MSOPS_QBYTES            EQU     896         ;   64 events of 14 bytes
 ; A process's socket call on the kernel's stack: the call block's op, which
 ; net.mod's net_kso.s names and src/kernel/bsdnet/machine/bn_sys.c switches on.
 ; The C side spells them as its own #defines; the two must agree.

@@ -348,6 +348,10 @@ src/modules/cardmcu/kernel_exports.s
 src/modules/cardmcu/cardmcu_c.s
 src/modules/cardmcu/fcc_rt_mod.s
 src/modules/cardmcu/cardmcu_c.data.s
+src/modules/conmouse/kernel_exports.s
+src/modules/conmouse/conmouse_c.s
+src/modules/conmouse/conmouse_c.data.s
+src/modules/conmouse/fcc_rt_mod.s
 src/modules/cardmcu/test/host
 src/kernel/far/kernel_exports.s
 src/kernel/tty/kernel_exports.s

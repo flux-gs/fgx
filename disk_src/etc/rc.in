@@ -78,7 +78,7 @@ cat /etc/motd >/dev/console 2>&1
 # the network: without it the system runs with no sockets.
 UFSPROBE=
 [ -f /lib/modules/ufsprobe ] && UFSPROBE=ufsprobe
-/sbin/modload bsdnet ramdisk pty klog mem fpsim mouse random cardmcu $UFSPROBE >/dev/console 2>&1
+/sbin/modload bsdnet ramdisk pty klog mem fpsim mouse conmouse random cardmcu $UFSPROBE >/dev/console 2>&1
 
 # the A2FPGA card's USB port, for its mice; see cardusb(1).  Nobody waits for it,
 # and a machine without the card says nothing

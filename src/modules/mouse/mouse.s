@@ -37,6 +37,11 @@
 ; Their movement is the ADB mouse's seven bits, so both go through _Ms_Add.  Each
 ; mouse has its own word of buttons (4 left, 2 middle, 1 right, as a Mouse
 ; Systems mouse numbers them), and ms_mb is what is down on either.
+;
+; WHILE NOBODY HAS THE DEVICE OPEN THE CONSOLE HAS THE EVENTS: conmouse.mod, if it is
+; loaded, which finds mouse_ops and puts its own entry into ms_console.  ms_soft
+; calls that in place of the wakeup, and ms_open calls it first, to put its pointer
+; away.
 ;==============================================================================
 
                 PUT     modplace.s
@@ -95,6 +100,7 @@ VUID_FIRM_EVENT EQU     1
 
 EV_QSIZE        EQU     64              ; events; upstream's 256 "may need
 EV_QBYTES       EQU     EV_QSIZE*FE_SIZE ;   tuning".  Half a second of movement
+                ERR     EV_QBYTES-MSOPS_QBYTES
 
 mouse_bss       EQU     0
 
@@ -116,7 +122,17 @@ mouse_modname   ASC     'mouse'                         ; +16 module name
 mouse_text      EQU     *
 
 mouse_vtdir     ASC     'VTDR'
+                DA      VT_MOUSE
+                DA      mouse_ops-mouse_text
                 DA      $0000                           ; VT_END
+
+; What conmouse.mod uses, by offsets in this bank (include/modules.s, MSOPS_*).
+mouse_ops       DA      ms_console+1                    ; its entry goes here,
+                DA      ms_hasconsole                   ;   and then 1 here
+                DA      ev_q
+                DA      ev_get
+                DA      ev_put
+                DA      ms_due                          ; ticks until it is called
 
 ;==============================================================================
 ; mod_init - MX %00, DBR = kernel bank.  Register /dev/mouse, then give the
@@ -226,7 +242,13 @@ ms_hbcnt        DA      1                       ; MODBANK-OK.  every tick
                 STA     ms_hbcnt
                 JSR     ms_poll
                 JSR     ms_card
-                PLB
+                LDA     ms_due                  ; the console asked to be called
+                BEQ     @hb_done
+                DEC
+                STA     ms_due
+                BNE     @hb_done
+                JSR     _Ms_Wake
+@hb_done        PLB
                 PLP
                 RTL
 
@@ -273,6 +295,7 @@ ms_card         MX      %00
                 PHY
                 JSR     ms_there
                 LDA     ms_ready
+                ORA     ms_hasconsole
                 BEQ     @mc_shut
                 JSR     _Ms_Add
 @mc_shut        PLY
@@ -320,6 +343,7 @@ ms_poll         MX      %00
                 SEP     #$20
                 MX      %10
 @mp_still       LDA     ms_ready
+                ORA     ms_hasconsole
                 BNE     @mp_take
 @mp_none        REP     #$20
                 MX      %00
@@ -419,8 +443,12 @@ _Ms_Deliver     MX      %00
                 STZ     ms_dy
 @md_out         LDA     ms_any
                 BEQ     @md_none
-                ; EV_WAKEUP, marked: ms_soft does it at the next drain, and
-                ; the running task is asked to yield there, as a key asks it.
+                JSR     _Ms_Wake
+@md_none        RTS
+
+; _Ms_Wake - EV_WAKEUP, marked: ms_soft does it at the next drain, and the running task
+; is asked to yield there, as a key asks it.
+_Ms_Wake        LDA     #1
                 STA     ms_wake
                 PHB
                 JSR     _Ms_KBank
@@ -429,7 +457,12 @@ _Ms_Deliver     MX      %00
                 STA     _kYieldReq
                 STAL    KFGX_YIELD_MIRROR
                 PLB
-@md_none        RTS
+                RTS
+
+; ms_console - conmouse.mod's entry.  A = 0: there are events, or ms_due has run out;
+; A = 1: a program opens the mouse.  Any D; it keeps D and DBR.
+ms_console      JSL     $000000                 ; its operand is conmouse.mod's
+                RTS
 
 ;------------------------------------------------------------------------------
 ; ms_there - the screen stays on, or comes back (src/kernel/tty/scrblank.s).
@@ -448,7 +481,14 @@ ms_soft         MX      %00
                 LDA     ms_wake
                 BEQ     @mw_none                ; somebody else's drain
                 STZ     ms_wake
-                PHD
+                LDA     ms_ready
+                BNE     @mw_user
+                LDA     ms_hasconsole
+                BEQ     @mw_none
+                LDA     #0
+                JSR     ms_console
+                BRA     @mw_none
+@mw_user        PHD
                 LDAL    KFGX_CUR_KDP
                 TCD
                 LDA     ms_selpid               ; selwakeup
@@ -589,9 +629,15 @@ ms_open         MX      %00
                 PLB
                 LDA     ms_ready
                 BNE     @mo_busy
-                STZ     ev_get
-                STZ     ev_put
+                LDA     ms_hasconsole
+                BEQ     @mo_start
+                LDA     #1
+                JSR     ms_console
+@mo_start       PHP
+                SEI
+                JSR     _Ms_Empty
                 INC     ms_ready                ; "start accepting events"
+                PLP
                 PLB
                 SEC
                 RTL
@@ -608,10 +654,23 @@ ms_close        MX      %00
                 PHB
                 PHK
                 PLB
+                PHP
+                SEI
                 STZ     ms_ready
+                JSR     _Ms_Empty
+                PLP
                 PLB
                 SEC
                 RTL
+
+; _Ms_Empty - no events, and no movement left over.  With interrupts off.
+_Ms_Empty       MX      %00
+                STZ     ev_get
+                STZ     ev_put
+                STZ     ms_dx
+                STZ     ms_dy
+                STZ     ms_due
+                RTS
 
 ; The per-byte slots.  CDF_RECORD sends every read through d_read; a write is
 ; mswrite, which refuses it.
@@ -968,6 +1027,8 @@ hbfail_msg      ASC     'no heartbeat task: /dev/mouse will be silent',00
 ; ms_softc.
 ms_kbank        DS      2       ; MODBANK-OK.  the kernel's bank
 ms_ready        DS      2       ; MODBANK-OK.  open: "event queue is ready"
+ms_hasconsole   DS      2               ; MODBANK-OK.  ms_console is there to call
+ms_due          DS      2               ; MODBANK-OK.  ticks until it wants to be, or 0
 ms_adb          DS      2               ; MODBANK-OK.  the ADB mouse's buttons
 ms_usb          DS      2               ; MODBANK-OK.  the card's mice's
 ms_mail         DS      2               ; MODBANK-OK.  the card has a mailbox, or 0

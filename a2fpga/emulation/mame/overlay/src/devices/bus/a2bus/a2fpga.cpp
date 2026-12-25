@@ -104,8 +104,9 @@ const a2fpga_radio::radio_io AIR = { air_set, air_state, air_now, air_now, air_w
 // What would be plugged into the BL616's USB port: a keyboard with its A held down, a pad,
 // and a mouse.  An escape in what a device says must not come through either.
 //
-// 6 seconds after the port was last asked for, the mouse goes 160 to the right and 80 down,
-// its left button is pressed and let go, and it goes 40 left and 20 up.
+// 6 seconds after the port was last asked for, but not for the first time, which is /etc/rc's,
+// the mouse goes 160 to the right and 80 down, its left button is pressed and let go, and it
+// goes 40 left and 20 up.
 struct mouse_does { u32 when; u8 report[3]; };
 const mouse_does MOUSE_DOES[] = {
 	{ 6000, { 0, 80, 40 } }, { 6050, { 0, 80, 40 } }, { 7000, { 1, 0, 0 } },
@@ -130,7 +131,7 @@ bool mouse_event(u8 (&event)[8], u32 now)
 
 int port_start()
 {
-	mouse_begins = true;
+	mouse_begins = a2fpga_usb::usb_inputs[0].kind != 0;
 	static const u8 KEYS[] = { 0, 0, 4, 0, 0, 0, 0, 0 };
 	static const u8 PAD[] = { 1, 0x80, 0x7f, 0x81, 0x80, 0, 0, 0x20, 8, 0, 0 };
 

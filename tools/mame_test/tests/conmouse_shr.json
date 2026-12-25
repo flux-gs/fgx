@@ -1,0 +1,51 @@
+{
+ "name": "conmouse_shr",
+ "description": "conmouse on the IIgs's own screen, where the pointer is an inverted cell.  Not a gate test.",
+ "timeout_s": 90,
+ "command": "mousespeed 2; clear; echo alpha copyme omega",
+ "exit_on_prompt": false,
+ "adb_keys": [
+  [
+   500,
+   "Mouse X=32+Mouse Y=4"
+  ],
+  [
+   540,
+   "Mouse Button 0"
+  ],
+  [
+   555,
+   "Mouse Button 0"
+  ],
+  [
+   720,
+   "Option=1"
+  ],
+  [
+   760,
+   "Mouse Button 0"
+  ],
+  [
+   800,
+   "Option=0"
+  ],
+  [
+   960,
+   "Return"
+  ]
+ ],
+ "png_snaps": {
+  "moved": 530,
+  "marked": 640,
+  "pasted": 900
+ },
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "screen_contains": [
+   "copyme: not found"
+  ]
+ }
+}

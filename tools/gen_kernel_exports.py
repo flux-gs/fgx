@@ -504,6 +504,15 @@ MANIFESTS = {
         ('_Sys_IoctlArgLo', '_Sys_IoctlArgLo', 0, 'lo16'),
         ('_Sys_IoctlArgBank', '_Sys_IoctlArgBank', 0, 'lo16'),
     ],
+    # conmouse: the console's mouse.  Whose the screen is, which console is on it and
+    # which is typed into, and the clock.
+    'conmouse': [
+        ('_screenOwner', '_screenOwner', 0, 'lo16'),
+        ('_kScrBlank', '_kScrBlank', 0, 'lo16'),
+        ('_kVcActive', '_kVcActive', 0, 'lo16'),
+        ('_kVcFocus', '_kVcFocus', 0, 'lo16'),
+        ('_kSystemTicks', '_kSystemTicks', 0, 'lo16'),
+    ],
     'cda': [
         ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
         ('_screenOwner', '_screenOwner', 0, 'lo16'),

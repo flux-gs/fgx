@@ -120,7 +120,7 @@ Loadable modules other than the three pre-staged ones are placed by
 `Mod_Load` (`src/kernel/modload.s`) in banks from `Bank_Alloc`: small modules
 share one bank at build-time offsets (`tools/gen_modplace.py`), and `vfs`,
 `ufs`, `ufsprobe`, `ufsdir`, `prodos` and `prodosw` each have a bank of their
-own (`OWN_BANK`, `MOD_BANK_MAX` = 7). See [modules.md](modules.md).
+own, `ufsdir` with `conmouse` behind it (`OWN_BANK`, `MOD_BANK_MAX` = 7). See [modules.md](modules.md).
 
 ## Kernel heap
 

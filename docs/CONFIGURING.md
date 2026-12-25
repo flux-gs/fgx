@@ -217,6 +217,10 @@ keep it, put this in `/etc/rc.local`:
 
 1 and 2 have no acceleration. See `mousespeed(1)`.
 
+A USB mouse on the A2FPGA card works beside the Apple mouse, and either copies and
+pastes text on the console: drag with the left button, and press the middle or the
+right one, or Option and the button, to paste. See `conmouse(4)`.
+
 ## Blanking the screen
 
 The screen goes black when nobody has typed or moved the mouse for ten minutes,

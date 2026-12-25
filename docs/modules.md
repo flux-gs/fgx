@@ -34,7 +34,8 @@ Every directory under `src/modules/`:
 | `cda` | 0 | classic desk accessory support: patches the Desk Manager's SaveAll/RestAll so the Ctrl-OA-Esc menu restores FGX's border and text colours; `/dev/cda` | `/etc/rc.local`, off by default |
 | `klog` | 0 | `/dev/klog`, the kernel log ring for syslogd; port of 2.11BSD `usr/sys/sys/subr_log.c` | `/etc/rc` |
 | `fpsim` | 0 | the floating point simulator: one shared copy of fcc's soft double, reached through `FPSIM_TRAMP` (`$000324`); until it loads a double operation raises SIGILL (FGX's counterpart of 2.11BSD `usr/sys/pdp/mch_fpsim.s`) | `/etc/rc` |
-| `mouse` | 0 | `/dev/mouse`, the IIgs's ADB mouse as a stream of `Firm_event`s (mouse(4)), read once a tick by a firmware heartbeat task of the module's own; port of 4.4BSD-Lite2 `sys/sparc/dev/ms.c` and `event.c` | `/etc/rc` |
+| `mouse` | 0 | `/dev/mouse`, the IIgs's ADB mouse, and those on the A2FPGA card's USB port, as a stream of `Firm_event`s (mouse(4)), read once a tick by a firmware heartbeat task of the module's own; port of 4.4BSD-Lite2 `sys/sparc/dev/ms.c` and `event.c` | `/etc/rc` |
+| `conmouse` | 4 | the console's mouse while no program has `/dev/mouse` open: a pointer, and text copied and pasted (conmouse(4)).  `mouse` calls it at the drain; in `ufsdir`'s bank, behind it | `/etc/rc`, after `mouse` |
 | `random` | 0 | `/dev/random` and `/dev/urandom` (random(4)): NetBSD 4's `sys/lib/libkern/arc4random.c`, keyed from the Ensoniq's open analog input | `/etc/rc` |
 | `cardmcu` | 0 | `/dev/crypto` (crypto(4)): encryption, hashes and keys by the A2FPGA card's microcontroller; the ioctls of NetBSD 4's `sys/opencrypto/cryptodev.c`.  Registers nothing without the card | `/etc/rc` |
 | `ufsprobe` | 3 | filesystem self-tests; assembles to a bare header unless a probe gate in `cfg/system.cfg` is on, and is staged only then | `/etc/rc`, last, when present |
@@ -115,7 +116,7 @@ At boot:
    resident before `fsck`), then `a2fcon`, so that the rest of the boot is on
    the A2FPGA card where there is one, then, after the root is writable, the rest every
    machine needs in one process: `/sbin/modload bsdnet ramdisk pty klog mem
-   fpsim mouse random cardmcu $UFSPROBE`.  The modules for hardware a machine may not have -- `serial`,
+   fpsim mouse conmouse random cardmcu $UFSPROBE`.  The modules for hardware a machine may not have -- `serial`,
    `bpf`, `sscon`, `cda` -- are lines in `/etc/rc.local`, which
    `/etc/rc` sources last and which ships with `cda` on and the
    others commented out (see

@@ -37,7 +37,8 @@ DESCRIPTION
      quick as an Apple mouse.
 
      One program has the mouse at a time: a second open is refused
-     EBUSY.  Movement while nobody has it open is dropped.  When a
+     EBUSY.  While nobody has it open the console does, if
+     conmouse(4) is loaded, and else movement is dropped.  When a
      program does not read for a while the queue, of 63 events,
      fills; movement then adds up, and is reported when there is
      room.
@@ -71,7 +72,7 @@ FILES
      /dev/mouse
 
 SEE ALSO
-     cardshow(1), cardusb(1), mousespeed(1), ioctl(2), select(2), modload.conf(5)
+     cardshow(1), cardusb(1), mousespeed(1), conmouse(4), ioctl(2), select(2), modload.conf(5)
 
 BUGS
      FGX: the mouse is looked at sixty times a second, with the

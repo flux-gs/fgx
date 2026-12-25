@@ -247,6 +247,13 @@ KFAR_CON_APPLYGEOM  EQU     KFAR_SLOT0+4*93
 ; slot 94: A = 0, HDMI to the IIgs's own video (a task claims the SHR); else
 ; the card's console again.  Nothing unless a card is the primary display.
 KFAR_CON_CARDVIDEO  EQU     KFAR_SLOT0+4*94
+; slots 98-100: the console mouse (console_mark.s), for conmouse.mod.  98: A = the
+; first cell selected, X = the one after the last, Y = the pointer's + 1 or 0; 99: A = a
+; cell -> A = its character, its attributes above; 100: -> A = columns, X = rows, Y: bit 15
+; the card shows them, bit 0 output has taken marks away since the last call.  From a safe point only, D = the task's kernel page.
+KFAR_CON_MARK       EQU     KFAR_SLOT0+4*98
+KFAR_CON_CELL       EQU     KFAR_SLOT0+4*99
+KFAR_CON_SIZE       EQU     KFAR_SLOT0+4*100
 ; slots 95-97: SYS_SOUND_TICK (sound.s).  95: the heartbeat's call, an RTL when
 ; there is no routine; 96: A = offset, X = bank (0 = none), for the running
 ; task; 97: the running task execs, so its routine goes.
