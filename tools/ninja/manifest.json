@@ -620,6 +620,13 @@
    "name": "fgxmon"
   },
   {
+   "name": "fsh",
+   "tu_list": "src/userland/fsh/tu.list",
+   "pack": true,
+   "flags": "-I src/userland/fsh",
+   "gen_deps": ["src/userland/fsh/*.h"]
+  },
+  {
    "name": "ftp",
    "tu_list": "src/userland/ftp/tu.list",
    "flags": "-I src/userland/ftp",
@@ -1260,6 +1267,10 @@
   {
    "src": "bin/wget.bin",
    "dst": "disk_src/bin/wget"
+  },
+  {
+   "src": "bin/fsh.bin",
+   "dst": "disk_src/bin/fsh"
   },
   {
    "src": "bin/zsh.bin",
