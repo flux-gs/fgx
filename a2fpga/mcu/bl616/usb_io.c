@@ -406,6 +406,45 @@ ask(void)
         }
 }
 
+/* ---- the port itself ---- */
+
+#define PORTSC          (USB_AT + 0x30)
+#define CHANGED         0x2             /* something came or went, and nobody has seen to it */
+#define OTG_CSR         (USB_AT + 0x80)
+
+/*
+ * The host's start forgets what the port said before it, and what is plugged in then is
+ * never heard of again.  So whatever nobody has seen to for a while is said once more.
+ * From half a second after the start: until then the port may not have its clock.
+ */
+static void
+look(void)
+{
+        extern void usbh_hub_thread_wakeup(struct usbh_hub *hub);
+        static uint32_t then, port, otg;
+        static bool begun;
+        struct usbh_hub *root = &g_usbhost_bus[0].hcd.roothub;
+        uint32_t p, o;
+
+        if (!begun) {
+                begun = true;
+                then = now() + 400;
+        }
+        if ((int32_t)(now() - then) < 100)
+                return;
+        then = now();
+        p = getreg32(PORTSC);
+        o = getreg32(OTG_CSR);
+        if (p != port || o != otg)
+                usb_io_printf("port %08lx, %08lx\n", (unsigned long)p, (unsigned long)o);
+        else if (p & CHANGED) {
+                root->int_buffer[0] |= 1 << 1;
+                usbh_hub_thread_wakeup(root);
+        }
+        port = p;
+        otg = o;
+}
+
 /* ---- all of it ---- */
 
 int
@@ -438,6 +477,7 @@ usb_io_work(void)
 {
         if (is != HOST)
                 return;
+        look();
         strike();
         ask();
         inside = true;

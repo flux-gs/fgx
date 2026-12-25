@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""usb_on_elf.py cardmcu_bl616.elf [ms] -- the BL616's program itself, as it was linked, asked for
+"""usb_on_elf.py cardmcu_bl616.elf [ms [late]] -- the BL616's program itself, as it was linked, asked for
 its USB port and run against a made-up EHCI port with a hub, a keyboard, a mouse and a pad.
 
 It wants pip's unicorn and pyelftools.  Memory that nobody clears is full of $A5; a USB
 register that is looked at while the block has no clock ends the run, and so do an access
 to memory that is not there, a function that does not come back, and an interrupt that does
-not end.  The end is good if all three were found and what they sent came in.
+not end.  The hub is noticed `late' ms after the port was reset, 20 if it does not say; at 0 the
+driver forgets it.  The end is good if all three were found and what they sent came in.
 """
 import sys, struct, ctypes
 from elftools.elf.elffile import ELFFile
 from unicorn import *
 from unicorn.riscv_const import *
-elf = ELFFile(open(sys.argv[1], 'rb')); MS = int(sys.argv[2]) if len(sys.argv) > 2 else 6000
+elf = ELFFile(open(sys.argv[1], 'rb')); MS = int(sys.argv[2]) if len(sys.argv) > 2 else 6000; LATE = int(sys.argv[3]) if len(sys.argv) > 3 else 20
 sy = {}
 for s in elf.get_section_by_name('.symtab').iter_symbols():
     sy.setdefault(s.name, []).append((s['st_value'], s['st_size']))
@@ -50,7 +51,10 @@ def usb_r(u, o, n, d):
 def usb_w(u, o, n, v, d):
     if not glb.get(0x584, 0) >> 13 & 1: stop('STALL: write of USB register %#x without a clock' % o); return
     if o == 0x10:
-        if v & 2: v = 0; E['sts'] = 0; E['at'] = us[0] + 20000
+        if v & 2:
+            v = 0; E['sts'] = 0
+            if LATE: E['at'] = us[0] + LATE * 1000
+            else: attach()
         if v & 0x40: E['sts'] |= 0x20; v &= ~0x40
         E['cmd'] = v
     elif o == 0x14: E['sts'] &= ~(v & 0x3f)
