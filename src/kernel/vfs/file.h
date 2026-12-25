@@ -127,6 +127,15 @@
  * include/socket.s carries the same for the legacy road, so all three must
  * agree or a caller's FIONBIO simply falls through as an unknown command. */
 #define FIONBIO         0x667e
+
+/* FGX's own: a file's blocks from the SD card to the A2FPGA card's memory
+ * (ufs_ioctl).  toolchain/include/sys/ioctl.h has the same. */
+#define FIOCARD         0x6640
+struct fiocard {
+    off_t   fc_off;
+    off_t   fc_len;
+};
+#define CARDPORT        0xE0C0B2L       /* where it is read to: mmc_io.s knows it */
 #define FAPPEND         0x0008  /* Reno: O_APPEND */
 #define FCREAT          0x0200  /* Reno: O_CREAT  (01000) */
 #define FTRUNC          0x0400  /* Reno: O_TRUNC  (02000) */

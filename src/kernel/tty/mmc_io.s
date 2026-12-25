@@ -28,6 +28,8 @@ MMC_R_LBA       EQU     $0502                   ; 4 bytes, then the command,
 MMC_R_CMD       EQU     $0506
 MMC_R_STATUS    EQU     $0507                   ;   then this, which stays
 MMC_R_REASON    EQU     $0508
+MMC_R_COUNT     EQU     $0509                   ; the sectors of command 8
+MMC_R_FEAT3     EQU     $0012                   ; bit 5: there is a command 8
 MMC_ENXIO       EQU     6
 MMC_EIO         EQU     5
 
@@ -35,7 +37,7 @@ _mmcUp          DA      0                       ; mmcattach has done its work
 _mmcShut        DA      0                       ; we opened the registers: close them
 _mmcWrote       DA      0                       ; the last one was a write
 _mmcTries       DA      0
-_mmcCmd         DA      0                       ; 1 read, 2 write
+_mmcCmd         DA      0                       ; 1 read, 2 write, 8 read to the card
 _mmcLba         DS      4
 _mmcBuf         DA      0
 _mmcLeft        DA      0                       ; sectors
@@ -56,6 +58,11 @@ _mmcLeft        DA      0                       ; sectors
 ; waits for the writes to be finished, so that its own error is its own.  A read
 ; that fails is tried once more with the SD card started afresh at half the
 ; speed.  An error that stays is in the log.
+;
+; A READ TO $E0C0B2, the card's own port, is for the card's memory: command 8
+; takes the sectors there by itself, to where the picture's pointer is.  An error
+; in it is only the caller's, for the pointer has moved, and the same read to the
+; IIgs's memory is what tries again.
 ;------------------------------------------------------------------------------
 _KTty_MmcIo     MX      %00
                 PHB
@@ -140,14 +147,47 @@ _KTty_MmcIo     MX      %00
                 LDA     _mmcWrote
                 AND     _mmcCmd
                 STZ     _mmcWrote
-                BEQ     @mi_sector
+                BEQ     @mi_where
                 JSR     _Mmc_Finish
-                BCC     @mi_sector
+                BCC     @mi_where
                 LDX     #2                      ; a write's, and nobody is left
                 JSR     _Mmc_Say                ;   to tell: the log has it
                 STZ     _mmcUp
                 JSR     _Mmc_Close
                 JMP     @mi_again               ; _mmcWrote is 0 now
+
+@mi_card        LDA     #MMC_R_FEAT3
+                PHP
+                SEI
+                JSR     _Mmc_Index
+                LDAL    MMC_DATA                ; and the next one, for nothing
+                AND     #$0020
+                BNE     @mi_eight
+                PLP
+@mi_nx2         JMP     @mi_nxio
+@mi_eight       LDA     #MMC_R_COUNT
+                JSR     _Mmc_Index
+                SEP     #$20
+                MX      %10
+                LDA     _mmcLeft                ; 0 is 256
+                STAL    MMC_DATA
+                PLP
+                MX      %00
+                LDA     #8
+                STA     _mmcCmd
+                JSR     _Mmc_Ask
+                LDX     #1
+                STX     _mmcWrote               ; no write
+                BCS     @mi_c_bad
+                JMP     @mi_ok
+@mi_c_bad       STZ     _mmcUp
+                LDA     #MMC_EIO
+                JMP     @mi_err
+
+@mi_where       LDA     13,S
+                AND     #$00FF
+                CMP     #^MMC_PORT
+                BEQ     @mi_card
 @mi_sector      JSR     _Mmc_Ask
                 BCS     @mi_bad
                 LDX     _mmcBuf

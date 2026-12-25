@@ -457,6 +457,27 @@ int          *eofflagp;
  * transfer. */
 static struct buf dbuf;
 
+static int
+ufs_move(ip, addr, dblk, cnt, flags)
+struct inode *ip;
+char         *addr;
+daddr_t       dblk;
+unsigned      cnt;
+int           flags;
+{
+    dbuf.b_flags = flags | B_BUSY;
+    dbuf.b_vp = (struct vnode *)0;
+    dbuf.b_error = 0;
+    dbuf.b_addr = addr;
+    dbuf.b_bcount = cnt;
+    dbuf.b_blkno = dblk;
+    dbuf.b_dev = ip->i_devvp->v_rdev;
+    (*(ip->i_devvp->v_op->vn_strategy))(&dbuf);
+    if (dbuf.b_flags & B_ERROR)
+        return (dbuf.b_error);
+    return (0);
+}
+
 /* ufs_direct -- cnt bytes, whole blocks that follow one another on the disk
  * from dblk on, to or from the first iovec, which is moved past them. */
 static int
@@ -467,16 +488,11 @@ daddr_t       dblk;
 unsigned      cnt;
 int           flags;
 {
-    dbuf.b_flags = flags | B_BUSY;
-    dbuf.b_vp = (struct vnode *)0;
-    dbuf.b_error = 0;
-    dbuf.b_addr = uio->uio_iov->iov_base;
-    dbuf.b_bcount = cnt;
-    dbuf.b_blkno = dblk;
-    dbuf.b_dev = ip->i_devvp->v_rdev;
-    (*(ip->i_devvp->v_op->vn_strategy))(&dbuf);
-    if (dbuf.b_flags & B_ERROR)
-        return (dbuf.b_error);
+    int error;
+
+    error = ufs_move(ip, uio->uio_iov->iov_base, dblk, cnt, flags);
+    if (error)
+        return (error);
     uio->uio_iov->iov_base = &uio->uio_iov->iov_base[cnt];
     uio->uio_iov->iov_len -= cnt;
     uio->uio_resid -= cnt;
@@ -590,6 +606,63 @@ char         *cred;
         error = uiomove(&bp->b_addr[on], n, uio);
         brelse(bp);
     } while (error == 0 && uio->uio_resid > 0 && n != 0);
+    return (error);
+}
+
+/* ufs_ioctl -- FIOCARD: whole blocks of a file on the SD card, straight to the
+ * A2FPGA card's memory.  vn_ioctl lets nothing else through.
+ *
+ * NOT UPSTREAM'S: Reno has no ioctl on a regular file but FIONREAD and FIONBIO.
+ * It is ufs_read's transfer past the cache, with the card's port where the
+ * caller's buffer would be; what the cache has is written first, and stays.
+ * The structure moves on with what was done, so that after an error the caller
+ * can read(2) the rest. */
+int
+ufs_ioctl(vp, com, data, fflag, cred)
+struct vnode *vp;
+int           com;
+char         *data;
+int           fflag;
+char         *cred;
+{
+    register struct fiocard *fc;
+    struct inode *ip;
+    daddr_t       dblk;
+    int           run;
+    int           error;
+
+    ip = VTOI(vp);
+    fc = (struct fiocard *)data;
+    if (major(ip->i_devvp->v_rdev) != MMC_MAJOR)
+        return (ENOTTY);
+    if ((fflag & FREAD) == 0)
+        return (EBADF);
+    VOP_LOCK(vp);
+    vflushbuf(vp, B_SYNC);
+    error = 0;
+    while (error == 0 && fc->fc_len > 0L) {
+        error = EINVAL;
+        if (fc->fc_off < 0L || blkoff(fc->fc_off | fc->fc_len) != 0
+            || fc->fc_len > ip->i_size - fc->fc_off)
+            break;
+        run = 32;               /* others wait meanwhile, 13 ms */
+        if (fc->fc_len < (off_t)run * FS_BLKSIZE)
+            run = (int)fc->fc_len / FS_BLKSIZE;
+        error = ufs_bmapx(ip->i_devvp, ip->i_addr, lblkno(fc->fc_off), B_READ,
+                          (struct inode *)0, &dblk, &run);
+        if (error)
+            break;
+        error = EINVAL;         /* a hole */
+        if (run <= 0)
+            break;
+        error = ufs_move(ip, (char *)CARDPORT, dblk, (unsigned)run * FS_BLKSIZE,
+                         B_READ);
+        if (error)
+            break;
+        fc->fc_off += (off_t)run * FS_BLKSIZE;
+        fc->fc_len -= (off_t)run * FS_BLKSIZE;
+    }
+    VOP_UNLOCK(vp);
     return (error);
 }
 
@@ -2484,8 +2557,7 @@ struct vnodeops ufs_vnodeops = {
     ufs_setattr,        /* setattr   -- REAL as of 1.12b */
     ufs_read,           /* read      -- REAL as of 1.11b */
     ufs_write,          /* write     -- REAL as of 1.12a */
-    ufs_enotsup,        /* ioctl     -- not a device; ENOTTY once there is a
-                         *              caller that can tell the difference */
+    ufs_ioctl,          /* ioctl     -- FIOCARD alone gets here */
     ufs_select,         /* select */
     ufs_enotsup,        /* mmap      -- no VM */
     ufs_fsync,          /* fsync     -- REAL as of 1.12a */

@@ -425,6 +425,10 @@
    "name": "cryptoprobe"
   },
   {
+   "name": "fioctest",
+   "tu_list": "src/userland/fioctest/tu.list"
+  },
+  {
    "name": "sshd",
    "main": "src/userland/dropbear/svr-main.c",
    "tu_list": "src/userland/sshd/tu.list",
@@ -2012,6 +2016,10 @@
   {
    "src": "bin/cryptoprobe.bin",
    "dst": "disk_src/testbin/cryptoprobe"
+  },
+  {
+   "src": "bin/fioctest.bin",
+   "dst": "disk_src/testbin/fioctest"
   },
   {
    "src": "bin/sshd.bin",

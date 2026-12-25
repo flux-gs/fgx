@@ -28,6 +28,22 @@ DESCRIPTION
      A card can be changed while nothing on it is mounted: use it
      once, which fails, and once more.
 
+TO THE CARD'S OWN MEMORY
+     A program that shows pictures needs most of its file in the
+     A2FPGA card and not in the computer.
+
+          #include <sys/ioctl.h>
+
+          struct fiocard fc;
+          ioctl(fd, FIOCARD, &fc);
+
+     reads fc_len bytes of the open file fd from fc_off on, both
+     multiples of 1024, to where writes to the card's streaming port
+     $C0B2 would go.  The card's picture is on and its pointer, a
+     multiple of 4, is set; the pointer, fc_off and fc_len move on
+     with what was read.  The data does not pass through the IIgs: a
+     megabyte takes half a second.  The file's own offset stays.
+
 STARTING FROM IT
      If one of the partitions is active, see fdisk(8), and has a
      file system with /fgxunix on it, the boot program loads the
@@ -51,6 +67,17 @@ FILES
      /dev/mmc0, /dev/mmc0a to /dev/mmc0d
 
 DIAGNOSTICS
+     FIOCARD fails with
+
+     Inappropriate ioctl    The file is on another disk,
+     Device not configured  or the card's firmware is too old.
+     Invalid argument       There is a hole, or the end of the file,
+                            or no multiple of 1024.
+     Input/output error     A sector could not be read.  It was not
+                            tried again; read(2) the rest instead.
+
+     Everything else:
+
      Device not configured  There is no such card, nothing in its
                             slot, or no such partition.
      Input/output error     A sector could not be read in two
