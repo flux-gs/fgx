@@ -124,6 +124,8 @@ mod_init        MX      %00
                 BRA     @mi_out
 @mi_mode        JSR     _A2_Tables              ; _A2_Cells's lookups
                 JSR     _A2_Setup               ; palette, mode, a clear page
+                JSR     _A2_SetOrigin           ; 0: only Apple Reset clears the
+                                                ;   card's, and a restart is none
                 JSR     _A2_MapInit             ; the row map, identity
                 JSR     _A2_Register
                 BCS     @mi_up
