@@ -1134,32 +1134,21 @@ BANK_USER_LAST  EQU     BANK_USER_FIRST+BANK_USER_COUNT-1
 ; stack-relative addressing under M=00:
 ;
 ;   LDA  LSARGV_ARGC,S       ; 16-bit argc
-;   LDA  LSARGV_ARGV0,S      ; 16-bit ptr to argv[0]   (bank-0 address)
-;   LDA  LSARGV_ARGV0+2,S    ; 16-bit ptr to argv[1]
-;   ...
-;   LDA  LSARGV_ARGV0+2*argc,S = NULL (argv terminator)
-;   then envp[] (NULL-term) starts immediately after.
+;   argv[0] at LSARGV_ARGV0,S, argv[i] at LSARGV_ARGV0+4*i,S, a NULL, then
+;   envp[] (NULL-term) immediately after.
 ;
-; Pointers in argv[]/envp[] are 16-bit bank-0 offsets (the strings live
-; on this same stack page, copied there by the kernel from caller-bank
-; NUL-terminated source strings).  To dereference a string, build a
-; long pointer with bank=0 and use [dp]:
+; The entries are fcc far pointers, {offset16, bank, pad} with a bank of 0:
+; the strings live on this same stack, copied there by the kernel.  So argv
+; and environ are the addresses of these two arrays, and nothing is copied
+; after the kernel (toolchain/lib/libc_start.s).
 ;
-;   REP   #$30
-;   LDA   LSARGV_ARGV0,S     ; argv[0] addr
-;   STA   <dp_lo>            ; lo word of long ptr
-;   STZ   <dp_hi>            ; bank = 0 (1 byte; rest of word ignored)
-;   LDA   [<dp_lo>]          ; first byte of argv[0] string
-;
-; Total frame size budget: 256 bytes minus the runtime stack the child
-; needs at startup.  In practice ~200 B of usable strings/ptrs.  The
-; kernel rejects layouts that exceed STK_PAGE - resume_frame_size as
-; E2BIG (errno 7).
+; The whole frame may take LSARG_MAX bytes (src/kernel/far/loader.s); past it
+; exec fails with E2BIG.
 ;------------------------------------------------------------------------------
 LSARGV_ARGC     EQU     1                   ; offset from S to argc word
 LSARGV_ARGV0    EQU     3                   ; offset from S to argv[0] ptr
                                             ; (argv ptrs follow contiguously;
-                                            ;  argv[i] at LSARGV_ARGV0 + 2*i;
+                                            ;  argv[i] at LSARGV_ARGV0 + 4*i;
                                             ;  argv[argc] = NULL terminator;
                                             ;  envp[0] starts right after)
 
@@ -1173,12 +1162,10 @@ LSARGV_ARGV0    EQU     3                   ; offset from S to argv[0] ptr
 ;   saved_S+4   PB   (= child bank — last byte pulled by RTL)
 ;   saved_S+5   argc lo                        \_  reachable as 1,S
 ;   saved_S+6   argc hi                        /
-;   saved_S+7   argv[0] lo                     \_  reachable as 3,S
-;   saved_S+8   argv[0] hi                     /
-;   ...
-;   saved_S+5+2*argc      NULL lo (argv term)
-;   saved_S+6+2*argc      NULL hi
-;   saved_S+7+2*argc      envp[0] lo
+;   saved_S+7   argv[0]                        \_  reachable as 3,S
+;   ...                                        /   4 bytes each
+;   saved_S+7+4*argc      NULL (argv term)
+;   saved_S+11+4*argc     envp[0]
 ;   ...
 ;   <strings region — argv strings followed by envp strings, NUL-terminated>
 ;   stack_top  (last byte of stack page, e.g. $0032FF for PID 2)

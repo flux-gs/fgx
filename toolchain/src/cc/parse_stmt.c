@@ -9647,7 +9647,7 @@ parse_func_decl_with_spec(TypeSpec ret_t)
             die(g_cur.line, g_cur.col, "void param must be 'void *p'");
         }
         /* B-3: `char **argv` etc. parse to a real depth-2 pointer type.
-         * main()'s argv is bound in the prologue to &args_argv[0] (a real
+         * main()'s argv is bound in the prologue to args_argv (a real
          * 4-byte char**), so argv[i] resolves via ordinary depth-2 indexing. */
         LocalType ptype = type_for_decl(pt, stars, 0);
         if (ptype == LT_STRUCT &&
@@ -10020,7 +10020,7 @@ parse_func_decl_with_spec(TypeSpec ret_t)
     /* main(int argc, char **argv) binding.  When the function being
      * compiled is named "main" and has at least one int param, bind:
      *   - first int param  -> args_argc  (init at prologue from the global)
-     *   - second ptr param -> argv       (bound to &args_argv[0] at prologue)
+     *   - second ptr param -> argv       (from args_argv, likewise)
      *   - third ptr param  -> envp       (the value of environ at prologue)
      * Outside main, all stay NULL so the bindings are no-ops. */
     g_main_argc_local = NULL;
@@ -10035,7 +10035,7 @@ parse_func_decl_with_spec(TypeSpec ret_t)
                 continue;
             }
             /* argv is a real depth-2 `char **`; recognize the second magic
-             * param so emit_func_prologue can bind it to &args_argv[0]. */
+             * param so emit_func_prologue can bind it to args_argv. */
             if (g_main_argv_local == NULL && ISPTR(p->type)) {
                 g_main_argv_local = p;
                 continue;
@@ -10207,22 +10207,14 @@ parse_func_decl_with_spec(TypeSpec ret_t)
         emit_slot_sta16(g_main_argc_local, 0);
     }
 
-    /* main(int argc, char **argv) binding: bind argv = &args_argv[0], a real
-     * 4-byte char** in the param's stack slot.  Mirrors emit_addr_of_global
-     * (A=offset, bank=PHB/PHK) but stores straight into the slot since
-     * args_argv is an asm symbol, not a Global.  argv[i] then resolves via
-     * normal B-3 char** indexing; the c_argv_get shim is gone.
-     * queue 8 (G53b): the bank rides a 16-BIT word ({0,bank} — pad byte
-     * now deterministically 0) so both halves go through the far/near-
-     * gated emit_slot_sta16 with no M8 window. */
+    /* main(int argc, char **argv) binding: argv = args_argv, a char ** that
+     * start-up has pointed at the kernel's vector on the bank-0 stack.  An asm
+     * symbol, not a Global.  argv[i] then resolves via normal B-3 char**
+     * indexing. */
     if (g_main_argv_local != NULL) {
-        ir_emitf("                LDA     #0\n");
-        emit_m8();
-        ir_emitf("                PHB\n");
-        ir_record_raw(IR_POP_A, 0, 0, NULL);
-        emit_m16();
+        ir_emitf("                LDA     args_argv+2\n");
         emit_slot_sta16(g_main_argv_local, 2);
-        ir_emitf("                LDA     #args_argv\n");
+        ir_emitf("                LDA     args_argv\n");
         emit_slot_sta16(g_main_argv_local, 0);
     }
 

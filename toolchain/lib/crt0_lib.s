@@ -41,6 +41,13 @@ _crt0_lib       MX      %11
                 LDA     #_sig_tramp
                 FGX2_FARCALL _libc_start
                 JSR     _crt0_inits
+                ; main's argc, argv and envp have their places where a caller
+                ; pushes them, and main fills them in itself (parse_stmt.c).
+                ; Without this room they would be the kernel's frame.
+                TSC
+                SEC
+                SBC     #2+4+4
+                TCS
                 FGX2_FARCALL main                   ; A = exit status (RTL)
                 AND     #$00FF
                 PHA                                 ; exit(main(...)), as 2.11BSD

@@ -520,8 +520,11 @@ stack (`toolchain/lib/libc_c/exec.c`). `SYS_POSIX_SPAWN` / `SYS_POSIX_SPAWNX`
 take caller-bank vectors of 16-bit pointers; see their table entries.
 
 The kernel lays argv/envp out on the new process's bank-0 stack in BSD shape:
-`argc` at `S+1`, then `argv[i]` as 16-bit bank-0 pointers at `S+3+2i`, a NULL,
-then the envp pointers and a NULL (read by `_libc_start`, section 5.1).
+`argc` at `S+1`, then `argv[i]` as far pointers into bank 0 at `S+3+4i`, a
+NULL, then the envp pointers and a NULL (`_libc_start`, section 5.1). The whole
+frame -- the strings with their NULs, and four bytes a pointer -- may take
+`NCARGS` = 5,120 bytes (`LSARG_MAX`, `src/kernel/far/loader.s`); there is no
+limit on the number of arguments. 2.11BSD's `NCARGS` counts the strings alone.
 
 ### 4.5 file_action wire format
 
@@ -597,11 +600,10 @@ program's import tables, and continues as `_crt0_lib`. A static program
 
 1. sets `MX = %00` and seeds the soft-frame pointer (unless the loader did) and
    the program's `_fcc_dbr` from DBR;
-2. calls libc's `_libc_start` (`toolchain/lib/libc_start.s`), which copies the
-   kernel's argv frame (section 4.4) into `args_argc` / `args_argv[]`, sets
-   `__progname`, packs the environment into `args_env` and points `environ` at
-   it, stashes the data bank at DP `$B8` for signal delivery, and records
-   `_sig_tramp`'s offset;
+2. calls libc's `_libc_start` (`toolchain/lib/libc_start.s`), which takes
+   `args_argc` from the kernel's argv frame (section 4.4), points `args_argv`
+   and `environ` at its two vectors, sets `__progname`, stashes the data bank at
+   DP `$B8` for signal delivery, and records `_sig_tramp`'s offset;
 3. calls `_crt0_inits` (each linked library's `_lib_init`), then `main`;
 4. on return from `main`, flushes stdio and exits with `main`'s return value
    (`SYS_EXIT`).
@@ -609,19 +611,12 @@ program's import tables, and continues as `_crt0_lib`. A static program
 ### 5.2 argc / argv / environ
 
 fcc binds `main`'s parameters in its prologue: `argc` from `args_argc`, `argv`
-to `&args_argv[0]`, a real `char **` of 4-byte entries (`parse_stmt.c`). The
+to `args_argv`, a `char **` (`parse_stmt.c`). The
 storage is in `toolchain/lib/args_data.s`.
 
-The kernel stages at most `LSARGV_MAX` = 16 argv entries and 16 envp entries
-per exec into the new stack (`src/kernel/far/loader.s`); a string that does not
-fit makes the exec fail with `E2BIG`. libc's capacities match
-(`tools/check_argv_caps.py` holds `ARGS_MAX` equal to `LSARGV_MAX`):
-
-| Cell | Capacity |
-|------|----------|
-| `args_argv` | `ARGS_MAX` = 16 entries (`toolchain/lib/args.s`, mirrored in `libc_start.s`) |
-| `args_env` | `ARGS_ENV_MAX` = 256 bytes of packed `NAME=value` strings; an entry that does not fit ends the copy |
-| `args_envv` / `environ` | `ARGS_ENVV_MAX` = 32 entries |
+The vectors and the strings are the kernel's own, on the stack: nothing is
+copied. An exec whose arguments and environment are past `NCARGS` fails with
+`E2BIG` (section 4.4).
 
 ---
 
