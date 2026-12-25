@@ -198,10 +198,26 @@ int *p, *q;
 		}
 }
 
+/* s and a job's text, as zsh sets them. */
+static void says(s, job)
+char *s;
+int job;
+{
+	int k;
+
+	outs(s);
+	for (k = strlen(s); k < 9; k++)
+		outc(' ');
+	outs("  ");
+	outs(jobs[job].text);
+	outc('\n');
+}
+
 static void show(n, what)
 int n;
 char *what;
 {
+	static char ex[10];
 	int p, q, st, k;
 	char *t;
 
@@ -219,18 +235,19 @@ char *what;
 		else if (WIFSIGNALED(st))
 			t = signame(WTERMSIG(st));
 		else if (WEXITSTATUS(st)) {
-			outs("exit ");
 			k = WEXITSTATUS(st);
-			outn((long)k);
-			t = k < 10 ? "    " : k < 100 ? "   " : "  ";
+			strcpy(ex, "exit ");
+			t = ex + 5;
+			if (k >= 100)
+				*t++ = '0' + k / 100;
+			if (k >= 10)
+				*t++ = '0' + k / 10 % 10;
+			*t++ = '0' + k % 10;
+			*t = 0;
+			t = ex;
 		}
 	}
-	outs(t);
-	for (k = strlen(t); k < 10 && *t != ' '; k++)
-		outc(' ');
-	outc(' ');
-	outs(jobs[n].text);
-	outc('\n');
+	says(t, n);
 	jobs[n].said = jobs[n].state;
 }
 
@@ -260,10 +277,7 @@ int job;
 			j->bg = 1;
 		outc('\n');
 		outs("fsh: ");
-		outs(WIFSTOPPED(st) ? signame(WSTOPSIG(st)) : "suspended");
-		outs("  ");
-		outs(j->text);
-		outc('\n');
+		says(WIFSTOPPED(st) ? signame(WSTOPSIG(st)) : "suspended", job);
 		errflush();
 		j->said = J_STOP;
 		return 128 + SIGTSTP;
@@ -278,10 +292,7 @@ int job;
 			intr = 1;
 		} else if (n != SIGPIPE) {
 			outs("fsh: ");
-			outs(signame(n));
-			outs("  ");
-			outs(j->text);
-			outc('\n');
+			says(signame(n), job);
 			errflush();
 		}
 	}
@@ -290,17 +301,40 @@ int job;
 	return n;
 }
 
-/* Before a prompt: which jobs have ended or stopped. */
-void announce()
+volatile int chld;
+
+void onchld(n)
+int n;
+{
+	chld = 1;
+}
+
+/* What the children have done since; is there something to say? */
+int news()
 {
 	int n, st;
 
+	chld = 0;
 	while ((n = waitpid(-1, &st, WNOHANG | WUNTRACED)) > 0)
 		note(n, st);
+	for (n = 0; n < NJOB; n++)
+		if (jobs[n].state != J_FREE && jobs[n].said != jobs[n].state &&
+		    jobs[n].said != J_QUIET)
+			return 1;
+	return 0;
+}
+
+/* Which jobs have ended or stopped.  J_QUIET: a pipe that ^C or break left; nobody
+ * asks. */
+void announce()
+{
+	int n;
+
+	news();
 	for (n = 0; n < NJOB; n++) {
 		if (jobs[n].state == J_FREE || jobs[n].said == jobs[n].state)
 			continue;
-		if (mon) {
+		if (mon && jobs[n].said != J_QUIET) {
 			show(n, (char *)0);
 			errflush();
 		}
@@ -373,10 +407,9 @@ char *s, *cmd;
 int b_jobs(a)
 char **a;
 {
-	int n, st;
+	int n;
 
-	while ((n = waitpid(-1, &st, WNOHANG | WUNTRACED)) > 0)
-		note(n, st);
+	news();
 	for (n = 0; n < NJOB; n++)
 		if (jobs[n].state != J_FREE && (jobs[n].bg || jobs[n].state == J_STOP)) {
 			show(n, (char *)0);

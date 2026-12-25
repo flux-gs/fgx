@@ -72,7 +72,9 @@ char **a;
 {
 	static char d[MAXPATHLEN];
 	char *to, *old;
+	int back, n;
 
+	back = 0;
 	to = a[1];
 	if (to == 0 && (to = getvar("HOME", 4)) == 0)
 		return bad("cd", "no home directory", (char *)0);
@@ -81,10 +83,7 @@ char **a;
 			to = getvar("PWD", 3);
 		if (to == 0)
 			return 1;
-		if (interactive) {
-			outs(to);
-			outc('\n');
-		}
+		back = 1;
 	}
 	if (chdir(to) < 0)
 		return bad("cd", errname(errno), to);
@@ -94,6 +93,17 @@ char **a;
 	}
 	if (getwd(d))
 		setvar("PWD", 3, d, 1);
+	if (back && interactive) {
+		to = d;
+		old = getvar("HOME", 4);
+		n = old ? strlen(old) : 0;
+		if (n > 1 && strncmp(d, old, n) == 0 && (d[n] == 0 || d[n] == '/')) {
+			outc('~');
+			to = d + n;
+		}
+		outs(to);
+		outc('\n');
+	}
 	return 0;
 }
 
@@ -284,6 +294,15 @@ char **a;
 			return bad("read", "bad option", *a);
 	n = got = 0;
 	flush();
+	if (isatty(0)) {			/* a read of a terminal goes on after ^C */
+		fd_set in;
+
+		FD_ZERO(&in);
+		FD_SET(0, &in);
+		while (select(1, &in, (fd_set *)0, (fd_set *)0, (struct timeval *)0) < 0)
+			if (intr || errno != EINTR)
+				return 1;
+	}
 	for (;;) {
 		k = read(0, &c, 1);
 		if (k < 0 && errno == EINTR && !intr)
@@ -425,7 +444,7 @@ char **a;
 	return 0;
 }
 
-static int b_source(a)
+int b_source(a)
 char **a;
 {
 	struct frame *f;
@@ -518,18 +537,14 @@ char **a;
 	case 'l':
 		if (interactive && !leaving && stopped()) {
 			complain("you have suspended jobs.", (char *)0);
-			leaving = 2;
+			leaving = 3;
 			return 1;
 		}
 		finish(a[1] ? atoi(a[1]) : status);
 	case 'f':
 		return s[1] == 'g' ? b_fg(a) : 1;
 	case 'h':
-#ifdef EDIT
 		return b_history(a);
-#else
-		return 0;
-#endif
 	case 'j':
 		return b_jobs(a);
 	case 'k':

@@ -16,6 +16,7 @@
 #include <sys/wait.h>
 #include <sys/ioctl.h>
 #include <sys/time.h>
+#include <time.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <pwd.h>
@@ -28,10 +29,12 @@
 #include <dirent.h>
 #define direct dirent
 #define setpgrp(p, g) setpgid(p, g)
+#define getpgrp(p) getpgid(p)
 #define vfork() fork()			/* a debugger's compiler is not vfork's friend */
 #else
 #include <sys/dir.h>
 #include <sgtty.h>
+int getpgrp(int pid);
 int setpgrp(int pid, int pgrp);
 int killpg(int pgrp, int sig);
 int umask(int mask);
@@ -83,6 +86,7 @@ int umask(int mask);
 #define PI_MULTI 1			/* more than one part */
 #define PI_NOT	2			/* ! */
 #define PI_BLOCK 4			/* a part is not a plain command */
+#define PI_IN	8			/* it is in a block itself */
 #define EL_LAST	1
 #define EL_PLAIN 2
 
@@ -126,6 +130,7 @@ struct frame {
 #define J_RUN	1
 #define J_STOP	2
 #define J_DONE	3
+#define J_QUIET	4
 
 struct proc {
 	int pid;
@@ -209,6 +214,9 @@ int waitfor(int job);
 int waitpid1(int pid);
 void note(int pid, int st);
 void announce(void);
+int news(void);
+void onchld(int n);
+extern volatile int chld;
 int stopped(void);
 void hangup(void);
 int b_jobs(char **a), b_fg(char **a), b_kill(char **a), b_wait(char **a);
@@ -217,9 +225,11 @@ int b_jobs(char **a), b_fg(char **a), b_kill(char **a), b_wait(char **a);
 int isbuiltin(char *s);
 int builtin(int which, char **a, int n);
 extern int leaving;
+int b_source(char **a);
 
 /* fsh.c */
 int getcmd(struct frame *f);
+void catch(int sig, void (*f)());
 
 /* out.c */
 void outc(int c);
@@ -238,3 +248,21 @@ void ttypgrp(int pgrp);
 void ttysave(void);
 void ttyback(void);
 void ttyjob(int job, int save);
+
+/* edit.c, hist.c, comp.c, prompt.c: a shell that someone types at. */
+#define NLINE	1024
+#define NHIST	5120
+#define NPROMPT	200
+extern char line[], hist[], pbuf[];
+extern int len, cur, cols, lines, pwide, bracket;
+int edline(void);
+void list(int n);
+void replace(int from, char *s);
+void ring(void);
+int hlast(void), hprev(int at), hnext(int at);
+void hload(void);
+void hadd(char *s);
+int b_history(char **a);
+void complete(int only);
+char *biname(int i);
+void prompt(char *s);

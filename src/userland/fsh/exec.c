@@ -23,7 +23,7 @@ static struct redir rd[NREDIR];
 static char *asg[NASG];
 static int nrd, nas;
 static int pin, pout, nextpin;		/* the command's ends of the pipe, or -1 */
-static int cur;				/* the job being made, or -1 */
+static int curjob;				/* the job being made, or -1 */
 static int bg, el, stat0;		/* &; the part's EL_; the status is there */
 static int textat, textn;
 
@@ -45,6 +45,7 @@ int type;
 	f->st = 0;
 	f->nsave = 0;
 	f->a = -1;
+	f->b = f->c = 0;
 	return f;
 }
 
@@ -69,6 +70,8 @@ void pop()
 	f = &fr[--nfr];
 	flush();
 	putback(f);
+	if (f->type == F_PIN && f->a >= 0)
+		jobs[f->a].said = J_QUIET;
 	if (f->type == F_SRC) {
 		if (f->a >= 0)
 			close(f->a);
@@ -204,14 +207,15 @@ void child(job, bg)
 int job, bg;
 {
 	if (mon) {
-		setpgrp(0, jobs[job].pgrp);
 		if (!bg && jobs[job].pgrp == 0)
 			ttypgrp(getpid());
+		setpgrp(0, jobs[job].pgrp ? jobs[job].pgrp : getpid());
 	}
 	signal(SIGINT, SIG_DFL);
 	signal(SIGQUIT, SIG_DFL);
 	signal(SIGTERM, SIG_DFL);
 	signal(SIGHUP, SIG_DFL);
+	signal(SIGCHLD, SIG_DFL);
 	signal(SIGTSTP, SIG_DFL);
 	signal(SIGTTIN, SIG_DFL);
 	signal(SIGTTOU, SIG_DFL);
@@ -233,7 +237,7 @@ int job, bg;
 			child(job, bg);
 		subsh = 1;
 		interactive = mon = 0;
-		cur = -1;
+		curjob = -1;
 		return 0;
 	}
 	if (job >= 0)
@@ -263,6 +267,7 @@ int n, tick, *pid;
 		return p[0];
 	}
 	signal(SIGINT, SIG_DFL);
+	signal(SIGCHLD, SIG_DFL);
 	close(p[0]);
 	if (p[1] != 1) {
 		dup2(p[1], 1);
@@ -299,7 +304,7 @@ static void closepipes()
 	pout = nextpin = -1;
 }
 
-/* The program av[], as part of the job cur; inplace: instead of this shell. */
+/* The program av[], as part of the job curjob; inplace: instead of this shell. */
 static void launch(inplace)
 int inplace;
 {
@@ -316,10 +321,10 @@ int inplace;
 			return;
 		}
 		if (pid > 0) {
-			addproc(cur, pid, 0);
+			addproc(curjob, pid, 0);
 			return;
 		}
-		child(cur, bg);
+		child(curjob, bg);
 	}
 	if (nextpin >= 0)
 		close(nextpin);
@@ -380,20 +385,18 @@ int n, again;
 	return 1;
 }
 
-/* A command stopped in a loop.  A second shell gets the rest of the loop and waits
- * for the command's status on a pipe (note() in job.c writes it); this one goes on
- * after the loop.  So `fg' finishes the loop, as in zsh. */
-static void stoploop()
+/* A command stopped in a loop or another block.  A second shell gets the rest of the
+ * line and waits for the command's status on a pipe (note() in job.c writes it); this
+ * one is done with the line.  So `fg' finishes the loop, as in zsh. */
+static void stopblock()
 {
-	int i, loop, p[2], pid;
+	int end, p[2], pid;
 	char c;
 
-	loop = -1;
-	for (i = nfr - 1; i >= 0 && fr[i].type != F_SRC; i--)
-		if (fr[i].type == F_LOOP || fr[i].type == F_FOR)
-			loop = i;
-	if (loop < 0 || !mon || pipe(p) < 0)
+	if (!mon || pipe(p) < 0)
 		return;
+	for (end = pc; steps[end].op != S_END; end++)
+		;
 	flush();
 	if ((pid = fork()) < 0) {
 		close(p[0]);
@@ -401,7 +404,7 @@ static void stoploop()
 		return;
 	}
 	if (pid == 0) {
-		child(cur, 1);
+		child(curjob, 1);
 		subsh = 1;
 		interactive = mon = 0;
 		close(p[1]);
@@ -410,15 +413,15 @@ static void stoploop()
 			;
 		close(p[0]);
 		status = c & 255;
-		stop = fr[loop].end + 1;
+		stop = end;
 		return;
 	}
 	close(p[0]);
 	fcntl(p[1], F_SETFD, FD_CLOEXEC);
-	addproc(cur, pid, 1);
-	jobs[cur].rest = p[1];
-	pc = fr[loop].end + 1;
-	while (nfr > loop)
+	addproc(curjob, pid, 1);
+	jobs[curjob].rest = p[1];
+	pc = end;
+	while (fr[nfr - 1].type != F_SRC)
 		pop();
 }
 
@@ -434,10 +437,10 @@ int run()
 	static struct frame keep;		/* a built-in's own redirections */
 	struct step *s;
 	struct frame *f;
-	int i, n, p[2], which;
+	int i, i0, n, p[2], which, blk;
 	char *t;
 
-	pin = pout = nextpin = cur = -1;
+	pin = pout = nextpin = curjob = -1;
 	for (;;) {
 		if (intr || xfail) {
 			/* ^C, or an expansion that failed: the line is over. */
@@ -455,7 +458,7 @@ int run()
 			}
 			status = n ? 128 + SIGINT : 1;
 			intr = xfail = 0;
-			stop = cur = -1;
+			stop = curjob = -1;
 			pc = fr[0].np;
 			steps[pc].op = S_END;
 		}
@@ -525,17 +528,17 @@ int run()
 			}
 			break;
 		case S_PIPE:
-			pin = pout = nextpin = cur = -1;
+			pin = pout = nextpin = curjob = -1;
 			stat0 = 0;
 			textat = s[1].a;
 			textn = s[1].n;
-			if (s->n & PI_MULTI && (cur = newjob(textat, textn)) < 0)
+			if (s->n & PI_MULTI && (curjob = newjob(textat, textn)) < 0)
 				xfail = 1;
 			break;
 		case S_ELEM:
 			newcmd();
 			el = s->n;
-			if (cur < 0)
+			if (curjob < 0)
 				break;
 			if (!(el & EL_LAST)) {
 				if (pipe(p) < 0) {
@@ -553,16 +556,16 @@ int run()
 				 * while read x' can set variables, as in zsh. */
 				if ((f = push(F_PIN)) == 0)
 					break;
-				f->a = cur;
+				f->a = curjob;
 				f->end = s->a;	/* this pipe's S_PEND, not one in it */
-				cur = -1;
+				curjob = -1;
 				save(f, 0);
 				dup2(pin, 0);
 				close(pin);
 				pin = -1;
 				break;
 			}
-			n = second(cur, 0);
+			n = second(curjob, 0);
 			if (n == 0) {
 				close(nextpin);
 				if (pin >= 0) {
@@ -650,13 +653,13 @@ int run()
 				stat0 = 1;		/* PEND leaves the status be */
 				break;
 			}
-			if (cur < 0 && !tail(pc) && (cur = newjob(textat, textn)) < 0) {
+			if (curjob < 0 && !tail(pc) && (curjob = newjob(textat, textn)) < 0) {
 				xfail = 1;
 				break;
 			}
 			stat0 = 0;
 			if (which >= 0) {
-				n = second(cur, bg);
+				n = second(curjob, bg);
 				if (n == 0) {
 					if (nextpin >= 0)
 						close(nextpin);
@@ -669,26 +672,27 @@ int run()
 					finish(builtin(which, av, ac));
 				}
 			} else
-				launch(cur < 0);
+				launch(curjob < 0);
 			closepipes();
 			break;
 		case S_PEND:
 			if (fr[nfr - 1].type == F_PIN && fr[nfr - 1].end == pc - 1) {
-				cur = fr[nfr - 1].a;
+				curjob = fr[nfr - 1].a;
+				fr[nfr - 1].a = -1;
 				pop();
 				stat0 = 1;
 			}
-			if (cur >= 0 && bg) {
-				jobs[cur].bg = 1;
+			if (curjob >= 0 && bg) {
+				jobs[curjob].bg = 1;
 				for (i = 0; i < NPROCS; i++)
-					if (proct[i].job == cur && proct[i].state)
+					if (proct[i].job == curjob && proct[i].state)
 						lastbg = proct[i].pid;
 				if (mon) {
 					outc('[');
-					outn((long)cur + 1);
+					outn((long)curjob + 1);
 					outc(']');
 					for (i = 0; i < NPROCS; i++)
-						if (proct[i].job == cur && proct[i].state) {
+						if (proct[i].job == curjob && proct[i].state) {
 							outc(' ');
 							outn((long)proct[i].pid);
 						}
@@ -696,19 +700,26 @@ int run()
 					errflush();
 				}
 				status = 0;
-			} else if (cur >= 0) {
-				i = waitfor(cur);
+			} else if (curjob >= 0) {
+				/* This pipe's S_PIPE: is it in a block? */
+				for (i = pc - 2; steps[i].op != S_PIPE || steps[i].a != pc; i--)
+					;
+				blk = steps[i].n & PI_IN;
+				i = waitfor(curjob);
 				if (!stat0)
 					status = i;
-				if (jobs[cur].state == J_STOP)
-					stoploop();
+				if (jobs[curjob].state == J_STOP && blk) {
+					stopblock();
+					if (pc != s - steps + 1)
+						break;
+				}
 			}
 			for (i = pc - 1; steps[i].op != S_PIPE || steps[i].a != pc; i--)
 				if (i == 0)
 					break;
 			if (steps[i].op == S_PIPE && steps[i].a == pc && steps[i].n & PI_NOT)
 				status = !status;
-			cur = -1;
+			curjob = -1;
 			bg = 0;
 			break;
 		case S_IFOK:
@@ -769,6 +780,8 @@ int run()
 			pop();
 			break;
 		case S_SUB:
+			for (i0 = pc - 1; steps[i0].op != S_PIPE; i0--)
+				;
 			if (tail(s->a))
 				break;		/* this one is a second shell already */
 			if ((i = newjob(textat, textn)) < 0) {
@@ -783,10 +796,10 @@ int run()
 			pc = s->a;
 			if (n > 0) {
 				status = waitfor(i);
-				if (jobs[i].state == J_STOP) {
-					cur = i;
-					stoploop();
-					cur = -1;
+				if (jobs[i].state == J_STOP && steps[i0].n & PI_IN) {
+					curjob = i;
+					stopblock();
+					curjob = -1;
 				}
 			}
 			break;

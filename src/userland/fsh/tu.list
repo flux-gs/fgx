@@ -8,3 +8,7 @@ src/userland/fsh/job.c
 src/userland/fsh/builtin.c
 src/userland/fsh/tty.c
 src/userland/fsh/out.c
+src/userland/fsh/edit.c
+src/userland/fsh/hist.c
+src/userland/fsh/comp.c
+src/userland/fsh/prompt.c

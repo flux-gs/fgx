@@ -39,6 +39,7 @@ struct ctx {
 	int andor;			/* the && or || to be told where to go */
 	int red;			/* S_RED of the block it is, in the one below */
 	int a, b, c;
+	char loop;			/* C_DO: a while's */
 };
 
 char src[NSRC], text[NTEXT];
@@ -58,7 +59,8 @@ static char *alname[4];
 static int nal;
 static int alnext;			/* the last one ended in a space: src[] left there */
 
-static char *kinds[] = { "", "if", "then", "else", "while", "do", "subsh", "cursh" };
+static char outer[64];
+static char *kinds[] = { "", "if", "then", "else", "while", "for", "subsh", "cursh" };
 static char *words[] = { "if", "then", "elif", "else", "fi", "while", "until",
 	"for", "do", "done", "{", "}", "!", "case", "select", "function", "repeat",
 	"foreach", "[[", "esac", 0 };
@@ -318,7 +320,7 @@ int type;
 	} else
 		cx++;
 	cx->type = type;
-	cx->some = 0;
+	cx->some = cx->loop = 0;
 	cx->list = cx->pipe = cx->elem = cx->andor = -1;
 	cx->b = -1;
 }
@@ -329,7 +331,7 @@ static void begin()
 	if (cx->list < 0)
 		cx->list = emit(S_LIST, 0, 0);
 	if (cx->pipe < 0) {
-		cx->pipe = emit(S_PIPE, 0, 0);
+		cx->pipe = emit(S_PIPE, cx == ctx ? 0 : PI_IN, 0);
 		emit(S_TEXT, 0, (int)(tok0 - src));
 	}
 	if (cx->elem < 0)
@@ -554,8 +556,6 @@ again:
 				if (need)
 					openkind = cx->andor < 0 ? "pipe" :
 					    steps[cx->andor].op == S_IFBAD ? "cmdand" : "cmdor";
-				else
-					openkind = kinds[cx->type & 7];
 				goto more;
 			}
 			emit(S_END, 0, 0);
@@ -748,6 +748,7 @@ again:
 				goto syntax;
 			cx->c = emit(cx->c, 0, 0);
 			cx->type = C_DO;
+			cx->loop = 1;
 			cx->some = 0;
 			continue;
 		case 9:				/* done */
@@ -806,6 +807,15 @@ more:
 	}
 	nsteps = np0;
 	ntext = nt0;
+	/* As zsh's prompt says it: all that is open, the outermost first. */
+	outer[0] = 0;
+	for (n = 1; &ctx[n] <= cx && strlen(outer) < sizeof outer - 20; n++) {
+		strcat(outer, kinds[ctx[n].loop ? C_WHILE : ctx[n].type & 7]);
+		if (&ctx[n] < cx || *openkind)
+			strcat(outer, " ");
+	}
+	strcat(outer, openkind);
+	openkind = outer;
 	return P_MORE;
 syntax:
 	if (bad)
