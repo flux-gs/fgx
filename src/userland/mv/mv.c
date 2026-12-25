@@ -146,8 +146,12 @@ int move(source, target)
 		    query("remove %s? ", target) == 0)
 			return (1);
 		if (access(target, 2) < 0 && !fflag && isatty(fileno(stdin))) {
-			if (query("override protection %o for %s? ",
-			  s2.st_mode & MODEBITS, target) == 0)
+			char mode[8];
+
+			/* FGX: query's arguments are pointers, twice the size of an int */
+			sprintf(mode, "%o", s2.st_mode & MODEBITS);
+			if (query("override protection %s for %s? ",
+			  mode, target) == 0)
 				return (1);
 		}
 	}
@@ -233,7 +237,7 @@ int move(source, target)
 		(void) utimes(target, tv);
 		goto cleanup;
 	}
-	mv_error("%s: unknown file type %o", source, s1.st_mode);
+	fprintf(stderr, "mv: %s: unknown file type %o\n", source, s1.st_mode);
 	return (1);
 
 cleanup:
@@ -282,6 +286,8 @@ int mv_error(fmt, a1, a2)
 int Perror2(s, msg)
 	char *s, *msg;
 {
-	fprintf(stderr, "mv: %s: %s\n", s, msg);
+	/* one line in two parts, so that no path-sized buffer is on the stack */
+	fprintf(stderr, "mv: %s: ", s);
+	perror(msg);
 	return (0);
 }
