@@ -1568,6 +1568,33 @@ _cfp404         LDAL    _frnDstOff              ; core static; bank byte patched
                 REP     #$20
                 MX      %00
                 PLA                             ; A = count, read from OUR bank
+@los_bss_32     CMP     #32                     ; 32 bytes a turn: 3.5 cycles a
+                BCC     @los_bss_wL             ;   byte where a word a turn is 12
+                STZ:    $0000,X
+                STZ:    $0002,X
+                STZ:    $0004,X
+                STZ:    $0006,X
+                STZ:    $0008,X
+                STZ:    $000A,X
+                STZ:    $000C,X
+                STZ:    $000E,X
+                STZ:    $0010,X
+                STZ:    $0012,X
+                STZ:    $0014,X
+                STZ:    $0016,X
+                STZ:    $0018,X
+                STZ:    $001A,X
+                STZ:    $001C,X
+                STZ:    $001E,X
+                TAY
+                TXA
+                CLC
+                ADC     #32
+                TAX
+                TYA
+                SEC
+                SBC     #32
+                BRA     @los_bss_32
 @los_bss_wL     CMP     #2
                 BCC     @los_bss_tail
                 STZ:    $0000,X

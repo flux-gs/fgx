@@ -1216,6 +1216,19 @@ def main():
         trailer = dyn_trailer(block(b"IMPS", resolver.pack()))
         flags |= DYN_FLAG
 
+    # "bss": "tail": a data segment's zeros at its end are bss, which the loader
+    # clears, so the file and the read are that much shorter.  A reloc's bytes
+    # stay.  fgx_dyn asks for it; ld.mod, which loads the libraries, has no bss.
+    for i, s in enumerate(segs):
+        if s.get("bss", 0) != "tail":
+            continue
+        s["bss"] = 0
+        end = len(bytes(seg_data[i]).rstrip(b"\0"))
+        end = max([end, 1] + [off + 4 for src, off, _t, _p in relocs if src == i])
+        if end < len(seg_data[i]):
+            s["bss"] = len(seg_data[i]) - end
+            seg_data[i] = seg_data[i][:end]
+
     out = bytearray()
     out += FGX3_MAGIC if fmt == "FGX3" else FGX2_MAGIC
     out += b'\x00\x00'                                  # reserved
