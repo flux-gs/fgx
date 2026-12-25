@@ -385,6 +385,20 @@ fail(what)
     exit(1);
 }
 
+static void
+room(where, need)
+char *where;
+long need;
+{
+    struct statfs fs;
+
+    if (statfs(where, &fs) == 0 && fs.f_bavail < need) {
+        fprintf(stderr, "reimage: %ld KB are needed on %s and %ld are free\n",
+            need, fs.f_mntonname, fs.f_bavail);
+        exit(1);
+    }
+}
+
 #define NARG 7
 
 static void
@@ -448,11 +462,18 @@ update()
         }
         switch (line[0]) {
         case 's':
-            if (statfs("/", &fs) == 0 && fs.f_bavail < atol(w[1])) {
-                fprintf(stderr, "reimage: %s KB are needed and %ld are free\n",
-                    w[1], fs.f_bavail);
-                exit(1);
+            left = atol(w[1]);
+            if (n == 4) {               /* the second place may be the first */
+                static char root[MNAMELEN];
+
+                if (statfs("/", &fs) == 0)
+                    strcpy(root, fs.f_mntonname);
+                if (statfs(w[2], &fs) == 0 && strcmp(root, fs.f_mntonname) != 0)
+                    room(w[2], atol(w[3]));
+                else
+                    left += atol(w[3]);
             }
+            room("/", left);
             break;
         case 'd':
             if (mkdir(p, 0755) < 0 && errno != EEXIST)

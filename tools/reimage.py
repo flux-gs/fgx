@@ -28,7 +28,8 @@ POST carries the machine's /etc/manifest and is answered with what differs
 between that and the image, file by file: lines, each a letter and its
 arguments, and after an `f' line the file's bytes.
 
-    s kb                              this much room is needed
+    s kb path more                    kb are needed on the root, and more where path is,
+                                      which may be a link to another disk
     # text                            for the person watching
     ! text                            this cannot be done
     d mode uid gid path               make the directory
@@ -58,6 +59,7 @@ import fgxfs
 BLK, RUN = fgxfs.DEV_BSIZE, 16
 MANIFEST = "/etc/manifest"
 EDITED = ("/etc/", "/root/", "/home/", "/var/", "/usr/adm/")
+SHOWS = "/usr/fgx/lib/shows"
 TESTS = ("/testbin", "/testdata")
 RESTART = ("/fgxunix", "/lib/", "/netnix", "/sbin/init")    # read at boot only
 
@@ -171,6 +173,7 @@ def changes(path, old, skip=()):
         return b"# it is the same already\n.\n"
 
     sent, dirs, body, put, rest = 0, [], [], [], []
+    room, shows = 64, 0
     for p in new:
         line, what = names[p]
         w = line.split(" ")
@@ -180,6 +183,10 @@ def changes(path, old, skip=()):
                         .encode() + data)
             put.append(f"m {crc(p)} {p}\n")
             sent += len(data)
+            if p.startswith(SHOWS + "/"):
+                shows += len(data) // 1024 + 2
+            else:
+                room += len(data) // 1024 + 2
         elif w[0] == "d":
             dirs.append(line + "\n")
         else:
@@ -194,8 +201,8 @@ def changes(path, old, skip=()):
     rest.append(f"m - {MANIFEST}\n")
     if any(p.startswith(RESTART) for p in new + gone):
         rest.append("r\n")
-    room = sum((len(b) + 2047) // 1024 for b in body) + 64
-    head = [f"s {room}\n", f"# {len(put)} files, {sent // 1024} KB; "
+    room += len(text) // 1024 + 2
+    head = [f"s {room} {SHOWS} {shows}\n", f"# {len(put)} files, {sent // 1024} KB; "
             f"{len(gone)} to remove\n"]
     return b"".join([s.encode() for s in head + dirs] + body +
                     [s.encode() for s in put + rest] + [b".\n"])
