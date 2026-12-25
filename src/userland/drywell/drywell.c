@@ -606,11 +606,13 @@ static int
 load()
 {
 	static unsigned char head[10];
-	long at, len;
+	long at, len, n, all, got = 0;
 	char *p;
-	int kind, n;
+	int kind;
 	long room;
 
+	all = lseek(fd, 0L, 2);
+	lseek(fd, 0L, 0);
 #define IS(a)	p = (char *)a; room = sizeof a; break
 	for (;;) {
 		if (take(head, 10) < 0)
@@ -618,9 +620,14 @@ load()
 		kind = head[0];
 		at = *(long *)&head[2];
 		len = *(long *)&head[6];
+		if (head[1])
+			card_even(fd);
 		p = NULL;
 		switch (kind) {
-		case 0xFF: return (0);
+		case 0xFF:
+			card_loaded();
+			card_bar(23, 0, 0, 0L, 0L);
+			return (0);
 		case 22: IS(colors);
 		case 40: IS(ground);
 		case 41: IS(things);
@@ -637,6 +644,7 @@ load()
 				memcpy((char *)card_buf, (char *)colors, 512);
 				card_palette(1);
 				card_text(72, 21, 0xEC, 0, CF_CLEAR, "D R Y W E L L");
+				card_bar(23, 0xEC, 0xE8, 0L, all);
 			}
 			continue;
 		}
@@ -648,16 +656,18 @@ load()
 		else if (kind == 17)
 			at = song + TUNE_AT;
 		for (; len > 0; len -= n, at += n) {
-			n = len > 4096 ? 4096 : (int)len;
-			if (take(card_buf, n) < 0)
+			room = kind < 16 ? 32768L : 4096;
+			n = len > room ? room : len;
+			if (kind < 16 ? card_load(fd, at, n) < 0 : take(card_buf, (int)n) < 0)
 				return (-1);
 			yield();		/* others have work too */
+			card_bar(23, 0xEC, 0xE8, got += n, all);
 			if (kind < 16)
-				card_stream(at, n);
-			else if (kind == 17)
-				memcpy((char *)at, card_buf, n);
+				continue;
+			if (kind == 17)
+				memcpy((char *)at, card_buf, (int)n);
 			else if (snd_bank)
-				tune_ram((unsigned)at, n);
+				tune_ram((unsigned)at, (int)n);
 		}
 		if (kind < 16) {
 			card_wait();

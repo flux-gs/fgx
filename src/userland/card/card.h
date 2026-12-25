@@ -55,6 +55,9 @@ void card_regs(int index, int n);	/* card_buf to register file */
 void card_reg(int index, int v);
 int  card_get(int index);
 void card_stream(long at, int n);	/* card_buf to the stream's target */
+int  card_load(int fd, long at, long n);	/* a file's bytes, ditto; 0 or -1 */
+void card_loaded(void);			/* its memory back */
+void card_even(int fd);			/* the file to a multiple of 1,024 */
 void card_target(int t);
 void card_blit(int op, int dx, int dy, int w, int h, int sx, int sy, int c);
 void card_letters(int op, int x, int y, int h, int sy, int c, unsigned char *s, int n);

@@ -8,7 +8,7 @@ building FGX does not: the files are committed, as cardshow's pictures are.
 THE CLOCK.  One tick is 1/60 s.  The music and the picture are worked out for
 the same ticks: a shot's sound is a note.
 
-THE FILE is chunks: a type byte, a zero, the address (4 bytes, little-endian),
+THE FILE is chunks: a type byte, a zero (or 1: see align()), the address (4 bytes, little-endian),
 the length (4 bytes), and that many bytes.
 
     0        rows of the card's bitmap, at the address
@@ -295,6 +295,22 @@ def chunk(kind, at, data):
     return struct.pack("<BBII", kind, 0, at, len(data)) + bytes(data)
 
 
+def align(out):
+    """The file with every long chunk for the card's memory at a multiple of 1,024, from where
+    the SD card can give it to the card without the IIgs (mmc(4), FIOCARD)."""
+    new, at = bytearray(), 0
+    while at < len(out):
+        kind, _, to, n = struct.unpack_from("<BBII", out, at)
+        assert not out[at + 1], "done already"
+        new += out[at:at + 10]
+        if kind < 16 and n >= 4096 and to % 4 == 0:
+            new[-9] = 1
+            new += bytes(-len(new) % 1024)
+        new += out[at + 10:at + 10 + n]
+        at += 10 + n
+    return bytes(new)
+
+
 # What moves by itself: the layers' places, and the rows' effects.
 B, A, C = 0, 1, 2
 ACROSS, DOWN, PAN, PHASE, LAYERS, CELLREG, LINES, FADE = 0, 3, 6, 7, 8, 9, 10, 11
@@ -472,7 +488,7 @@ class Show:
                               ("cells", len(self.cells), 1024), ("bytes of music", len(song) + len(self.blob), 65500),
                               ("bytes stored at once", max([n for *_, n in stores] or [0]), 4096)):
             assert n <= most, "%d %s, and there is room for %d" % (n, what, most)
-        return out
+        return align(out)
 
     def previews(self, where, more=()):
         where.mkdir(parents=True, exist_ok=True)

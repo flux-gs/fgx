@@ -259,56 +259,17 @@ long len;
 	return (len <= room ? p : NULL);
 }
 
-/*
- * The file comes in pieces as large as this, to a bank of its own while it loads: most of
- * it goes on to the card's memory, and an SD card that is asked for a little at a time, with
- * something else in between, takes its time for each.
- */
-#define PIECE	31744			/* an int, and a multiple of 1,024 */
+#define PIECE	32768L			/* to the card */
 #define HALF	16384			/* four are a bank */
-static unsigned long lbuf;
-
-/* n bytes, a multiple of 16 or the last ones, from a bank's beginning to the card. */
-int ld_n, ld_b;				/* not static, for the asm */
-
-static void
-stream(from, at, n)
-unsigned long from;
-long at;
-int n;
-{
-	card_wr(3, (int)at & 0xFF);
-	card_wr(4, (int)(at >> 8) & 0xFF);
-	card_wr(6, (int)(at >> 16) & 0x0F);
-	ld_n = n & ~15;
-	ld_b = (int)(from >> 16);
-	if (ld_n)
-		__asm("PHB", "LDY ld_n", "SEP #$20", "MX %10", "LDA ld_b", "PHA", "PLB", "LDX #0",
-		    "@l_l", "LDA |0,X", "STAL $E0C0B2", "LDA |1,X", "STAL $E0C0B2",
-		    "LDA |2,X", "STAL $E0C0B2", "LDA |3,X", "STAL $E0C0B2",
-		    "LDA |4,X", "STAL $E0C0B2", "LDA |5,X", "STAL $E0C0B2",
-		    "LDA |6,X", "STAL $E0C0B2", "LDA |7,X", "STAL $E0C0B2",
-		    "LDA |8,X", "STAL $E0C0B2", "LDA |9,X", "STAL $E0C0B2",
-		    "LDA |10,X", "STAL $E0C0B2", "LDA |11,X", "STAL $E0C0B2",
-		    "LDA |12,X", "STAL $E0C0B2", "LDA |13,X", "STAL $E0C0B2",
-		    "LDA |14,X", "STAL $E0C0B2", "LDA |15,X", "STAL $E0C0B2",
-		    "REP #$20", "MX %00", "TXA", "CLC", "ADC #16", "TAX", "TYA", "SEC", "SBC #16",
-		    "TAY", "SEP #$20", "MX %10", "BEQ @l_z", "BRL @l_l", "@l_z", "PLB",
-		    "REP #$20", "MX %00");
-	for (; ld_n < n; ld_n++)
-		card_wr(2, ((unsigned char *)from)[ld_n]);
-}
 
 static int
 load()
 {
 	static unsigned char head[10];
-	long at, len, got, togo;
+	long at, len, got, togo, n;
 	char *p;
-	int kind, n, k;
+	int kind, k;
 
-	if (lbuf == 0 && (lbuf = (unsigned long)malloc(65536L)) == 0)
-		return (lack = -1);
 	togo = lseek(fd, 0L, 2);
 	lseek(fd, 0L, 0);
 	got = lack = 0;
@@ -318,9 +279,10 @@ load()
 		kind = head[0];
 		at = *(long *)&head[2];
 		len = *(long *)&head[6];
+		if (head[1])
+			card_even(fd);
 		if (kind == 0xFF) {
-			free((char *)lbuf);
-			lbuf = 0;
+			card_loaded();
 			card_bar(23, 0, 0, 0L, 0L);
 			return (0);
 		}
@@ -358,17 +320,16 @@ load()
 		if (kind == 17 || kind == 27)
 			at += song + TUNE_AT;
 		for (; len > 0; len -= n) {
-			k = kind == 16 ? sizeof card_buf : kind < 16 ? PIECE : HALF;
-			n = len > k ? k : (int)len;
-			p = kind == 16 ? (char *)card_buf : kind < 16 ? (char *)lbuf :
+			n = kind < 16 ? PIECE : kind == 16 ? sizeof card_buf : HALF;
+			if (n > len)
+				n = len;
+			p = kind == 16 ? (char *)card_buf :
 			    kind == 19 ? (char *)(objbank[(int)(at >> 16)] + (at & 0xFFFF)) : (char *)at;
-			if (take(p, n) < 0)
+			if (kind < 16 ? card_load(fd, at, n) < 0 : take(p, (int)n) < 0)
 				return (-1);
 			yield();		/* others have work too */
-			if (kind < 16)
-				stream(lbuf, at, n);
-			else if (kind == 16 && snd_bank)
-				tune_ram((unsigned)at, n);
+			if (kind == 16 && snd_bank)
+				tune_ram((unsigned)at, (int)n);
 			at += n;
 			card_bar(23, 11, 1, got += n, togo);
 		}

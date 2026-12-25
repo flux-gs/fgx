@@ -50,7 +50,8 @@ BUGS
      keyboard is not: type stty -cbreak echo.  Its colors are the
      town's until it, a show or cardtiles(1) has ended by itself.
 
-     FGX: it takes some 20 seconds to load.  Changing the format takes
+     FGX: it takes a while to load from a disk that is not the
+     card's own, mmc(4).  Changing the format takes
      half a second, in which the view is drawn anew.
 
                                                         DRYWELL(1)

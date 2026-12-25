@@ -235,6 +235,8 @@ header()
 {
 	if (take(head, 10) < 0)
 		return (-1);
+	if (head[1])
+		card_even(fd);
 	return (head[0]);
 }
 
@@ -243,23 +245,27 @@ static int
 pour()
 {
 	long at = *(long *)&head[2], len = *(long *)&head[6];
-	int kind = head[0], n;
+	int kind = head[0];
+	long n, most = kind < 16 ? 32768L : 4096;
 
 	if (kind < 16)
 		card_target(kind);
 	if (kind == 17)
 		at = song + TUNE_AT;
 	for (; len > 0; len -= n, at += n) {
-		n = len > 4096 ? 4096 : (int)len;
-		if (take(card_buf, n) < 0)
+		n = len > most ? most : len;
+		if (kind >= 16) {
+			if (take(card_buf, (int)n) < 0)
+				return (-1);
+			if (kind == 17)
+				memcpy((char *)at, card_buf, (int)n);
+			else if (snd_bank)
+				tune_ram((unsigned)at, (int)n);
+		} else if (card_load(fd, at, n) < 0)
 			return (-1);
+		else
+			got += n;
 		yield();		/* others have work too */
-		if (kind < 16)
-			card_stream(at, n);
-		else if (kind == 17)
-			memcpy((char *)at, card_buf, n);
-		else if (snd_bank)
-			tune_ram((unsigned)at, n);
 		if (togo)
 			card_bar(23, 0x5E, 0x53, got, togo);
 	}
@@ -315,6 +321,7 @@ load()
 		} else if (k == 44)
 			card_bar(23, 0x5E, 0x53, got = 0, togo += BACKDROP);
 	}
+	card_loaded();
 	return (scenes());
 }
 

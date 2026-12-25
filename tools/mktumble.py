@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw
 
 import cardplay
 import mkstarfall as sf
-from cardplay import Model, chunk, noise, shade
+from cardplay import align, Model, chunk, noise, shade
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TAU = 2 * math.pi
@@ -622,7 +622,7 @@ def main():
         assert len(b) < 7000, len(b)
         out += chunk(50 + k, 0, b) + chunk(0, 0, painted(s).tobytes())
     dst = pathlib.Path(args[0]) if args else ROOT / "src/userland/tumble/tumble.dat"
-    dst.write_bytes(out)
+    dst.write_bytes(align(out))
     print("%d tiles, %d frames, %d bytes; scenes of %s" % (len(ART.tiles), len(ART.frames), len(out), [len(packed(s)) for s in scenes]))
 
 

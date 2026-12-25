@@ -21,7 +21,7 @@ from PIL import Image
 
 import cardplay
 import mkstarfall as sf
-from cardplay import chunk, noise, shade
+from cardplay import align, chunk, noise, shade
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SS = 3
@@ -911,7 +911,7 @@ def main():
     out += chunk(1, 0, sheet.small.tobytes()) + chunk(0, 0, sheet.big.tobytes())
     out += chunk(16, 256, ram[256:].tobytes()) + chunk(17, 0, song) + chunk(255, 0, b"")
     dst = pathlib.Path(args[0]) if args else ROOT / "src/userland/drywell/drywell.dat"
-    dst.write_bytes(out)
+    dst.write_bytes(align(out))
     print("%d bytes" % len(out))
     if prev:
         prev.mkdir(parents=True, exist_ok=True)

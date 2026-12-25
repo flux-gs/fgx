@@ -12,6 +12,7 @@
 #include <sgtty.h>
 #include <signal.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -87,6 +88,88 @@ void card_stream(long at, int n)
 	__asm("SEP #$20", "LDX #0",
 	    "@card_s", "LDA card_buf,X", "STAL $E0C0B2", "INX",
 	    "CPX card_n", "BCC @card_s", "REP #$20");
+}
+
+/*
+ * n bytes of a file, from where it is, to the stream's target.  The whole kilobytes of a
+ * file on the card's own SD card go there without the IIgs, if they begin at a multiple of
+ * 1,024 of the file (FIOCARD, mmc(4)).  The rest comes through a bank of ours, in pieces as
+ * large as an int allows: an SD card that is asked for a little at a time, with something
+ * else in between, takes its time for each.
+ */
+#define PIECE	31744			/* a multiple of 1,024 */
+static unsigned long ld_bank;
+static int ld_not;			/* there is no such way */
+int ld_n, ld_b;				/* not static, for the asm */
+
+static void pointer(long at)
+{
+	card_wr(3, (int)at & 0xFF);
+	card_wr(4, (int)(at >> 8) & 0xFF);
+	card_wr(6, (int)(at >> 16) & 0x0F);
+}
+
+int card_load(int fd, long at, long n)
+{
+	struct fiocard fc;
+	long here;
+	int k, m;
+
+	here = lseek(fd, 0L, 1);
+	if (!ld_not && n >= 1024 && ((int)here & 1023) == 0 && ((int)at & 3) == 0) {
+		fc.fc_off = here;
+		fc.fc_len = n & ~1023L;
+		pointer(at);
+		if (ioctl(fd, FIOCARD, (char *)&fc) < 0 && errno != EIO)
+			ld_not = 1;
+		n -= fc.fc_off - here;
+		at += fc.fc_off - here;
+		if (lseek(fd, fc.fc_off, 0) < 0)
+			return -1;
+	}
+	for (; n > 0; n -= k, at += k) {
+		if (n <= sizeof card_buf || (ld_bank == 0 && (ld_bank = (unsigned long)malloc(65536L)) == 0)) {
+			k = n > sizeof card_buf ? sizeof card_buf : (int)n;
+			if ((k = read(fd, card_buf, k)) <= 0)
+				return -1;
+			card_stream(at, k);
+			continue;
+		}
+		if ((k = read(fd, (char *)ld_bank, n > PIECE ? PIECE : (int)n)) <= 0)
+			return -1;
+		pointer(at);
+		ld_n = k & ~15;
+		ld_b = (int)(ld_bank >> 16);
+		if (ld_n)
+			__asm("PHB", "LDY ld_n", "SEP #$20", "MX %10", "LDA ld_b", "PHA", "PLB", "LDX #0",
+			    "@l_l", "LDA |0,X", "STAL $E0C0B2", "LDA |1,X", "STAL $E0C0B2",
+			    "LDA |2,X", "STAL $E0C0B2", "LDA |3,X", "STAL $E0C0B2",
+			    "LDA |4,X", "STAL $E0C0B2", "LDA |5,X", "STAL $E0C0B2",
+			    "LDA |6,X", "STAL $E0C0B2", "LDA |7,X", "STAL $E0C0B2",
+			    "LDA |8,X", "STAL $E0C0B2", "LDA |9,X", "STAL $E0C0B2",
+			    "LDA |10,X", "STAL $E0C0B2", "LDA |11,X", "STAL $E0C0B2",
+			    "LDA |12,X", "STAL $E0C0B2", "LDA |13,X", "STAL $E0C0B2",
+			    "LDA |14,X", "STAL $E0C0B2", "LDA |15,X", "STAL $E0C0B2",
+			    "REP #$20", "MX %00", "TXA", "CLC", "ADC #16", "TAX", "TYA", "SEC", "SBC #16",
+			    "TAY", "SEP #$20", "MX %10", "BEQ @l_z", "BRL @l_l", "@l_z", "PLB",
+			    "REP #$20", "MX %00");
+		for (m = ld_n; m < k; m++)
+			card_wr(2, ((unsigned char *)ld_bank)[m]);
+	}
+	return 0;
+}
+
+void card_loaded(void)
+{
+	if (ld_bank)
+		free((char *)ld_bank);
+	ld_bank = 0;
+}
+
+/* On to the file's next multiple of 1,024. */
+void card_even(int fd)
+{
+	lseek(fd, (lseek(fd, 0L, 1) + 1023) & ~1023L, 0);
 }
 
 void card_target(int t)
