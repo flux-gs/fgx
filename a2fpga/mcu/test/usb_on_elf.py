@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: MIT
 """usb_on_elf.py cardmcu_bl616.elf [ms [late]] -- the BL616's program itself, as it was linked,
 asked for its USB port and run against a made-up EHCI port with a hub, a keyboard, a mouse,
-a pad and a disk.
+a pad and a card reader.
 
 It wants pip's unicorn and pyelftools.  Memory that nobody clears is full of $A5; a USB
 register that is looked at while the block has no clock ends the run, and so do an access
 to memory that is not there, a function that does not come back, and an interrupt that does
-not end.  The hub is noticed `late' ms after the port was reset, 20 if it does not say; at
+not end.  The hub's first word of its ports is spoiled.  The hub is noticed `late' ms after the port was reset, 20 if it does not say; at
 0 the driver forgets it.  The end is good if all were found, what they sent came in, and
-the disk was only read.
+the reader's card was only read.
 """
 import sys, struct, ctypes
 from elftools.elf.elffile import ELFFile
@@ -99,6 +99,7 @@ class Dev:
         if rt == 0x21: return b''
     def intr(s, ep, n): return s.reports.pop(0) if s.reports and s.configured else None
 class Hub(Dev):
+    asked = 0
     def __init__(s, kids): s.kids = kids; s.st = {i + 1: 1 for i in range(len(kids))}; s.ch = {i + 1: 0 for i in s.st}; Dev.__init__(s, 'hub', 2, 0x05e3, 0x0608, 9, cfg([bytes([9, 4, 0, 0, 1, 9, 0, 0, 0, 7, 5, 0x81, 3, 1, 0, 12])]))
     def reset(s): Dev.reset(s); s.st = {i: 0 for i in range(1, 5)}; s.ch = {i: 0 for i in range(1, 5)}; [setattr(k, 'live', False) for k in s.kids]
     def own(s, rt, rq, val, idx, ln):
@@ -117,26 +118,30 @@ class Hub(Dev):
             return b''
         if rt == 0x20: return b''
     def intr(s, ep, n):
+        s.asked += 1
+        if s.asked == 1: return 'spoiled'
         m = sum(1 << i for i in s.ch if s.ch[i]); return bytes([m]) if m else None
 hid = lambda sub, pro, ep, mps, iv, rl=63: bytes([9, 4, 0, 0, 1, 3, sub, pro, 0, 9, 0x21, 0x11, 1, 0, 1, 0x22, rl, 0, 7, 5, ep, 3, mps, 0, iv])
 kids = [Dev('keyboard', 1, 0x046d, 0xc31c, 0, cfg([hid(1, 1, 0x81, 8, 10)]), 8, [bytes([0, 0, 4, 0, 0, 0, 0, 0]), bytes(8)]),
         Dev('mouse', 1, 0x046d, 0xc077, 0, cfg([hid(1, 2, 0x81, 4, 10)]), 8, [bytes([1, 5, 0xfb, 0])]),
         Dev('pad', 0, 0x054c, 0x0ce6, 0, cfg([hid(0, 0, 0x84, 64, 6)], 0xc0, 500), 64, [bytes([1] + list(range(63)))])]
-class Stick(Dev):
-    """Bulk-only storage: 31 GB, one partition.  Anything but a look ends the run."""
-    def own(s, rt, rq, val, idx, ln): return bytes([0]) if (rt, rq) == (0xa1, 0xfe) else None
-    def reset(s): Dev.reset(s); s.q = []
+class Reader(Dev):
+    """Bulk-only storage: a slot with nothing in it, and one whose card takes a while.  Anything
+    but a look ends the run."""
+    def own(s, rt, rq, val, idx, ln): return bytes([1]) if (rt, rq) == (0xa1, 0xfe) else None
+    def reset(s): Dev.reset(s); s.q = []; s.noes = 14
     def out(s, ep, p):
-        sig, tag, n, fl, lun, cl = struct.unpack('<IIIBBB', p[:15]); c = p[15:31]
-        assert sig == 0x43425355 and len(p) == 31
-        if c[0] == 0x12: r = b'\0\x80\6\2\x1f\0\0\0' + b'MADE UP ' + b'STICK           ' + b'1.00'
-        elif c[0] == 0x25: r = struct.pack('>II', 60000000 - 1, 512)
-        elif c[0] == 0x28: assert c[2:6] == bytes(4) and c[7:9] == b'\0\1'; r = bytes(446) + struct.pack('<BBBBBBBBII', 0, 0, 0, 0, 12, 0, 0, 0, 2048, 59997952) + bytes(48) + b'\x55\xaa'
-        elif c[0] == 0: r = b''
-        else: stop('the disk was told %#x' % c[0]); return
-        s.q += ([r[:n]] if n else []) + [struct.pack('<IIIB', 0x53425355, tag, n - len(r[:n]), 0)]
+        sig, tag, n, fl, lun, cl = struct.unpack('<IIIBBB', p[:15]); c = p[15:31]; no = 0; r = b''
+        assert sig == 0x43425355 and len(p) == 31 and lun < 2
+        if c[0] == 0x12: r = b'\0\x80\6\2\x1f\0\0\0' + b'MADE UP ' + b'READER %d        ' % lun + b'1.00'
+        elif c[0] == 0: no = lun == 0 or s.noes > 0; s.noes -= lun
+        elif c[0] == 3: r = bytes([0x70, 0, 2, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0x3a if lun == 0 else 4, 1, 0, 0, 0, 0])
+        elif lun and c[0] == 0x25: r = struct.pack('>II', 60000000 - 1, 512)
+        elif lun and c[0] == 0x28 and c[2:6] == bytes(4) and c[7:9] == b'\0\1': r = bytes(446) + struct.pack('<BBBBBBBBII', 0, 0, 0, 0, 12, 0, 0, 0, 2048, 59997952) + bytes(48) + b'\x55\xaa'
+        else: stop('disk %d was told %s' % (lun, c.hex())); return
+        s.q += ([r[:n]] if n else []) + [struct.pack('<IIIB', 0x53425355, tag, n - len(r[:n]), no)]
     def intr(s, ep, n): return s.q.pop(0) if s.q else None
-kids.append(Stick('stick', 2, 0x24a9, 0x205a, 0, cfg([bytes([9, 4, 0, 0, 2, 8, 6, 0x50, 0, 7, 5, 0x81, 2, 0, 2, 0, 7, 5, 2, 2, 0, 2, 0])])))
+kids.append(Reader('reader', 2, 0x058f, 0x8468, 0, cfg([bytes([9, 4, 0, 0, 2, 8, 6, 0x50, 0, 7, 5, 1, 2, 0, 2, 0, 7, 5, 0x82, 2, 0, 2, 0])])))
 hub = Hub(kids)
 def dev(addr): return next((d for d in [hub] + kids if d.live and d.addr == addr), None)
 def log(s): print('%8.1f ms %s' % (us[0] / 1000 - 1000, s))
@@ -153,6 +158,7 @@ def run_td(q, td, ep, d, periodic):
         if ep:
             x = d.intr(ep, n)
             if x is None: return None
+            if x == 'spoiled': err = 0x40 | 8; x = b''
         else: x = d.data[:n]; d.data = d.data[n:]
         o = 0
         while o < len(x):
@@ -231,6 +237,6 @@ while us[0] < end:
     for i in range(8):
         b = bytes(uc.mem_read(inp + i * isz, isz))
         if seen.get(i) != b and any(b): seen[i] = b; print('   input %d: %s' % (i, b.hex(' ')[:120]))
-st, sz = next((v, z) for v, z in sy['stack'] if z >= 4096); b = bytes(uc.mem_read(st, sz)); gone = [k.name for k in kids if k.reports] + ([] if b'type 0c, from 2048' in all_[0] else ['stick'])
+st, sz = next((v, z) for v, z in sy['stack'] if z >= 4096); b = bytes(uc.mem_read(st, sz)); gone = [k.name for k in kids if k.reports] + ([] if b'type 0c, from 2048' in all_[0] and b'nothing in it' in all_[0] else ['reader'])
 print('thread stack: %d of %d bytes used' % (sz - next(i for i in range(sz) if b[i]), sz), 'after %d turns' % loops)
 print('BAD: nothing heard of ' + ', '.join(gone) if gone else 'good'); sys.exit(bool(gone))

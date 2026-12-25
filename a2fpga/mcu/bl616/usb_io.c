@@ -140,6 +140,7 @@ usb_osal_thread_schedule_other(void)
 static struct sem { volatile uint32_t up; } sems[CONFIG_USB_EHCI_QH_NUM];
 static struct mq { uintptr_t q[8]; volatile uint32_t in, out; } queue;
 static unsigned int nsems;
+static bool idle;                       /* the thread has nothing to do */
 
 usb_osal_sem_t
 usb_osal_sem_create(uint32_t up)
@@ -225,8 +226,10 @@ usb_osal_mq_recv(usb_osal_mq_t mq, uintptr_t *what, uint32_t ms)
         while (m->in == m->out) {
                 if (ms != USB_OSAL_WAITING_FOREVER && now() - since > ms)
                         return -1;
+                idle = true;
                 others();
         }
+        idle = false;
         *what = m->q[m->out % 8];
         m->out++;
         return 0;
@@ -415,40 +418,125 @@ le32(const uint8_t *p)
         return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
 }
 
-/* On the thread, once for each. */
-void
-usbh_msc_run(struct usbh_msc *d)
-{
-        extern uint8_t g_msc_buf[][64];
-        static USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t b[512];
-        const uint8_t *who = g_msc_buf[d->sdchar - 'a'], *p;
-        int k;
+static USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t wrap[32], block[512];
 
-        if (usbh_msc_scsi_init(d) < 0) {
-                usb_io_printf("disk %c: not ready\n", d->sdchar);
+/* n bytes to the disk or from it: how many it were, or an error under 0. */
+static int
+bulk(struct usbh_msc *d, bool from, uint8_t *p, uint32_t n)
+{
+        struct usbh_urb *u = from ? &d->bulkin_urb : &d->bulkout_urb;
+        int r;
+
+        usbh_bulk_urb_fill(u, d->hport, from ? d->bulkin : d->bulkout, p, n,
+            CONFIG_USBHOST_MSC_TIMEOUT, NULL, NULL);
+        r = usbh_submit_urb(u);
+        return r < 0 ? r : (int)u->actual_length;
+}
+
+/*
+ * One command to one unit of a disk, which answers with n bytes, into block[].  0 is good, 1
+ * is no, and under 0 it went wrong on the way.  The driver has these too, but
+ * for a card reader's first card only.  There is none here that writes.
+ */
+static int
+scsi(struct usbh_msc *d, int unit, int what, uint32_t at, uint8_t n8, uint32_t n)
+{
+        struct CBW *c = (struct CBW *)wrap;
+        struct CSW *s = (struct CSW *)wrap;
+        int r;
+
+        memset(wrap, 0, sizeof wrap);
+        memset(block, 0, sizeof block);
+        c->dSignature = MSC_CBW_Signature;
+        c->dDataLength = n;
+        c->bmFlags = n > 0 ? 0x80 : 0;
+        c->bLUN = (uint8_t)unit;
+        c->bCBLength = what < 0x20 ? 6 : 10;
+        c->CB[0] = (uint8_t)what;
+        c->CB[2] = (uint8_t)(at >> 24);
+        c->CB[3] = (uint8_t)(at >> 16);
+        c->CB[4] = what < 0x20 ? n8 : (uint8_t)(at >> 8);
+        c->CB[5] = (uint8_t)at;
+        c->CB[8] = what < 0x20 ? 0 : n8;
+        if ((r = bulk(d, false, wrap, USB_SIZEOF_MSC_CBW)) < 0 ||
+            (n > 0 && (r = bulk(d, true, block, n)) < 0) ||
+            (r = bulk(d, true, wrap, USB_SIZEOF_MSC_CSW)) < 0)
+                return r;
+        return s->dSignature != MSC_CSW_Signature ? -1 : s->bStatus != 0;
+}
+
+static uint32_t
+be32(const uint8_t *p)
+{
+        return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
+}
+
+/* A card takes a while until it is ready, and the first answer of any disk is often no. */
+#define PATIENCE        5000
+
+static void
+disk(struct usbh_msc *d, int unit)
+{
+        char name[8], who[29];
+        const uint8_t *b = block, *p;
+        uint32_t since = now(), blocks, size;
+        int k, r;
+
+        snprintf(name, sizeof name, "%c%d", d->sdchar, unit);
+        if ((r = scsi(d, unit, SCSI_CMD_INQUIRY, 0, 36, 36)) != 0) {
+                usb_io_printf("disk %s: does not say who it is, %d\n", name, r);
                 return;
         }
-        /* The size has come in over the first 8 bytes of what it is called. */
-        usb_io_printf("disk %c: %.8s %.16s, %lu blocks of %u, %lu MB\n", d->sdchar, who + 8,
-            who + 16, (unsigned long)d->blocknum, d->blocksize,
-            (unsigned long)((uint64_t)d->blocknum * d->blocksize / 1000000));
-        if (d->blocksize != sizeof b || (k = usbh_msc_scsi_read10(d, 0, b, 1)) < 0) {
-                usb_io_printf("disk %c: its first block cannot be read\n", d->sdchar);
+        snprintf(who, sizeof who, "%.8s %.16s", b + 8, b + 16);
+        while ((r = scsi(d, unit, SCSI_CMD_TESTUNITREADY, 0, 0, 0)) != 0) {
+                if (r < 0 || (r = scsi(d, unit, SCSI_CMD_REQUESTSENSE, 0, 18, 18)) != 0) {
+                        usb_io_printf("disk %s: %s, error %d\n", name, who, r);
+                        return;
+                }
+                if (b[12] == 0x3a || now() - since > PATIENCE) {
+                        usb_io_printf("disk %s: %s, %s (%x %02x %02x)\n", name, who,
+                            b[12] == 0x3a ? "nothing in it" : "not ready", b[2] & 15, b[12], b[13]);
+                        return;
+                }
+                usb_osal_msleep(100);
+        }
+        if ((r = scsi(d, unit, SCSI_CMD_READCAPACITY10, 0, 0, 8)) != 0) {
+                usb_io_printf("disk %s: %s, does not say how big it is, %d\n", name, who, r);
+                return;
+        }
+        blocks = be32(b) + 1;
+        size = be32(b + 4);
+        usb_io_printf("disk %s: %s, %lu blocks of %lu, %lu MB\n", name, who,
+            (unsigned long)blocks, (unsigned long)size,
+            (unsigned long)((uint64_t)blocks * size / 1000000));
+        if (size != sizeof block || (r = scsi(d, unit, SCSI_CMD_READ10, 0, 1, size)) != 0) {
+                usb_io_printf("disk %s: its first block cannot be read\n", name);
                 return;
         }
         if (b[510] != 0x55 || b[511] != 0xaa)
-                usb_io_printf("disk %c: begins %02x %02x %02x %02x %02x %02x %02x %02x\n", d->sdchar,
+                usb_io_printf("disk %s: begins %02x %02x %02x %02x %02x %02x %02x %02x\n", name,
                     b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]);
         else if (memcmp(b + 54, "FAT", 3) == 0 || memcmp(b + 82, "FAT", 3) == 0 ||
             memcmp(b + 3, "EXFAT", 5) == 0)
-                usb_io_printf("disk %c: one file system, %.8s\n", d->sdchar,
+                usb_io_printf("disk %s: one file system, %.8s\n", name,
                     b + (b[3] == 'E' ? 3 : b[54] == 'F' ? 54 : 82));
         else
                 for (k = 0, p = b + 446; k < 4; k++, p += 16)
                         if (p[4] != 0)
-                                usb_io_printf("disk %c: partition %d, type %02x, from %lu, %lu blocks\n",
-                                    d->sdchar, k + 1, p[4], (unsigned long)le32(p + 8),
+                                usb_io_printf("disk %s: partition %d, type %02x, from %lu, %lu blocks\n",
+                                    name, k + 1, p[4], (unsigned long)le32(p + 8),
                                     (unsigned long)le32(p + 12));
+}
+
+/* On the thread, once for each.  How many units there are is what it asked last. */
+void
+usbh_msc_run(struct usbh_msc *d)
+{
+        extern uint8_t g_msc_buf[][64];
+        int unit, last = g_msc_buf[d->sdchar - 'a'][0] & 15;
+
+        for (unit = 0; unit <= last; unit++)
+                disk(d, unit);
 }
 
 void
@@ -462,6 +550,35 @@ usbh_msc_stop(struct usbh_msc *d)
 #define PORTSC          (USB_AT + 0x30)
 #define CHANGED         0x2             /* something came or went, and nobody has seen to it */
 #define OTG_CSR         (USB_AT + 0x80)
+
+/*
+ * A hub is asked again and again for the ports that have changed, but after one answer that
+ * was spoiled on the way nobody asks any more.  So once a second, if there is nothing else to
+ * do, the thread looks at all of the ports, and has the hub asked again.
+ */
+static void
+look_at_hubs(void)
+{
+        extern void usbh_hub_thread_wakeup(struct usbh_hub *hub);
+        static uint32_t then;
+        struct usbh_hub *h;
+        struct clock *c;
+
+        if (!idle || now() - then < 1000)
+                return;
+        then = now();
+        for (c = clocks; c < clocks + CLOCKS; c++) {
+                h = c->t.argument;
+                if (c->t.handler == NULL || !h->connected)
+                        continue;
+                if (c->t.timer == NULL && h->intin_urb.errorcode != -USB_ERR_BUSY)
+                        usb_io_printf("hub %d: nobody was listening, error %d\n", h->index,
+                            h->intin_urb.errorcode);
+                h->int_buffer[0] = 0xfe;
+                h->int_buffer[1] = 0;
+                usbh_hub_thread_wakeup(h);
+        }
+}
 
 /*
  * The host's start forgets what the port said before it, and what is plugged in then is
@@ -529,6 +646,7 @@ usb_io_work(void)
         if (is != HOST)
                 return;
         look();
+        look_at_hubs();
         strike();
         ask();
         inside = true;

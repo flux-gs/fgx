@@ -263,7 +263,8 @@ host until the card loses its power, or a new program for the card is begun.
 - **`USBSAID`:** what the port has to say of what is plugged in and of what goes wrong, in
   lines.  The last 2,048 bytes are kept; from an older place the answer begins with the
   oldest that is left.
-  Of a disk it says how big it is and what its first block shows; from program 0.18.
+  Of a disk, and of every card in a reader, it says how big it is and
+  what its first block shows; from program 0.19.
   Nothing writes to one.
 - **The 12 bytes:** 0 nothing there, 1 a keyboard, 2 a mouse, 3 another; 1 low speed, 2
   full, 3 high; who made it (2); what it is (2); the report's length; 0; how many have come
