@@ -21,7 +21,9 @@
 #define HEAD	12			/* of a report's answer */
 #define REPORT	64
 
-static unsigned char req[4], ans[1024], last[INPUTS][HEAD + REPORT];
+#define LARGEST	2048			/* of any answer: a longer one than there is room for is EINVAL */
+
+static unsigned char req[4], ans[LARGEST], last[INPUTS][HEAD + REPORT];
 static struct card_op op;
 static int mcu, stop;
 
