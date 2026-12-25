@@ -1097,6 +1097,11 @@
    "tu_list": "src/userland/ws/term.list"
   },
   {
+   "name": "wslag",
+   "main": "src/userland/ws/lag.c",
+   "tu_list": "src/userland/ws/wsfake.list"
+  },
+  {
    "name": "wsfake",
    "main": "src/userland/ws/fake.c",
    "tu_list": "src/userland/ws/wsfake.list"
@@ -2475,6 +2480,10 @@
   {
    "src": "bin/term.bin",
    "dst": "disk_src/usr/fgx/bin/term"
+  },
+  {
+   "src": "bin/wslag.bin",
+   "dst": "disk_src/testbin/wslag"
   },
   {
    "src": "bin/wsfake.bin",
