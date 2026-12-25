@@ -54,9 +54,9 @@ target_sources(app PRIVATE ../core/mp3.c ../core/phys.c ../core/usb.c usb_io.c)
 # The USB port as a host: CherryUSB's, without its FreeRTOS half.
 set(CHERRY ${BL_SDK_BASE}/components/usb/cherryusb)
 sdk_add_include_directories(${CHERRY}/common ${CHERRY}/core ${CHERRY}/class/hub
-    ${CHERRY}/class/hid ${CHERRY}/port/ehci)
+    ${CHERRY}/class/hid ${CHERRY}/class/msc ${CHERRY}/port/ehci)
 target_sources(app PRIVATE ${CHERRY}/core/usbh_core.c ${CHERRY}/class/hub/usbh_hub.c
-    ${CHERRY}/class/hid/usbh_hid.c ${CHERRY}/port/ehci/usb_hc_ehci.c
+    ${CHERRY}/class/hid/usbh_hid.c ${CHERRY}/class/msc/usbh_msc.c ${CHERRY}/port/ehci/usb_hc_ehci.c
     ${BL_SDK_BASE}/drivers/lhal/src/bflb_usb_v2.c)
 # The world of things: Chipmunk, as chipmunk/config.h has it.
 file(GLOB chipmunk ../chipmunk/*.c)

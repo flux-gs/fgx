@@ -21,6 +21,8 @@ int usb_io_printf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 #define CONFIG_USBHOST_MAX_INTF_ALTSETTINGS     2
 #define CONFIG_USBHOST_MAX_ENDPOINTS            3       /* one more than any may have */
 #define CONFIG_USBHOST_MAX_HID_CLASS            8       /* core/usb.h's USB_INPUTS */
+#define CONFIG_USBHOST_MAX_MSC_CLASS            4
+#define CONFIG_USBHOST_MSC_TIMEOUT              5000
 #define CONFIG_USBHOST_DEV_NAMELEN              16
 #define CONFIG_USBHOST_PSC_PRIO                 0
 #define CONFIG_USBHOST_PSC_STACKSIZE            4096    /* the interrupts run on it too */

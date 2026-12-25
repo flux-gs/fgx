@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""usb_on_elf.py cardmcu_bl616.elf [ms [late]] -- the BL616's program itself, as it was linked, asked for
-its USB port and run against a made-up EHCI port with a hub, a keyboard, a mouse and a pad.
+"""usb_on_elf.py cardmcu_bl616.elf [ms [late]] -- the BL616's program itself, as it was linked,
+asked for its USB port and run against a made-up EHCI port with a hub, a keyboard, a mouse,
+a pad and a disk.
 
 It wants pip's unicorn and pyelftools.  Memory that nobody clears is full of $A5; a USB
 register that is looked at while the block has no clock ends the run, and so do an access
 to memory that is not there, a function that does not come back, and an interrupt that does
-not end.  The hub is noticed `late' ms after the port was reset, 20 if it does not say; at 0 the
-driver forgets it.  The end is good if all three were found and what they sent came in.
+not end.  The hub is noticed `late' ms after the port was reset, 20 if it does not say; at
+0 the driver forgets it.  The end is good if all were found, what they sent came in, and
+the disk was only read.
 """
 import sys, struct, ctypes
 from elftools.elf.elffile import ELFFile
@@ -120,6 +122,21 @@ hid = lambda sub, pro, ep, mps, iv, rl=63: bytes([9, 4, 0, 0, 1, 3, sub, pro, 0,
 kids = [Dev('keyboard', 1, 0x046d, 0xc31c, 0, cfg([hid(1, 1, 0x81, 8, 10)]), 8, [bytes([0, 0, 4, 0, 0, 0, 0, 0]), bytes(8)]),
         Dev('mouse', 1, 0x046d, 0xc077, 0, cfg([hid(1, 2, 0x81, 4, 10)]), 8, [bytes([1, 5, 0xfb, 0])]),
         Dev('pad', 0, 0x054c, 0x0ce6, 0, cfg([hid(0, 0, 0x84, 64, 6)], 0xc0, 500), 64, [bytes([1] + list(range(63)))])]
+class Stick(Dev):
+    """Bulk-only storage: 31 GB, one partition.  Anything but a look ends the run."""
+    def own(s, rt, rq, val, idx, ln): return bytes([0]) if (rt, rq) == (0xa1, 0xfe) else None
+    def reset(s): Dev.reset(s); s.q = []
+    def out(s, ep, p):
+        sig, tag, n, fl, lun, cl = struct.unpack('<IIIBBB', p[:15]); c = p[15:31]
+        assert sig == 0x43425355 and len(p) == 31
+        if c[0] == 0x12: r = b'\0\x80\6\2\x1f\0\0\0' + b'MADE UP ' + b'STICK           ' + b'1.00'
+        elif c[0] == 0x25: r = struct.pack('>II', 60000000 - 1, 512)
+        elif c[0] == 0x28: assert c[2:6] == bytes(4) and c[7:9] == b'\0\1'; r = bytes(446) + struct.pack('<BBBBBBBBII', 0, 0, 0, 0, 12, 0, 0, 0, 2048, 59997952) + bytes(48) + b'\x55\xaa'
+        elif c[0] == 0: r = b''
+        else: stop('the disk was told %#x' % c[0]); return
+        s.q += ([r[:n]] if n else []) + [struct.pack('<IIIB', 0x53425355, tag, n - len(r[:n]), 0)]
+    def intr(s, ep, n): return s.q.pop(0) if s.q else None
+kids.append(Stick('stick', 2, 0x24a9, 0x205a, 0, cfg([bytes([9, 4, 0, 0, 2, 8, 6, 0x50, 0, 7, 5, 0x81, 2, 0, 2, 0, 7, 5, 2, 2, 0, 2, 0])])))
 hub = Hub(kids)
 def dev(addr): return next((d for d in [hub] + kids if d.live and d.addr == addr), None)
 def log(s): print('%8.1f ms %s' % (us[0] / 1000 - 1000, s))
@@ -141,7 +158,9 @@ def run_td(q, td, ep, d, periodic):
         while o < len(x):
             pg = (b & 0xfff) + o >> 12; at = (r32(td + 12 + 4 * pg) & ~0xfff | (b + o) & 0xfff); m = min(len(x) - o, 0x1000 - (at & 0xfff)); uc.mem_write(at, x[o:o + m]); o += m
         left = n - len(x)
-    else: left = 0
+    else:
+        left = 0
+        if ep: d.out(ep, bytes(uc.mem_read(b, n)))
     if ep == 0 and pid != 2 and n == 0 and d and d.after: d.after(); d.after = None
     tok = tok & ~0x80 & ~(0x7fff << 16) | left << 16 | err; w32(td + 8, tok)
     if tok & 0x8000 or (left and not err): E['sts'] |= 1
@@ -160,7 +179,7 @@ def qh(q, periodic=False):
             if not r32(q + 0x18) & 0x80: return
         td = r32(q + 0xc) & ~31
         d = dev(addr); cap = r32(q + 8)
-        if d and d in kids: assert (cap >> 16 & 0x7f, cap >> 23 & 0x7f) == (hub.addr, kids.index(d) + 1), 'the wrong hub or port: %#x' % cap
+        if d and d in kids and d.speed < 2: assert (cap >> 16 & 0x7f, cap >> 23 & 0x7f) == (hub.addr, kids.index(d) + 1), 'the wrong hub or port: %#x' % cap
         if d: assert ch >> 12 & 3 == d.speed, 'the wrong speed'
         r = run_td(q, td, ep, d, periodic)
         if r is None: return
@@ -193,11 +212,11 @@ def call(f, *a):
         print('*** ' + fault[0] + ', in ' + near[1]); said(); sys.exit(1)
     return uc.reg_read(UC_RISCV_REG_A0)
 uc.reg_write(UC_RISCV_REG_MSTATUS, 0x3800)
-text = sym('text', 2048); nsaid = [0]; saidv = sym('said', 4)
+text = sym('text', 2048); nsaid = [0]; all_ = [b'']; saidv = sym('said', 4)
 def said():
     n = r32(saidv)
     if n > nsaid[0]:
-        t = bytes(uc.mem_read(text, 2048)); print(''.join(chr(t[i % 2048]) for i in range(max(nsaid[0], n - 2048), n)), end=''); nsaid[0] = n
+        t = bytes(uc.mem_read(text, 2048)); all_[0] += bytes(t[i % 2048] for i in range(max(nsaid[0], n - 2048), n)); print(''.join(chr(t[i % 2048]) for i in range(max(nsaid[0], n - 2048), n)), end=''); nsaid[0] = n
 print('usb_io_start:', call(sym('usb_io_start')))
 seen = {}; inp = sym('usb_inputs'); isz = next(z for v, z in sy['usb_inputs']) // 8; plugged = 0
 end = us[0] + MS * 1000; loops = 0
@@ -212,6 +231,6 @@ while us[0] < end:
     for i in range(8):
         b = bytes(uc.mem_read(inp + i * isz, isz))
         if seen.get(i) != b and any(b): seen[i] = b; print('   input %d: %s' % (i, b.hex(' ')[:120]))
-st, sz = next((v, z) for v, z in sy['stack'] if z >= 4096); b = bytes(uc.mem_read(st, sz)); gone = [k.name for k in kids if k.reports]
+st, sz = next((v, z) for v, z in sy['stack'] if z >= 4096); b = bytes(uc.mem_read(st, sz)); gone = [k.name for k in kids if k.reports] + ([] if b'type 0c, from 2048' in all_[0] else ['stick'])
 print('thread stack: %d of %d bytes used' % (sz - next(i for i in range(sz) if b[i]), sz), 'after %d turns' % loops)
 print('BAD: nothing heard of ' + ', '.join(gone) if gone else 'good'); sys.exit(bool(gone))

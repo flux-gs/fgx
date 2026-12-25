@@ -30,6 +30,12 @@ if echo "$names" | grep -q ' usbh_initialize$' &&
 	exit 1
 fi
 
+# Disks on the USB port are read and no more.
+if echo "$names" | grep -q 'usbh_msc_scsi_write'; then
+	echo "REFUSED: it can write to a disk on the USB port"
+	exit 1
+fi
+
 # Without a heap malloc() gives nothing.
 if echo "$names" | grep -qE ' (malloc|calloc|kmalloc)$' &&
     ! echo "$names" | grep -q ' mem_manager_init$'; then

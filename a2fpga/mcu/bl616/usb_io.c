@@ -24,6 +24,7 @@
 #include "bl616_glb.h"
 #include "usbh_core.h"
 #include "usbh_hid.h"
+#include "usbh_msc.h"
 
 #include "usb.h"
 #include "usb_io.h"
@@ -404,6 +405,56 @@ ask(void)
                         in[k].got = r;
                 }
         }
+}
+
+/* ---- disks: what they are, and no more; nothing here writes to one ---- */
+
+static uint32_t
+le32(const uint8_t *p)
+{
+        return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+/* On the thread, once for each. */
+void
+usbh_msc_run(struct usbh_msc *d)
+{
+        extern uint8_t g_msc_buf[][64];
+        static USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t b[512];
+        const uint8_t *who = g_msc_buf[d->sdchar - 'a'], *p;
+        int k;
+
+        if (usbh_msc_scsi_init(d) < 0) {
+                usb_io_printf("disk %c: not ready\n", d->sdchar);
+                return;
+        }
+        /* The size has come in over the first 8 bytes of what it is called. */
+        usb_io_printf("disk %c: %.8s %.16s, %lu blocks of %u, %lu MB\n", d->sdchar, who + 8,
+            who + 16, (unsigned long)d->blocknum, d->blocksize,
+            (unsigned long)((uint64_t)d->blocknum * d->blocksize / 1000000));
+        if (d->blocksize != sizeof b || (k = usbh_msc_scsi_read10(d, 0, b, 1)) < 0) {
+                usb_io_printf("disk %c: its first block cannot be read\n", d->sdchar);
+                return;
+        }
+        if (b[510] != 0x55 || b[511] != 0xaa)
+                usb_io_printf("disk %c: begins %02x %02x %02x %02x %02x %02x %02x %02x\n", d->sdchar,
+                    b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]);
+        else if (memcmp(b + 54, "FAT", 3) == 0 || memcmp(b + 82, "FAT", 3) == 0 ||
+            memcmp(b + 3, "EXFAT", 5) == 0)
+                usb_io_printf("disk %c: one file system, %.8s\n", d->sdchar,
+                    b + (b[3] == 'E' ? 3 : b[54] == 'F' ? 54 : 82));
+        else
+                for (k = 0, p = b + 446; k < 4; k++, p += 16)
+                        if (p[4] != 0)
+                                usb_io_printf("disk %c: partition %d, type %02x, from %lu, %lu blocks\n",
+                                    d->sdchar, k + 1, p[4], (unsigned long)le32(p + 8),
+                                    (unsigned long)le32(p + 12));
+}
+
+void
+usbh_msc_stop(struct usbh_msc *d)
+{
+        (void)d;
 }
 
 /* ---- the port itself ---- */
