@@ -82,6 +82,9 @@ CARD_FEATURES   EQU     $0011
 CARD_MAILBOX    EQU     $20
 EV_MOUSE        EQU     2
 EV_QUEUED       EQU     8
+USB_SLOWER      EQU     2               ; a USB mouse's speed is this much below the one
+                                        ;   that is set: at 5, where the machine
+                                        ;   starts, 3 is right for one (by hand)
 
 ; struct firm_event, toolchain/include/machine/vuid_event.h.
 FE_ID           EQU     0
@@ -297,7 +300,10 @@ ms_card         MX      %00
                 LDA     ms_ready
                 ORA     ms_hasconsole
                 BEQ     @mc_shut
+                LDA     #USB_SLOWER
+                STA     ms_slower
                 JSR     _Ms_Add
+                STZ     ms_slower
 @mc_shut        PLY
 @mc_more        REP     #$20
                 MX      %00
@@ -376,7 +382,14 @@ _Ms_Add         MX      %00
                 JSR     _Ms_KBank
                 LDA     _kMouseSpeed            ; 1 to 9
                 PLB
-                DEC
+                CMP     #3                      ; 1 and 2 are the counts, whoever's
+                BCC     @ma_speed
+                SEC
+                SBC     ms_slower
+                CMP     #2
+                BCS     @ma_speed
+                LDA     #2
+@ma_speed       DEC
                 ASL
                 ASL
                 ASL
@@ -1027,6 +1040,7 @@ hbfail_msg      ASC     'no heartbeat task: /dev/mouse will be silent',00
 ; ms_softc.
 ms_kbank        DS      2       ; MODBANK-OK.  the kernel's bank
 ms_ready        DS      2       ; MODBANK-OK.  open: "event queue is ready"
+ms_slower       DS      2               ; MODBANK-OK.  USB_SLOWER for a card's sample, or 0
 ms_hasconsole   DS      2               ; MODBANK-OK.  ms_console is there to call
 ms_due          DS      2               ; MODBANK-OK.  ticks until it wants to be, or 0
 ms_adb          DS      2               ; MODBANK-OK.  the ADB mouse's buttons

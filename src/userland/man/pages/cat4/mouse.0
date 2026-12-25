@@ -33,8 +33,9 @@ DESCRIPTION
 
      The button of an Apple mouse is MS_LEFT.  An ADB mouse that
      reports a second button has it as MS_RIGHT.  A USB mouse has all
-     three; four of its counts are one here, which makes it about as
-     quick as an Apple mouse.
+     three.  Four of its counts are one here, and from speed 3 up it
+     goes as an Apple mouse does two speeds lower, which makes the
+     two about as quick.
 
      One program has the mouse at a time: a second open is refused
      EBUSY.  While nobody has it open the console does, if
