@@ -53,6 +53,7 @@
 #include "a2fpga_phys.ipp"
 #include "a2fpga_mp3.ipp"
 #include "a2fpga_radio.ipp"
+#include "a2fpga_usb.ipp"
 #include "a2fpga_effects.ipp"
 
 
@@ -99,6 +100,25 @@ u32 air_where(int k)
 }
 
 const a2fpga_radio::radio_io AIR = { air_set, air_state, air_now, air_now, air_where };
+
+// What would be plugged into the BL616's USB port: a keyboard with its A held down, and a
+// pad.  An escape in what a device says must not come through either.
+int port_start()
+{
+	static const u8 KEYS[] = { 0, 0, 4, 0, 0, 0, 0, 0 };
+	static const u8 PAD[] = { 1, 0x80, 0x7f, 0x81, 0x80, 0, 0, 0x20, 8, 0, 0 };
+
+	if (a2fpga_usb::usb_inputs[0].kind == 0)
+	{
+		a2fpga_usb::usb_say("[I/usbh_hub] New full-speed device on Bus 0, Hub 1, Port 1 connected\r\n");
+		a2fpga_usb::usb_say("Product: a\033[7mkeyboard\r\n");
+		a2fpga_usb::usb_inputs[0] = { 0x046d, 0xc31c, 1, 1, 0, 0, {} };
+		a2fpga_usb::usb_inputs[1] = { 0x054c, 0x0ce6, 3, 3, 0, 0, {} };
+		a2fpga_usb::usb_report(0, KEYS, sizeof KEYS);
+		a2fpga_usb::usb_report(1, PAD, sizeof PAD);
+	}
+	return 0;
+}
 
 constexpr u32 HDMI_PIXEL_CLOCK = 74'250'000;
 constexpr u32 DOC_CLOCK = 7'159'090;
@@ -621,6 +641,8 @@ void a2bus_a2fpga_device::device_start()
 	m_mcu.mp3 = a2fpga_mp3::mp3_request;
 	a2fpga_radio::radio_init(&AIR);
 	m_mcu.radio = a2fpga_radio::radio_request;
+	a2fpga_usb::usb_init(port_start);
+	m_mcu.usb = a2fpga_usb::usb_request;
 	m_mcu_stream = stream_alloc(0, 2, 44100);
 	if (const char *const loss = std::getenv("A2FPGA_MCU_LOSS"))
 		m_mcu_loss = std::strtoul(loss, nullptr, 10);

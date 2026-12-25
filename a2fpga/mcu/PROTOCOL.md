@@ -64,7 +64,8 @@ has data.
 - abilities: bit 0 `DH`, 1 `EDPUB`, 2 `EDSIGN`, 3 `EDCHECK`, 4 `STRETCH`: `$001F`; and 5,
   `$90` and on, which only the BL616 and MAME's model of it have; and 6, `$A0` and on,
   which the BL616 has from program 0.6 and MAME's model has too; and 7, `$B0` and on,
-  from 0.8.  The second byte's bit 0: `$B8` and on, in the BL616's radio program.
+  from 0.8.  The second byte's bit 0: `$B8` and on, in the BL616's radio program; 1: `$BC`
+  and on, from 0.14.
 - `$01`, the old `info`, is how a program finds out what it is talking to.  It is
   `seq, 1` and the answer `seq, 0, 2, name`, neither with a check; the 2 is the
   protocol.  The other ops under `$80` are protocol 1's, without checks, and will
@@ -246,6 +247,25 @@ MP3 nor the world of things.  The radio is off until it is asked for, and goes o
   report's kind, as HCI has it; the best and the last strength, dBm, signed; how often
   (2); the maker's number, or `$FFFF` (2); tenths of a second since it was heard (2); the
   name, zeros after it (20).  The name is what the sender says, any bytes at all.
+
+## The USB port
+
+The second ability byte's bit 1: the BL616's USB port is a host for keyboards, mice and
+pads, straight or behind a hub.  It is off until it is asked for, and from then on it is a
+host until the card loses its power, or a new program for the card is begun.
+
+| Op | Data | Answer |
+|---|---|---|
+| `$BC` `USB` | none | none; status 4 if it is a host no more |
+| `$BD` `USBSAID` | from which byte (4) | where the next will be (4), text |
+| `$BE` `USBREPORT` | which input, 0 to 7 | 12 bytes and its last report, 64 bytes at most |
+
+- **`USBSAID`:** what the port has to say of what is plugged in and of what goes wrong, in
+  lines.  The last 2,048 bytes are kept; from an older place the answer begins with the
+  oldest that is left.
+- **The 12 bytes:** 0 nothing there, 1 a keyboard, 2 a mouse, 3 another; 1 low speed, 2
+  full, 3 high; who made it (2); what it is (2); the report's length; 0; how many have come
+  (4).  The report is as the device sends it, by its own report descriptor.
 
 ## Sound on the wire
 

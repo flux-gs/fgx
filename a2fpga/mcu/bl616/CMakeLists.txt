@@ -50,7 +50,14 @@ set(RF ${BL_SDK_BASE}/drivers/soc/bl616/phyrf)
 sdk_add_include_directories(${RF}/include)
 sdk_add_static_library(${RF}/lib-gcc_10.2.0-toolchain_V2.6.1/libbl616_phyrf.a)
 else()
-target_sources(app PRIVATE ../core/mp3.c ../core/phys.c)
+target_sources(app PRIVATE ../core/mp3.c ../core/phys.c ../core/usb.c usb_io.c)
+# The USB port as a host: CherryUSB's, without its FreeRTOS half.
+set(CHERRY ${BL_SDK_BASE}/components/usb/cherryusb)
+sdk_add_include_directories(${CHERRY}/common ${CHERRY}/core ${CHERRY}/class/hub
+    ${CHERRY}/class/hid ${CHERRY}/port/ehci)
+target_sources(app PRIVATE ${CHERRY}/core/usbh_core.c ${CHERRY}/class/hub/usbh_hub.c
+    ${CHERRY}/class/hid/usbh_hid.c ${CHERRY}/port/ehci/usb_hc_ehci.c
+    ${BL_SDK_BASE}/drivers/lhal/src/bflb_usb_v2.c)
 # The world of things: Chipmunk, as chipmunk/config.h has it.
 file(GLOB chipmunk ../chipmunk/*.c)
 target_sources(app PRIVATE ${chipmunk})

@@ -37,8 +37,10 @@
 #else
 #include "phys.h"
 #include "mp3.h"
-#define NAME            "BL616 cardmcu 0.13"
-#define idle()          (void)(phys_work(), mp3_work())
+#include "usb.h"
+#include "usb_io.h"
+#define NAME            "BL616 cardmcu 0.14"
+#define idle()          (void)(phys_work(), mp3_work(), usb_io_work())
 #endif
 #include "update_io.h"
 
@@ -298,6 +300,8 @@ main(void)
 #else
         mcu.phys = phys_request;
         mcu.mp3 = mp3_request;
+        usb_init(usb_io_start);
+        mcu.usb = usb_request;
 #endif
         cardlink_rx_init(&rx, 0);
         cardlink_event(here, CARDLINK_EV_HERE, none);
@@ -308,6 +312,9 @@ main(void)
 #ifdef CARDMCU_RADIO
                 if (up.waiting)          /* it is about to begin */
                         radio_io.set(RADIO_OFF);
+#else
+                if (up.waiting)          /* the port writes to memory by itself */
+                        usb_io_stop();
 #endif
                 /* An update can stop the interrupts: not before all has gone. */
                 if (sending_out == sending_in && update_run(&up)) {

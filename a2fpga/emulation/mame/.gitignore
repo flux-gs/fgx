@@ -1,3 +1,4 @@
 # made by make -C a2fpga/mcu mame
 overlay/src/devices/bus/a2bus/a2fpga_mcu.ipp
 overlay/src/devices/bus/a2bus/a2fpga_radio.ipp
+overlay/src/devices/bus/a2bus/a2fpga_usb.ipp

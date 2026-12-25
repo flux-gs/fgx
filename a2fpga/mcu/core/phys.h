@@ -23,7 +23,7 @@ extern "C" {
 #define CARDMCU_PHSTEP          0xa2
 
 /* Pointers are most of it, so that a 64-bit machine has room for the same worlds. */
-#define PHYS_STORE              (112 * 1024L * (long)(sizeof(void *) / 4))
+#define PHYS_STORE              (68 * 1024L * (long)(sizeof(void *) / 4))
 #define PHYS_BODIES             96
 #define PHYS_JOINTS             128
 #define PHYS_HITS               6

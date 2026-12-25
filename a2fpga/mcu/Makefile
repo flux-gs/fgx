@@ -75,7 +75,11 @@ $(B)/test_mp3_san: $(MP3) | $(B)
 $(B)/test_radio_san: test/test_radio.c core/radio.c core/radio.h core/cardmcu.h | $(B)
 	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_radio.c core/radio.c
 
-T = test_radio_san test_mp3 test_mp3_san test_phys test_phys_san test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
+# What is plugged in.
+$(B)/test_usb_san: test/test_usb.c core/usb.c core/usb.h core/cardmcu.h | $(B)
+	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_usb.c core/usb.c
+
+T = test_usb_san test_radio_san test_mp3 test_mp3_san test_phys test_phys_san test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
 	test_update test_cuts test_update_san test_update_cxx
 # None needs another, so "make -j8 test" runs eight at a time.
 test: $(addprefix run-,$(T)) run-host
@@ -101,10 +105,15 @@ MONOMACROS = FOR_T FOR COPY ZERO WIPE_CTX WIPE_BUFFER MIN MAX
 MAMEPHYS = $(dir $(MAME))a2fpga_phys.ipp
 MAMEMP3 = $(dir $(MAME))a2fpga_mp3.ipp
 MAMERADIO = $(dir $(MAME))a2fpga_radio.ipp
-mame: $(MAME) $(MAMEPHYS) $(MAMEMP3) $(MAMERADIO)
+MAMEUSB = $(dir $(MAME))a2fpga_usb.ipp
+mame: $(MAME) $(MAMEPHYS) $(MAMEMP3) $(MAMERADIO) $(MAMEUSB)
 $(MAMERADIO): core/radio.h core/radio.c Makefile
 	(echo '// Made from mcu/core/radio.c by "make mame" in mcu/.'; echo '// Do not edit.'; \
 	 echo 'namespace a2fpga_radio {'; grep -hv '^#include "' core/radio.h core/radio.c; \
+	 echo '}') > $@
+$(MAMEUSB): core/usb.h core/usb.c Makefile
+	(echo '// Made from mcu/core/usb.c by "make mame" in mcu/.'; echo '// Do not edit.'; \
+	 echo 'namespace a2fpga_usb {'; grep -hv '^#include "' core/usb.h core/usb.c; \
 	 echo '}') > $@
 $(MAMEMP3): $(MP3) Makefile
 	(echo '// Made from mcu/core/mp3.c and mcu/minimp3 by "make mame" in mcu/.'; \

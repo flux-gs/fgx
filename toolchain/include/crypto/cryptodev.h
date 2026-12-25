@@ -155,7 +155,7 @@ struct crypt_kop {
 
 /*
  * FGX: a request to the card's microcontroller as it is.  a2fpga/mcu/PROTOCOL.md
- * has them.  CO_ABOUT and $A0 to $BF, the world of things, MP3 and the radio, pass for
+ * has them.  CO_ABOUT and $A0 to $BF, the world of things, MP3, the radio and USB, pass for
  * anybody, $90 to $9F for the super-user (cardflash(8)), and no others.
  */
 struct card_op {
@@ -178,6 +178,9 @@ struct card_op {
 #define CO_MP3MORE	0xB1
 #define CO_RADIO	0xB8		/* the radio; whom it has heard */
 #define CO_HEARD	0xB9
+#define CO_USB		0xBC		/* the USB port; what it says; a report */
+#define CO_USBSAID	0xBD
+#define CO_USBREPORT	0xBE
 #define CO_LATER	0x100		/* with CO_MP3MORE: it is sent, and the answer that is
 					 * given is that of the last one sent so, or none */
 #define CO_TRIAL	3		/* CO_INFO's second byte: say CO_GOOD */

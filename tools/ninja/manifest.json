@@ -575,6 +575,10 @@
    "tu_list": "src/userland/cardradio/tu.list"
   },
   {
+   "name": "cardusb",
+   "tu_list": "src/userland/cardusb/tu.list"
+  },
+  {
    "name": "mp3play",
    "tu_list": "src/userland/mp3play/tu.list"
   },
@@ -2188,6 +2192,10 @@
   {
    "src": "bin/cardradio.bin",
    "dst": "disk_src/usr/fgx/bin/cardradio"
+  },
+  {
+   "src": "bin/cardusb.bin",
+   "dst": "disk_src/usr/fgx/bin/cardusb"
   },
   {
    "src": "bin/mp3play.bin",
