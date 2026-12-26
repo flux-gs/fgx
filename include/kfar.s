@@ -76,8 +76,7 @@ KFAR_VT_STATE       EQU     $EC40           ; == FGX_KFAR_DATA offset; first ent
 ; 11,242 bytes free, rather than a slot at a time under pressure: slot 63 was
 ; the last of the original 64 and mount(2)/umount(2) needed two.  32 spare
 ; slots cost 128 bytes and restore the property the comment below describes.
-; 104 since 2026-12-23, the 96 being used but for one.
-KFAR_SLOT_COUNT     EQU     104             ; reserved ahead, so adding
+KFAR_SLOT_COUNT     EQU     112             ; reserved ahead, so adding
                                             ;   an export is never a layout change
 KFAR_SLOT0          EQU     KFAR_EXPORT_BASE+$06
 KFAR_TABLE_SZ       EQU     $06+4*KFAR_SLOT_COUNT   ; $1A6 -- code starts above this
@@ -262,6 +261,11 @@ KFAR_CON_SIZE       EQU     KFAR_SLOT0+4*100
 KFAR_SOUND_TICK     EQU     KFAR_SLOT0+4*95
 KFAR_SOUND_TICKSET  EQU     KFAR_SLOT0+4*96
 KFAR_SOUND_TICKEXEC EQU     KFAR_SLOT0+4*97
+
+; slots 102-103: the 3200-color mode's scanline interrupt.  102: its lines are marked and
+; the VGC told; 103: the handler itself, for _Sim_InstallGeneric.
+KFAR_GFXARM         EQU     KFAR_SLOT0+4*102
+KFAR_GFXSCAN        EQU     KFAR_SLOT0+4*103
 
 ; slot 46: root_stat(name, sb) -> 0 or errno.  The path-syscall conversion.
 ; root_open's sibling, and the FIRST of the nine Path_Resolve entry points to

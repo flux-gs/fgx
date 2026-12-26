@@ -800,11 +800,13 @@ _ktp057         JSL     KTTY_KC_TTYINPUT        ; slot 38
                 ; unbound line and 0 is "nothing marked" -- arming the drain on
                 ; anything else would arm it forever on the first key typed
                 ; before the lines are bound.  Test, then set.
+                LDA     #1
                 CPX     #1
                 BNE     @tii_out
-                LDA     #1
                 STA     _kTtyOutAny             ; a soft site will restart the
-@tii_out        TXA
+@tii_out        STA     _kYieldReq              ; and whoever computes lets the
+                STAL    KFGX_YIELD_MIRROR       ;   line's reader run, as @hb_kbdRingPush
+                TXA
                 RTS
 
 

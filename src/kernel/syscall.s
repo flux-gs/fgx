@@ -443,15 +443,11 @@ _Sys_JslEntry  ENT
                 ; during any Y-returning syscall).  PHY/PLY closes it.  X needs
                 ; no save: the exit clobbers X unconditionally (LDX _Sys_UserSP).
                 ; The per-switch kbd wake (sched.s) then runs the blocked fg
-                ; shell.  Flag cleared BEFORE the yield (one yield per burst;
-                ; _Sys_Yield's own boundary can't re-fire).
+                ; shell.  swtch clears the flag.
                 PHP
                 PHA
                 LDA     _kYieldReq
                 BEQ     @je_noYield
-                LDA     #0
-                STA     _kYieldReq
-                STAL    KFGX_YIELD_MIRROR       ; P2': clear the userland mirror too
                 PHY                             ; Y = handler's 2nd return word
                 JSR     _Sys_Yield
                 PLY
@@ -1218,87 +1214,18 @@ _ktp134         JSL     KTTY_SCREEN             ; A = 1 + _Scr_To's, 0 or 4
                 REP     #$20
                 MX      %00
                 AND     #$00FF
+                INC                             ; the far bank is the next
                 TAY                             ; Y.lo = handler bank
-                LDA     #_GfxScanHnd            ; 16-bit offset
+                LDA     #KFAR_GFXSCAN           ; 16-bit offset
                 JSR     _Sim_InstallGeneric
                 LDA     #1
                 STA     _gfxScanInstalled
-@sc_arm_en      ; Set the scanline-interrupt bit ($40) on every 4TH SHR line
-                ; (~50 ints/frame). Every-2nd (~100/frame, ~80% CPU at 7 MHz)
-                ; SATURATES a 7 MHz machine live: the handler falls behind the
-                ; beam, palettes land on wrong lines (whole-frame flashing) and
-                ; the foreground starves (keys dead). Every-4th costs half the
-                ; load for a 4-line palette granularity -- stable at 7 MHz.
-                SEP     #$20
-                MX      %10
-                LDX     #0
-@sc_scb_on      LDA     #$40
-                ORA     >$019D00,X
-                STAL    $019D00,X
-                INX
-                INX
-                INX
-                INX
-                CPX     #200
-                BCC     @sc_scb_on
-                LDA     #$02                    ; VGCINT: scanline enable (bit 1)
-                STAL    $E0C023
-                LDA     #0
-                STAL    $E0C032                 ; clear any pending
-                REP     #$20
-                MX      %00
-                LDA     #1
+@sc_arm_en      LDA     #1
                 STA     _gfxScanArmed
-                BRL     @sc_ok
-
+_kfp1192        JSL     KFAR_GFXARM
 @sc_ok          LDA     #0
                 SEC
                 RTS
-
-;------------------------------------------------------------------------------
-; _GfxScanHnd - VGC scanline-interrupt generic-source handler (3200-color).
-; Reached via the SIM generic walk: MX %11, DBR=kernel-bank, DP=0. Claims with
-; CLC+RTL (serviced), declines with SEC+RTL. On each scanline int it reloads
-; hardware palette 0 ($019E00) from GFX_PALTAB[vertcount], acks SCANINT ($C032).
-; Sequence per Apple GSFirmware/Diagnostics/DIAG.TESTS.aii.
-;------------------------------------------------------------------------------
-_GfxScanHnd     ENT
-                MX      %11
-                LDA     _gfxScanArmed           ; 8-bit (MX %11), DBR=kernel
-                BNE     @gh_on
-                SEC
-                RTL
-@gh_on          LDAL    $E0C023                 ; VGCINT
-                AND     #$20                    ; bit 5 = scanline status
-                BNE     @gh_scan
-                SEC                             ; some other VGC int -> decline
-                RTL
-@gh_scan        REP     #$30
-                MX      %00
-                LDAL    $E0C02E                 ; vertical count (V1..V8 in low byte)
-                AND     #$00FF
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL                             ; *32
-                CLC
-                ADC     #$A000                  ; src low16 = GFX_PALTAB + v*32 (bank $01)
-                TAX
-                LDY     #$9E00                  ; dst = $01:9E00 (hardware palette 0)
-                LDA     #31                     ; count-1 (32 bytes)
-                MVN     $01,$01                  ; block-move 32 B, bank $01 -> bank $01
-                PHK
-                PLB                             ; MVN left DBR=$01; restore kernel bank
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STAL    $E0C032                 ; ack: STZ SCANINT
-                REP     #$30
-                SEP     #$30
-                MX      %11
-                CLC                             ; claimed
-                RTL
 
 ;------------------------------------------------------------------------------
 ; _Sys_Fsync (#97) - fsync(fd): force this file's data + metadata to disk.

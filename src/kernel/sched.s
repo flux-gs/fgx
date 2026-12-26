@@ -367,6 +367,9 @@ swtch_nosave    ENT
                 ; measured against that; _KcDp_Rest puts the picked task's back.
                 LDA     #FGX_STK_SWITCH+FCC_STK_FLOOR_MARGIN
                 STAL    $000000+FGX_DP_KERNELC+FCC_STKFLOOR_DP
+                LDA     #0                      ; `runrun = 0': the pick answers
+                STA     _kYieldReq              ;   every request made until now
+                STAL    KFGX_YIELD_MIRROR       ;   (2.11BSD swtch, kern_synch.c)
                 JSR     pick_next               ; C=1 + X=TCB off, or C=0
                 BCC     @sw_none
                 ; THE USER IMAGE: bring the chosen task's bytes back to its
@@ -1327,13 +1330,6 @@ _Timer_WakeExpired MX   %00
 ;=============================================================================
 _Sys_Yield      ENT
                 MX      %00
-                ; P2': servicing a yield clears the resched request + its
-                ; userland mirror, so a safepoint that called SYS_YIELD here
-                ; doesn't also trip the dispatcher's F5 hook on the way out
-                ; (one swtch per request, not two).
-                LDA     #0
-                STA     _kYieldReq
-                STAL    KFGX_YIELD_MIRROR
                 ; Whoever runs next has a whole quantum (swtch).  So a program that
                 ; yields once a picture is never made to in the middle of one.
                 LDA     _curTask

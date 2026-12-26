@@ -436,8 +436,13 @@
                 JMP     _Schedcpu               ; slot 101
                 DFB     0
 
-                ; --- slots 102.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
-                LUP     KFAR_SLOT_COUNT-102
+                JMP     _Gfx_Arm                ; slot 102
+                DFB     0
+                JMP     _GfxScanHnd             ; slot 103
+                DFB     0
+
+                ; --- slots 104.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
+                LUP     KFAR_SLOT_COUNT-104
                 JMP     _Far_StubHalt
                 DFB     0
                 --^
@@ -1602,6 +1607,73 @@ _Far_ConSize    MX      %00
                 JSR     Con_Size
                 PLB
                 RTL
+;------------------------------------------------------------------------------
+; _Gfx_Arm - slot 102: the 3200-color mode starts.  Every 4th SHR line asks for an
+; interrupt, about 50 a frame.  At every 2nd, about 80 % of a 7 MHz machine, the
+; handler falls behind the beam, palettes land on the wrong lines and the program
+; gets no time.  Clobbers A, X.
+;------------------------------------------------------------------------------
+_Gfx_Arm        MX      %00
+                SEP     #$20
+                MX      %10
+                LDX     #0
+@ga_line        LDAL    $019D00,X               ; the line's SCB
+                ORA     #$40
+                STAL    $019D00,X
+                INX
+                INX
+                INX
+                INX
+                CPX     #200
+                BCC     @ga_line
+                LDA     #$02                    ; VGCINT: scanline enable (bit 1)
+                STAL    $E0C023
+                LDA     #0
+                STAL    $E0C032                 ; clear any pending
+                REP     #$20
+                MX      %00
+                RTL
+;------------------------------------------------------------------------------
+; _GfxScanHnd - slot 103: the VGC scanline interrupt's generic-source handler.
+; Reached via the SIM generic walk: MX %11, DBR=kernel-bank, DP=0. Claims with
+; CLC+RTL (serviced), declines with SEC+RTL. On each scanline int it reloads
+; hardware palette 0 ($019E00) from GFX_PALTAB[vertcount], acks SCANINT ($C032).
+; Sequence per Apple GSFirmware/Diagnostics/DIAG.TESTS.aii.
+;------------------------------------------------------------------------------
+_GfxScanHnd     MX      %11
+                LDA     |_gfxScanArmed          ; DBR is its bank
+                BEQ     @gh_no
+                LDAL    $E0C023                 ; VGCINT
+                AND     #$20                    ; bit 5 = scanline status
+                BEQ     @gh_no                  ; some other VGC int -> decline
+                PHB
+                REP     #$30
+                MX      %00
+                LDAL    $E0C02E                 ; vertical count (V1..V8 in low byte)
+                AND     #$00FF
+                ASL
+                ASL
+                ASL
+                ASL
+                ASL                             ; *32
+                CLC
+                ADC     #$A000                  ; src low16 = GFX_PALTAB + v*32 (bank $01)
+                TAX
+                LDY     #$9E00                  ; dst = $01:9E00 (hardware palette 0)
+                LDA     #31                     ; count-1 (32 bytes)
+                MVN     $010000,$010000         ; MVNDBR-OK: the PLB below
+                PLB
+                SEP     #$20
+                MX      %10
+                LDA     #0
+                STAL    $E0C032                 ; ack: STZ SCANINT
+                SEP     #$30
+                MX      %11
+                CLC                             ; claimed
+                RTL
+@gh_no          SEC
+                RTL
+                MX      %00
 ;------------------------------------------------------------------------------
 ; _Far_ConCardVideo - slot 94: the display changes hands (_Scr_To, ttyv.s).
 ; A = 0 a program takes it, 1 it is the console's, 2 a program has it back whose
