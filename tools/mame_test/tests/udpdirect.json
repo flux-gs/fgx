@@ -1,0 +1,39 @@
+{
+ "name": "udpdirect",
+ "description": "SO_DIRECT: ONE CONNECTED UDP SOCKET'S DATAGRAMS PAST THE STACK (NOT in the gate: a card and tools/mame_test/udpecho.py).  /testbin/udpdirect asks who is given the option (a socket not connected, a stream, one by lo0 and a second one are not), then has datagrams of 1 to 600 bytes echoed and compared, polled, through select(2) and by a recv(2) that waits, with the option on, off and on another socket.  The server sends a datagram from a port that is not the connection's before every fifth echo: it must not come up, and it is what sends w5_dio to the drain.  Last, 300 sends must take less than a third of the stack's ticks.  MEASURED DISCRIMINATING: with neither the peer's port nor the checksum looked at, every fifth echo is FAIL direct, polled; with the drain not asked for, the first such datagram stays at the ring's head and 296 of 300 echoes are lost.  Without the port alone it passes: the checksum covers the ports.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; /testbin/udpdirect $G 20491; ifconfig wz0",
+ "timeout_s": 300,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/udpecho.py",
+   "--port",
+   "20491",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "280"
+  ],
+  "delay_s": 0,
+  "timeout_s": 300
+ },
+ "expect": {
+  "screen_contains": [
+   "udpdirect: PASS"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "udpdirect: FAIL",
+   "bsdnet: BROKEN",
+   "PANIC",
+   "panic:",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}

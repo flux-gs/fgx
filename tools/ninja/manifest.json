@@ -771,6 +771,9 @@
    "name": "ifcprobe"
   },
   {
+   "name": "udpdirect"
+  },
+  {
    "name": "kmemprobe"
   },
   {
@@ -1358,6 +1361,10 @@
   {
    "src": "bin/ifcprobe.bin",
    "dst": "disk_src/testbin/ifcprobe"
+  },
+  {
+   "src": "bin/udpdirect.bin",
+   "dst": "disk_src/testbin/udpdirect"
   },
   {
    "src": "bin/kmemprobe.bin",
