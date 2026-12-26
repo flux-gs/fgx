@@ -581,6 +581,8 @@ did not write, which this registry's preamble calls the worse error.
 | `src/userland/head/head.c`         | 2.11BSD `vendor/2.11BSD/usr/ucb/head.c` | **VERBATIM -- no FGX delta** but the provenance header; by Bill Joy.  The rewrite it replaced wrote one byte per write(2) and took a POSIX `-n N`, which upstream does not. |
 | `src/userland/tail/tail.c` | 2.11BSD `vendor/2.11BSD/usr/ucb/tail.c` (5.2.1, 2.11BSD GTE, 1/1/94) | **VERBATIM -- no FGX delta** but the provenance header. |
 | `src/userland/tee/tee.c` | 2.11BSD `vendor/2.11BSD/usr/bin/tee.c` (5.4, 12/14/85) | **VERBATIM -- no FGX delta** but the provenance header.  Its `int register r,w,p;` needed fcc to take a storage class after the type (K&R A.8). |
+| `src/userland/nice/nice.c` | 2.11BSD `vendor/2.11BSD/usr/bin/nice.c` (5.2, 1/12/86) | **VERBATIM -- no FGX delta** but the provenance header. |
+| `src/userland/nohup/nohup.sh` | 2.11BSD `vendor/2.11BSD/usr/usr.bin/nohup.sh` | Verbatim behind its header, but for `${1+"$@"}` where upstream has `$*`, so that an argument with blanks in it stays one: `nohup sh -c "a; b" &`. |
 | `src/userland/comm/comm.c` | 2.11BSD `vendor/2.11BSD/usr/usr.bin/comm.c` (4.2, 4/29/83) | **VERBATIM -- no FGX delta** but the provenance header. |
 | `src/userland/split/split.c` | 2.11BSD `vendor/2.11BSD/usr/usr.bin/split.c` (4.2, 4/29/83) | **VERBATIM -- no FGX delta** but the provenance header. |
 | `src/userland/tsort/tsort.c` | 2.11BSD `vendor/2.11BSD/usr/usr.bin/tsort.c` (4.2, 10/20/82) | **VERBATIM -- no FGX delta** but the provenance header. |

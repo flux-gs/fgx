@@ -497,6 +497,9 @@
    "name": "tee"
   },
   {
+   "name": "nice"
+  },
+  {
    "name": "comm"
   },
   {
@@ -1560,6 +1563,14 @@
   {
    "src": "src/userland/diff3/diff3.sh",
    "dst": "disk_src/bin/diff3"
+  },
+  {
+   "src": "bin/nice.bin",
+   "dst": "disk_src/bin/nice"
+  },
+  {
+   "src": "src/userland/nohup/nohup.sh",
+   "dst": "disk_src/usr/bin/nohup"
   },
   {
    "src": "src/userland/lddig/ld.so.conf.t",
