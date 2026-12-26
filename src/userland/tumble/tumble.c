@@ -402,6 +402,19 @@ int n;
 	return (0);
 }
 
+/* The card's mode, with nothing in the picture. */
+static void
+empty()
+{
+	card_mode(CARD_640);
+	card_fill(0, 0, 640, 360, 0);
+	card_wait();
+	memset((char *)card_buf, 0, 2048);
+	card_regs(CR_TABLE, 2048);
+	card_textover();
+	card_reg(CR_LAYERS, 9);
+}
+
 /* ---- what goes on ---- */
 
 /* What the script presses in the dt ticks from t on, or -1. */
@@ -569,15 +582,9 @@ char **argv;
 		snd_bank = (int)(song >> 16);
 	if (card_open(name) < 0)
 		return (1);
-	card_mode(CARD_640);
+	empty();
 	memset((char *)card_buf, 0, 512);
 	card_palette(1);
-	card_fill(0, 0, 640, 360, 0);
-	card_wait();
-	memset((char *)card_buf, 0, 2048);
-	card_regs(CR_TABLE, 2048);
-	card_textover();
-	card_reg(CR_LAYERS, 9);
 	if (snd_bank)
 		tune_halt();
 	blank();
@@ -610,6 +617,10 @@ char **argv;
 			demo = 0;
 		if (demo && t >= 860)
 			k = '1' + (at + 1) % NSCENE;
+		if (card_lost()) {		/* the scene again */
+			empty();
+			k = '1' + at;
+		}
 		if (k >= '1' && k <= '4' || k == 'r') {
 			if (k != 'r')
 				at = k - '1';

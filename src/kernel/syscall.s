@@ -1170,54 +1170,44 @@ _Syscall_Table  DA      _Sys_Stub               ; 0:  unused
                 DA      _Sys_SoundTick          ; 137: SYS_SOUND_TICK
 
 ;------------------------------------------------------------------------------
-; _Sys_ScreenCtl (SYS_SCREEN_CTL = 101) - console screen claim.  A = 1 claims
-; the screen (suspends the console flush so a userland task owns SHR directly),
-; A = 0 releases it (repaints the console).  Mirrors SYS_SOUND_CLAIM: the owner
-; pid is recorded in _screenOwner and _Exit_Core auto-releases on task death.
-; Rendering is gated on VT_RENDER_STATE: value 3 = suspended (Con_RenderRow /
-; _Con_RenderCell skip when state >= 2).  MX %00.  Out: C=1, A=0.
+; _Sys_ScreenCtl (SYS_SCREEN_CTL = 101) - screen_ctl(2): A = SCRC_*
+; (include/ktty.s).  SCRC_TAKE suspends the console's drawing so that the task
+; has the display to itself, SCRC_GIVE has it drawn again.  Mirrors
+; SYS_SOUND_CLAIM: the pid is recorded in _screenOwner, and _Exit_Core gives
+; the screen back for a task that dies.  Which console it is and what happens
+; when another is wanted: tty/screen.s.  Rendering is gated on
+; VT_RENDER_STATE: 3 = suspended (Con_RenderRow / _Con_RenderCell skip when
+; state >= 2).  MX %00.  Out: C=1, A=0, or nonzero: the caller has left.
 ;------------------------------------------------------------------------------
 GFX_PALTAB      EQU     $01A000                 ; 256 per-line palettes x 32 B, bank $01
                                                 ; (above the SHR shadow $2000-$9FFF).
 _Sys_ScreenCtl  ENT
                 MX      %00
-                CMP     #2
+                CMP     #SCRC_ARM
                 BEQ     @sc_arm
-                CMP     #3
-                BNE     @sc_not3
-                BRL     @sc_disarm
-@sc_not3        CMP     #1
-                BEQ     @sc_claim
-                ; release (A=0): restore the console's video state (the gfx tool
-                ; left SHR in 320 mode with palette 0 overwritten), then repaint.
-@sc_release     SEP     #$20
-                LDA     #0
-_kfp351         STAL    KFAR_VT_STATE+VT_RENDER_STATE
-                REP     #$20
-                STZ     _screenOwner
-_kfp111         JSL     KFAR_CON_INITSCBS       ; SCBs back to the mode's 640 template
-_kfp112         JSL     KFAR_CON_INSTALLPALETTES ; restore console palettes
-_kfp113         JSL     KFAR_CON_RENDERALL      ; repaint text
-                BRL     @sc_ok
-@sc_claim       LDA     _curTask
-                STA     _screenOwner
-                SEP     #$20
-                LDA     #3                      ; suspended
-_kfp352         STAL    KFAR_VT_STATE+VT_RENDER_STATE
-                REP     #$20
-                LDA     #0                      ; a card console: HDMI to the
-_kfp1111        JSL     KFAR_CON_CARDVIDEO      ;   IIgs's video for the task
+                CMP     #SCRC_DISARM
+                BEQ     @sc_give
+                TAX                             ; SCRC_GIVE is 0
+                BEQ     @sc_give
+                LDX     #SCR_CTL
+_ktp134         JSL     KTTY_SCREEN             ; A = 1 + _Scr_To's, 0 or 4
+                PHA
+                DEC
+                CMP     #2
+                BCS     @sc_gave
+                JSR     _Scr_To
+@sc_gave        PLA
+                LSR                             ; SCRC_LEFT: nonzero, it has
+                SEC
+                RTS
+@sc_give        JSR     _Scr_Give
                 BRL     @sc_ok
 
                 ; --- arm (A=2): claim + start the 3200 scanline-palette engine ---
 @sc_arm         LDA     _curTask
                 STA     _screenOwner
-                SEP     #$20
-                LDA     #3
-_kfp353         STAL    KFAR_VT_STATE+VT_RENDER_STATE   ; suspend console
-                REP     #$20
                 LDA     #0
-_kfp1112        JSL     KFAR_CON_CARDVIDEO      ; HDMI to the IIgs's video
+                JSR     _Scr_To
                 ; install the generic scanline handler ONCE (not idempotent).
                 LDA     _gfxScanInstalled
                 BNE     @sc_arm_en
@@ -1261,24 +1251,6 @@ _kfp1112        JSL     KFAR_CON_CARDVIDEO      ; HDMI to the IIgs's video
                 STA     _gfxScanArmed
                 BRL     @sc_ok
 
-                ; --- disarm (A=3): stop the engine + release the screen ---
-@sc_disarm      STZ     _gfxScanArmed
-                SEP     #$20
-                MX      %10
-                LDX     #0
-@sc_scb_off     LDA     #$BF                    ; clear SCB bit 6
-                AND     >$019D00,X
-                STAL    $019D00,X
-                INX
-                CPX     #200
-                BCC     @sc_scb_off
-                LDA     #0
-                STAL    $E0C023                 ; VGCINT off
-                STAL    $E0C032                 ; clear pending
-                REP     #$20
-                MX      %00
-                BRL     @sc_release             ; state=0, owner=0, repaint
-
 @sc_ok          LDA     #0
                 SEC
                 RTS
@@ -1291,14 +1263,6 @@ _kfp1112        JSL     KFAR_CON_CARDVIDEO      ; HDMI to the IIgs's video
 ; Sequence per Apple GSFirmware/Diagnostics/DIAG.TESTS.aii.
 ;------------------------------------------------------------------------------
 _GfxScanHnd     ENT
-                ; DIAG: count every entry (32-bit, DBR=kernel). 0 after a run =>
-                ; handler never wired; astronomically large => ack storm.
-                REP     #$20
-                MX      %01
-                INC     _gfxScanCount
-                BNE     @gh_nc
-                INC     _gfxScanCount+2
-@gh_nc          SEP     #$20
                 MX      %11
                 LDA     _gfxScanArmed           ; 8-bit (MX %11), DBR=kernel
                 BNE     @gh_on

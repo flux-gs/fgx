@@ -14,6 +14,8 @@ DESCRIPTION
      Workspace turns the card's screen into a desktop of windows,
      1280 dots by 720.  Type it at the console.  Log Out, in the
      menu and at the foot of the dock, gives the console back.
+     OPTION-1 to OPTION-4 show another console and the workspace
+     again; the programs in its windows go on meanwhile.
 
      The dock, down the right, starts a program with one click:
      a terminal, the files here, vi, ssh to another machine, and

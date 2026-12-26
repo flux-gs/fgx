@@ -349,6 +349,9 @@
    "name": "seltest"
   },
   {
+   "name": "scrsw"
+  },
+  {
    "name": "ptyrec"
   },
   {
@@ -1955,6 +1958,10 @@
   {
    "src": "bin/seltest.bin",
    "dst": "disk_src/testbin/seltest"
+  },
+  {
+   "src": "bin/scrsw.bin",
+   "dst": "disk_src/testbin/scrsw"
   },
   {
    "src": "bin/ptyremote.bin",

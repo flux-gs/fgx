@@ -1,0 +1,58 @@
+{
+ "name": "conswitch",
+ "description": "THE KEYS THAT CHANGE THE CONSOLE WORK WHILE A PROGRAM HAS THE SCREEN (src/kernel/tty/screen.s).  scrsw(testbin) takes it in four ways, and each time Option-2 is pressed on the real keyboard, and Option-1 some seconds later.  One that is told and answers runs on; one that never answers is left after two seconds and sleeps, as does one that knows nothing of it; one that cannot be left stays.  Before, every one of them kept the console, and none was told.  Not a gate test.",
+ "command": "sh /etc/conswitch.sh",
+ "boot_s": 50,
+ "timeout_s": 52,
+ "exit_on_prompt": false,
+ "adb_keys": [
+  [
+   350,
+   "Option+2"
+  ],
+  [
+   600,
+   "Option+1"
+  ],
+  [
+   950,
+   "Option+2"
+  ],
+  [
+   1200,
+   "Option+1"
+  ],
+  [
+   1500,
+   "Option+2"
+  ],
+  [
+   1800,
+   "Option+1"
+  ],
+  [
+   2200,
+   "Option+2"
+  ]
+ ],
+ "expect": {
+  "screen_contains": [
+   "scrsw tell: told 2, left 1, longest short",
+   "scrsw deaf: told 1, left 0, longest middling",
+   "scrsw plain: told 0, left 0, longest long",
+   "scrsw never: told 0, left 0, longest short",
+   "CONSWITCH"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/conswitch.sh",
+   "prodos_dir": "/FGX/etc",
+   "name": "conswitch.sh"
+  }
+ ]
+}

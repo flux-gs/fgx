@@ -134,8 +134,7 @@ int fontrevert(void)
  * Always succeeds; the return is 0. */
 int screen_ctl(int mode)
 {
-    __syscall(101, mode, 0, 0);
-    return 0;
+    return (int)__syscall(101, mode, 0, 0);
 }
 
 int fontname(char *buf, int max)

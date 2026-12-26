@@ -75,6 +75,8 @@ int  card_lock(char *name);		/* 0, -1 if another has it */
 void card_unlock(char *name);
 int  card_open(char *name);
 void card_mode(int mode);
-int  card_lost(void);			/* the Desk Manager took the screen */
+int  card_lost(void);			/* the Desk Manager or another console took the
+					 * screen: all is to be drawn again */
+extern int card_off;			/* nothing is written to the card */
 void card_close(void);
 int  card_key(void);			/* a key, or -1 */

@@ -440,6 +440,8 @@ int sh_n, sh_x, sh_y, sh_o;
 
 void shadeput(int n)
 {
+	if (card_off)
+		return;
 	while (card_rd(14) & 0x04)		/* the last ones are being taken */
 		;
 	sh_o = 0;
@@ -1774,6 +1776,38 @@ static void blank(int on)
 	card_palette(on);
 }
 
+static void themouse(void)
+{
+	int on = 1;
+
+	if ((mouse = open("/dev/mouse", O_RDONLY, 0)) >= 0)
+		ioctl(mouse, FIONBIO, (char *)&on);
+}
+
+/* Another console is wanted, or this one is shown again (screen_ctl(2)).  While
+ * it is not, the programs go on and so does all this, but nothing reaches the
+ * card; the mouse is the console's. */
+static int told;
+
+static void ontold(int sig)
+{
+	told = 1;
+}
+
+static void leave(void)
+{
+	told = 0;
+	card_wait();
+	if ((card_off = screen_ctl(5)) == 0) {
+		if (mouse < 0)
+			themouse();
+	} else if (mouse >= 0) {
+		release();			/* that will not be heard here */
+		close(mouse);
+		mouse = -1;
+	}
+}
+
 static int idle(long t)
 {
 	int mib[2], secs;
@@ -1821,8 +1855,9 @@ int main(int argc, char **argv)
 	ioctl(0, TIOCGETP, (char *)&tty);
 	tty.sg_flags |= RAW;
 	ioctl(0, TIOCSETN, (char *)&tty);
-	if ((mouse = open("/dev/mouse", O_RDONLY, 0)) >= 0)
-		ioctl(mouse, FIONBIO, (char *)&on);
+	themouse();
+	signal(SIGUSR1, ontold);
+	screen_ctl(4);
 	begin();
 	listen(listener, 5);
 	while (!quitting) {
@@ -1852,8 +1887,12 @@ int main(int argc, char **argv)
 					tv.tv_sec = 0;
 			}
 		n = select(32, &fds, (fd_set *)0, (fd_set *)0, &tv);
-		if (card_lost())
+		if (told)
+			leave();
+		if (!card_off && card_lost()) {
 			begin();
+			there = ticks();
+		}
 		if (n < 0)
 			continue;
 		on = mouse >= 0 && FD_ISSET(mouse, &fds);
@@ -1867,7 +1906,7 @@ int main(int argc, char **argv)
 				blank(0);
 				continue;
 			}
-		} else if (!dark && ticks() - there > 600 && idle(ticks() - there))
+		} else if (!dark && !card_off && ticks() - there > 600 && idle(ticks() - there))
 			blank(1);
 		if (on)
 			mice();

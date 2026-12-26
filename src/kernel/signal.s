@@ -586,7 +586,9 @@ _Kill_Apply     MX      %00
 ;      _Sys_CheckSignal's _curTask -> TCB-offset calc, then _Kill_Apply.
 ;------------------------------------------------------------------------------
 _Sig_Raise      MX      %00
-                AND     #$00FF
+                LDX     _curTask
+_Sig_Post       AND     #$00FF                      ; ...or to pid X (low byte)
+                STX     _shTmp2
                 STA     _shTmp1                     ; sig (for _Kill_Apply's SIGCONT test)
                 CMP     #NSIG
                 BCS     @sr_done                    ; out of range -> no-op
@@ -604,8 +606,8 @@ _Sig_Raise      MX      %00
                 LDA     _SigBit_LUT,Y
                 AND     #$00FF
                 STA     _kSigMask                   ; 1 << (sig & 7)
-                ; X = _curTask's TCB offset (== _Sys_CheckSignal @scs_haveTask).
-                LDA     _curTask
+                ; X = the task's TCB offset (== _Sys_CheckSignal @scs_haveTask).
+                LDA     _shTmp2
                 AND     #$00FF
                 BEQ     @sr_done                    ; no current task (boot) -> no-op
                 DEC
@@ -1147,7 +1149,10 @@ _we019          STAL    _Sys_DeliveredSig
                 BNE     @scs_haveTask
                 PLP
                 RTS
-@scs_haveTask   ; tcb_off = $0800 + (pid-1)*64 -> X (for the fast-path test).
+@scs_haveTask   LDA     _scrHeldN
+                BEQ     @scs_shown
+                JSR     _Scr_Hold                   ; its console is not shown
+@scs_shown      ; tcb_off = $0800 + (pid-1)*64 -> X (for the fast-path test).
                 JSR     _CurTcbX
                 ; Fast path: nothing pending at all? (one 16-bit OR + branch).
                 LDA:    TCB_PendingSig,X            ; bytes 0,1

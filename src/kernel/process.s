@@ -3473,6 +3473,19 @@ _evf_winClr     MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
+; _Scr_Give - the running task ends, or gives the screen back: _Scr_Release if
+; it has it, and nothing is kept for it on a console that is not shown.
+;------------------------------------------------------------------------------
+_Scr_Give       MX      %00
+                LDX     #SCR_EXIT
+_ktp135         JSL     KTTY_SCREEN
+                LDA     _screenOwner
+                EOR     _curTask
+                AND     #$00FF
+                BEQ     _Scr_Release
+                RTS
+
+;------------------------------------------------------------------------------
 ; _Scr_Release - the console takes the screen back from whoever has it.  MX %00,
 ; DBR = this bank, D = the kernel's page; clobbers A, X, Y.
 ;------------------------------------------------------------------------------
@@ -3619,11 +3632,7 @@ _Exit_Core      ENT
 _kfp013         JSL     KFAR_SOUND_EXIT         ; far bank; bank byte patched by Far_Init
                 ; If the dying task owns the SCREEN (SYS_SCREEN_CTL), restore the
                 ; console so a killed gfx tool doesn't leave it suspended.
-                LDA     _screenOwner            ; (0 likewise)
-                CMP     _curTask
-                BNE     @psx_noScr
-                JSR     _Scr_Release
-@psx_noScr
+                JSR     _Scr_Give
                 ;
                 ; Close every fd this task held.  Without this, any FCB the
                 ; task opened (e.g.

@@ -22,11 +22,13 @@
 
 unsigned char card_buf[4096];
 int card_a, card_v, card_n, card_i, card_o;
+int card_off;
 
 #define LOCK	"/tmp/LCK..card"
 
 static int mode, cursor, live, painted;
 static struct sgttyb saved;
+static int colors[256];			/* the program's own, for card_lost() */
 
 int card_rd(int port)
 {
@@ -39,6 +41,8 @@ int card_rd(int port)
 
 void card_wr(int port, int v)
 {
+	if (card_off)
+		return;
 	card_a = port;
 	card_v = v;
 	__asm("LDX card_a", "SEP #$20", "LDA card_v", "STAL $E0C0B0,X",
@@ -50,7 +54,7 @@ void card_regs(int index, int n)
 {
 	card_o = 0;
 	card_i = index;
-	while (n > 0) {
+	while (n > 0 && !card_off) {
 		card_n = card_o + (n > 32 ? 32 : n);
 		__asm("PHP", "SEI", "SEP #$20",
 		    "LDA card_i", "STAL $E0C0B7", "LDA card_i+1",
@@ -81,6 +85,8 @@ int card_get(int index)
 
 void card_stream(long at, int n)
 {
+	if (card_off)
+		return;
 	card_wr(3, (int)at & 0xFF);
 	card_wr(4, (int)(at >> 8) & 0xFF);
 	card_wr(6, (int)(at >> 16) & 0x0F);
@@ -202,6 +208,8 @@ void card_palette(int own)
 				c = gray[n - 232] * 0x111;
 			p[n] = c;
 		}
+	else
+		memcpy((char *)colors, (char *)card_buf, 512);
 	painted = own;
 	card_regs(CR_PALETTE, 512);
 }
@@ -238,6 +246,8 @@ void card_blit(int op, int dx, int dy, int w, int h, int sx, int sy, int c)
 {
 	int *p = (int *)card_buf;
 
+	if (card_off)
+		return;
 	while (card_rd(14) & 0x20)
 		;
 	p[0] = dx;
@@ -260,7 +270,7 @@ int card_lx, card_ly, card_lh, card_ls, card_lc, card_lo;
 
 void card_letters(int op, int x, int y, int h, int sy, int c, unsigned char *s, int n)
 {
-	if (n <= 0)
+	if (n <= 0 || card_off)
 		return;
 	memcpy((char *)card_buf, (char *)s, n);
 	card_lo = op;
@@ -467,7 +477,14 @@ void card_mode(int m)
 
 int card_lost(void)
 {
-	return card_rd(0) != mode;
+	if (card_rd(0) == mode)
+		return 0;
+	card_reg(CR_CURSORCTL, 0);
+	if (painted) {
+		memcpy((char *)card_buf, (char *)colors, 512);
+		card_regs(CR_PALETTE, 512);
+	}
+	return 1;
 }
 
 void card_close(void)

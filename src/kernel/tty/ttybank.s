@@ -423,11 +423,15 @@
                 JMP     _KTty_MmcIo             ; 72
                 DFB     0
 
-                ; --- slots 73.. unassigned, stride 4 (3-byte JMP + 1 pad).
+                ; --- slot 73: programs that have the screen, screen.s. ---
+                JMP     _KTty_Screen            ; 73
+                DFB     0
+
+                ; --- slots 74.. unassigned, stride 4 (3-byte JMP + 1 pad).
                 ; Growing KTTY_SLOT_COUNT is on the terms include/ktty.s states:
                 ; it moves where the bank's code starts and renumbers nothing --
                 ; slot n is KTTY_SLOT0 + 4n and KTTY_SLOT0 is fixed. ---
-                LUP     KTTY_SLOT_COUNT-73
+                LUP     KTTY_SLOT_COUNT-74
                 JMP     _Ktty_StubHalt
                 DFB     0
                 --^
@@ -1410,6 +1414,7 @@ _kttyScrSave    DS      _kttyScrHi-_kttyScrLo+1
                 PUT     ld_hooks.s
                 PUT     net_hooks.s
                 PUT     scrblank.s
+                PUT     screen.s
 
 ;--- The shared-text table: a tenant for this bank's room, like the clock.
                 PUT     text.s

@@ -1602,9 +1602,72 @@ _Far_ConSize    MX      %00
                 JSR     Con_Size
                 PLB
                 RTL
-_Far_ConCardVideo MX    %00                     ; slot 94: A = 0 the IIgs's
-                JSR     Con_CardVideo           ;   video, else the card's
-                RTL                             ;   console (long writes only)
+;------------------------------------------------------------------------------
+; _Far_ConCardVideo - slot 94: the display changes hands (_Scr_To, ttyv.s).
+; A = 0 a program takes it, 1 it is the console's, 2 a program has it back whose
+; console is the loaded one again.
+;
+; On a card that is a matter of what HDMI shows, and the SHR is left alone.
+; Without one the console draws over a program's picture.  So the 32 KB from
+; $01:2000, the pixels, the SCBs and the palettes, are kept in the console's
+; bank, where the alternate screen has its place (CON_ALT_CBUF, CON_RELAY and
+; what follows them: exactly as much), if the console does not use that itself.
+; A word of the SCBs that no line has says that they are there.
+;------------------------------------------------------------------------------
+SHR_KEPT        EQU     $4B50
+SHR_KEPT_AT     EQU     $9DFE-$2000+CON_ALT_CBUF
+_Far_ConCardVideo MX    %00
+                PHB
+                PHK
+                PLB
+                PHA
+                AND     #1
+                JSR     Con_CardVideo
+                PLX
+_cfp1164        LDAL    _kCardC0B0
+                BNE     @ch_out
+_cfp1165        LDAL    _gfxScanArmed           ; the scanline engine rests
+                AND     #1                      ;   while the console is shown
+                CPX     #1
+                BNE     @ch_scan
+                LDA     #0
+@ch_scan        ASL
+                SEP     #$20
+                STAL    $E0C023
+_cfp1166        LDAL    _kConsoleBank
+                STA     |_shrKeep+1             ; MVN's destination
+                STA     |_shrBack+2             ;   and its source
+                PHA                             ; for the word
+                REP     #$20
+                CPX     #1
+                BEQ     @ch_keep
+                PLB
+                BCC     @ch_out                 ; 0: it has not drawn yet
+                LDA     #SHR_KEPT
+                CMP     |SHR_KEPT_AT
+                BNE     @ch_out
+                STZ     |SHR_KEPT_AT
+                LDX     #CON_ALT_CBUF
+                LDY     #$2000
+                LDA     #$7FFF
+_shrBack        MVN     $000000,$010000
+@ch_out         PLB
+                RTL
+@ch_keep        LDA     |CON_ALT_SAVE+0
+                BNE     @ch_draw                ; vi(1)'s screen is there
+                LDX     #$2000
+                LDY     #CON_ALT_CBUF
+                LDA     #$7FFF
+_shrKeep        MVN     $010000,$000000
+                LDA     #SHR_KEPT
+                STA     |SHR_KEPT_AT            ; MVNDBR-OK: in the console's bank
+@ch_draw        PLB                             ; the byte pushed for the word
+                PHK
+                PLB
+                JSR     _Con_InitSCBs
+                JSR     _Con_InstallPalettes
+                PLB
+                RTL
 
 ;==============================================================================
 ; Far_LogState - report that the far bank is up, FROM the far bank.
