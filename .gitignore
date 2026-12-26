@@ -488,8 +488,10 @@ src/kernel/far/root_sysctl.s
 src/kernel/far/root_sysctl.data.s
 src/kernel/far/vfs_seam.s
 src/kernel/far/vfs_seam.data.s
+src/kernel/far/far_c.s
 src/kernel/tty/tty.s
 src/kernel/tty/tty.data.s
+src/kernel/tty/tty_c.s
 
 # Scratch notes at the root, swept into commits by accident once.
 /bootlog.txt

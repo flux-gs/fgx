@@ -1161,6 +1161,11 @@ rule kernelc
   deps = gcc
   description = fcc kernel C $in
 
+# One bank's C in one file, the functions in the order the cache wants.
+rule ordercode
+  command = python3 tools/order_code.py --self-test > /dev/null && python3 tools/order_code.py $bank $out $in
+  description = order the code of $out
+
 rule bsdnetc
   command = ./toolchain/fcc -fno-safepoints --pile --shared-data --commons $base.comm -Dfgx -DKERNEL -DINET -DSUPERVISOR -Isrc/kernel/bsdnet -Isrc/kernel/bsdnet/sys -Isrc/kernel/bsdnet/netinet -Isrc/kernel/bsdnet/net $flags -o $base.s $in -MD -MF $base.s.d && python3 tools/check_kernelc_calls.py $base.s
   depfile = $base.s.d
@@ -1852,10 +1857,16 @@ def emit(tools, out_path):
         [os.path.join(ROOT, "src/kernel/link/far/fgxfar.link.s")],
         generated=([os.path.join(ROOT, "src/kernel/far/kernel_exports.s"),
                     os.path.join(ROOT, "src/kernel/far/fcc_rt_far.s")]
-                   + [os.path.join(ROOT, "src/kernel/far", _c + _x)
-                      for _c in _FAR_C for _x in (".s", ".data.s")]
-                   + [os.path.join(ROOT, "src/kernel/vfs", _c + _x)
-                      for _c in _FAR_VFS_C for _x in (".s", ".data.s")])))
+                   + [os.path.join(ROOT, "src/kernel/far/far_c.s")]
+                   + [os.path.join(ROOT, "src/kernel/far", _c + ".data.s")
+                      for _c in _FAR_C]
+                   + [os.path.join(ROOT, "src/kernel/vfs", _c + ".data.s")
+                      for _c in _FAR_VFS_C])))
+    lines.append(
+        "build src/kernel/far/far_c.s: ordercode "
+        + " ".join([f"src/kernel/far/{_c}.s" for _c in _FAR_C]
+                   + [f"src/kernel/vfs/{_c}.s" for _c in _FAR_VFS_C])
+        + " | tools/order_code.py src/kernel/link/code_order.list\n  bank = fgxfar")
     # Spleen in 8x16 cells: the FGXF file /lib/fonts/spleen.fnt, and the copy
     # a2fcon embeds as the card's default.  The glyphs Spleen lacks come from
     # Terminus, so the font is distributed under the OFL (docs/PROVENANCE.md).
@@ -1971,10 +1982,15 @@ def emit(tools, out_path):
 
     # The TTY BANK's kernel C.  Same rule, same flags -- a bank is a bank as far
     # as fcc is concerned; what differs is which link unit PUTs the output.
-    for _kt in ("tty_subr", "tty_conf", "tty_dev", "tty", "kern_time", "mmc"):
+    _TTY_C = ("tty_subr", "tty_conf", "tty_dev", "tty", "kern_time", "mmc")
+    for _kt in _TTY_C:
         lines.append(
             f"build src/kernel/tty/{_kt}.s | src/kernel/tty/{_kt}.data.s: "
             f"kernelc src/kernel/tty/{_kt}.c | toolchain/fcc")
+    lines.append(
+        "build src/kernel/tty/tty_c.s: ordercode "
+        + " ".join(f"src/kernel/tty/{t}.s" for t in _TTY_C)
+        + " | tools/order_code.py src/kernel/link/code_order.list\n  bank = fgxtty")
 
     # The VFS translation units.  They live under src/kernel/vfs (shared with
     # the fcc fixtures, which #include them) and are compiled INTO the far bank
@@ -2041,18 +2057,8 @@ def emit(tools, out_path):
     tdeps = " ".join(rel(d) for d in putdeps.scan(
         [os.path.join(ROOT, "src/kernel/link/tty/fgxtty.link.s")],
         generated=[os.path.join(ROOT, "src/kernel/tty/kernel_exports.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty_subr.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty_subr.data.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty_conf.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty_conf.data.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty_dev.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty_dev.data.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty.data.s"),
-                   os.path.join(ROOT, "src/kernel/tty/kern_time.s"),
-                   os.path.join(ROOT, "src/kernel/tty/kern_time.data.s"),
-                   os.path.join(ROOT, "src/kernel/tty/mmc.s"),
-                   os.path.join(ROOT, "src/kernel/tty/mmc.data.s"),]))
+                   os.path.join(ROOT, "src/kernel/tty/tty_c.s"),
+                   *(os.path.join(ROOT, f"src/kernel/tty/{t}.data.s") for t in _TTY_C)]))
     lines.append(
         "build src/kernel/tty/kernel_exports.s: kexports "
         "build/fgx_S01_KernelMain_Output.txt | tools/gen_kernel_exports.py\n"
@@ -2317,6 +2323,7 @@ def emit(tools, out_path):
                  + " ".join(bn_all) + " "
                  "build/bsdnet/kernel_exports.s "
                  "src/kernel/bsdnet/split.list tools/build_bsdnet.py "
+                 "tools/order_code.py src/kernel/link/code_order.list "
                  "tools/gen_mod_bankpatch.py toolchain/tools/gen_commons.py "
                  "src/kernel/far/fcc_rt.s src/kernel/far/fcc_ktrap.s "
                  "src/kernel/far/fcc_dp.s toolchain/lib/fcc_runtime_data.s\n"

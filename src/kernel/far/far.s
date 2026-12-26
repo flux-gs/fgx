@@ -1436,7 +1436,6 @@ KMem_BootFont_end EQU   *
                 PUT     fcc_rt_far.s
                 PUT     fcc_ktrap.s
                 PUT     ../../../toolchain/lib/fcc_runtime_data.s
-                PUT     kc_probe.s
                 PUT     ../../modules/common/kc_bzero.s
                 ; THE INWARD SEAM -- UFS 1.7d.  Here rather than in the core
                 ; bank because the VFSCORE import shims must be entered from C
@@ -1452,16 +1451,12 @@ KMem_BootFont_end EQU   *
                 ; (UFS 1.7d I3), which calls ufs_mountfs directly as Reno's
                 ; ufs_mountroot does rather than going through vfssw[].
                 PUT     ufs_import.s
-                PUT     dev_mount.s
-                PUT     root_mount.s
                 PUT     dev_mount.data.s
                 PUT     root_mount.data.s
-                PUT     dev_nodes.s
                 PUT     dev_nodes.data.s
                 ; sysctl(2), apple/fgx#410.  Its one leaf is securelevel, whose
                 ; variable is vfs.mod's -- so this reaches it over vfs_import.s
                 ; like everything else here does.
-                PUT     root_sysctl.s
                 PUT     root_sysctl.data.s
                 PUT     vfs_seam_entry.s
                 ; THE DESCRIPTOR LAYER -- UFS 1.7d I2b, moved out of vfs.mod.
@@ -1472,16 +1467,16 @@ KMem_BootFont_end EQU   *
                 ;
                 ; AFTER vfs_import.s because vfs_syscalls.c's `vnops` names the
                 ; shims declared there.
-                PUT     ../../kernel/vfs/vfs_file.s
                 PUT     ../../kernel/vfs/vfs_file.data.s
-                PUT     ../../kernel/vfs/vfs_syscalls.s
                 PUT     ../../kernel/vfs/vfs_syscalls.data.s
-                PUT     vfs_seam.s
                 PUT     vfs_seam.data.s
                 ; ...and its DATA segment.  Empty today -- kc_probe declares no
                 ; globals -- but fcc emits one for every TU, and leaving it out
                 ; is how the FIRST kernel-C global would silently not exist.
                 PUT     kc_probe.data.s
+                ; The code of all the C of this bank, in the order the
+                ; accelerator's cache wants (tools/order_code.py).
+                PUT     far_c.s
                 ; The C-to-kernel direction: what kernel C calls when it has to
                 ; block, wake a waiter, or die.  Inside the gate with the rest
                 ; of the payload -- nothing but kernel C reaches these.
