@@ -510,14 +510,20 @@ int card_lost(void)
 
 void card_close(void)
 {
+	long since;
+
 	if (!live)
 		return;
 	live = 0;
 	card_wait();
-	if (painted)
-		card_palette(0);
 	card_reg(CR_CURSORCTL, cursor);
 	screen_ctl(0);
+	/* The console is back a little later, and until then the picture would have
+	 * its colors. */
+	for (since = ticks(); painted && card_rd(0) == mode && ticks() - since < 30;)
+		yield();
+	if (painted)
+		card_palette(0);
 	ioctl(0, TIOCSETN, &saved);
 	card_unlock(LOCK);
 }
