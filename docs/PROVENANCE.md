@@ -890,7 +890,7 @@ Ported from 2.11BSD and verbatim except as noted.  `fgx` is the configuration sy
 | `src/kernel/bsdnet/netinet/raw_ip.c` | `vendor/2.11BSD/usr/sys/netinet/raw_ip.c` | verbatim |
 | `src/kernel/bsdnet/netinet/udp_usrreq.c` | `vendor/2.11BSD/usr/sys/netinet/udp_usrreq.c` | verbatim but the checksum's clearing of the overlay's two queue pointers, which is `IH_CLRQ` (`ip_var.h`): fcc stores a pointer's offset and bank and leaves its fourth byte, which in_cksum sums |
 | `src/kernel/bsdnet/netinet/tcp_input.c` | `vendor/2.11BSD/usr/sys/netinet/tcp_input.c` | verbatim but the checksum's clearing of the overlay's two queue pointers, which is `IH_CLRQ` (`ip_var.h`): fcc stores a pointer's offset and bank and leaves its fourth byte, which in_cksum sums |
-| `src/kernel/bsdnet/netinet/tcp_output.c` | `vendor/2.11BSD/usr/sys/netinet/tcp_output.c` | verbatim |
+| `src/kernel/bsdnet/netinet/tcp_output.c` | `vendor/2.11BSD/usr/sys/netinet/tcp_output.c` | verbatim, but for the window update at half the buffer, 4.3BSD-Reno's (7.21) `2 * adv >= sb_hiwat` where 2.11BSD's `100 * adv / sb_hiwat >= 35` is out of a 16-bit int's range |
 | `src/kernel/bsdnet/netinet/tcp_subr.c` | `vendor/2.11BSD/usr/sys/netinet/tcp_subr.c` | verbatim but the checksum's clearing of the overlay's two queue pointers, which is `IH_CLRQ` (`ip_var.h`): fcc stores a pointer's offset and bank and leaves its fourth byte, which in_cksum sums |
 | `src/kernel/bsdnet/netinet/tcp_timer.c` | `vendor/2.11BSD/usr/sys/netinet/tcp_timer.c` | verbatim |
 | `src/kernel/bsdnet/netinet/tcp_usrreq.c` | `vendor/2.11BSD/usr/sys/netinet/tcp_usrreq.c` | verbatim |
