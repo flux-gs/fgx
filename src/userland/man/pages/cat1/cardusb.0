@@ -38,10 +38,6 @@ DIAGNOSTICS
      The card's microcontroller has no program for this: it wants 0.21
      or later.
 
-     The USB port: Input/output error: a new program for the card was
-     begun and not finished, and the port is off until the card has
-     lost its power.
-
 BUGS
      FGX: nothing uses a keyboard, a pad or a disk yet: they are shown,
      and no more.

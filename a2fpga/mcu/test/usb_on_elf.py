@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""usb_on_elf.py cardmcu_bl616.elf [ms [late]] -- the BL616's program itself, as it was linked,
+"""usb_on_elf.py cardmcu_bl616.elf [ms [late [away]]] -- the BL616's program itself, as it was linked,
 asked for its USB port and run against a made-up EHCI port with a hub, a keyboard, a mouse,
 a pad and a card reader.
 
@@ -8,7 +8,8 @@ It wants pip's unicorn and pyelftools.  Memory that nobody clears is full of $A5
 register that is looked at while the block has no clock ends the run, and so do an access
 to memory that is not there, a function that does not come back, and an interrupt that does
 not end.  The hub's first word of its ports is spoiled.  The hub is noticed `late' ms after the port was reset, 20 if it does not say; at
-0 the driver forgets it.  The end is good if all were found, what they sent came in, and
+0 the driver forgets it.  From `away' ms on nobody looks at the port for half a minute, as while
+the FPGA gets a new program, and no interrupt is taken.  The end is good if all were found, what they sent came in, and
 the reader's card was only read.
 """
 import sys, struct, ctypes
@@ -16,6 +17,7 @@ from elftools.elf.elffile import ELFFile
 from unicorn import *
 from unicorn.riscv_const import *
 elf = ELFFile(open(sys.argv[1], 'rb')); MS = int(sys.argv[2]) if len(sys.argv) > 2 else 6000; LATE = int(sys.argv[3]) if len(sys.argv) > 3 else 20
+AWAY = int(sys.argv[4]) if len(sys.argv) > 4 else MS
 sy = {}
 for s in elf.get_section_by_name('.symtab').iter_symbols():
     sy.setdefault(s.name, []).append((s['st_value'], s['st_size']))
@@ -231,6 +233,9 @@ seen = {}; inp = sym('usb_inputs'); isz = next(z for v, z in sy['usb_inputs']) /
 end = us[0] + MS * 1000; loops = 0
 while us[0] < end:
     if us[0] > E.get('at', end): del E['at']; attach()
+    if us[0] >= AWAY * 1000:
+        AWAY = 1 << 40; end += 30000000
+        for _ in range(3000): bus(); us[0] += 10000
     call(sym('usb_io_work')); bus()
     for _ in range(8):
         if E['sts'] & E['intr'] & 0x3f == 0: break
