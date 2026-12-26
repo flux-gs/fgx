@@ -108,7 +108,7 @@ ISVTX = 0o1000
 EXEC_DIRS = ("/bin/", "/sbin/", "/usr/bin/", "/usr/libexec/", "/testbin/", "/tests/fcc/",
              "/usr/fgx/bin/")
 SETUID_FILES = ("/bin/su", "/bin/passwd", "/bin/login", "/bin/crontab",
-                "/bin/ping")
+                "/bin/ping", "/usr/libexec/windowserver")
 
 
 def install_mode(path):

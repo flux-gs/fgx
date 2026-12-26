@@ -1795,6 +1795,12 @@ int main(int argc, char **argv)
 	int n, i, still, on = 1;
 	long there = ticks();		/* when somebody last was */
 
+	/* The pointer waits for nobody, and what is drawn here is all the windows',
+	 * so to the scheduler this is a program that computes.  Only root may run
+	 * before others: it is set-user-ID for this one line. */
+	setpriority(PRIO_PROCESS, 0, -10);
+	setgid(getgid());
+	setuid(getuid());
 	soft = argc > 1 && strcmp(argv[1], "-s") == 0;
 	if (card_open("windowserver") < 0)	/* first: another's socket is not ours */
 		return 1;
@@ -1812,7 +1818,6 @@ int main(int argc, char **argv)
 	signal(SIGPIPE, SIG_IGN);
 	signal(SIGTERM, bye);		/* the colors have to go back */
 	signal(SIGHUP, bye);
-	setpriority(PRIO_PROCESS, 0, -10);	/* the pointer waits for nobody */
 	ioctl(0, TIOCGETP, (char *)&tty);
 	tty.sg_flags |= RAW;
 	ioctl(0, TIOCSETN, (char *)&tty);
