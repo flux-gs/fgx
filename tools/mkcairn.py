@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
 # SPDX-FileCopyrightText: Copyright (c) 2026 flux and the FGX contributors
-"""mkcairn -- cairn(1)'s area, its people and its sounds, one file.
+"""mkcairn -- cairn(1)'s two areas, their people and the sounds, one file.
 
     tools/mkcairn.py [-w music.wav] [-p previews] [out]
 
-The area is an Infinity Engine one, as GemRB's demo has it (vendor/gemrb-demo): a TIS
-of tiles with a palette each, a WED that says where they go and what people walk
-behind, and a search map of where they can walk.  tools/iefiles.py reads them.  Two
+The areas, a ring of stones and the cave behind it, are Infinity Engine ones, as
+GemRB's demo has them (vendor/gemrb-demo): a TIS of tiles with a palette each, a WED
+that says where they go and what people walk behind, and a search map of where they
+can walk.  tools/iefiles.py reads them.  Two
 figures are BAMs from there.  The party, the husks, the panel and the sounds are made
 here, the figures with mkdrywell.py's solids.
 
-What becomes of the area:
+What becomes of an area:
 
   its colors  five of the card's 16 hues, fitted to it, in 15 shades each
-  its place   the card's two pages of 1280x720, as blocks of 64x48.  Page 0 has what
-              is seen when the program begins, and the rest is on page 1 above the
-              panel: all of it is on the card, and to scroll is to change blocks
-              about.  25 by 21 of them go in, with 15 places over
-  in the file each page is 30 bands of 24 rows: first 40 palettes of 16 colors, for 32
-              pixels each, and then the rows, two pixels to a byte, the left one low
+  its place   blocks of 64x48, those of the panel, the first area and the second one after
+              another but for the black ones, 20 to a band.  The bands are the card's page 1
+              and then the stretches of its memory that nothing else uses
+  in the file a block is four palettes of 16 colors, for 32x24 pixels each, and then the
+              rows, two pixels to a byte, the left one low
   the walls   what is inside the WED's polygons, as sprites, to be put over whoever is
               behind them
   the paths   points that between them see all of the ground, and from each to each
@@ -27,6 +27,7 @@ What becomes of the area:
 
 src/userland/cairn/cairn.c describes the file.
 """
+import io
 import math
 import multiprocessing
 import pathlib
@@ -47,9 +48,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FROM = ROOT / "vendor/gemrb-demo"
 TAU = 2 * math.pi
 BW, BH = 64, 48                         # a block
-TOP = 144                               # rows of the area that are left out: rock
 VIEW = 1280, 592
 GW, GH = 16, 12                         # a place of the search map
+BANDS = 15, 23, 29, 11, 10              # of 48 rows, where there is room for them: cairn.c
 
 INK, STEEL, LEATHER, SKIN, RED, BLUE, GREEN, FIRE, BONE, MAGIC, VIOLET = 0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
 LAND = range(1, 6)
@@ -73,6 +74,11 @@ def brighter(rgb):
     """As a screen in a lit room wants it."""
     a = rgb / 255.
     return 255 * np.clip(1.04 * a ** .94, 0, 1)
+
+
+def lit(rgb):
+    """The cave: half of it is darker than a tenth."""
+    return 255 * np.clip(1.18 * (rgb / 255.) ** .72, 0, 1)
 
 
 def ramps(rgb, n):
@@ -115,14 +121,12 @@ def fit(rgb, pal, hues):
     return best.astype(np.uint8)
 
 
-def pack(page, pal):
-    """1280 by 720 indices to 30 bands, each of 40 palettes and 24 rows of nibbles."""
-    out = bytearray()
-    lost = 0
-    for y in range(0, 720, 24):
-        rows = np.zeros((24, 1280), np.uint8)
-        for x in range(0, 1280, 32):
-            a = page[y:y + 24, x:x + 32]
+def pack(block, pal):
+    """48 by 64 indices to 4 palettes and 48 rows of nibbles; and how far off that is."""
+    keeps, rows, lost = b"", np.zeros((BH, BW), np.uint8), 0
+    for y in (0, 24):
+        for x in (0, 32):
+            a = block[y:y + 24, x:x + 32]
             v, n = np.unique(a, return_counts=True)
             keep = list(v[np.argsort(-n)][:16 if len(v) <= 16 else 8])
             left = {c: m for c, m in zip(v, n) if c not in keep}
@@ -134,11 +138,14 @@ def pack(page, pal):
             to = np.zeros(256, np.uint8)
             for c in v:
                 to[c] = ((pal[keep] - pal[c]) ** 2).sum(-1).argmin()
-            rows[:, x:x + 32] = to[a]
+            rows[y:y + 24, x:x + 32] = to[a]
             lost += np.abs(pal[keep[to[a]]] - pal[a]).sum()
-            out += keep.tobytes()
-        out += (rows[:, 0::2] | rows[:, 1::2] << 4).tobytes()
-    return bytes(out), lost / page.size / 3
+            keeps += keep.tobytes()
+    return keeps + (rows[:, 0::2] | rows[:, 1::2] << 4).tobytes(), lost / block.size / 3
+
+
+def packed(job):
+    return pack(*job)
 
 
 # --------------------------------------------------------------- the paths ---
@@ -148,13 +155,13 @@ def sees(free, x0, y0, x1, y1):
     sx, sy = 1 if x1 > x0 else -1, 1 if y1 > y0 else -1
     e = dx - dy
     while True:
-        if not free[y0, x0]:
+        if not free[y0][x0]:
             return False
         if x0 == x1 and y0 == y1:
             return True
         f = 2 * e
         if f > -dy and f < dx:          # by a corner: neither side of it may be a wall
-            if not free[y0, x0 + sx] or not free[y0 + sy, x0]:
+            if not free[y0][x0 + sx] or not free[y0 + sy][x0]:
                 return False
         if f > -dy:
             e -= dy
@@ -164,7 +171,16 @@ def sees(free, x0, y0, x1, y1):
             y0 += sy
 
 
-def paths(free):
+def known(free, ground):
+    global FREE, GROUND
+    FREE, GROUND = free.tolist(), ground
+
+
+def seen_from(p):
+    return {q for q in GROUND if sees(FREE, p[1], p[0], q[1], q[0]) and sees(FREE, q[1], q[0], p[1], p[0])}
+
+
+def paths(free, step=4):
     """(grid, points, next): grid says for each place of the ground the point that serves
     it, from 1, or 0 where one cannot be."""
     h, w = free.shape
@@ -180,8 +196,17 @@ def paths(free):
     free = np.array([[(y, x) in seen for x in range(w)] for y in range(h)])
     ground = sorted(seen)
     # Points a little off the walls, each time the one that sees the most yet unseen.
-    roomy = [(y, x) for y, x in ground if y % 4 == 0 and x % 4 == 0 and free[max(0, y - 1):y + 2, max(0, x - 1):x + 2].all()]
-    view = {p: {q for q in ground if sees(free, p[1], p[0], q[1], q[0]) and sees(free, q[1], q[0], p[1], p[0])} for p in roomy}
+    roomy = [(y, x) for y, x in ground if y % step == 0 and x % step == 0 and free[max(0, y - 1):y + 2, max(0, x - 1):x + 2].all()]
+    with multiprocessing.Pool(initializer=known, initargs=(free, ground)) as pool:
+        view = dict(zip(roomy, pool.map(seen_from, roomy, chunksize=4)))
+    # Those that hang together, by seeing each other; what no such point sees is left out.
+    had, todo = set(), [max(roomy, key=lambda p: (len(view[p]), p))]
+    while todo:
+        p = todo.pop()
+        if p not in had:
+            had.add(p)
+            todo += [q for q in roomy if q not in had and q in view[p]]
+    roomy = [p for p in roomy if p in had]
     left, pts = set(ground), []
     while left:
         p = max(roomy, key=lambda p: (len(view[p] & left) * (1 if not pts or any(q in view[p] for q in pts) else .01), p))
@@ -189,6 +214,32 @@ def paths(free):
             break
         pts.append(p)
         left -= view[p]
+    # Those that no other sees are joined to the rest by the fewest points between.
+    while True:
+        had, todo = {pts[0]}, [pts[0]]
+        while todo:
+            p = todo.pop()
+            more = [q for q in pts if q not in had and q in view[p]]
+            had.update(more)
+            todo += more
+        if len(had) == len(pts):
+            break
+        came, row = {p: None for p in had}, sorted(had)
+        while not any(p in came for p in pts if p not in had):
+            nxt = []
+            for p in row:
+                for q in roomy:
+                    if q not in came and q in view[p]:
+                        came[q] = p
+                        nxt.append(q)
+            row = nxt
+        q = came[next(p for p in pts if p not in had and p in came)]
+        while q not in had:
+            pts.append(q)
+            q = came[q]
+    if step > 2 and len(left) > len(ground) // 50:
+        return paths(free, step // 2)
+    print("%d of %d places left out" % (len(left), len(ground)))
     n = len(pts)
     D = np.full((n, n), 1e9)
     go = np.tile(np.arange(n), (n, 1))
@@ -589,10 +640,43 @@ def squeezed(data):
     return bytes(out)
 
 
-CAMERA = 192, 288                       # where the view begins
+# Each area: its files' name, the rows left out at its top (rock), its size in blocks,
+# how bright it is made, and where the view begins.
+AREAS = [("ar0100", 144, (25, 21), brighter, (192, 288)), ("ar0110", 0, (41, 41), lit, (1120, 1376))]
 HERO = [("stand", 1), ("walk", 8), ("strike", 5)]
 HUSK = [("stand", 1), ("walk", 6), ("strike", 5)]
 FALL = 4
+
+
+def area(load, name, top, size, bright, cam):
+    """One of them: its picture in the card's colors, and the ways in it."""
+    wed = iefiles.Wed(load(name + ".wed"))
+    raw = wed.picture(iefiles.tis(load(name + ".tis"))).astype(float)
+    W, H = size[0] * BW, size[1] * BH
+    assert raw.shape[1] == W and raw.shape[0] - top - H in range(BH), raw.shape
+    raw = raw[top:top + H]
+    rgb = bright(raw)
+    land, _ = ramps(rgb, len(LAND))
+    pal16 = cardplay.palette(STOPS)     # 0 to 15 each
+    for k, hu in enumerate(LAND):
+        pal16[hu * 16:hu * 16 + 16] = np.rint(land[k] / 17)
+    pic = fit(rgb, pal16 * 17., LAND)
+    pic[raw.max(-1) < 7] = 0            # what is black stays so
+    # What the walls hide.
+    walls = []
+    for flags, high, pts in wed.walls:
+        im = Image.new("L", (W, H))
+        pts = [(x, y - top) for x, y in pts]
+        ImageDraw.Draw(im).polygon(pts, fill=255)
+        walls.append((max(p[1] for p in pts), np.where(np.asarray(im) > 0, pic, 0).astype(np.uint8)))
+    # Where one can walk.
+    free = ~np.isin(np.asarray(Image.open(io.BytesIO(load(name + "sr.bmp")))), (0, 8, 10, 12, 13))
+    free = free[top // GH:(top + H) // GH, :W // GW].copy()
+    free[:3] = free[-1:] = free[:, :1] = free[:, -1:] = False
+    grid, pts, go = paths(free)
+    print("%s %dx%d, %d walls, %d points" % (name, W, H, len(walls), len(pts)))
+    assert cam[0] % BW == 0 or name != "ar0100"
+    return dict(w=W, h=H, size=size, cam=cam, pal=pal16, pic=pic, walls=walls, grid=grid, pts=pts, go=go)
 
 
 def main():
@@ -603,34 +687,10 @@ def main():
         else:
             prev = pathlib.Path(args[1])
         args = args[2:]
-    load = lambda name: (FROM / name).read_bytes()
-    wed = iefiles.Wed(load("AR0100.WED"))
-    rgb = brighter(wed.picture(iefiles.tis(load("ar0100.tis"))).astype(float))
-    rgb = rgb[TOP:]
-    H, W, _ = rgb.shape
-    assert (W, H) == (25 * BW, 21 * BH), (W, H)
-    land, _ = ramps(rgb, len(LAND))
-    pal16 = cardplay.palette(STOPS)     # 0 to 15 each
-    for k, hu in enumerate(LAND):
-        pal16[hu * 16:hu * 16 + 16] = np.rint(land[k] / 17)
-    pal = pal16 * 17.
-    area = fit(rgb, pal, LAND)
-
-    # What the walls hide.
-    walls = []
-    for flags, high, pts in wed.walls:
-        im = Image.new("L", (W, H))
-        pts = [(x, y - TOP) for x, y in pts]
-        ImageDraw.Draw(im).polygon(pts, fill=255)
-        walls.append((max(p[1] for p in pts), np.where(np.asarray(im) > 0, area, 0).astype(np.uint8)))
-
-    # Where one can walk.
-    sr = np.asarray(Image.open(FROM / "AR0100SR.BMP"))
-    free = ~np.isin(sr, (0, 8, 10, 12, 13))
-    free = free[TOP // GH:]
-    free[:3] = free[-1:] = free[:, :1] = free[:, -1:] = False
-    grid, pts, go = paths(free)
-    print("area %dx%d, %d walls, %d points" % (W, H, len(walls), len(pts)))
+    files = {p.name.lower(): p for p in FROM.iterdir()}
+    load = lambda name: files[name.lower()].read_bytes()
+    got = [area(load, *a) for a in AREAS]
+    pal = got[0]["pal"] * 17.
 
     # Who there is.
     jobs, looks = [], ("knight", "archer", "mage")
@@ -639,14 +699,14 @@ def main():
         jobs += [(look, 2, "fall", (k + 1) / FALL) for k in range(FALL)]
     jobs += [("face", l) for l in looks]
     with multiprocessing.Pool() as pool:
-        got = dict(zip(jobs, pool.map(job, jobs, chunksize=2)))
+        done = dict(zip(jobs, pool.map(job, jobs, chunksize=2)))
     sp = Sprites()
     base = []
     for look in (*looks, "husk"):
         base.append(len(sp.pics))
         for j in jobs:
             if j[0] == look:
-                sp.add(got[j], BOX[2], BOX[3])
+                sp.add(done[j], BOX[2], BOX[3])
     # The riddler stands, and turns to whoever speaks; the rabbits go about.
     people = recolored(iefiles.Bam(load("CHMB1G17.BAM")), (FIRE, INK, BLUE, SKIN, LEATHER, BLUE, BONE))
     cyc = iefiles.Bam(load("CHMB1G17.BAM")).cycles
@@ -667,8 +727,9 @@ def main():
             f, x, y = rab.frames[c[k * len(c) // 6]]
             sp.add(to[f], x, y)
     # The walls: how far down each reaches, its place, and its pictures.
-    fronts = []
-    for deep, a in sorted(walls, key=lambda w: -w[0]):         # the nearest first
+    for g in got:
+      fronts = g["fronts"] = []
+      for deep, a in sorted(g["walls"], key=lambda w: -w[0]):         # the nearest first
         ys, xs = np.nonzero(a.any(1))[0], np.nonzero(a.any(0))[0]
         for y in range(ys[0], ys[-1] + 1, 64):
             for x in range(xs[0], xs[-1] + 1, 64):
@@ -704,38 +765,42 @@ def main():
     ram, song, ticks = music()
     if wav:
         cardplay.write_wav(wav, ram, song, ticks)
-    low = panel([got[("face", l)] for l in looks])
-    # The pages.  Where a block is: at (column, row) modulo 20 and 15 of page 0 if it is
-    # seen at first, or else the next place of page 1.
-    cam = CAMERA
-    assert cam[0] % BW == 0 and cam[1] % BH == 0
-    page = np.full((2, 720, 1280), LAND[0] * 16 + 1, np.uint8)
-    page[1, 592:] = low
-    where, spare = [], 300
-    for r in range(21):
-        for c in range(25):
-            if 0 <= c - cam[0] // BW < 20 and 0 <= r - cam[1] // BH < 15:
-                k = r % 15 * 20 + c % 20
-            else:
-                k, spare = spare, spare + 1
-            where.append(k)
-            y, x = k % 300 // 20 * BH, k % 20 * BW
-            page[k // 300, y:y + BH, x:x + BW] = area[r * BH:r * BH + BH, c * BW:c * BW + BW]
-    assert spare < 540
-    packed = [pack(p, pal) for p in page]
-    print("blocks on page 1 to %d of 540; 16 colors for 32x24 pixels cost %.1f %.1f of 255" % (spare, packed[0][1], packed[1][1]))
+    low = panel([done[("face", l)] for l in looks])
+    # The blocks, and which each place of an area has, or -1 for black.  The panel's are the
+    # first, with 16 black rows above it.
+    low = np.vstack([np.zeros((16, 1280), np.uint8), low])
+    store = [(low[r * BH:r * BH + BH, c * BW:c * BW + BW], pal) for r in range(3) for c in range(20)]
+    ends = []
+    for g in got:
+        g["where"] = []
+        for r in range(g["size"][1]):
+            for c in range(g["size"][0]):
+                b = g["pic"][r * BH:r * BH + BH, c * BW:c * BW + BW]
+                g["where"].append(len(store) if b.any() else -1)
+                if b.any():
+                    store.append((b, g["pal"] * 17.))
+        ends.append(len(store))
+    with multiprocessing.Pool() as pool:
+        raw = pool.map(packed, store, chunksize=8)
+    print("%d blocks for %d; 16 colors for 32x24 pixels cost %.1f of 255" % (len(store), sum(BANDS) * 20, sum(r[1] for r in raw) / len(raw)))
+    assert len(store) <= sum(BANDS) * 20
+    raw = b"".join(r[0] for r in raw)
     ints = lambda v: struct.pack("<%dh" % len(v), *v)
-    out = chunk(22, 0, b"".join(struct.pack("<H", int(r) << 8 | int(g) << 4 | int(b)) for r, g, b in pal16))
-    out += chunk(47, 0, ints([W, H, *cam, grid.shape[1], grid.shape[0], len(pts), len(fronts) // 4, spare, ticks, *base]))
-    out += chunk(50, 0, grid.tobytes()) + chunk(51, 0, ints([v for y, x in pts for v in (x * GW + GW // 2, y * GH + GH // 2)]))
-    out += chunk(52, 0, go.astype(np.uint8).tobytes()) + chunk(53, 0, ints(where)) + chunk(54, 0, b"".join(struct.pack("<HBbbB", t, s, x, y, w) for t, s, x, y, w in sp.pics))
-    out += chunk(57, 0, ints([int(v) for v in fronts]))
+    out = b""
+    for n, g in enumerate(got):
+        grid = g["grid"]
+        out += chunk(22, n, b"".join(struct.pack("<H", int(r) << 8 | int(g_) << 4 | int(b)) for r, g_, b in g["pal"]))
+        out += chunk(47, n, ints([g["w"], g["h"], *g["cam"], grid.shape[1], grid.shape[0], len(g["pts"]), len(g["fronts"]) // 4, *g["size"], ends[n], ticks, *base]))
+        out += chunk(50, n, grid.tobytes()) + chunk(51, n, ints([v for y, x in g["pts"] for v in (x * GW + GW // 2, y * GH + GH // 2)]))
+        out += chunk(52, n, g["go"].astype(np.uint8).tobytes()) + chunk(53, n, ints(g["where"]))
+        out += chunk(57, n, ints([int(v) for v in g["fronts"]]))
+    out += chunk(54, 0, b"".join(struct.pack("<HBbbB", t, s, x, y, w) for t, s, x, y, w in sp.pics))
     out += chunk(56, 0, b"".join(p.tobytes() for p in pointers()))
     out += chunk(16, 256, ram[256:].tobytes()) + chunk(17, 0, song)
     tiles = np.stack(sp.tiles).tobytes()
     for k in range(0, len(tiles), 4096):        # each 4K by itself
         out += chunk(55, k, squeezed(tiles[k:k + 4096]))
-    out += chunk(60, 0, packed[0][0]) + chunk(61, 0, packed[1][0]) + chunk(255, 0, b"")
+    out += chunk(60, 0, raw)            # the last: the second area's are read while the first is played
     print("%d bytes" % len(out))
     dst = pathlib.Path(args[0]) if args else ROOT / "src/userland/cairn/cairn.dat"
     dst.parent.mkdir(exist_ok=True)
@@ -743,21 +808,15 @@ def main():
     if prev:
         prev.mkdir(parents=True, exist_ok=True)
         see = pal.astype(np.uint8)
-        Image.fromarray(see[area]).save(prev / "area.png")
-        for k in (0, 1):                # as they will be, of 16 colors for 32 pixels
-            q = np.frombuffer(packed[k][0], np.uint8).reshape(30, 640 + 24 * 640)
-            px = np.stack([q[:, 640:] & 15, q[:, 640:] >> 4], -1).reshape(30, 24, 40, 32)
-            px = np.stack([[q[b, :640].reshape(40, 16)[x][px[b, :, x]] for x in range(40)] for b in range(30)])
-            Image.fromarray(see[px.transpose(0, 2, 1, 3).reshape(720, 1280)]).save(prev / ("page%d.png" % k))
-        big = Image.fromarray(see[area])
-        d = ImageDraw.Draw(big)
-        for (y, x) in pts:
-            d.ellipse([x * GW, y * GH, x * GW + 14, y * GH + 11], outline=(255, 255, 0), width=3)
-        for y in range(grid.shape[0]):
-            for x in range(grid.shape[1]):
-                if grid[y, x] == 0:
-                    d.point([(x * GW + 8, y * GH + 6), (x * GW + 9, y * GH + 6)], fill=(255, 0, 0))
-        big.save(prev / "paths.png")
+        for n, g in enumerate(got):
+            big = Image.fromarray((g["pal"] * 17).astype(np.uint8)[g["pic"]])
+            big.save(prev / ("area%d.png" % n))
+            d = ImageDraw.Draw(big)
+            for (y, x) in g["pts"]:
+                d.ellipse([x * GW, y * GH, x * GW + 14, y * GH + 11], outline=(255, 255, 0), width=3)
+            for y, x in zip(*np.nonzero(g["grid"] == 0)):
+                d.point([(x * GW + 8, y * GH + 6), (x * GW + 9, y * GH + 6)], fill=(255, 0, 0))
+            big.save(prev / ("paths%d.png" % n))
         sheet = np.full((900, 1600), LAND[2] * 16 + 6, np.uint8)
         x = y = 0
         for t, s, _, _, w in sp.pics:

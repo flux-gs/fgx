@@ -834,7 +834,7 @@ lettered in Aileron (CC0).
 Drywell's town (`src/userland/drywell/drywell.dat`) is modeled, rendered and
 composed the same way by `tools/mkdrywell.py`.
 
-Cairn's area (`src/userland/cairn/cairn.dat`), its riddler and its rabbits are made by
+Cairn's areas (`src/userland/cairn/cairn.dat`), its riddler and its rabbits are made by
 `tools/mkcairn.py` of files of GemRB's demo, which are in `vendor/gemrb-demo` with their
 authors and licenses: CC BY-SA 4.0, and so is what is made of them here.  The party,
 the husks, the panel and the sounds are the tool's own.  `tools/iefiles.py` reads the

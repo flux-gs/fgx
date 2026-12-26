@@ -1,13 +1,15 @@
-/* cairn -- cairn(1): three people, a riddle and a ring of stones, seen as the
- * Infinity Engine's games are, on the A2FPGA card's 1280x720 dots.
+/* cairn -- cairn(1): three people, a riddle, a ring of stones and the cave behind
+ * it, seen as the Infinity Engine's games are, on the A2FPGA card's 1280x720 dots.
  *
- * FGX-Provenance: none.  Original FGX code.  The area is one of GemRB's demo's
- * (vendor/gemrb-demo), and tools/mkcairn.py makes of it what is read here.
+ * FGX-Provenance: none.  Original FGX code.  The areas are those of GemRB's demo
+ * (vendor/gemrb-demo), and tools/mkcairn.py makes of them what is read here.
  *
- * All of the area is on the card, in blocks of 64x48: page 0 has the 20 by 15 that
- * are seen or nearly, and the card shows it from any place on, round its edges;
- * page 1 has the others, above the panel.  To scroll is to change places between a
- * row of blocks on the one and on the other, which the blitter does.
+ * All of both areas is on the card, in blocks of 64x48: on page 1 above the panel, and
+ * in the parts of the card's memory that nothing else uses, which the movable page
+ * reaches.  Page 0 has the 20 by 15 that are seen or nearly, and the card shows it from
+ * any place on, round its edges.  To scroll is to copy a row of blocks, which the
+ * blitter does, and to go from one area to the other is to copy 300.  The cave's come
+ * in while the ring of stones is played.
  *
  * People are sprites, and so is what is seen of a stone when somebody is behind it.
  * All places are dots of the area; a person's own is his feet, in 1/16 dot.
@@ -16,18 +18,18 @@
  * zero, an address (4 bytes), a length (4 bytes) and that many bytes.
  *
  *	16, 17	the Ensoniq's memory and the music (../cardplay/tune.c)
- *	22	the palette
+ *	22	an area's palette; the address says of which, 0 or 1, as with those to 53
  *	47	numbers (struct area)
  *	50	for each 16x12 dots, 0 if nobody can be there, or which of the points
  *		on the way sees it, from 1
  *	51, 52	those points; and from each to each, by which one to go
- *	53	where each block is: 0 to 299 on page 0, from 300 on page 1
+ *	53	which block is where, or -1 for black
  *	54	the pictures (struct pic)
  *	55	4K of the sprites' tiles, runs of zeros by their length
  *	56	the pointer's two shapes
- *	57	what the stones hide: how far down the stone is, the place, the picture
- *	60, 61	the pages, 30 bands of 24 rows: 40 palettes of 16 colors, for 32 dots
- *		each, and two dots to a byte
+ *	57	what an area's stones hide: how far down the stone is, the place, the picture
+ *	60	the last: the blocks, the panel's 60, the first area's and the second's.  Each
+ *		is 4 palettes of 16 colors, for 32x24 dots, and two dots to a byte
  */
 #include <sys/types.h>
 #include <sys/ioctl.h>
@@ -49,16 +51,16 @@
 #define BH		48
 #define COLS		20		/* blocks on page 0 */
 #define ROWS		15
-#define ACROSS		25		/* and in the area */
-#define DOWN		21
-#define NGRID		8400
-#define NPOINT		16
-#define NPIC		640
-#define NFRONT		64
+#define NBAND	88
+#define PACKED	1600			/* a block in the file */
+#define NPOINT	48
+#define NPIC	640
+#define NFRONT	64
 #define HUE(h, s)	((h) << 4 | (s))
 
 struct area {
-	int w, h, camx, camy, gw, gh, npoint, nfront, nused, ticks;
+	int w, h, camx, camy, gw, gh, npoint, nfront, across, down;
+	int end, ticks;			/* the block after its last */
 	int kind[4], riddler, rabbit, mark;	/* the first picture of each */
 } area;
 struct pic {
@@ -67,11 +69,24 @@ struct pic {
 } pics[NPIC];
 struct front {
 	int deep, x, y, pic;
-} fronts[NFRONT];
-unsigned char grid[NGRID], next_[NPOINT * NPOINT];
-int points[NPOINT * 2], where[ACROSS * DOWN], spare[ROWS * COLS + 240 - ACROSS * DOWN];
-unsigned char band[16000];
+} *fronts;
+unsigned char *grid, *next_;
+int *points, *where;
+unsigned char band[8000];
 static unsigned char colors[512];
+
+/* What there is of each area lies in a bank of its own: the parts by their chunk's
+ * kind, and the second area after the first. */
+#define AREA1	16384
+static struct part {
+	int kind, at;
+} parts[] = {
+	{ 22, 0 }, { 47, 512 }, { 51, 576 }, { 52, 768 }, { 57, 3072 }, { 53, 3584 }, { 50, 7040 }, { 0, 0 }
+};
+static long home;
+static int here;			/* the area: 0 the ring of stones, 1 the cave */
+#define AREA(n)	((struct area *)(home + ((n) ? AREA1 : 0) + 512))
+static int loaded;			/* blocks that are on the card */
 
 /* What a figure does, and its pictures: so many of each for five directions, and
  * then four of its fall. */
@@ -98,6 +113,8 @@ static unsigned char colors[512];
 #define M_HEAL	46
 
 #define NPARTY	3
+#define LIGHT_X	2200			/* the light in the pool */
+#define LIGHT_Y	955
 #define RIDDLER	3
 #define HUSKS	4
 #define NHUSK	6
@@ -106,9 +123,10 @@ static unsigned char colors[512];
 
 struct who {
 	char *name;
-	int kind;			/* 0 to 3 of area.kind; 4 the riddler, 5 a rabbit */
+	int kind;			/* 0 to 3 of area.kind; 4 the riddler, 5 a rabbit,
+					 * 6 the light in the cave, which is painted */
 	int hp, most, ac, hit, dice, sides, plus, reach, pace;
-	int x, y;			/* 1/16 dot */
+	unsigned x, y;			/* 1/16 dot; 4,095 dots are not an int */
 	int dir;			/* 0 down, and round by the left */
 	int act, t;
 	int gx, gy, tx, ty, going;	/* the goal, and this leg's end, in dots */
@@ -119,7 +137,8 @@ struct who {
 
 #define NSHOT	8
 struct shot {
-	int kind, x, y, vx, vy, left, foe, harm;
+	int kind, vx, vy, left, foe, harm;
+	unsigned x, y;
 } shots[NSHOT];
 #define NNOTE	8
 struct note {				/* a number that goes up, or a light */
@@ -142,20 +161,8 @@ int n;
 
 /* ---- the card ---- */
 
-int d_x, d_end, d_seg, d_lo, d_n;
-
-/* A row of a page out of band: 640 bytes from d_x on, by the 40 palettes at its
- * beginning, to where the stream's pointer is. */
-static void
-unpack()
-{
-	__asm("STZ d_seg", "LDX d_x",
-	    "@us", "TXA", "CLC", "ADC #16", "STA d_end", "LDA d_seg", "SEP #$20", "MX %10", "STA d_lo",
-	    "@up", "LDA band,X", "AND #$0F", "ORA d_lo", "TAY", "LDA band,Y", "STAL $E0C0B2",
-	    "LDA band,X", "LSR", "LSR", "LSR", "LSR", "ORA d_lo", "TAY", "LDA band,Y", "STAL $E0C0B2",
-	    "INX", "CPX d_end", "BCC @up",
-	    "REP #$20", "MX %00", "LDA d_seg", "CLC", "ADC #16", "STA d_seg", "CMP #640", "BCC @us");
-}
+int d_end, d_n, d_x, d_seg, d_lo, d_last;
+long d_at;
 
 /* d_end bytes of band to card_buf: 0 to 127, one more than that as they are; from 128
  * on, 127 less zeros. */
@@ -170,53 +177,107 @@ unrun()
 	    "@un", "CPX d_end", "BCC @ur", "REP #$20", "MX %00");
 }
 
+/* Where the bands of blocks are: the first 15 on page 1, of which the panel has three, and
+ * the others on the movable page, which goes in steps of 32K: 5 of them are 128 rows. */
+static struct {
+	int unit, y;			/* the page's place, or 0; and the row on it */
+} bands[NBAND];
+
 static void
-copy(from, to)
-int from, to;
+stretches()
 {
-	card_blit(CB_COPY | (from >= 300 ? CB_FROM1 : 0) | (to >= 300 ? CB_TO1 : 0),
-	    to % 300 % COLS * BW, to % 300 / COLS * BH, BW, BH,
-	    from % 300 % COLS * BW, from % 300 / COLS * BH, 0);
+	static int room[5][2] = { { 0, 15 }, { 116, 23 }, { 176, 29 }, { 235, 11 }, { 13, 10 } };
+	int k, n, b;
+
+	for (b = k = 0; k < 5; k++)
+		for (n = 0; n < room[k][1] * BH; n += BH, b++) {
+			bands[b].unit = k ? room[k][0] + (n >> 7) * 5 : 0;
+			bands[b].y = k ? CB_MOVABLE | n & 127 : (n + 576) % 720;
+		}
 }
 
-/* The block (c, r) comes onto page 0 where (c1, r1) is, which goes where there is
- * room; and what it leaves is room for the next. */
+/* Of block n, packed at p of band, some rows to their place. */
 static void
-enter(c, r, c1, r1)
-int c, r, c1, r1;
+unpack(n, p, row, rows)
+int n, p, row, rows;
 {
-	int *in = &where[r * ACROSS + c], *out = &where[r1 * ACROSS + c1], at = *out;
+	int b;
 
-	copy(at, spare[0]);
-	*out = spare[0];
-	copy(*in, at);
-	spare[0] = *in;
-	*in = at;
+	b = n / COLS;
+	d_at = (long)((bands[b].y & ~CB_MOVABLE) + row) * 1280 + n % COLS * BW;
+	card_wait();
+	if (bands[b].unit) {
+		card_reg(CR_PLACES + 1, bands[b].unit);
+		card_target(CT_MOVABLE);
+	} else
+		card_mode(CARD_1280 | CARD_DRAW1);
+	d_x = p + 64 + row * 32;
+	for (rows += row; row < rows; row++, d_at += 1280) {
+		d_seg = row < 24 ? p : p + 32;
+		d_last = d_seg + 32;
+		__asm("SEP #$20", "LDA d_at", "STAL $E0C0B3", "LDA d_at+1", "STAL $E0C0B4", "LDA d_at+2", "STAL $E0C0B6",
+		    "REP #$20", "LDX d_x",
+		    "@us", "TXA", "CLC", "ADC #16", "STA d_end", "LDA d_seg", "SEP #$20", "MX %10", "STA d_lo",
+		    "@up", "LDA band,X", "AND #$0F", "ORA d_lo", "TAY", "LDA band,Y", "STAL $E0C0B2",
+		    "LDA band,X", "LSR", "LSR", "LSR", "LSR", "ORA d_lo", "TAY", "LDA band,Y", "STAL $E0C0B2",
+		    "INX", "CPX d_end", "BCC @up", "REP #$20", "MX %00",
+		    "LDA d_seg", "CLC", "ADC #16", "STA d_seg", "CMP d_last", "BCC @us", "STX d_x");
+	}
+	card_wait();
+	if (bands[b].unit)
+		card_target(CT_PAGE);
+	else
+		card_mode(CARD_1280);
 }
 
+/* The area's block (c, r) onto page 0. */
+static void
+fetch(c, r)
+int c, r;
+{
+	static int from;
+	int n, x, y, b;
+
+	x = c % COLS * BW;
+	y = r % ROWS * BH;
+	if ((n = where[r * area.across + c]) < 0) {
+		card_blit(CB_FILL, x, y, BW, BH, 0, 0, 0);
+		return;
+	}
+	b = n / COLS;
+	if (bands[b].unit && bands[b].unit != from)
+		card_reg(CR_PLACES, from = bands[b].unit);
+	card_blit(bands[b].unit ? CB_COPY : CB_COPY | CB_FROM1, x, y, BW, BH, n % COLS * BW, bands[b].y, 0);
+}
+
+/* What comes into view is fetched; all of it if nothing was held yet. */
 static void
 look()
 {
 	int x, y, k;
 
 	x = (camx + BW / 2) / BW;
-	if (x > ACROSS - COLS)
-		x = ACROSS - COLS;
+	if (x > area.across - COLS)
+		x = area.across - COLS;
 	y = camy / BH;
-	if (y > DOWN - ROWS)
-		y = DOWN - ROWS;
+	if (y > area.down - ROWS)
+		y = area.down - ROWS;
+	if (held_x < 0) {
+		held_y = y - ROWS;
+		held_x = x;
+	}
 	for (; held_x < x; held_x++)
 		for (k = 0; k < ROWS; k++)
-			enter(held_x + COLS, held_y + k, held_x, held_y + k);
+			fetch(held_x + COLS, held_y + k);
 	for (; held_x > x; held_x--)
 		for (k = 0; k < ROWS; k++)
-			enter(held_x - 1, held_y + k, held_x + COLS - 1, held_y + k);
+			fetch(held_x - 1, held_y + k);
 	for (; held_y < y; held_y++)
 		for (k = 0; k < COLS; k++)
-			enter(held_x + k, held_y + ROWS, held_x + k, held_y);
+			fetch(held_x + k, held_y + ROWS);
 	for (; held_y > y; held_y--)
 		for (k = 0; k < COLS; k++)
-			enter(held_x + k, held_y - 1, held_x + k, held_y + ROWS - 1);
+			fetch(held_x + k, held_y - 1);
 }
 
 static void
@@ -224,7 +285,7 @@ place()
 {
 	int *p = (int *)card_buf;
 
-	p[0] = camx < 0 ? camx + 1280 : camx;
+	p[0] = (camx + 1280) % 1280;
 	p[1] = camy % 720;
 	p[2] = VIEW_H;
 	card_buf[6] = 0x47;
@@ -273,6 +334,8 @@ int x, y;
 {
 	int d, n, k;
 
+	if (p->kind == 6)
+		return;
 	d = p->dir > 4 ? 8 - p->dir : p->dir;
 	if (p->kind == 5) {
 		sprite(area.rabbit + d * 6 + (p->act == WALK ? p->t / 5 % 6 : 0), x, y, p->dir > 4, 0);
@@ -343,7 +406,7 @@ sprites()
 				f = 0;
 				for (k = i; k < n; k++) {
 					p = &who[order[k]];
-					if (abs((p->x >> 4) - w->x - 40) < 110 && (p->y >> 4) > w->y - 10)
+					if (abs((p->x >> 4) - w->x - 40) < 110 && (int)(p->y >> 4) > w->y - 10)
 						f = 1;
 				}
 			}
@@ -361,7 +424,7 @@ sprites()
 		p = &who[k];
 		x = (p->x >> 4) - camx;
 		y = (p->y >> 4) - camy;
-		if (p->act == LIE || p->act == FALL)
+		if (p->act == LIE || p->act == FALL || p->kind == 6)
 			continue;
 		if (k < NPARTY && picked >> k & 1)
 			sprite(area.mark + M_GREEN, x, y, 0, 0);
@@ -675,8 +738,8 @@ struct who *p, *q;
 	s->foe = q - who;
 	s->harm = n;
 	s->left = far((q->x >> 4) - (p->x >> 4), (q->y >> 4) - (p->y >> 4)) / (kind == 1 ? 11 : 7) + 1;
-	s->vx = (q->x - s->x) / s->left;
-	s->vy = (q->y - (30 << 4) - s->y) / s->left;
+	s->vx = (int)(q->x - s->x) / s->left;
+	s->vy = (int)(q->y - (30 << 4) - s->y) / s->left;
 }
 
 /* The blow falls, the arrow goes. */
@@ -862,8 +925,20 @@ static struct node {
 	{ { "The Riddler: So. They are stones again, and you are three still, or nearly.",
 	    "Hold still. This does not hurt me at all.", "" },
 	  { { "Thank you. And the cave?", 6 }, { "Who are you?", 6 }, { NULL, 0 } } },
-	{ { "The Riddler: That is another riddle, and there is only so much room on a disk.",
-	    "It is open. Come back when somebody has painted the inside.", "" },
+	{ { "The Riddler: That is another riddle, and it is not mine.",
+	    "It is open. Up behind me, and mind the step.", "" },
+	  { { "Farewell.", -4 }, { NULL, 0 }, { NULL, 0 } } },
+	{ { "Nothing speaks. But all three of you know now what was said, and it was:",
+	    "THREE. THE RING SAID THREE.", "" },
+	  { { "What are you?", 8 }, { "Who were those four?", 9 }, { "We were just leaving.", -1 } } },
+	{ { "WHAT WAS HERE. THEN THE MOUNTAIN CAME, AND ASKED IF THE PLACE WAS TAKEN.",
+	    "NOBODY HAD EVER ASKED. SO IT WAS LET IN.", "" },
+	  { { "And who were those four?", 9 }, { "We will tell nobody.", 10 }, { NULL, 0 } } },
+	{ { "THEY CAME TO COUNT THE LIGHTS, AND WERE NOT SURE, AND COUNTED AGAIN.",
+	    "THAT WAS SOME TIME AGO.", "" },
+	  { { "How many are there?", 10 }, { "What are you?", 8 }, { NULL, 0 } } },
+	{ { "TELL WHOEVER ASKS THAT IT IS ALL STILL HERE.",
+	    "AND SHUT THE MOUNTAIN BEHIND YOU.", "" },
 	  { { "Farewell.", -4 }, { NULL, 0 }, { NULL, 0 } } }
 };
 
@@ -893,8 +968,9 @@ int n;
 	tune_hit(25, 0, 0x0E, 0, 420, 0);
 }
 
-static int stones[NHUSK][2] = {
-	{ 640, 580 }, { 900, 478 }, { 1080, 600 }, { 620, 772 }, { 850, 912 }, { 1060, 812 }
+static int stones[2][NHUSK][2] = {
+	{ { 640, 580 }, { 900, 478 }, { 1080, 600 }, { 620, 772 }, { 850, 912 }, { 1060, 812 } },
+	{ { 1080, 950 }, { 1400, 960 }, { 1110, 1130 }, { 1360, 1130 } }
 };
 
 static void
@@ -907,19 +983,40 @@ int n;
 	for (k = 0; k < n; k++) {
 		p = &who[HUSKS + k];
 		p->kind = 3;
-		p->x = stones[k][0] << 4;
-		p->y = stones[k][1] << 4;
+		p->x = stones[here][k][0] << 4;
+		p->y = stones[here][k][1] << 4;
 		p->hp = p->most = 16;
 		p->act = RISE;
 		p->t = -k * 9;
 		p->foe = -1;
 		p->wait = 40;
-		note(area.mark + M_DUST, stones[k][0], stones[k][1] - 10);
+		note(area.mark + M_DUST, stones[here][k][0], stones[here][k][1] - 10);
 	}
 	tune_hit(22, 0, 0x80, 0x36, 150, 255);
 	tune_hit(23, 1, 0x80, 0x36, 120, 255);
-	say(HARM, "The ground shakes. The stones have let something go.");
+	say(HARM, here ? "Four of them get up from the benches. They have had no visitors for a while." :
+	    "The ground shakes. The stones have let something go.");
 	stage = 1;
+}
+
+/* Whoever was hurt is well again, and stands. */
+static void
+heal()
+{
+	int k, n;
+
+	for (k = 0; k < NPARTY; k++) {
+		n = who[k].most - who[k].hp;
+		if (n == 0)
+			continue;
+		who[k].hp = who[k].most;
+		if (who[k].act >= FALL) {
+			who[k].act = STAND;
+			who[k].foe = -1;
+		}
+		note(area.mark + M_HEAL + (n > 12 ? 12 : n), who[k].x >> 4, (who[k].y >> 4) - 62);
+	}
+	fires = 2;
 }
 
 static void
@@ -943,22 +1040,183 @@ int k;
 	else if (n == -3)
 		wake(4);
 	else if (n == 6)
-		for (k = 0; k < NPARTY; k++) {
-			n = who[k].most - who[k].hp;
-			if (n == 0)
-				continue;
-			who[k].hp = who[k].most;
-			if (who[k].act >= FALL) {
-				who[k].act = STAND;
-				who[k].foe = -1;
-			}
-			note(area.mark + M_HEAL + (n > 12 ? 12 : n), who[k].x >> 4, (who[k].y >> 4) - 62);
-		}
+		heal();
 	else if (n == -4) {
 		stage = 3;
-		say(GOOD, "The way is open. Here the prototype ends: r begins again, q quits.");
+		if (here)
+			heal();
+		say(GOOD, here ? "That was all of it: r begins again, q quits." :
+		    "The way into the rock is open, up behind him.");
 	}
 	status();
+}
+
+/* ---- from one area to the other ---- */
+
+static struct {
+	int l, t, r, b;			/* a click there is to go through */
+	int x, y;			/* where one comes in */
+} doors[2] = {
+	{ 466, 90, 590, 240, 546, 262 }, { 1600, 1770, 1990, 1968, 1777, 1730 }
+};
+static struct who others[NWHO - NPARTY];	/* who is in the area where the party is not, */
+static int othstage;				/*   and how far things are there */
+static int leaving;			/* the party is on its way to the door, */
+static int spoken;			/*   or to speak with whoever is there */
+
+static int
+take(to, n)
+char *to;
+int n;
+{
+	int k;
+
+	for (; n > 0; n -= k, to += k)
+		if ((k = read(fd, to, n)) <= 0)
+			return (-1);
+	return (0);
+}
+
+/* The blocks up to one, five at a time, and how far that is. */
+static int
+blocks(to, got, all)
+int to;
+long got, all;
+{
+	int n, k;
+
+	while (loaded < to) {
+		n = to - loaded < 5 ? to - loaded : 5;
+		if (take((char *)band, n * PACKED) < 0)
+			return (-1);
+		for (k = 0; k < n; k++)
+			unpack(loaded++, k * PACKED, 0, BH);
+		got += n * PACKED;
+		card_bar(23, HUE(13, 9), HUE(6, 2), got, all);
+		yield();
+	}
+	card_bar(23, 0, 0, 0L, 0L);
+	return (0);
+}
+
+/* A little of the cave's next block: it is read, and then 12 rows go to their place. */
+static int turn;
+static long took, ready;		/* the ticks for the first area's; when all were there */
+
+static void
+more()
+{
+	if (loaded == AREA(1)->end)
+		return;
+	if (turn == 0) {
+		if (take((char *)band, PACKED) < 0)
+			memset((char *)band, 0, PACKED);
+	} else
+		unpack(loaded, 0, (turn - 1) * 12, 12);
+	if (++turn == 5) {
+		turn = 0;
+		if (++loaded == AREA(1)->end)
+			ready = ticks();
+	}
+}
+
+/* All that are not there yet, with the thermometer. */
+static void
+rest()
+{
+	int n;
+
+	while (turn)
+		more();
+	if ((n = AREA(1)->end - loaded) == 0)
+		return;
+	card_reg(CR_LAYERS, 1);			/* no sprites; and of the colors the text's */
+	memset((char *)card_buf, 0, 512);
+	memcpy((char *)card_buf + 192, (char *)colors + 192, 320);
+	card_palette(1);
+	card_text(72, 21, PLAIN, 0, CF_CLEAR, "T H E  C A V E");
+	card_bar(23, HUE(13, 9), HUE(6, 2), 0L, 1L);
+	blocks(AREA(1)->end, 0L, (long)n * PACKED);
+	card_text(72, 21, 0, 0, CF_CLEAR, "              ");
+	black();
+	card_reg(CR_LAYERS, 9);
+}
+
+/* What there is of area n is what there is. */
+static void
+arrive(n)
+int n;
+{
+	long at = home + (n ? AREA1 : 0);
+
+	here = n;
+	memcpy((char *)colors, (char *)at, 512);
+	memcpy((char *)&area, (char *)(at + 512), sizeof area);
+	points = (int *)(at + 576);
+	next_ = (unsigned char *)(at + 768);
+	fronts = (struct front *)(at + 3072);
+	where = (int *)(at + 3584);
+	grid = (unsigned char *)(at + 7040);
+	held_x = -1;
+}
+
+/* The view stays in the area. */
+static void
+bounds()
+{
+	if (camx < -EDGE)
+		camx = -EDGE;
+	if (camx > area.w - VIEW_W + EDGE)
+		camx = area.w - VIEW_W + EDGE;
+	if (camy < 0)
+		camy = 0;
+	if (camy > area.h - VIEW_H)
+		camy = area.h - VIEW_H;
+}
+
+static void
+travel(n)
+int n;
+{
+	int k;
+	struct who *p;
+
+	black();
+	if (n)
+		rest();
+	memcpy((char *)card_buf, (char *)others, sizeof others);
+	memcpy((char *)others, (char *)&who[NPARTY], sizeof others);
+	memcpy((char *)&who[NPARTY], (char *)card_buf, sizeof others);
+	k = stage;
+	stage = othstage;
+	othstage = k;
+	arrive(n);
+	memset((char *)shots, 0, sizeof shots);
+	memset((char *)notes, 0, sizeof notes);
+	for (p = who; p < &who[NPARTY]; p++) {
+		p->x = doors[n].x + ((int)(p - who) - 1) * 44 << 4;
+		p->y = doors[n].y + (p == &who[1] ? 0 : 26) << 4;
+		p->foe = -1;
+		p->going = 0;
+		p->dir = n ? 3 : 7;
+		if (p->act == WALK || p->act == STRIKE)
+			p->act = STAND;
+	}
+	camx = doors[n].x - VIEW_W / 2;
+	camy = doors[n].y - VIEW_H / 2;
+	bounds();
+	follow = 1;
+	leaving = spoken = aiming = 0;
+	look();
+	sprites();
+	place();
+	card_wait();
+	card_vblank();
+	status();
+	say(PLAIN, n == 0 ? "The daylight is as it was." : stage ? "It is as you left it." :
+	    "The way down is short. Somebody has slept here, and kept a fire, and gone, or not gone.");
+	memcpy((char *)card_buf, (char *)colors, 512);
+	card_palette(1);
 }
 
 /* ---- the mouse ---- */
@@ -974,6 +1232,11 @@ int x, y;
 	for (k = 0; k < RABBITS; k++) {
 		if (who[k].kind < 0 || (who[k].act >= FALL && who[k].act != RISE))
 			continue;
+		if (who[k].kind == 6) {		/* where it is painted */
+			if (best < 0 && abs(x - LIGHT_X) < 60 && abs(y - LIGHT_Y) < 70)
+				best = k;
+			continue;
+		}
 		d = y - (who[k].y >> 4);
 		if (abs(x - (who[k].x >> 4)) < 22 && d < 10 && d > -62 &&
 		    (best < 0 || who[k].y > who[best].y))
@@ -981,8 +1244,6 @@ int x, y;
 	}
 	return (best);
 }
-
-static int spoken;			/* who goes to speak with the riddler */
 
 static void
 order(x, y)
@@ -1049,16 +1310,27 @@ int x, y;
 			}
 	} else if (k == RIDDLER) {
 		if (stage == 1)
-			say(TOLD, "The Riddler: You have company.");
+			say(TOLD, here ? "It waits." : "The Riddler: You have company.");
 		else {
-			order((who[k].x >> 4) + 40, (who[k].y >> 4) + 36);
+			order((who[k].x >> 4) + (here ? 0 : 40), (who[k].y >> 4) + (here ? 0 : 36));
 			spoken = 1;
+			leaving = 0;
 		}
 	} else if (k >= 0) {
 		picked = 1 << k;
 		status();
 	} else {
-		order(x + camx, y + camy);
+		x += camx;
+		y += camy;
+		k = x >= doors[here].l && x < doors[here].r && y >= doors[here].t && y < doors[here].b;
+		if (k && !here && stage < 3) {
+			say(TOLD, "The Riddler: Not before the question.");
+			return;
+		}
+		if (k)				/* all of them, or none */
+			picked = 7;
+		order(x, y);
+		leaving = k;
 		spoken = 0;
 		follow = 1;
 	}
@@ -1114,20 +1386,6 @@ mice()
 	my = my < 0 ? 0 : my > 719 ? 719 : my;
 }
 
-/* The view stays in the area. */
-static void
-bounds()
-{
-	if (camx < -EDGE)
-		camx = -EDGE;
-	if (camx > area.w - VIEW_W + EDGE)
-		camx = area.w - VIEW_W + EDGE;
-	if (camy < 0)
-		camy = 0;
-	if (camy > area.h - VIEW_H)
-		camy = area.h - VIEW_H;
-}
-
 /* ---- by itself ---- */
 
 /* What the program does with -d: w waits, m clicks on a place of the area, h on a
@@ -1140,15 +1398,20 @@ static struct step {
 	{ 'w', 100, 0 }, { 'm', 760, 720 }, { 'w', 190, 0 }, { 't', 0, 0 }, { 'w', 240, 0 }, { 'a', 1, 0 }, { 'w', 270, 0 },
 	{ 'a', 0, 0 }, { 'w', 300, 0 }, { 'a', 1, 0 }, { 'w', 350, 0 }, { 'a', 0, 0 }, { 'w', 110, 0 }, { 'c', 0, 0 }, { 'w', 80, 0 },
 	{ 'p', 0, 0 }, { 'h', 0, 0 }, { 'w', 200, 0 }, { 'c', 0, 0 }, { 'w', 60, 0 }, { 'p', 1, 0 }, { 'h', 0, 0 }, { 'e', 0, 0 }, { 'w', 80, 0 },
-	{ 'p', 3, 0 }, { 't', 0, 0 }, { 'w', 260, 0 }, { 'a', 0, 0 }, { 'w', 280, 0 }, { 'a', 0, 0 }, { 'w', 100, 0 }, { 'm', 560, 250 }, { 'w', 500, 0 },
+	{ 'p', 3, 0 }, { 't', 0, 0 }, { 'w', 260, 0 }, { 'a', 0, 0 }, { 'w', 280, 0 }, { 'a', 0, 0 }, { 'w', 100, 0 }, { 'm', 546, 190 }, { 'w', 420, 0 },
+#define DEEP	33			/* the first step in the cave */
+	{ 'w', 150, 0 }, { 'm', 1550, 1390 }, { 'w', 330, 0 }, { 'm', 1240, 1050 }, { 'w', 330, 0 }, { 'c', 0, 0 }, { 'w', 80, 0 },
+	{ 'p', 0, 0 }, { 'h', 0, 0 }, { 'w', 200, 0 }, { 'c', 0, 0 }, { 'w', 60, 0 }, { 'p', 1, 0 }, { 'h', 0, 0 }, { 'e', 0, 0 }, { 'w', 80, 0 },
+	{ 'p', 3, 0 }, { 't', 0, 0 }, { 'w', 560, 0 }, { 'a', 0, 0 }, { 'w', 300, 0 }, { 'a', 0, 0 }, { 'w', 280, 0 }, { 'a', 0, 0 }, { 'w', 260, 0 },
+	{ 'a', 0, 0 }, { 'w', 200, 0 }, { 'm', 1500, 800 }, { 'w', 400, 0 }, { 'm', 1777, 1850 }, { 'w', 900, 0 },
 	{ 0, 0, 0 }
 };
+static struct step *s = steps;
 
 static void
 byself(dt)
 int dt;
 {
-	static struct step *s = steps;
 	static int left, wasted;
 	int x, y, k, d, n;
 	struct who *p;
@@ -1191,8 +1454,8 @@ int dt;
 		y = 650;
 		break;
 	case 't':
-		x = (who[RIDDLER].x >> 4) - camx;
-		y = (who[RIDDLER].y >> 4) - camy - 26;
+		x = (here ? LIGHT_X : who[RIDDLER].x >> 4) - camx;
+		y = (here ? LIGHT_Y : (who[RIDDLER].y >> 4) - 26) - camy;
 		break;
 	case 'c':
 	case 'h':
@@ -1259,7 +1522,8 @@ static struct {
 	{ "Osmund", 2, 18, 12, 2, 2, 4, 2, 380, 24, 960, 900 },
 	{ "Riddler", 4, 1, 99, 0, 0, 1, 0, 0, 0, 735, 290 },
 	{ "Husk", 3, 16, 12, 4, 1, 6, 2, 62, 15, 0, 0 },
-	{ "rabbit", 5, 1, 99, 0, 0, 1, 0, 0, 30, 0, 0 }
+	{ "rabbit", 5, 1, 99, 0, 0, 1, 0, 0, 30, 0, 0 },
+	{ "The light", 6, 1, 99, 0, 0, 1, 0, 0, 0, 1985, 1010 }
 };
 
 static void
@@ -1268,6 +1532,7 @@ start()
 	int n, k;
 	struct who *p;
 
+	arrive(0);
 	memset((char *)who, 0, sizeof who);
 	memset((char *)shots, 0, sizeof shots);
 	memset((char *)notes, 0, sizeof notes);
@@ -1289,6 +1554,15 @@ start()
 		p->foe = -1;
 		p->dir = 3;
 	}
+	memcpy((char *)others, (char *)&who[NPARTY], sizeof others);
+	others[0].kind = 6;			/* the light is there, and no rabbits */
+	others[0].name = cast[6].name;
+	others[0].x = cast[6].x << 4;
+	others[0].y = cast[6].y << 4;
+	others[RABBITS - NPARTY].kind = others[RABBITS + 1 - NPARTY].kind = -1;
+	othstage = 0;
+	camx = area.camx;
+	camy = area.camy;
 	who[RIDDLER].dir = 7;
 	who[RABBITS].x = 1250 << 4;
 	who[RABBITS].y = 700 << 4;
@@ -1297,25 +1571,12 @@ start()
 	picked = 7;
 	fires = 2;
 	follow = 1;
-	stage = aiming = paused = spoken = 0;
+	stage = aiming = paused = spoken = leaving = 0;
 	node = -1;
 	memset((char *)said, 0, sizeof said);
 	say(PLAIN, "Six stones, a cave, and somebody who has been waiting for you.");
 	say(DIM, demo ? "" : "Click to go, strike or speak.  Drag, 1 2 3 or = to pick.  Arrows to look.  q quits.");
 	status();
-}
-
-static int
-take(to, n)
-char *to;
-int n;
-{
-	int k;
-
-	for (; n > 0; n -= k, to += k)
-		if ((k = read(fd, to, n)) <= 0)
-			return (-1);
-	return (0);
 }
 
 static int
@@ -1336,29 +1597,24 @@ load()
 		at = *(long *)&head[2];
 		len = *(long *)&head[6];
 		p = NULL;
+		for (k = 0; parts[k].kind && parts[k].kind != kind; k++)
+			;
+		if (parts[k].kind) {
+			p = (char *)(home + (at ? AREA1 : 0) + parts[k].at);
+			room = kind == 50 ? 30000 : parts[k + 1].at - parts[k].at;
+		}
 		switch (kind) {
-		case 0xFF:
-			card_bar(23, 0, 0, 0L, 0L);
-			card_text(74, 21, 0, 0, CF_CLEAR, "           ");
-			return (0);
-		case 22: IS(colors);
-		case 47: p = (char *)&area; room = sizeof area; break;
-		case 50: IS(grid);
-		case 51: IS(points);
-		case 52: IS(next_);
-		case 53: IS(where);
 		case 54: IS(pics);
 		case 55: IS(band);
 		case 56: IS(card_buf);
-		case 57: IS(fronts);
 		}
 		if (p) {
 			if (len > room || take(p, (int)len) < 0)
 				return (-1);
-			if (kind == 22) {
+			if (kind == 22 && at == 0) {
 				/* the text's; the area is not to be seen coming in */
 				memset((char *)card_buf, 0, 512);
-				memcpy((char *)card_buf + 192, (char *)colors + 192, 320);
+				memcpy((char *)card_buf + 192, p + 192, 320);
 				card_palette(1);
 				card_text(74, 21, PLAIN, 0, CF_CLEAR, "C  A  I  R  N");
 				card_bar(23, HUE(13, 9), HUE(6, 2), 0L, all);
@@ -1382,27 +1638,15 @@ load()
 			yield();
 			continue;
 		}
-		if (kind >= 60) {			/* a page */
-			card_mode(CARD_1280 | (kind == 61 ? CARD_DRAW1 : 0));
-			card_textover();
-			for (n = 0; n < 30; n++) {
-				if (take((char *)band, 16000) < 0)
-					return (-1);
-				card_wait();
-				at = n * 30720L;
-				card_wr(3, (int)at & 0xFF);
-				card_wr(4, (int)(at >> 8) & 0xFF);
-				card_wr(6, (int)(at >> 16) & 0x0F);
-				for (k = 0; k < 24; k++) {
-					d_x = 640 + k * 640;
-					unpack();
-				}
-				got += 16000;
-				card_bar(23, HUE(13, 9), HUE(6, 2), got, all);
-				yield();
-			}
-			card_wait();
-			continue;
+		if (kind == 60) {			/* the panel's blocks and the first area's */
+			all -= (long)(AREA(1)->end - AREA(0)->end) * PACKED;
+			loaded = turn = 0;
+			took = ticks();
+			if (blocks(AREA(0)->end, got, all) < 0)
+				return (-1);
+			took = ticks() - took;
+			card_text(74, 21, 0, 0, CF_CLEAR, "           ");
+			return (0);
 		}
 		if (kind == 17)
 			at = song + TUNE_AT;
@@ -1469,9 +1713,21 @@ int dt;
 		if (k >= 0 && !who[k].going) {
 			spoken = 0;
 			who[RIDDLER].dir = heading((who[k].x >> 4) - (who[RIDDLER].x >> 4), (who[k].y >> 4) - (who[RIDDLER].y >> 4));
-			speak(stage == 0 ? 0 : stage == 2 ? 5 : 6);
+			speak(here ? (stage == 3 ? 10 : 7) : stage == 0 ? 0 : stage == 2 ? 5 : 6);
 		}
 	}
+	if (leaving)				/* has the first of them come through? */
+		for (k = 0; k < NPARTY; k++)
+			if (who[k].hp > 0 && !who[k].going) {
+				travel(!here);
+				return;
+			}
+	if (here && stage == 0)
+		for (k = 0; k < NPARTY; k++)
+			if (far((int)(who[k].x >> 4) - 1240, (int)(who[k].y >> 4) - 1050) < 150) {
+				wake(4);
+				break;
+			}
 	for (up = k = 0; k < NPARTY; k++)
 		up += who[k].hp > 0;
 	if (up == 0 && stage < 4) {
@@ -1483,7 +1739,8 @@ int dt;
 			if (who[k].kind == 3 && who[k].act == RISE)
 				return;
 		stage = 2;
-		say(GOOD, "They are stones again. The Riddler has watched all of it.");
+		say(GOOD, here ? "They lie down again. In the pool to the east something has grown brighter." :
+		    "They are stones again. The Riddler has watched all of it.");
 	}
 }
 
@@ -1530,16 +1787,19 @@ main(argc, argv)
 int argc;
 char **argv;
 {
-	int k, n, dt, tell, quiet;
-	long now, last, begun, limit, frames_, whole;
+	int k, n, dt, tell, quiet, deep, late;
+	unsigned spare, slice;
+	long now, last, begun, limit, frames_, whole, first;
 
-	tell = quiet = 0;
+	tell = quiet = deep = late = 0;
 	limit = 0;
 	while (argc > 1 && argv[1][0] == '-') {
 		if (strcmp(argv[1], "-d") == 0)
 			demo = 1;
 		else if (strcmp(argv[1], "-q") == 0)
 			quiet = 1;
+		else if (strcmp(argv[1], "-c") == 0)
+			deep = 1;
 		else if (strcmp(argv[1], "-v") == 0)
 			tell = 1;
 		else if (strcmp(argv[1], "-t") == 0 && argc > 2) {
@@ -1552,14 +1812,14 @@ char **argv;
 		argv++;
 	}
 	if (argc > 1) {
-		fprintf(stderr, "usage: cairn [-dqv] [-t seconds]\n");
+		fprintf(stderr, "usage: cairn [-cdqv] [-t seconds]\n");
 		return (1);
 	}
 	if ((fd = open("/usr/fgx/lib/shows/cairn.dat", O_RDONLY)) < 0) {
 		perror("/usr/fgx/lib/shows/cairn.dat");
 		return (1);
 	}
-	if ((song = (long)malloc(65536L)) == 0) {
+	if ((song = (long)malloc(65536L)) == 0 || (home = (long)malloc(65536L)) == 0) {
 		fprintf(stderr, "cairn: not enough memory\n");
 		return (1);
 	}
@@ -1567,7 +1827,7 @@ char **argv;
 		snd_bank = (int)(song >> 16);
 	if (card_open(me) < 0)
 		return (1);
-	if (!(card_get(0x12) & 0x08)) {
+	if ((card_get(0x12) & 0x48) != 0x48) {	/* sprites at 1280x720, and the movable page */
 		card_close();
 		fprintf(stderr, "cairn: the card's firmware is too old for this\n");
 		return (1);
@@ -1587,28 +1847,30 @@ char **argv;
 	for (n = 0; n < 8; n++)
 		polls += card_blank();
 	whole = polls / 8;
+	stretches();
 	k = load();
-	close(fd);
 	if (k < 0) {
 		card_close();
 		fprintf(stderr, "cairn: cairn.dat is not what this program was made with\n");
 		return (1);
 	}
-	for (k = 0; k < ROWS * COLS + 240 - ACROSS * DOWN; k++)
-		spare[k] = area.nused + k;
 	if ((mouse = open("/dev/mouse", O_RDONLY)) >= 0) {
 		k = 1;
 		ioctl(mouse, FIONBIO, (char *)&k);
 	}
-	camx = area.camx;
-	camy = area.camy;
-	held_x = camx / BW;
-	held_y = camy / BH;
-	begun = last = ticks();
+	slice = (unsigned)(whole * took / (AREA(0)->end * 5L)) + 1;
+	first = begun = ticks();
 	srand(demo ? 11 : (int)begun);
 	start();
+	look();
 	show();
+	if (deep) {
+		stage = 3;
+		travel(1);
+		s = &steps[DEEP];
+	}
 	tune_play(1, area.ticks);
+	begun = last = ticks();
 	frames_ = polls = 0;
 	for (;;) {
 		now = ticks();
@@ -1661,8 +1923,18 @@ char **argv;
 		place();
 		k = my < VIEW_H && (aiming || at_(mx, my) >= HUSKS);
 		card_pointer(mx - 2, my - 2, k ? 3 : 1);
-		polls += card_blank();
+		spare = card_blank();
+		polls += spare;
 		frames_++;
+		/* What time there was, is for the cave now, by the time a slice takes; and one
+		 * now and then if there was none. */
+		n = (int)(spare / slice);
+		if (n == 0 && ++late > 5)
+			n = 1;
+		if (n)
+			late = 0;
+		for (n = n > 6 ? 6 : n; n > 0; n--)
+			more();
 		if (limit && ticks() - begun >= limit)
 			break;
 	}
@@ -1671,7 +1943,7 @@ char **argv;
 	black();
 	card_close();
 	if (tell)
-		printf("cairn: %ld pictures in %ld ticks, %ld%% of the time to spare\n",
-		    frames_, begun, whole && frames_ > 100 ? polls / (whole * frames_ / 100) : 0L);
+		printf("cairn: %ld pictures in %ld ticks, %ld%% of the time to spare; loaded in %ld and %ld\n",
+		    frames_, begun, whole && frames_ > 100 ? polls / (whole * frames_ / 100) : 0L, took, ready ? ready - first : 0L);
 	return (0);
 }

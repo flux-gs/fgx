@@ -2,7 +2,8 @@ Files of GemRB's demo, https://github.com/gemrb/gemrb, demo/override, at commit
 ca0f85f, unchanged.  tools/mkcairn.py makes cairn(1)'s area and two of its figures
 of them.  As that repository's REUSE.toml has it:
 
-ar0100.tis, AR0100.WED, AR0100SR.BMP, rabbG11.bam
+ar0100.tis, AR0100.WED, AR0100SR.BMP, rabbG11.bam,
+ar0110.tis, ar0110.wed, ar0110sr.bmp
 	2012, Contributors to the GemRB project <https://gemrb.org>
 	CC-BY-SA-4.0
 	(the picture that ar0100.tis was cut from: 2011 Aranthor, 2021 Jaka
