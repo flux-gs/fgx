@@ -1,0 +1,19 @@
+{
+ "name": "wscover",
+ "description": "A WINDOW THAT WAS COVERED COMES BACK WITHOUT ITS PROGRAM.  A terminal lists 22 files; another opens over it; then its program is stopped and it is clicked to the front.  All of its text must be there, which only the card's copy of it can know (the movable page, $0012 bit 6).  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 80,
+ "boot_s": 50,
+ "command": "sh /etc/wscover.sh",
+ "console_cols": 160,
+ "exit_on_prompt": false,
+ "mame_slots": ["-sl3", "a2fpga", "-snapview", "native", "-snapsize", "1280x720"],
+ "stage_files": [
+  {"host": "tools/mame_test/fixtures/wscover.sh", "prodos_dir": "/FGX/etc", "name": "wscover.sh"}
+ ],
+ "png_snaps": {"before": 1500, "covered": 2150, "raised": 2650},
+ "expect": {
+  "screen_contains": ["WS out 0", "WSDONE"],
+  "screen_lacks": ["PANIC", "BRK"],
+  "check_script": "wscover_check.py"
+ }
+}
