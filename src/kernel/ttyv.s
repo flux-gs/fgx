@@ -2213,10 +2213,12 @@ _Tty_DrainOutPend MX    %00
                 LDA     _kTtyReady              ; no bank, nothing to drain
                 BNE     @tdop_call
                 RTS
-@tdop_call      STZ     _kCpState               ; CP_USER: what an interrupt left to
+@tdop_call      LDA     _kNoProc                ; swtch picks right after
+                BNE     @tdop_c
+                STZ     _kCpState               ; CP_USER: what an interrupt left to
                                                 ;   do, so whom it wakes runs at
                                                 ;   once (_SetRun)
-                KTTY_KC_ENTER                   ; the ORDINARY bracket: this is
+@tdop_c         KTTY_KC_ENTER                   ; the ORDINARY bracket: this is
                                                 ;   task context, not the ISR
 _ktp054         JSL     KTTY_KC_TTDRAIN         ; slot 39; A = lines restarted
                 KTTY_KC_LEAVE

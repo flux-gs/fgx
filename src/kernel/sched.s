@@ -407,6 +407,7 @@ swtch_nosave    ENT
                 ; the right pid; SWITCHING D IS THE ASSIGNMENT, and that
                 ; happens at the resume below.
                 STA     _kCurPid
+                STZ    |_kNoProc
                 ; The cwd rebase USED TO BE HERE and has moved to the resume,
                 ; below.  _fsCwdPtr is a DIRECT-PAGE cell, and at this point D
                 ; is still the OUTGOING task's kernel page -- so writing the
@@ -504,6 +505,7 @@ swtch_nosave    ENT
                 ; runnable this is a benign 60 Hz wake-poll-sleep, not busy-spin.
 @sw_idle        LDA     #CP_IDLE                ; the tick that wakes us is idle
                 STA    |_kCpState
+                STA    |_kNoProc
                 CLI
                 WAI                             ; halt until the next IRQ
                 SEI
@@ -1522,6 +1524,8 @@ _vmSwtch        DS      4               ; v_swtch:   every swtch entry
 _vmSyscall      DS      4               ; v_syscall: every dispatcher entry
 _vmIntr         DS      4               ; v_intr:    every hardware IRQ
 _cp_time        DS      CPUSTATES*4     ; ticks charged per CP_* state
+_kNoProc        DW      0               ; `noproc': swtch has found nobody to run, and
+                                        ;   what it does meanwhile is charged to nobody
 _kCpState       DW      CP_SYS          ; the CP_* state the next tick goes to;
                                         ; the boot is system time
 ; struct loadavg (h/resource.h): 2.11BSD's `short avenrun[3]' scaled by 256,

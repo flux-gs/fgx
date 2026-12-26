@@ -296,13 +296,13 @@ _HBTickCount    DW      1                       ; tickCount (fire every VBL)
                 INC    |_cp_time+2,X
 @hb_cpDone
                 ; The running process's u_ru, as kern_clock.c:78-90 charges it:
-                ; a user tick to ru_utime, a system tick to ru_stime, and an
-                ; idle tick (2.11BSD's `noproc') to nobody.  _kCurPid is the
-                ; kernel-bank copy of the running pid; this body cannot read
-                ; the DP _curTask.
-                LDA    |_kCpState
-                CMP     #CP_IDLE
-                BEQ     @hb_ruDone
+                ; a user tick to ru_utime, a system tick to ru_stime, and one
+                ; while nobody runs to nobody (`if (!noproc)'), idle or not: a
+                ; frame that comes to an idle machine is not the work of the
+                ; program that ran last.  _kCurPid is the kernel-bank copy of
+                ; the running pid; this body cannot read the DP _curTask.
+                LDA    |_kNoProc
+                BNE     @hb_ruDone
                 LDA    |_kCurPid
                 AND     #$00FF
                 BEQ     @hb_ruDone              ; pid 0: no process
