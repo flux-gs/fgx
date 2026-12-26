@@ -372,6 +372,8 @@ int n;
 
 void build()
 {
+	memset((char *)card_buf, 0, 512);
+	card_palette(1);			/* the card still holds another's picture */
 	card_mode(CARD_640);
 	card_reg(CR_SCROLLS + 8, 1);		/* the bitmap alone, to begin */
 	sky();
@@ -380,6 +382,8 @@ void build()
 	card_textover();
 	card_text(2, 43, RGB(5,5,5), 0, CF_CLEAR,
 	    "+ - sprites   < > speed   space stop   q quit");
+	card_wait();
+	card_palette(0);
 }
 
 int main(argc, argv)

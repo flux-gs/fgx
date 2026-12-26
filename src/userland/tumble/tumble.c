@@ -582,9 +582,9 @@ char **argv;
 		snd_bank = (int)(song >> 16);
 	if (card_open(name) < 0)
 		return (1);
-	empty();
 	memset((char *)card_buf, 0, 512);
 	card_palette(1);
+	empty();
 	if (snd_bank)
 		tune_halt();
 	blank();
