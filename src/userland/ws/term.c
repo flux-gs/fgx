@@ -879,12 +879,17 @@ char **argv;
 		name[5] = 'p';
 		name[8] = 'p' + (i >> 4);
 		name[9] = "0123456789abcdef"[i & 15];
-		if ((pty = open(name, O_RDWR, 0)) >= 0)
+		if ((pty = open(name, O_RDWR, 0)) < 0)
+			continue;
+		/* The line may be another user's: a login that was cut off leaves it
+		 * so.  2.11BSD's script(1) looks as well (getmaster). */
+		name[5] = 't';
+		if (access(name, R_OK|W_OK) == 0)
 			break;
+		close(pty);
 	}
 	if (i == 64)
 		return -1;
-	name[5] = 't';
 	pw = getpwuid(getuid());
 	if ((child = fork()) != 0)
 		return child;

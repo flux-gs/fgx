@@ -66,6 +66,8 @@ then
 fi
 
 rm -rf /var/run/*
+# a login that was open when the machine went down has left its line to its user
+chmod 666 /dev/tty[pqrs]*
 >/etc/utmp; chmod 644 /etc/utmp
 
 cat /etc/motd >/dev/console 2>&1
