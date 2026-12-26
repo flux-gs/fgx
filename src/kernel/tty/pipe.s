@@ -292,18 +292,23 @@ _Sys_Pipe       MX      %00
 
 ;==============================================================================
 ; _Pipe_Wake - wake a reader or writer blocked on a pipe, and a select(2)
-; blocked on any fd when there is one: a pipe's readiness is its ring now
-; (syscall.s _SelOp_Pipe), so moving bytes or closing an end changes it.  The
-; pty's _Pty_Wake does the same.  Clobbers what KSVC_WAKEUP does.
+; that has looked at one since the last wakeup, 2.11BSD's sbwakeup
+; (sys/uipc_socket2.c): `if (sb->sb_sel) { selwakeup(sb->sb_sel, ...);
+; sb->sb_sel = 0; }'.  One mark, _selPipe, serves all pipes: a pipe records no
+; selector, so the wakeup is selwakeup's collision arm.  Clobbers what
+; KSVC_WAKEUP does.
 ;==============================================================================
 _Pipe_Wake      MX      %00
                 LDA     #WCHAN_PIPE
                 JSR     _NlKC_Wakeup
-                LDA     #0                      ; a pipe records no selector:
-                LDY     #1                      ;   selwakeup's collision arm
+_ctp137         LDAL    _selPipe
+                BEQ     @pw_out
+                LDA     #0
+_ctp138         STAL    _selPipe
+                LDY     #1                      ; A = 0, Y = 1: the collision arm
                 LDX     #KSVC_SELWAKEUP
                 JSL     SYS_KCALL
-                RTS
+@pw_out         RTS
 
 ;==============================================================================
 ; _Pipe_Ioctl - ioctl(2) on a pipe, and the second half of fcntl(F_SETFL).

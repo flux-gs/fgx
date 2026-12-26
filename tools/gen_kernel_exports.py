@@ -156,6 +156,7 @@ MANIFESTS = {
         ('_kBlankTime',     '_kBlankTime',     0, 'abs24'),
         ('_kYieldReq',      '_kYieldReq',      0, 'abs24'),
         ('_kTtyOutAny',     '_kTtyOutAny',     0, 'abs24'),
+        ('_selPipe',        '_selPipe',        0, 'abs24'),  # pipe.s
         ('_FarSh_KernDP',   '_FarSh_KernDP',   0, 'abs24'),
         ('_FarSh_Wakeup',   '_FarSh_Wakeup',   0, 'abs24'),
         # The INTERRUPTIBLE sleep, T6 increment 4b.  `_FarSh_SleepUn' below is

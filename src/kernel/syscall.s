@@ -1775,10 +1775,12 @@ _SelOp_Default  MX      %00
 ; soreadable/sowriteable).  Readable: bytes resident, or every writer gone (a
 ; read answers EOF).  Writable: room in the ring -- which grows to
 ; PIPE_MAX_BUFSZ before a writer waits -- or every reader gone (a write
-; answers EPIPE).  The pipe ops in net.mod wake WCHAN_SELECT when they move
-; bytes or close an end (net/pipe.s _Pipe_Wake).
+; answers EPIPE).  The pipe ops wake a select when they move bytes or close
+; an end, if _selPipe says that one has looked (tty/pipe.s _Pipe_Wake).
 _SelOp_Pipe     REP     #$30
                 MX      %00
+                LDA     #1
+                STA     _selPipe
                 SEP     #$20
                 MX      %10
                 LDA     _selFd
@@ -1833,6 +1835,7 @@ _SelOp_Pipe     REP     #$30
                 SEC
                 RTS
 _selPipeRec     DS      2
+_selPipe        DS      2                       ; a select has looked at a pipe
 
 _SelOp_Socket   REP     #$30
                 MX      %00
