@@ -2624,6 +2624,8 @@ def check_expectations(manifest, exit_status, dump, extracted, *, update=False):
                  "that never happened)")
         screen_bad = False
         for needle in expect.get("screen_contains", []):
+            if isinstance(needle, list):        # any one of them
+                needle = next((n for n in needle if n in screen), " / ".join(needle))
             if needle in screen:
                 passmsg(f"screen contains '{needle}'")
             else:
