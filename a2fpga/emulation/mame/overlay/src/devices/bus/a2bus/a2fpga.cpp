@@ -244,6 +244,9 @@ constexpr u16 REG_POINTER_CTL = 0x0124;
 constexpr u16 REG_STREAM_TARGET = 0x0130;
 constexpr u16 REG_PLACE_FROM = 0x0131;   // where the movable page begins, in 32 KB: to read
 constexpr u16 REG_PLACE_TO = 0x0132;     // and to write
+constexpr u16 REG_PROBE = 0x0134;        // $0134-$0137: across, down
+constexpr u16 REG_HITS = 0x0138;         // pairs of sprites that met, and $0139-$013A who is at the probe
+constexpr u16 REG_PAIRS = 0x3800;        // $3800-$39FF
 constexpr u16 REG_SCROLLS = 0x0140;
 constexpr u16 REG_LAYERS = 0x0148;
 constexpr u16 REG_SPRITES = 0x0149;
@@ -273,7 +276,7 @@ constexpr u8 REG_IDENTITY[] = {
 	0x41, 0x32, 0x46, 0x47, 0x01, 0x18,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	u8(REG_FEATURES), u8(REG_FEATURES >> 8), 1, 6,
-	REG_FEATURES2, 0x7f, 0, 0, 0, 0, 0,
+	REG_FEATURES2, 0xff, 0, 0, 0, 0, 0,
 	// Mode 8 and up are extended: write the number to $010A, then enable
 	// format 111.
 	0x08, 160, 45, 8, 16, 0x07,
@@ -399,8 +402,9 @@ private:
 	void draw_layers_line(int line, u8 *output);
 	void clear_margins(int line, u8 *output);
 	void draw_cell_line(int line, unsigned layer, u8 *output);
-	void draw_tile_row(unsigned tile, unsigned row, bool flip, int x, u8 *output, u8 mode = 0);
-	void draw_pixels(const u8 *pixels, int count, bool flip, int x, u8 *output, u8 mode);
+	void draw_tile_row(unsigned tile, unsigned row, bool flip, int x, u8 *output, u8 mode = 0, u16 who = 0);
+	void draw_pixels(const u8 *pixels, int count, bool flip, int x, u8 *output, u8 mode, u16 who = 0);
+	void find_pairs();
 	void draw_console_line(int y, u8 *output);
 	void draw_pointer_line(int y, u8 *output);
 	void render_mirror(bitmap_rgb32 &bitmap, const rectangle &cliprect);
@@ -479,6 +483,7 @@ private:
 		u8 stream = 0;                  // $0130
 		u8 place_from = 0;              // $0131
 		u8 place_to = 0;                // $0132
+		u16 probe_x = 0, probe_y = 0;   // $0134-$0137
 		u8 pointer = 0;                 // $0124
 		u8 layers = 1;                  // $0148
 		std::array<u16, 4> scroll{};    // B x, B y, A x, A y
@@ -520,6 +525,17 @@ private:
 	std::array<u8, 0x800> m_pointer_shapes{};
 	std::array<u8, 0x800> m_sprites{};
 	bool m_sprites_commit = false;
+
+	// Which sprites meet (sprite_hits.sv): whose each dot of the line is, while they are
+	// looked for; the pairs of the last frame; and who was at the probe.
+	bool m_finding = false;
+	int m_find_left = 0, m_find_right = 0;
+	std::array<u16, 1280> m_whose{};
+	std::array<u32, 256 * 8> m_met{};
+	std::array<u8, 512> m_pairs{};
+	u8 m_pair_count = 0;
+	u16 m_probed = 0;
+	std::array<u8, 3> m_probe_bytes{};
 	// The frame's copies.
 	over m_display_over;
 	bool m_display_wide = false;
@@ -781,6 +797,10 @@ void a2bus_a2fpga_device::device_start()
 	save_item(NAME(m_pointer_shapes));
 	save_item(NAME(m_sprites));
 	save_item(NAME(m_sprites_commit));
+	save_item(NAME(m_pairs));
+	save_item(NAME(m_pair_count));
+	save_item(NAME(m_probed));
+	save_item(NAME(m_probe_bytes));
 	save_item(NAME(m_display_wide));
 	save_item(NAME(m_display_pointer_x));
 	save_item(NAME(m_display_pointer_y));
@@ -1055,6 +1075,9 @@ u8 a2bus_a2fpga_device::read_register_file()
 	case REG_STREAM_TARGET: return m_over.stream;
 	case REG_PLACE_FROM: return m_over.place_from;
 	case REG_PLACE_TO: return m_over.place_to;
+	case REG_HITS: return m_pair_count;
+	case REG_HITS + 1: return u8(m_probed);
+	case REG_HITS + 2: return (m_probed >> 8) & 3;
 	case REG_LAYERS: return m_over.layers;
 	case REG_PAGE_CTL: return m_over.page_ctl;
 	case REG_CELLS: return m_over.cells;
@@ -1070,6 +1093,8 @@ u8 a2bus_a2fpga_device::read_register_file()
 			return sd_read_register(m_reg_index & 0x0f);
 		if ((m_reg_index & 0xffc0) == REG_ROW_MAP)
 			return m_row_map[m_reg_index & 0x3f];
+		if ((m_reg_index & 0xfe00) == REG_PAIRS)
+			return m_pairs[m_reg_index & 0x01ff];
 		return (m_reg_index < 0x100) ? identity_byte(m_reg_index) : 0x00;
 	}
 }
@@ -1100,6 +1125,10 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 	case REG_STREAM_TARGET: m_over.stream = data & 0x0f; break;
 	case REG_PLACE_FROM: m_over.place_from = data; break;
 	case REG_PLACE_TO: m_over.place_to = data; break;
+	case REG_PROBE + 3:
+		m_over.probe_x = m_probe_bytes[0] | ((m_probe_bytes[1] & 7) << 8);
+		m_over.probe_y = m_probe_bytes[2] | ((data & 3) << 8);
+		break;
 	case REG_POINTER_CTL:
 		// 12 bits, signed.
 		m_pointer_x = s16((m_pointer_bytes[0] | (m_pointer_bytes[1] << 8)) << 4) >> 4;
@@ -1198,6 +1227,8 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 			m_pointer_shapes[m_reg_index & 0x07ff] = data;
 		else if ((m_reg_index & 0xf800) == 0x3000)
 			m_sprites[m_reg_index & 0x07ff] = data;
+		else if ((m_reg_index & 0xfffc) == REG_PROBE)
+			m_probe_bytes[m_reg_index & 3] = data;
 		else if ((m_reg_index & 0xf000) == 0x2000)
 		{
 			// $2000-$2FFF: the font, glyph*16 + row.  A visible bitmap row,
@@ -2083,6 +2114,7 @@ void a2bus_a2fpga_device::vblank_w(int state)
 {
 	if (state)
 	{
+		find_pairs();                   // of what has just been shown
 		m_display_control = m_control;
 		m_display_over = m_over;
 		m_display_wide = m_wide;
@@ -2454,20 +2486,37 @@ void a2bus_a2fpga_device::draw_layers_line(int line, u8 *output)
 // average the shades in the sprite's hue, 3 the sprite's shade in the hue of
 // bits 7:4, with 8 (bit 3) and 1 (bit 2) ORed into the shade.  An index is 16 hues of 16 shades, hue in the high nibble.
 void a2bus_a2fpga_device::draw_tile_row(
-		unsigned tile, unsigned row, bool flip, int x, u8 *output, u8 mode)
+		unsigned tile, unsigned row, bool flip, int x, u8 *output, u8 mode, u16 who)
 {
-	draw_pixels(&m_sdram[(BIT(tile, 11) ? TILES2 : TILES) + (tile & 0x7ff) * 256 + row * 16], 16, flip, x, output, mode);
+	draw_pixels(&m_sdram[(BIT(tile, 11) ? TILES2 : TILES) + (tile & 0x7ff) * 256 + row * 16], 16, flip, x, output, mode, who);
 }
 
 
 void a2bus_a2fpga_device::draw_pixels(
-		const u8 *pixels, int count, bool flip, int x, u8 *output, u8 mode)
+		const u8 *pixels, int count, bool flip, int x, u8 *output, u8 mode, u16 who)
 {
 	for (int n = 0; n < count; n++, x++)
 	{
 		const u8 pixel = pixels[flip ? (count - 1 - n) : n];
 		if (!pixel || (x < 0) || (x >= (m_display_wide ? 1280 : 640)))
 			continue;
+		// `who' is a sprite's group and number with bit 10 set, or 0 for a layer.
+		if (m_finding && (x >= m_find_left) && (x < m_find_right) && ((who & 0x300) || !who))
+		{
+			const u16 below = m_whose[x];
+			m_whose[x] = who & 0x3ff;
+			if ((who & 0x300) && (below & 0x300) && ((who ^ below) & 0x300))
+			{
+				u32 &met = m_met[(who & 0xff) * 8 + ((below & 0xff) >> 5)];
+				if (!BIT(met, below & 31) && (m_pair_count < 255))
+				{
+					m_pairs[m_pair_count * 2] = u8(who);
+					m_pairs[m_pair_count * 2 + 1] = u8(below);
+					m_pair_count++;
+				}
+				met |= 1U << (below & 31);
+			}
+		}
 		const u8 under = output[x];
 		switch (mode & 3)
 		{
@@ -2571,7 +2620,7 @@ void a2bus_a2fpga_device::draw_sprite_line(int line, unsigned depth, u8 *output)
 	const int left = cells ? m_display_over.edge(0) : 0;
 	const int right = cells ? m_display_over.edge(1) : wide ? 1280 : 640;
 	const unsigned most = wide ? SPRITE_STRIPS_WIDE : SPRITE_STRIPS;
-	struct strip { unsigned tile, row; bool flip; unsigned depth; int x; u8 mode; };
+	struct strip { unsigned tile, row; bool flip; unsigned depth; int x; u8 mode; u16 who; };
 	std::array<strip, SPRITE_STRIPS> strips;
 	unsigned count = 0;
 	for (unsigned n = 0; n < 256; n++)
@@ -2593,13 +2642,50 @@ void a2bus_a2fpga_device::draw_sprite_line(int line, unsigned depth, u8 *output)
 						((sprite[4] + (flags & 7) * 256U + aim(0x60 + (n >> 4)) * width * height) & 0x7ff) + BIT(sprite[6], 4) * 2048U +
 							(row >> 4) * width + (BIT(flags, 6) ? (width - 1 - column) : column),
 						unsigned(row & 15), bool(BIT(flags, 6)), ((BIT(flags, 4) && !wide) ? 1U : 0U) | ((cells && BIT(flags, 3)) ? 2U : 0U),
-						at, sprite[7] };
+						at, sprite[7], u16(0x400 | (BIT(sprite[6], 5, 2) << 8) | n) };
 		}
 	}
 	while (count--)
 		if (strips[count].depth == depth)
 			draw_tile_row(strips[count].tile, strips[count].row,
-					strips[count].flip, strips[count].x, output, strips[count].mode);
+					strips[count].flip, strips[count].x, output, strips[count].mode, strips[count].who);
+}
+
+
+// The frame that was shown is painted once more, for whose each dot is.  Without a sprite of
+// some group there is nothing to find.
+void a2bus_a2fpga_device::find_pairs()
+{
+	const over &o = m_display_over;
+	m_pair_count = 0;
+	m_probed = 0;
+	bool any = false;
+	for (unsigned n = 0; n < 256; n++)
+		any |= BIT(m_display_sprites[n * 8 + 5], 7) && (m_display_sprites[n * 8 + 6] & 0x60);
+	const bool text = ((m_display_control & 7) == MODE_EXTENDED) && !m_display_wide;
+	if (!any || !BIT(m_display_control, 7) || BIT(m_display_control, 6) || text || !BIT(o.layers, 3))
+		return;
+	const bool cells = BIT(o.cells, 0) && !m_display_wide;
+	const int width = m_display_wide ? 1280 : 640, lines = m_display_wide ? 720 : 360;
+	const int px = m_display_wide ? o.probe_x : (o.probe_x >> 1), py = m_display_wide ? o.probe_y : (o.probe_y >> 1);
+	std::array<u8, 1280> output;
+	output.fill(0);
+	m_met.fill(0);
+	m_finding = true;
+	for (int y = 0; y < lines; y++)
+	{
+		const int margin = (BIT(o.page_ctl, 0) && (y < int(o.page_word(2) & 0x3ff))) ? (o.page_ctl >> 4) * 8 : 0;
+		m_find_left = std::max(margin, cells ? o.edge(0) : 0);
+		m_find_right = std::min(width - margin, cells ? o.edge(1) : width);
+		m_whose.fill(0);
+		if (m_display_wide)
+			draw_sprite_line(y, 0, output.data());
+		else
+			draw_layers_line(y, output.data());
+		if ((y == py) && (px < width))
+			m_probed = m_whose[px];
+	}
+	m_finding = false;
 }
 
 

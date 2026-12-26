@@ -31,6 +31,10 @@
 //                  living layer, 8 the movable page
 //     $0131-$0132  where the movable page begins in the card's memory, in 32 KB:
 //                  what the blitter reads, and what it and $C0B2 write
+//     $0134-$0137  the probe: across, down, low byte first; the last takes all
+//     $0138-$013A  pairs of sprites that met in the last frame, the sprite that
+//                  was at the probe, and its group (0: none); read-only
+//     $3800-$39FF  the pairs, in front and behind, a byte each; read-only
 //     $0140-$0147  layer B's scroll x and y, then A's, low byte first
 //     $0148        layers shown: bitmap (bit 0), B (1), A (2), sprites (3),
 //                  C (4, with cells), the living layer in A's place (5);
@@ -147,6 +151,10 @@ module a2fpga_register_file #(
     output logic [8:0]  line_addr_o,
     output logic [47:0] line_data_o,       // the color in its low 12 bits
     output logic        sprite_commit_o,
+    output logic [20:0] probe_o,           // $0134-$0137: down, across
+    input  logic [9:0]  probe_i,           // $0139, $013A in the high bits
+    input  logic [7:0]  hits_count_i,      // $0138
+    input  logic [7:0]  hits_data_i,       // $3800-$39FF, by ram_addr_o
     output logic        pointer_we_o,      // one byte of a shape
     output logic        sprite_we_o,       // or of the sprite table
     output logic [10:0] ram_addr_o,
@@ -186,8 +194,8 @@ module a2fpga_register_file #(
     localparam logic [7:0]  FEATURES2         = 8'hFF;
     // The rows' effects and wide maps; the wires from the sound; the living layer;
     // the page's place, and sprites at 1280x720; the blitter's table; the SD card's sectors
-    // straight to the card's memory; the movable page.
-    localparam logic [7:0]  FEATURES3         = 8'h7F;
+    // straight to the card's memory; the movable page; which sprites meet.
+    localparam logic [7:0]  FEATURES3         = 8'hFF;
     // The font, write-only: a write is a visible bitmap row with the
     // leftmost pixel in bit 7, the order bitmap fonts are kept in; the font
     // RAM stores rows active-low with the leftmost pixel in bit 0 (the IIgs
@@ -264,6 +272,9 @@ module a2fpga_register_file #(
             REG_STREAM_TARGET: reg_read_w = {4'd0, stream_target_o};
             REG_PLACE_FROM:    reg_read_w = places_o[7:0];
             REG_PLACE_TO:      reg_read_w = places_o[15:8];
+            16'h0138:          reg_read_w = hits_count_i;
+            16'h0139:          reg_read_w = probe_i[7:0];
+            16'h013A:          reg_read_w = {6'd0, probe_i[9:8]};
             REG_LAYERS:        reg_read_w = {2'd0, layers_o};
             REG_CELLS:         reg_read_w = {5'd0, cells_o};
             REG_LINES:         reg_read_w = {4'd0, lines_o};
@@ -277,6 +288,7 @@ module a2fpga_register_file #(
                                reg_read_w = sound_diag_r[index_r[3:0]*8 +: 8];
             default:           reg_read_w = row_map_index_w ?
                 {2'b00, row_map_read_w} :
+                (index_r[15:9] == 7'b0011_100) ? hits_data_i :
                 (index_r[15:8] == 8'h00) ?
                 identity_byte(index_r[7:0]) : 8'h00;
         endcase
@@ -296,6 +308,7 @@ module a2fpga_register_file #(
 
     // The pointer's place and the scrolls, until their commits.
     logic [31:0] pointer_r;
+    logic [18:0] probe_r;
     logic [63:0] scrolls_r;
     logic [159:0] cells_r;              // $0150-$0163, until $0164
     wire [15:0] cells_index_w = index_r - 16'h0150;
@@ -368,6 +381,8 @@ module a2fpga_register_file #(
             pointer_y_o <= 12'd0;
             pointer_ctl_o <= 2'd0;
             pointer_r <= 32'd0;
+            probe_r <= 19'd0;
+            probe_o <= 21'd0;
             scrolls_o <= 40'd0;
             scrolls_r <= 64'd0;
             layers_o <= 6'b000001;
@@ -420,6 +435,8 @@ module a2fpga_register_file #(
             pointer_y_o <= 12'd0;
             pointer_ctl_o <= 2'd0;
             pointer_r <= 32'd0;
+            probe_r <= 19'd0;
+            probe_o <= 21'd0;
             scrolls_o <= 40'd0;
             scrolls_r <= 64'd0;
             layers_o <= 6'b000001;
@@ -530,6 +547,10 @@ module a2fpga_register_file #(
                         layers_o <= data_i[5:0];
                     end
                     REG_SPRITES:       sprite_commit_o <= 1'b1;
+                    16'h0134:          probe_r[7:0] <= data_i;
+                    16'h0135:          probe_r[10:8] <= data_i[2:0];
+                    16'h0136:          probe_r[18:11] <= data_i;
+                    16'h0137:          probe_o <= {data_i[1:0], probe_r};
                     REG_CELLS: begin
                         window_o <= {cells_r[57:48], cells_r[41:32],
                                      cells_r[25:16], cells_r[9:0]};

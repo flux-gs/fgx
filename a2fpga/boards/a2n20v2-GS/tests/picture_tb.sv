@@ -9,7 +9,7 @@
 //     hdl/video/enhanced_text_ring_row.sv hdl/video/enhanced_text_attributes.sv \
 //     hdl/video/enhanced_text_cell_fill.sv hdl/video/a2fpga_register_file.sv \
 //     hdl/video/a2fpga_control_valid.sv hdl/video/indexed_framebuffer_blitter.sv \
-//     hdl/video/card_layers.sv hdl/video/card_pointer.sv \
+//     hdl/video/card_layers.sv hdl/video/sprite_hits.sv hdl/video/card_pointer.sv \
 //     hdl/video/living.sv hdl/video/sound_wires.sv \
 //     hdl/video/indexed_framebuffer_720p.sv \
 //     boards/a2n20v2-GS/tests/sdram_model.sv boards/a2n20v2-GS/tests/picture_tb.sv
@@ -148,6 +148,37 @@ module picture_tb;
     w(16'hC0B6, 8'h80); for (int k = 0; k < 12; k++) w(16'hC0B2, v[k/2][8*(k % 2) +: 8]); w(16'hC0B2, c); w(16'hC0B6, 8'hC0 | op);
   endtask
   function automatic bit dout_busy; return con.blitter_busy_w; endfunction
+
+  // 40 sprites of random groups, in a heap or spread out: the pairs that the card found, and
+  // who is at the probe, against the same worked out here a dot at a time.  In a heap it may
+  // miss those that share very few dots.
+  task automatic rd(input [15:0] i, output [7:0] v); ri(i); addr = 16'hC0BD; repeat (12) @(posedge c54); v = dout; endtask
+  task automatic meets(input string what, input bit solid, input bit spread);
+    int want_ [0:255][0:255]; bit got_ [0:255][0:255]; logic [9:0] own [0:399][0:399]; automatic int pairs = 0, twice = 0, missing = 0, extra = 0, few = 0, px, py, X, Y, gn; logic [7:0] n_, a_, b_, c;
+    for (int n = 0; n < 256; n++) begin automatic int t = solid ? 100 : 128 + $urandom % 1900, x = 200 + $urandom % (spread ? 170 : 70), y = 150 + $urandom % (spread ? 150 : 50);
+      {tab[n*8 + 1], tab[n*8]} = 16'(x); {tab[n*8 + 3], tab[n*8 + 2]} = 16'(y); tab[n*8 + 4] = 8'(t); tab[n*8 + 5] = 8'(t >> 8) | (n % 6 == 1 && n < 240 ? 8'h80 : 8'h00) | (8'($urandom) & 8'h60); tab[n*8 + 6] = 8'(($urandom % 4) << 5); tab[n*8 + 7] = 8'($urandom % 5 == 0 ? $urandom % 4 : 0); end
+    for (int k = 0; k < 256; k++) model.mem['h0C0000 + 100*64 + k/4][8*(k % 4) +: 8] = (k%16 - 7)*(k%16 - 7) + (k/16 - 7)*(k/16 - 7) < 60 ? 8'(k | 1) : 8'd0;
+    for (int y = 0; y < 400; y++) for (int x = 0; x < 400; x++) own[y][x] = 0;
+    foreach (want_[p, u]) begin want_[p][u] = 0; got_[p][u] = 0; end
+    for (int n = 255; n >= 0; n--) if (tab[n*8 + 5][7]) begin
+      X = int'({tab[n*8 + 1], tab[n*8]}); Y = int'({tab[n*8 + 3], tab[n*8 + 2]}); gn = int'(tab[n*8 + 6][6:5]);
+      for (int v = 0; v < 16; v++) for (int u = 0; u < 16; u++) begin
+        c = tile_px(int'({tab[n*8 + 5][2:0], tab[n*8 + 4]}), tab[n*8 + 5][6] ? 15 - u : u, tab[n*8 + 5][5] ? 15 - v : v);
+        if (c != 0 && gn != 0) begin automatic logic [9:0] w_ = own[Y + v][X + u];
+          if (w_[9:8] != 0 && int'(w_[9:8]) != gn) begin if (want_[n][w_[7:0]] == 0) pairs++; want_[n][w_[7:0]]++; end
+          own[Y + v][X + u] = {2'(gn), 8'(n)}; end end end
+    px = 210 + $urandom % 60; py = 160 + $urandom % 40;
+    ri(16'h0134); w(16'hC0BD, 8'(wide ? px : px*2 + 1)); w(16'hC0BD, 8'((wide ? px : px*2 + 1) >> 8)); w(16'hC0BD, 8'(wide ? py : py*2)); w(16'hC0BD, 8'((wide ? py : py*2) >> 8));
+    ri(16'h3000); for (int k = 0; k < 2048; k++) w(16'hC0BD, tab[k]); rw(16'h0149, 0); blank(); blank(); blank(); blank();
+    rd(16'h0138, n_);
+    for (int k = 0; k < int'(n_); k++) begin rd(16'(16'h3800 + 2*k), a_); rd(16'(16'h3801 + 2*k), b_); if (got_[a_][b_]) twice++; got_[a_][b_] = 1; end
+    foreach (want_[p, u]) begin if (want_[p][u] > 0 && !got_[p][u]) begin missing++; if (want_[p][u] > few) few = want_[p][u]; end if (got_[p][u] && want_[p][u] == 0) extra++; end
+    rd(16'h0139, a_); rd(16'h013A, b_);
+    if (few > (spread ? 0 : 6) || extra != 0 || n_ == 255 || pairs < (spread ? 1 : 5) || {b_[1:0], a_} !== own[py][px]) begin errors++; $display("bad: %s: %0d pairs, %0d not found, %0d that are none, %0d twice, the largest of those not found of %0d dots; the probe says %h, not %h", what, pairs, missing, extra, twice, few, {b_[1:0], a_}, own[py][px]); end
+    else $display("ok   %s: %0d pairs, %0d twice, %0d of %0d dots at most not found; at the probe %0d", what, pairs, twice, missing, few, a_);
+    // What is worked out for the other checks knows no modes.
+    for (int n = 0; n < 256; n++) begin tab[n*8 + 7] = 0; rw(16'(16'h3007 + n*8), 0); end rw(16'h0149, 0); blank();
+  endtask
   task automatic show_layers(input [5:0] v); ri(16'h0140);
     w(16'hC0BD, 8'(bx)); w(16'hC0BD, 8'(bx >> 8)); w(16'hC0BD, 8'(by)); w(16'hC0BD, 8'(by >> 8));
     w(16'hC0BD, 8'(ax)); w(16'hC0BD, 8'(ax >> 8)); w(16'hC0BD, 8'(ay)); w(16'hC0BD, 8'(ay >> 8)); w(16'hC0BD, 8'(v)); layers = v; endtask
@@ -176,6 +207,7 @@ module picture_tb;
     for (int n = 0; n < 256; n++) begin automatic int sx = (n % 16)*40 - 14, sy = (n/16)*23 - 5, t = $urandom % 2048;
       {tab[n*8 + 1], tab[n*8]} = 16'(sx); {tab[n*8 + 3], tab[n*8 + 2]} = 16'(sy); tab[n*8 + 4] = 8'(t); tab[n*8 + 5] = 8'(t >> 8) | 8'h80 | (8'($urandom) & 8'h70); tab[n*8 + 6] = 8'(n % 16 == 0 ? 10 : 0); tab[n*8 + 7] = 0; end
     ri(16'h3000); for (int k = 0; k < 2048; k++) w(16'hC0BD, tab[k]); rw(16'h0149, 0); show_layers(6'b001111); check("256 sprites as well");
+    for (int k = 0; k < 6; k++) meets("sprites that meet at 640x360", k < 3, k % 3 == 2);
     // The SD card's, into tiles that nothing shows, while everything is shown and the blitter copies; and past the end.
     rw(16'h0130, 1); at('h7F000); blit(0, 0, 640, 360, 0, 0, 0, 8'h32); at('h7F000);
     fork direct(0, 768, 60); check("while the SD card's come in and the blitter copies"); join
@@ -218,6 +250,7 @@ module picture_tb;
     check("with a piece of the movable page"); rw(16'h0132, 8'd13);
     blit(1, 32768 + 80, 1279, 401, 0, 300, 0, 8'h02); check("and while a piece goes there"); while (dout_busy()) @(posedge c54); repeat (300) @(posedge c54);
     for (int k = 0; k < 401; k++) if (m8('h01A000 + (80 + k)*320, 1 + k) !== m8('h040000 + (300 + k)*320, k)) begin errors++; $display("bad: row %0d to the movable page", k); break; end
+    rw(16'h0148, 8'h09); layers = 9; for (int k = 0; k < 6; k++) meets("sprites that meet at 1280x720", k < 3, k % 3 == 2);
     // 40 tile rows of sprites on each line, over a page that is scrolled and the
     // other one below it, with the text, the pointer and the blitter as well.
     for (int n = 0; n < 256; n++) begin automatic int t = 128 + $urandom % 1900;

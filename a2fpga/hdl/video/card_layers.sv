@@ -34,6 +34,10 @@
 // are taken as 16 hues of 16 shades, hue in the high nibble.  Painting back to
 // front, what is already there is what lies under the sprite.
 //
+// What a dot covers is known by its sprite too, so that the painter notices which sprites
+// meet (sprite_hits.sv), and which is at one place, the probe.  A sprite is of one of
+// three groups, or of none, and then it is not there for this.
+//
 // Index 0 in a tile is see-through; where nothing is painted the line holds 0.
 // All but the 1280x720 page are 640x360, shown twice as large, so a line has
 // 2,400 clocks.  A line of the 1280x720 page has 1,200: over it there are
@@ -102,7 +106,7 @@ module card_layers #(
     // The sprite table, 8 bytes a sprite: x and y (16 bits each, signed); tile
     // low; tile bits 10:8, behind C (3), behind A (4), behind B (both), flip
     // down (5), flip across (6), show (7); width and height in tiles less one, 2
-    // bits each, tile bit 11 (4); the mode (1:0: 0 cover, 1 shadow, 2 average, 3
+    // bits each, tile bit 11 (4), its group (6:5); the mode (1:0: 0 cover, 1 shadow, 2 average, 3
     // recolour), what recolouring adds to the shade (3: 8, 2: 1; ORed in) and
     // its hue (7:4).
     input  logic        sprite_we_i,
@@ -117,7 +121,13 @@ module card_layers #(
     input  logic [9:0]  hdmi_cy,
     output logic [7:0]  index_o,        // the pixel at hdmi_cx + 7
     output logic [7:0]  late_lines_o,
-    output logic        idle_o
+    output logic        idle_o,
+
+    input  logic [20:0] probe_i,        // down, across, in pixels of 1280x720
+    output logic [9:0]  probe_o,        // the group and number of the sprite there
+    input  logic [8:0]  hits_addr_i,
+    output logic [7:0]  hits_data_o,
+    output logic [7:0]  hits_count_o
 );
 
     // ------------------------------------------------------------------
@@ -309,7 +319,9 @@ module card_layers #(
     // sprites first.
     typedef enum logic [1:0] {M_COVER, M_SHADOW, M_AVERAGE, M_RECOLOUR} mode_t;
     typedef enum logic [1:0] {BEHIND_A, BEHIND_C, FRONT, BEHIND_B} depth_t;
+    typedef logic [10:0] who_t;         // a sprite (10), its group (9:8), its number
     typedef struct packed {
+        logic [9:0]  who;
         logic [3:0]  hue;
         logic [1:0]  bright;
         mode_t       mode;
@@ -348,7 +360,7 @@ module card_layers #(
     wire depth_t depth_w = wide_r ? FRONT : cells_r && shape_r[12:11] == 2'b11 ? BEHIND_B :
                             shape_r[12] ? BEHIND_A : cells_r && shape_r[11] ? BEHIND_C : FRONT;
     strip_t     strip_w;
-    assign strip_w = '{hue: shape_r[31:28], bright: shape_r[27:26], mode: mode_t'(shape_r[25:24]), depth: depth_w, flip: shape_r[14], tile: strip_tile_w,
+    assign strip_w = '{who: {shape_r[22:21], sprite_r}, hue: shape_r[31:28], bright: shape_r[27:26], mode: mode_t'(shape_r[25:24]), depth: depth_w, flip: shape_r[14], tile: strip_tile_w,
                        row: within_r[3:0], x: place_r[11:0] + {6'b0, strip_r, 4'b0}};
     // On screen (in the window) at all?  x is 16 bits; a strip is worth keeping
     // from 15 before the left edge.
@@ -574,6 +586,7 @@ module card_layers #(
     logic [3:0]  want_hue_r;
     logic [1:0]  want_bright_r;
     logic signed [11:0] want_x_r;
+    who_t        want_who_r;
     wire         taken_w;
     wire         free_w = !want_r || taken_w;
 
@@ -614,6 +627,7 @@ module card_layers #(
             want_hue_r    <= 4'd0;
             want_bright_r <= 2'd0;
             want_x_r      <= 12'd0;
+            want_who_r    <= 11'd0;
             late_lines_o  <= 8'd0;
         end else begin
             if (taken_w) want_r <= 1'b0;
@@ -622,6 +636,7 @@ module card_layers #(
                 L_BITMAP: if (free_w) begin
                     want_r      <= 1'b1;
                     want_kind_r <= PIXELS;
+                    want_who_r  <= 11'd0;
                     want_addr_r <= bitmap_r;
                     want_flip_r <= 1'b0;
                     want_mode_r <= M_COVER;
@@ -677,6 +692,7 @@ module card_layers #(
                 L_LIVE: if (free_w) begin
                     want_r      <= 1'b1;
                     want_kind_r <= LIVE;
+                    want_who_r  <= 11'd0;
                     want_addr_r <= bitmap_r;
                     want_flip_r <= 1'b0;
                     want_mode_r <= a_average_r && cells_r ? M_AVERAGE : M_COVER;
@@ -706,6 +722,7 @@ module card_layers #(
                 L_TILES: if (free_w) begin
                     want_r      <= map_entry_w[10:0] != 11'd0;
                     want_kind_r <= TILE;
+                    want_who_r  <= 11'd0;
                     want_addr_r <= tile_addr({1'b0, map_entry_w[10:0]}, map_row_w);
                     want_half_r <= map_row_w[0];
                     want_flip_r <= map_entry_w[14];
@@ -718,6 +735,7 @@ module card_layers #(
                 L_CELLS: if (free_w) begin
                     want_r      <= map_entry_w[9:0] != 10'd0;
                     want_kind_r <= CELL;
+                    want_who_r  <= 11'd0;
                     want_addr_r <= CELL_BASE + {3'b0, map_entry_w[9:0], cell_down_r[layer_w], 3'b0};
                     want_flip_r <= 1'b0;
                     want_mode_r <= a_average_r && layer_w == 2'd1 ? M_AVERAGE : M_COVER;
@@ -741,6 +759,7 @@ module card_layers #(
                 L_PUT: if (free_w) begin
                     want_r      <= 1'b1;
                     want_kind_r <= TILE;
+                    want_who_r  <= {1'b1, strip_q_r.who};
                     want_addr_r <= tile_addr(strip_q_r.tile, strip_q_r.row);
                     want_half_r <= strip_q_r.row[0];
                     want_flip_r <= strip_q_r.flip;
@@ -792,6 +811,7 @@ module card_layers #(
     logic [3:0]  hue_r [0:3];
     logic [1:0]  bright_r [0:3];
     logic signed [11:0] x_r [0:3];
+    who_t        who_r [0:3];
     logic [1:0]  fill_r, paint_r;       // the next slot to fill, and to paint
     logic [1:0]  out_r;                 // per port: a read is out
     logic [1:0]  out_slot_r;            // and which of its two slots it fills
@@ -830,6 +850,7 @@ module card_layers #(
                 hue_r[i]  <= 4'd0;
                 bright_r[i] <= 2'd0;
                 x_r[i]    <= 12'd0;
+                who_r[i]  <= 11'd0;
             end
             {half_r, flip_r} <= 8'b0;
             {fill_r, paint_r} <= 4'b0;
@@ -858,6 +879,7 @@ module card_layers #(
                 hue_r[fill_r]  <= want_hue_r;
                 bright_r[fill_r] <= want_bright_r;
                 x_r[fill_r]    <= want_x_r;
+                who_r[fill_r]  <= want_who_r;
                 addr_r[fill_port_w] <= want_addr_r;
                 rd_r[fill_port_w]   <= 1'b1;
                 out_r[fill_port_w]  <= 1'b1;
@@ -900,6 +922,7 @@ module card_layers #(
     mode_t       mode1_r;
     logic [3:0]  hue1_r;
     logic [1:0]  bright1_r;
+    who_t        who1_r;
     logic [31:0] four1_r;
     logic signed [11:0] x1_r;
     always_ff @(posedge clk or negedge rst_n) begin
@@ -913,6 +936,7 @@ module card_layers #(
         mode1_r  <= state_r == L_CLEAR ? M_COVER : mode_r[paint_r];
         hue1_r   <= hue_r[paint_r];
         bright1_r <= bright_r[paint_r];
+        who1_r   <= state_r == L_CLEAR ? 11'd0 : who_r[paint_r];
         four1_r  <= state_r == L_CLEAR ? 32'd0 :
                     live_w ? (word_r[0] ? {{2{read_w[31:24]}}, {2{read_w[23:16]}}} : {{2{read_w[15:8]}}, {2{read_w[7:0]}}}) :
                     tile_w && flip_r[paint_r] ?
@@ -929,11 +953,13 @@ module card_layers #(
     mode_t       mode2_r;
     logic [3:0]  hue2_r;
     logic [1:0]  bright2_r;
+    who_t        who2_r;
     wire signed [9:0] group_w = x1_r[11:2];
     always_ff @(posedge clk) begin
         mode2_r <= mode1_r;
         hue2_r  <= hue1_r;
         bright2_r <= bright1_r;
+        who2_r  <= who1_r;
         for (int c = 0; c < 4; c++) begin
             automatic logic [1:0] n = 2'(c) - x1_r[1:0];
             automatic logic signed [9:0] at = group_w + $signed({9'b0, 2'(c) < x1_r[1:0]});
@@ -955,17 +981,19 @@ module card_layers #(
     // Stage 3: the pixel as the mode makes it, written to both copies.  The
     // copy's read sees every write but the one made in the same clock, which
     // is taken from the register beside it.
-    logic [7:0] under0 [0:1023], under1 [0:1023], under2 [0:1023], under3 [0:1023];
-    logic [7:0]  under3_q [0:3];
+    // With the color goes the group and number of the sprite whose dot it is.
+    logic [17:0] under0 [0:1023], under1 [0:1023], under2 [0:1023], under3 [0:1023];
+    logic [17:0] under3_q [0:3];
     logic [3:0]  we3_r;
     logic [7:0]  pixel3_r [0:3];
     logic [8:0]  at3_r [0:3];
     mode_t       mode3_r;
     logic [3:0]  hue3_r;
     logic [1:0]  bright3_r;
+    who_t        who3_r;
     logic [3:0]  wrote_r;               // the last clock's writes, per column
     logic [8:0]  wrote_at_r [0:3];
-    logic [7:0]  wrote_px_r [0:3];
+    logic [17:0] wrote_px_r [0:3];
     always_ff @(posedge clk) begin
         under3_q[0] <= under0[{now_r[0], at2_r[0]}];
         under3_q[1] <= under1[{now_r[0], at2_r[1]}];
@@ -977,11 +1005,13 @@ module card_layers #(
         mode3_r  <= mode2_r;
         hue3_r   <= hue2_r;
         bright3_r <= bright2_r;
+        who3_r   <= who2_r;
     end
     logic [7:0] out3_w [0:3];
+    logic [9:0] below3_w [0:3], own3_w [0:3];   // whose the dot was, and is
     always_comb
         for (int c = 0; c < 4; c++) begin
-            automatic logic [7:0] u = wrote_r[c] && wrote_at_r[c] == at3_r[c] ? wrote_px_r[c] : under3_q[c];
+            automatic logic [17:0] u = wrote_r[c] && wrote_at_r[c] == at3_r[c] ? wrote_px_r[c] : under3_q[c];
             automatic logic [7:0] p = pixel3_r[c];
             automatic logic [4:0] sum = {1'b0, u[3:0]} + {1'b0, p[3:0]};
             case (mode3_r)
@@ -990,22 +1020,72 @@ module card_layers #(
                 M_RECOLOUR: out3_w[c] = {hue3_r, p[3:0] | {bright3_r[1], 2'b00, bright3_r[0]}};
                 default:    out3_w[c] = p;
             endcase
+            below3_w[c] = u[17:8];
+            // One of no group leaves it whose it was; a layer's dot is nobody's.
+            own3_w[c] = who3_r[10] && who3_r[9:8] == 2'd0 ? u[17:8] : who3_r[9:0];
         end
     always_ff @(posedge clk) begin
         wrote_r <= we3_r;
         for (int c = 0; c < 4; c++) begin
             wrote_at_r[c] <= at3_r[c];
-            wrote_px_r[c] <= out3_w[c];
+            wrote_px_r[c] <= {own3_w[c], out3_w[c]};
         end
     end
 
     logic [7:0] buffer0 [0:1023], buffer1 [0:1023], buffer2 [0:1023], buffer3 [0:1023];
     always_ff @(posedge clk) begin
-        if (we3_r[0]) begin buffer0[{now_r[0], at3_r[0]}] <= out3_w[0]; under0[{now_r[0], at3_r[0]}] <= out3_w[0]; end
-        if (we3_r[1]) begin buffer1[{now_r[0], at3_r[1]}] <= out3_w[1]; under1[{now_r[0], at3_r[1]}] <= out3_w[1]; end
-        if (we3_r[2]) begin buffer2[{now_r[0], at3_r[2]}] <= out3_w[2]; under2[{now_r[0], at3_r[2]}] <= out3_w[2]; end
-        if (we3_r[3]) begin buffer3[{now_r[0], at3_r[3]}] <= out3_w[3]; under3[{now_r[0], at3_r[3]}] <= out3_w[3]; end
+        if (we3_r[0]) begin buffer0[{now_r[0], at3_r[0]}] <= out3_w[0]; under0[{now_r[0], at3_r[0]}] <= {own3_w[0], out3_w[0]}; end
+        if (we3_r[1]) begin buffer1[{now_r[0], at3_r[1]}] <= out3_w[1]; under1[{now_r[0], at3_r[1]}] <= {own3_w[1], out3_w[1]}; end
+        if (we3_r[2]) begin buffer2[{now_r[0], at3_r[2]}] <= out3_w[2]; under2[{now_r[0], at3_r[2]}] <= {own3_w[2], out3_w[2]}; end
+        if (we3_r[3]) begin buffer3[{now_r[0], at3_r[3]}] <= out3_w[3]; under3[{now_r[0], at3_r[3]}] <= {own3_w[3], out3_w[3]}; end
     end
+
+    // ------------------------------------------------------------------
+    // Who meets whom, and who is at the probe when the line is done.
+
+    logic [3:0]  put4_r;
+    logic [9:0]  who4_r, below4_r [0:3], own4_r;
+    logic [20:0] probe_r;
+    logic [9:0]  there_r;
+    logic        at_probe_r;
+    wire         shown_w = ask_r && line_r == 10'd719;       // the last line is on its way
+    wire  [10:0] probe_x_w = wide_r ? probe_r[10:0] : {1'b0, probe_r[10:1]};
+    wire  [9:0]  probe_y_w = wide_r ? probe_r[20:11] : {1'b0, probe_r[20:12]};
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            put4_r     <= 4'd0;
+            at_probe_r <= 1'b0;
+            probe_r    <= 21'd0;
+            there_r    <= 10'd0;
+            probe_o    <= 10'd0;
+        end else begin
+            put4_r     <= we3_r & {4{who3_r[10]}};
+            at_probe_r <= we3_r[probe_x_w[1:0]] && at3_r[probe_x_w[1:0]] == probe_x_w[10:2] && now_r == probe_y_w;
+            if (at_probe_r) there_r <= own4_r;
+            if (shown_w) begin
+                probe_o <= there_r;
+                there_r <= 10'd0;
+            end
+            if (frame_w) probe_r <= probe_i;
+        end
+    end
+    always_ff @(posedge clk) begin
+        who4_r   <= who3_r[9:0];
+        below4_r <= below3_w;
+        own4_r   <= own3_w[probe_x_w[1:0]];
+    end
+
+    sprite_hits sprite_hits (
+        .clk(clk),
+        .rst_n(rst_n),
+        .frame_i(shown_w),
+        .put_i(put4_r),
+        .who_i(who4_r),
+        .under_i(below4_r),
+        .addr_i(hits_addr_i),
+        .data_o(hits_data_o),
+        .count_o(hits_count_o)
+    );
 
     // ------------------------------------------------------------------
     // Pixel clock: three registers from hdmi_cx to the index.

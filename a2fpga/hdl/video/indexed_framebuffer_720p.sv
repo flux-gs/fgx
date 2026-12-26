@@ -198,6 +198,9 @@ module indexed_framebuffer_720p #(
     wire [2:0] text_over_w;
     wire [3:0] stream_target_w;
     wire [15:0] places_w;
+    wire [20:0] probe_place_w;
+    wire [9:0] probe_w;
+    wire [7:0] hits_count_w, hits_data_w;
     // The text can be drawn on: in its own format, or over a picture.
     wire text_open_w = text_format_control_w || text_over_w[0];
     wire [2:0] text_mode_w = text_open_w ? MODE_TEXT : MODE_NO_TEXT;
@@ -393,6 +396,10 @@ module indexed_framebuffer_720p #(
         .line_addr_o(line_addr_w),
         .line_data_o(line_data_w),
         .sprite_commit_o(sprite_commit_w),
+        .probe_o(probe_place_w),
+        .probe_i(probe_w),
+        .hits_count_i(hits_count_w),
+        .hits_data_i(hits_data_w),
         .pointer_we_o(pointer_we_w),
         .sprite_we_o(sprite_we_w),
         .ram_addr_o(ram_addr_w),
@@ -1302,7 +1309,12 @@ module indexed_framebuffer_720p #(
         .hdmi_cy(hdmi_cy),
         .index_o(picture_index_w),
         .late_lines_o(late_lines_o),
-        .idle_o(layers_idle_w)
+        .idle_o(layers_idle_w),
+        .probe_i(probe_place_w),
+        .probe_o(probe_w),
+        .hits_addr_i(ram_addr_w[8:0]),
+        .hits_data_o(hits_data_w),
+        .hits_count_o(hits_count_w)
     );
 
     sound_wires sound_wires (

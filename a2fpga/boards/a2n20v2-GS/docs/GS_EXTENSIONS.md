@@ -277,7 +277,7 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card, 7 cells |
 | `$00E0-$00EF` | R | The DOC copy's counters, low byte first (below; zero under MAME) |
 | `$00F0` | R/W | Bit 0: the DOC copy is split from the native GLU (below) |
-| `$0012` | R | Third feature byte: 0 the rows' effects and maps of 32 columns, 1 the wires from the sound, 2 the living layer, 3 the page's place and sprites at 1280x720, 4 the blitter's table, 5 the SD card's sectors straight to the card's memory, 6 the movable page |
+| `$0012` | R | Third feature byte: 0 the rows' effects and maps of 32 columns, 1 the wires from the sound, 2 the living layer, 3 the page's place and sprites at 1280x720, 4 the blitter's table, 5 the SD card's sectors straight to the card's memory, 6 the movable page, 7 which sprites meet |
 | `$0013-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |
@@ -296,6 +296,9 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$0130` | R/W | `STREAM_TARGET`, what `$C0B2` writes in the pixel formats: 0 the draw page, 1 the tiles, 2 layer A's map, 3 layer B's map, 4 the cell layers' maps, 5 the cells, 6 tiles 2,048 to 4,095, 7 the living layer, 8 the movable page |
 | `$0131` | R/W | Where the movable page begins for the blitter's reads, in steps of 32 KB (below) |
 | `$0132` | R/W | Where it begins for what the blitter and `$C0B2` write |
+| `$0134-$0137` | W | The probe: across and down in 1280x720 pixels, each low byte then high. Writing the last takes all four, for the next frame |
+| `$0138` | R | How many pairs of sprites met in the frame that was shown last; 255 is that many or more |
+| `$0139-$013A` | R | The sprite that was at the probe in it, and that one's group; group 0: none |
 | `$0140-$0147` | W | Layer B's scroll x and y, then layer A's, each low byte then high; `$0148` takes them |
 | `$0148` | R/W | `LAYERS`: bit 0 bitmap, 1 layer B, 2 layer A, 3 sprites, 4 layer C (with cells), 5 the living layer in layer A's place |
 | `$0149` | W | Any value shows the sprite table as it now is |
@@ -315,6 +318,7 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$0180-$01FF` | W | The living layer's materials, 8 bytes each (below) |
 | `$0800-$0FFF` | W | The pointer's two shapes: `shape*1024 + row*32 + column` |
 | `$3000-$37FF` | W | The sprite table, 8 bytes a sprite |
+| `$3800-$39FF` | R | The pairs of sprites that met, 2 bytes each: the one in front, the one behind |
 | `$8000-$8B3F` | W | The rows' table, 8 bytes a row (below) |
 | `$8C00-$8ECF` | W | The rows' colors, 2 bytes a row: `GB`, then `R`, which stores both |
 | `$9000-$90FF` | W | What the materials make of each other (below) |
@@ -504,7 +508,7 @@ A sprite is 1 to 4 tiles each way, the tiles one after another in rows:
 | 2-3 | y, signed |
 | 4 | First tile, bits 7:0 |
 | 5 | Bits 2:0 first tile bits 10:8; 3 behind layer C, with cells; 4 behind layer A; 3 and 4 both behind layer B; 5 flip down; 6 flip across; 7 show |
-| 6 | Bits 1:0 width less one, 3:2 height less one, in tiles; 4 first tile bit 11 |
+| 6 | Bits 1:0 width less one, 3:2 height less one, in tiles; 4 first tile bit 11; 6:5 its group, for which sprites meet (below) |
 | 7 | Mode: bits 1:0 how its pixels are put down (below); for mode 3, bits 7:4 a hue, and bits 3 and 2 what to OR into the shade (8 and 1) |
 
 Where two meet the lower number is in front.
@@ -534,6 +538,30 @@ Only sprites can use tiles 2,048 to 4,095, which are at stream address
 `(n-2048)*256` with `STREAM_TARGET` 6. A sprite of several tiles must not cross
 from tile 2,047 to 2,048. Every tile a sprite uses must have been written,
 if only with zeros: tile 2,048 is not empty of itself, as tile 0 is.
+
+### Which sprites meet
+
+With `$0012` bit 7 the card says which sprites lie over each other, by the pixels that
+can be seen of them. A sprite is of group 1, 2 or 3 (bits 6:5 of its byte 6), or of
+none, 0, as in a table that knows nothing of this: then it is not there for it, which is
+for shadows and lights. Two meet if a pixel of the one covers a pixel of the other and
+their groups differ. It works with every mode, in 640x360 and in 1280x720.
+
+The pairs of a frame are ready a few microseconds after its vertical blank begins, and
+stay until the next one does: `$0138` says how many, and pair n is at `$3800 + 2n`, the
+sprite in front (the lower number) and then the one behind. A program reads them at the
+blank, before it changes the table, whose numbers they are.
+
+- Of several sprites under a pixel only the nearest is known.
+- A pair can be in the list more than once.
+- Where many lie in one heap, a pair that shares only a few pixels in the whole frame
+  can be missing. In the test with 40 sprites on 70x50 pixels none with more than 6 was.
+- What a layer covers, what is off the screen or in the margins, and what is left out of
+  a line that has too many sprites does not meet anything.
+
+**The probe** is one place of the screen. `$0139` says which sprite was the front one
+there, of those that have a group: what the mouse points at, or whether a shot is in
+something.
 
 ### Layers of cells
 

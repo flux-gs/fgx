@@ -3,7 +3,7 @@
 // From the repository root:
 // $ verilator --binary --timing -O3 -Wno-fatal -Wno-lint -Wno-style \
 //     --top-module card_layers_tb -Mdir /tmp/card_layers_tb \
-//     hdl/memory/mem_port_if.sv hdl/video/card_layers.sv \
+//     hdl/memory/mem_port_if.sv hdl/video/card_layers.sv hdl/video/sprite_hits.sv \
 //     boards/a2n20v2-GS/tests/card_layers_tb.sv
 // /tmp/card_layers_tb/Vcard_layers_tb [+wait=CLOCKS] [+parts=N +part=0 to N-1]
 //
@@ -34,7 +34,7 @@ module card_layers_tb;
   mem_port_if #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32)) m0(), m1();
   card_layers dut(.clk(clk), .clk_pixel(px), .rst_n(rst_n), .enable_i(en), .wide_i(wide), .page_i(page), .layers_i(layers), .page_at_i({bare, 4'(marg), plow, pon, 10'(below), 10'(poy), 11'(pox)}),
     .a_x_i(ax), .a_y_i(ay), .b_x_i(bx), .b_y_i(by), .cells_i(cells), .a_average_i(aver), .window_i(window), .cell_at_i(cell_at), .wide_map_i(wmap), .lines_i(lines), .line_at_i({8'(step), 8'(phase), 16'(pan)}), .sounding_i(snd), .still_i(still), .wave_addr_o(wa), .wave_i(wq), .aim_we_i(awe), .aim_addr_i(aa), .aim_data_i(ad), .frame_o(), .line_we_i(lwe), .line_addr_i(la), .line_data_i(ld), .sprite_we_i(we), .sprite_addr_i(sa), .sprite_data_i(sd), .sprite_commit_i(commit),
-    .read0_if(m0), .read1_if(m1), .hdmi_cx(cx), .hdmi_cy(cy), .index_o(index), .late_lines_o(late), .idle_o(idle));
+    .read0_if(m0), .read1_if(m1), .hdmi_cx(cx), .hdmi_cy(cy), .index_o(index), .late_lines_o(late), .idle_o(idle), .probe_i(21'd0), .probe_o(), .hits_addr_i(9'd0), .hits_data_o(), .hits_count_o());
 
   // Memory: 8 words on each port, the first `lat` clocks after the request;
   // the SDRAM gives one port's words at a time, two to a clock.

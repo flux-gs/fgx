@@ -48,6 +48,7 @@ module a2fpga_register_file_tb;
     wire [2:0] text_over;
     wire [3:0] stream_target;
     wire [15:0] places;
+    wire [20:0] probe;
     wire [11:0] pointer_x, pointer_y;
     wire [1:0] pointer_ctl;
     wire [39:0] scrolls;
@@ -129,6 +130,10 @@ module a2fpga_register_file_tb;
         .text_over_o(text_over),
         .stream_target_o(stream_target),
         .places_o(places),
+        .probe_o(probe),
+        .probe_i(10'h2C7),
+        .hits_count_i(8'd99),
+        .hits_data_i(8'h5E ^ ram_addr[7:0]),
         .sound_split_o(sound_split),
         .pointer_x_o(pointer_x),
         .pointer_y_o(pointer_y),
@@ -247,7 +252,7 @@ module a2fpga_register_file_tb;
                 8'h01,                            // mode count
                 8'h06,                            // entry size
                 8'hFF,                            // second feature byte
-                8'h7F,                            // third feature byte
+                8'hFF,                            // third feature byte
                 8'h00, 8'h00,                     // reserved $13-$17
                 8'h00, 8'h00, 8'h00,
                 // extended mode 8, 160x45 in 8x16 cells
@@ -692,6 +697,18 @@ module a2fpga_register_file_tb;
             set_index(16'h0130); bus_write(16'hC0BD, 8'h08); bus_write(16'hC0BD, 8'h9C); bus_write(16'hC0BD, 8'h3D);
             @(negedge clk);
             check(text_over === 3'b101 && stream_target === 4'd8 && places === 16'h3D9C, "text over, the stream's target and the movable page's places");
+            // The probe, all four at the last; and what is found.
+            set_index(16'h0134);
+            bus_write(16'hC0BD, 8'hFE); bus_write(16'hC0BD, 8'h04); bus_write(16'hC0BD, 8'hC5);
+            @(negedge clk) check(probe === 21'd0, "the probe moved before its commit");
+            bus_write(16'hC0BD, 8'h02);
+            @(negedge clk) check(probe === {10'h2C5, 11'h4FE}, "the probe's place");
+            begin
+                logic [7:0] v [0:3];
+                for (int k = 0; k < 3; k++) bus_read(16'hC0BD, v[k]);
+                set_index(16'h39A3); repeat (3) @(negedge clk); bus_read(16'hC0BD, v[3]);
+                check({v[0], v[1], v[2], v[3]} === {8'd99, 8'hC7, 8'h02, 8'h5E ^ 8'hA3}, "what was found");
+            end
             @(negedge clk) format_reset = 1'b1;
             @(negedge clk) format_reset = 1'b0;
             check(page_at === 38'd0, "the page's place after a format change");
