@@ -287,7 +287,8 @@
   {
    "name": "top",
    "tu_list": "src/userland/top/tu.list",
-   "libs": "termlib"
+   "libs": "termlib",
+   "flags": "--explicit-signed-char"
   },
   {
    "name": "ensoniqplay"
@@ -314,7 +315,8 @@
    "name": "printenv"
   },
   {
-   "name": "ps"
+   "name": "ps",
+   "flags": "--explicit-signed-char"
   },
   {
    "name": "ptyflush"
