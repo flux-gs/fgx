@@ -559,10 +559,12 @@ SYS_SIGSETMASK  EQU     102                 ; sigsetmask(mask): A=lo16, X=hi16 o
                                             ; delivers SIGCHLD at the fork
                                             ; syscall's own exit, BEFORE the
                                             ; parent records the pid (2026-07-27).
-SYS_SCREEN_CTL  EQU     101                 ; screen_ctl(A): 1=claim/suspend the
-                                            ; console flush (userland owns SHR),
-                                            ; 0=release+repaint.  Auto-released
-                                            ; on task death (process.s).
+SYS_SCREEN_CTL  EQU     101             ; screen_ctl(A): 1=take the screen, the console is not
+                                        ; drawn; 0=give it back; 2, 3=the same with a palette for
+                                        ; each line; 4=SIGUSR1 when another console is wanted and
+                                        ; when this one is back; 5=the caller has stopped drawing,
+                                        ; nonzero: another console is shown; 6=no other one now.
+                                        ; Given back on task death (tty/screen.s).
 SYS_FTRUNCATE   EQU     103                 ; ftruncate(fd, length): A=fd,
                                             ; X=length bits 0..15, Y=bits 16..23
 SYS_UMASK       EQU     104                 ; umask(mask): A = new mask -> A = the
