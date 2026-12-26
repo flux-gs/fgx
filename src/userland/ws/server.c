@@ -1924,11 +1924,24 @@ void pointer(void)
 	card_pointer(mx, my, 1);
 }
 
+/* The screen goes black as the console's does, after as long: screenblank(1).
+ * Only the colors do, so the programs draw on. */
+static int dark;
+
+static void blank(int on)
+{
+	dark = on;
+	if (on)
+		memset((char *)card_buf, 0, 512);
+	card_palette(on);
+}
+
 void begin(void)
 {
 	struct box all;
 	struct win *w;
 
+	blank(1);			/* the card still holds another's picture */
 	card_mode(CARD_1280);
 	letters();
 	placed = -1;
@@ -1947,23 +1960,13 @@ void begin(void)
 	restack();
 	all = screen;
 	paint(&all, 0);
+	card_wait();
+	blank(0);
 }
 
 static void bye(int sig)
 {
 	quitting = 1;
-}
-
-/* The screen goes black as the console's does, after as long: screenblank(1).
- * Only the colors do, so the programs draw on. */
-static int dark;
-
-static void blank(int on)
-{
-	dark = on;
-	if (on)
-		memset((char *)card_buf, 0, 512);
-	card_palette(on);
 }
 
 static void themouse(void)
@@ -2031,6 +2034,7 @@ int main(int argc, char **argv)
 	if (soft && (card_get(0x12) & 0x18) != 0x18)
 		soft = 0;		/* the card cannot */
 	pictures = card_get(0x12) & 0x40;
+	begin();			/* until then it is the IIgs's own screen */
 	unlink(WS_SOCKET);
 	memset((char *)&sa, 0, sizeof sa);
 	sa.sun_family = AF_UNIX;
@@ -2049,7 +2053,6 @@ int main(int argc, char **argv)
 	themouse();
 	signal(SIGUSR1, ontold);
 	screen_ctl(4);
-	begin();
 	listen(listener, 5);
 	while (!quitting) {
 		ask();
