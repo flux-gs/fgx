@@ -1169,6 +1169,24 @@ def main(argv):
             return 0
         if cmd == "fsck":
             return fsck(args[0])
+        if cmd == "batch":
+            # batch <image>: the commands on standard input, a line each and
+            # their arguments between tabs, without the image's name.  All of
+            # them go to one open volume: a process for each file of the system
+            # disk took four minutes.
+            global Volume
+            vol, once = Volume(args[0], writable=True), Volume
+            done, vol.close = vol.close, lambda: None
+            Volume = lambda path, writable=False: vol
+            try:
+                for line in sys.stdin:
+                    f = line.rstrip("\n").split("\t")
+                    if main([argv[0], f[0], args[0]] + f[1:]):
+                        raise FsError("batch: " + " ".join(f))
+            finally:
+                Volume = once
+                done()
+            return 0
         if cmd == "ls":
             vol = Volume(args[0])
             return cmd_ls(vol, args[1] if len(args) > 1 else "/")
