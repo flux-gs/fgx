@@ -14,8 +14,9 @@
 // A command byte then starts fill (1), copy (2), transparent copy (3) or a copy
 // through the table (4), which makes byte b into the table's entry b: a rectangle
 // copied so onto itself is darkened or tinted.  Its bits 4 and 5 are the source
-// and destination pages.  A rectangle that is
-// empty or leaves the page is refused.
+// and destination pages.  Bit 15 of a y names the movable page in its stead, which
+// begins where the software has said, and has 819 rows of 1280 or 1,024 of 640.
+// A rectangle that is empty or leaves its page is refused.
 //
 // A copy reads a whole row into a row buffer, 8 words a read, then writes it,
 // so a rectangle may be moved over itself sideways; moved down its own page it
@@ -33,6 +34,9 @@ module indexed_framebuffer_blitter #(
     input  logic        system_reset_n_i,
     input  logic        command_enable_i,
     input  logic        wide_i,
+    input  logic [20:0] from_place_i,           // the movable page, to read
+    input  logic [20:0] to_place_i,             //   and to write
+    input  logic        same_place_i,
 
     input  logic        packet_reset_i,
     input  logic        packet_write_i,
@@ -77,14 +81,16 @@ module indexed_framebuffer_blitter #(
     logic [7:0]  packet_r [0:12];
     logic [3:0]  packet_index_r;
     logic        error_r;
-    wire  [15:0] to_x_w = {packet_r[1], packet_r[0]},   to_y_w = {packet_r[3], packet_r[2]};
+    wire  [15:0] to_x_w = {packet_r[1], packet_r[0]},   to_y_w = {1'b0, packet_r[3][6:0], packet_r[2]};
     wire  [15:0] width_w = {packet_r[5], packet_r[4]},  height_w = {packet_r[7], packet_r[6]};
-    wire  [15:0] from_x_w = {packet_r[9], packet_r[8]}, from_y_w = {packet_r[11], packet_r[10]};
+    wire  [15:0] from_x_w = {packet_r[9], packet_r[8]}, from_y_w = {1'b0, packet_r[11][6:0], packet_r[10]};
+    wire         to_moved_w = packet_r[3][7], from_moved_w = packet_r[11][7];
 
     // The bounds, registered: the packet is complete many clocks before the
     // command arrives.
     wire [16:0] columns_w = wide_i ? 17'd1280 : 17'd640;
     wire [16:0] lines_w   = wide_i ? 17'd720 : 17'd360;
+    wire [16:0] moved_lines_w = wide_i ? 17'd819 : 17'd1024;
     logic [16:0] to_right_r, to_bottom_r, from_right_r, from_bottom_r;
     logic to_fits_r, from_fits_r;
     always_ff @(posedge clk_i) begin
@@ -93,8 +99,10 @@ module indexed_framebuffer_blitter #(
         from_right_r  <= {1'b0, from_x_w} + {1'b0, width_w};
         from_bottom_r <= {1'b0, from_y_w} + {1'b0, height_w};
         to_fits_r     <= width_w != 16'd0 && height_w != 16'd0 &&
-                         to_right_r <= columns_w && to_bottom_r <= lines_w;
-        from_fits_r   <= from_right_r <= columns_w && from_bottom_r <= lines_w;
+                         to_right_r <= columns_w &&
+                         to_bottom_r <= (to_moved_w ? moved_lines_w : lines_w);
+        from_fits_r   <= from_right_r <= columns_w &&
+                         from_bottom_r <= (from_moved_w ? moved_lines_w : lines_w);
     end
 
     wire [3:0] opcode_w = command_data_i[3:0];
@@ -106,7 +114,7 @@ module indexed_framebuffer_blitter #(
 
     logic        fill_r, transparent_r, table_r, wide_r, upward_r;
     logic [7:0]  color_r;
-    logic [1:0]  pages_r;                       // destination, source
+    logic [1:0]  pages_r, moved_r;              // destination, source
     logic [9:0]  rows_left_r;
     logic [10:0] width_less_one_r;
     logic [9:0]  from_row_r, to_row_r;
@@ -117,9 +125,9 @@ module indexed_framebuffer_blitter #(
     logic [2:0]  beat_r;
 
     function automatic logic [19:0] row_start(input logic [9:0] row, input logic wide);
-        logic [19:0] x1280;
-        x1280 = {row, 10'b0} + {2'b0, row, 8'b0};
-        return wide ? x1280 : {1'b0, x1280[19:1]};
+        logic [20:0] x1280;                     // 1,023 rows of 640 are more than 19 bits
+        x1280 = {1'b0, row, 10'b0} + {3'b0, row, 8'b0};
+        return wide ? x1280[19:0] : x1280[20:1];
     endfunction
     wire [19:0] stride_w = wide_r ? 20'd1280 : 20'd640;
 
@@ -185,7 +193,7 @@ module indexed_framebuffer_blitter #(
             error_r <= 1'b0;
             pending_r <= 1'b0;
             for (int i = 0; i < 13; i++) packet_r[i] <= 8'd0;
-            {fill_r, transparent_r, table_r, wide_r, upward_r, color_r, pages_r} <= '0;
+            {fill_r, transparent_r, table_r, wide_r, upward_r, color_r, pages_r, moved_r} <= '0;
             {rows_left_r, width_less_one_r, from_row_r, to_row_r, from_x_r, to_x_r} <= '0;
             {from_r, to_r, from_last_r, to_last_r, read_word_r, write_word_r, beat_r} <= '0;
             from_base_r <= PAGE0_WORD_BASE;
@@ -229,8 +237,10 @@ module indexed_framebuffer_blitter #(
                     wide_r        <= wide_i;
                     color_r       <= packet_r[12];
                     pages_r       <= command_data_i[5:4];
+                    moved_r       <= {to_moved_w, from_moved_w};
                     // Down the same page: from the bottom row up.
-                    upward_r      <= copy_w && command_data_i[5] == command_data_i[4] &&
+                    upward_r      <= copy_w && to_moved_w == from_moved_w &&
+                                     (to_moved_w ? same_place_i : command_data_i[5] == command_data_i[4]) &&
                                      to_y_w[9:0] > from_y_w[9:0];
                     width_less_one_r <= width_w[10:0] - 11'd1;
                     rows_left_r   <= height_w[9:0] - 10'd1;
@@ -245,8 +255,8 @@ module indexed_framebuffer_blitter #(
                         from_row_r <= from_row_r + rows_left_r;
                         to_row_r   <= to_row_r + rows_left_r;
                     end
-                    from_base_r <= page_base(wide_r, pages_r[0]);
-                    to_base_r   <= page_base(wide_r, pages_r[1]);
+                    from_base_r <= moved_r[0] ? from_place_i : page_base(wide_r, pages_r[0]);
+                    to_base_r   <= moved_r[1] ? to_place_i : page_base(wide_r, pages_r[1]);
                     state_r <= SETUP2;
                 end
                 SETUP2: begin

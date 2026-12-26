@@ -210,6 +210,14 @@ module picture_tb;
     at(1280*719 + 1279); w(16'hC0B2, 8'h77); pointer(640, 360, 1, 0); rw(16'h010D, 1); over = 1; repeat (300) @(posedge c54); check("with text and a pointer");
     if (m8('h040000 + 719*320, 1279) !== 8'h77) begin errors++; $display("bad: the last pixel of 1280x720"); end
     blit(100, 100, 1000, 500, 0, 0, 0, 8'h22); check("and while the blitter copies"); while (dout_busy()) @(posedge c54);
+    // The movable page: streamed to, and by the SD card; to the page that is shown, and from it.
+    rw(16'h0132, 8'd179); rw(16'h0130, 8); at(1280*3 + 8); w(16'hC0B2, 8'h5A); w(16'hC0B2, 8'hA5); at(1280*4); direct(0, 320, 0); at('hFFFFC); direct(7, 2, 0); repeat (300) @(posedge c54);
+    if (m8('h166000 + 3*320, 8) !== 8'h5A || m8('h166000 + 3*320, 9) !== 8'hA5 || model.mem['h166000 + 4*320 + 319] !== sector_word(319) || model.mem['h1A5FFF] !== sector_word(8) || model.mem['h1A6000] === sector_word(8)) begin errors++; $display("bad: the stream to the movable page"); end
+    rw(16'h0131, 8'd179); rw(16'h0130, 0); blit(40, 200, 700, 400, 3, 32768 + 2, 0, 8'h02); while (dout_busy()) @(posedge c54); repeat (300) @(posedge c54);
+    for (int k = 0; k < 400; k++) if (m8('h040000 + (200 + k)*320, 40 + k) !== m8('h166000 + (2 + k)*320, 3 + k)) begin errors++; $display("bad: row %0d from the movable page", k); break; end
+    check("with a piece of the movable page"); rw(16'h0132, 8'd13);
+    blit(1, 32768 + 80, 1279, 401, 0, 300, 0, 8'h02); check("and while a piece goes there"); while (dout_busy()) @(posedge c54); repeat (300) @(posedge c54);
+    for (int k = 0; k < 401; k++) if (m8('h01A000 + (80 + k)*320, 1 + k) !== m8('h040000 + (300 + k)*320, k)) begin errors++; $display("bad: row %0d to the movable page", k); break; end
     // 40 tile rows of sprites on each line, over a page that is scrolled and the
     // other one below it, with the text, the pointer and the blitter as well.
     for (int n = 0; n < 256; n++) begin automatic int t = 128 + $urandom % 1900;

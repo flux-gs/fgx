@@ -168,6 +168,10 @@ constexpr u32 CELLS = 0x100000 * 4;
 constexpr u32 CELL_MAPS = 0x0e2000 * 4;
 constexpr u32 CELL_MAP_BYTES = 0x8000;
 constexpr u32 LIVE_CELLS = 0x160000 * 4;       // the living layer, 320x180
+// The movable page begins at any multiple of 32 KB.  Room past the memory's end is its
+// beginning, as the address's bits have it.
+constexpr u32 MOVABLE_STEP = 0x8000;
+constexpr u32 MOVABLE_BYTES = 0x100000;
 constexpr unsigned SPRITE_STRIPS = 64;      // tile rows of sprites on a line
 constexpr unsigned SPRITE_STRIPS_WIDE = 40; // and at 1280x720
 constexpr u32 SHR_SCB_OFFSET = 0x7d00;
@@ -238,6 +242,8 @@ constexpr u16 REG_TEXT_OVER = 0x010d;
 constexpr u16 REG_POINTER_X = 0x0120;
 constexpr u16 REG_POINTER_CTL = 0x0124;
 constexpr u16 REG_STREAM_TARGET = 0x0130;
+constexpr u16 REG_PLACE_FROM = 0x0131;   // where the movable page begins, in 32 KB: to read
+constexpr u16 REG_PLACE_TO = 0x0132;     // and to write
 constexpr u16 REG_SCROLLS = 0x0140;
 constexpr u16 REG_LAYERS = 0x0148;
 constexpr u16 REG_SPRITES = 0x0149;
@@ -267,7 +273,7 @@ constexpr u8 REG_IDENTITY[] = {
 	0x41, 0x32, 0x46, 0x47, 0x01, 0x18,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	u8(REG_FEATURES), u8(REG_FEATURES >> 8), 1, 6,
-	REG_FEATURES2, 0x3f, 0, 0, 0, 0, 0,
+	REG_FEATURES2, 0x7f, 0, 0, 0, 0, 0,
 	// Mode 8 and up are extended: write the number to $010A, then enable
 	// format 111.
 	0x08, 160, 45, 8, 16, 0x07,
@@ -471,6 +477,8 @@ private:
 	{
 		u8 text = 0;                    // $010D
 		u8 stream = 0;                  // $0130
+		u8 place_from = 0;              // $0131
+		u8 place_to = 0;                // $0132
 		u8 pointer = 0;                 // $0124
 		u8 layers = 1;                  // $0148
 		std::array<u16, 4> scroll{};    // B x, B y, A x, A y
@@ -1045,6 +1053,8 @@ u8 a2bus_a2fpga_device::read_register_file()
 	case REG_TEXT_OVER: return m_over.text;
 	case REG_POINTER_CTL: return m_over.pointer;
 	case REG_STREAM_TARGET: return m_over.stream;
+	case REG_PLACE_FROM: return m_over.place_from;
+	case REG_PLACE_TO: return m_over.place_to;
 	case REG_LAYERS: return m_over.layers;
 	case REG_PAGE_CTL: return m_over.page_ctl;
 	case REG_CELLS: return m_over.cells;
@@ -1087,7 +1097,9 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 		fill_cells();
 		break;
 	case REG_TEXT_OVER: m_over.text = data & 0x07; break;
-	case REG_STREAM_TARGET: m_over.stream = data & 0x07; break;
+	case REG_STREAM_TARGET: m_over.stream = data & 0x0f; break;
+	case REG_PLACE_FROM: m_over.place_from = data; break;
+	case REG_PLACE_TO: m_over.place_to = data; break;
 	case REG_POINTER_CTL:
 		// 12 bits, signed.
 		m_pointer_x = s16((m_pointer_bytes[0] | (m_pointer_bytes[1] << 8)) << 4) >> 4;
@@ -1586,7 +1598,7 @@ void a2bus_a2fpga_device::write_stream_byte(u8 data)
 
 	const auto [base, last_byte] = stream_target();
 	if (BIT(m_control, 7) && (m_pixel_pointer <= last_byte))
-		m_sdram[base + m_pixel_pointer] = data;
+		m_sdram[(base + m_pixel_pointer) % SDRAM_BYTES] = data;
 
 	if (BIT(m_control, 3) && (m_pixel_pointer < last_byte))
 		m_pixel_pointer++;
@@ -1606,6 +1618,7 @@ std::pair<u32, u32> a2bus_a2fpga_device::stream_target() const
 	case 6: return { TILES2, 2048 * 256 - 1 };
 	case 5: return { CELLS, 1024 * 1024 - 1 };
 	case 7: return { LIVE_CELLS, LIVE_W * LIVE_H - 1 };
+	case 8: return { m_over.place_to * MOVABLE_STEP, MOVABLE_BYTES - 1 };
 	default: return { (m_over.stream & 1) ? MAP_B : MAP_A, 64 * 64 * 2 - 1 };
 	}
 }
@@ -1747,7 +1760,7 @@ void a2bus_a2fpga_device::sd_write_register(u8 reg, u8 data)
 					if (text_format() || !m_blitter_packet_mode)
 					{
 						if (BIT(m_control, 7) && (m_pixel_pointer <= last_byte))
-							std::copy_n(&m_sd_buffer[at], 4, &m_sdram[base + (m_pixel_pointer & ~3)]);
+							std::copy_n(&m_sd_buffer[at], 4, &m_sdram[(base + (m_pixel_pointer & ~3)) % SDRAM_BYTES]);
 						if (BIT(m_control, 3) && ((m_pixel_pointer >> 2) != (last_byte >> 2)))
 							m_pixel_pointer += 4;
 					}
@@ -1974,11 +1987,13 @@ void a2bus_a2fpga_device::execute_blitter(u8 command)
 			};
 
 	const u16 destination_x = packet_word(0);
-	const u16 destination_y = packet_word(2);
+	const bool to_movable = BIT(packet_word(2), 15);
+	const u16 destination_y = packet_word(2) & 0x7fff;
 	const u16 width = packet_word(4);
 	const u16 height = packet_word(6);
 	const u16 source_x = packet_word(8);
-	const u16 source_y = packet_word(10);
+	const bool from_movable = BIT(packet_word(10), 15);
+	const u16 source_y = packet_word(10) & 0x7fff;
 	const u8 color_key = m_blitter_packet[12];
 	const u8 operation = command & 0x0f;
 	const bool copy =
@@ -1989,15 +2004,18 @@ void a2bus_a2fpga_device::execute_blitter(u8 command)
 			(operation == BLITTER_FILL) || copy;
 	const u32 stride = m_wide ? 1280 : 640;
 	const u32 lines = m_wide ? 720 : 360;
+	const u32 movable_lines = m_wide ? 819 : 1024;
+	const u32 from_page = from_movable ? m_over.place_from * MOVABLE_STEP : pixel_page(BIT(command, 4));
+	const u32 to_page = to_movable ? m_over.place_to * MOVABLE_STEP : pixel_page(BIT(command, 5));
 	const bool valid_destination =
 			width &&
 			height &&
 			(u32(destination_x) + width <= stride) &&
-			(u32(destination_y) + height <= lines);
+			(u32(destination_y) + height <= (to_movable ? movable_lines : lines));
 	const bool valid_source =
 			!copy ||
 			((u32(source_x) + width <= stride) &&
-			 (u32(source_y) + height <= lines));
+			 (u32(source_y) + height <= (from_movable ? movable_lines : lines)));
 
 	if ((m_blitter_packet_index != BLITTER_PACKET_BYTES) ||
 			!valid_operation ||
@@ -2011,24 +2029,23 @@ void a2bus_a2fpga_device::execute_blitter(u8 command)
 
 	// A row at a time through a buffer, from the bottom when a rectangle moves
 	// down its own page.
-	const bool upward = copy && (BIT(command, 4) == BIT(command, 5)) &&
-			(destination_y > source_y);
+	const bool upward = copy && (from_movable == to_movable) &&
+			(from_page == to_page) && (destination_y > source_y);
 	std::array<u8, 1280> line;
 	line.fill(color_key);
 	for (unsigned n = 0; n < height; n++)
 	{
 		const u32 row = upward ? (height - 1 - n) : n;
 		if (copy)
-			std::copy_n(&m_sdram[pixel_page(BIT(command, 4)) +
-					(source_y + row) * stride + source_x], width, line.begin());
+			for (unsigned x = 0; x < width; x++)
+				line[x] = m_sdram[(from_page + (source_y + row) * stride + source_x + x) % SDRAM_BYTES];
 		if (operation == BLITTER_TABLE_COPY)
 			for (unsigned x = 0; x < width; x++)
 				line[x] = m_color_table[line[x]];
-		u8 *const destination = &m_sdram[pixel_page(BIT(command, 5)) +
-				(destination_y + row) * stride + destination_x];
+		const u32 destination = to_page + (destination_y + row) * stride + destination_x;
 		for (unsigned x = 0; x < width; x++)
 			if ((operation != BLITTER_TRANSPARENT_COPY) || (line[x] != color_key))
-				destination[x] = line[x];
+				m_sdram[(destination + x) % SDRAM_BYTES] = line[x];
 	}
 }
 

@@ -277,7 +277,7 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card, 7 cells |
 | `$00E0-$00EF` | R | The DOC copy's counters, low byte first (below; zero under MAME) |
 | `$00F0` | R/W | Bit 0: the DOC copy is split from the native GLU (below) |
-| `$0012` | R | Third feature byte: 0 the rows' effects and maps of 32 columns, 1 the wires from the sound, 2 the living layer, 3 the page's place and sprites at 1280x720, 4 the blitter's table, 5 the SD card's sectors straight to the card's memory |
+| `$0012` | R | Third feature byte: 0 the rows' effects and maps of 32 columns, 1 the wires from the sound, 2 the living layer, 3 the page's place and sprites at 1280x720, 4 the blitter's table, 5 the SD card's sectors straight to the card's memory, 6 the movable page |
 | `$0013-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |
@@ -293,7 +293,9 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$010C` | R/W | `CELL_FILL` bits 15:8; writing it starts a fill (below) |
 | `$010D` | R/W | `TEXT_OVER`, in the pixel formats: bit 0 shows the text page over the picture, bit 1 is the text page shown, bit 2 the one drawn on |
 | `$0120-$0124` | W | Pointer: x low, x high, y low, y high, then `POINTER_CTL` (R/W): bit 0 show, bit 1 shape. Writing the last takes all five |
-| `$0130` | R/W | `STREAM_TARGET`, what `$C0B2` writes in the pixel formats: 0 the draw page, 1 the tiles, 2 layer A's map, 3 layer B's map, 4 the cell layers' maps, 5 the cells, 6 tiles 2,048 to 4,095, 7 the living layer |
+| `$0130` | R/W | `STREAM_TARGET`, what `$C0B2` writes in the pixel formats: 0 the draw page, 1 the tiles, 2 layer A's map, 3 layer B's map, 4 the cell layers' maps, 5 the cells, 6 tiles 2,048 to 4,095, 7 the living layer, 8 the movable page |
+| `$0131` | R/W | Where the movable page begins for the blitter's reads, in steps of 32 KB (below) |
+| `$0132` | R/W | Where it begins for what the blitter and `$C0B2` write |
 | `$0140-$0147` | W | Layer B's scroll x and y, then layer A's, each low byte then high; `$0148` takes them |
 | `$0148` | R/W | `LAYERS`: bit 0 bitmap, 1 layer B, 2 layer A, 3 sprites, 4 layer C (with cells), 5 the living layer in layer A's place |
 | `$0149` | W | Any value shows the sprite table as it now is |
@@ -387,6 +389,13 @@ Word addresses in the card's SDRAM, two of everything that has two pages:
 | `$0E2000` | The cell layers' maps, B, A and C, 8,192 words each |
 | `$100000` | 1,024 cells of 256 words |
 | `$140000` | Tiles 2,048 to 4,095, for sprites |
+| `$160000` | The living layer, 14,400 words |
+
+These stretches nothing uses, in any mode: `$01A000-$03FFFF` (608 KB),
+`$0E8000-$0FFFFF` (384 KB), `$164000-$19FFFF` (960 KB), `$1BE100-$1CFFFF` (287 KB)
+and `$1D6000-$1FFFFF` (672 KB). At 1280x720 the cells, their maps, the living layer
+and the 640x360 pages are not shown either, so that all from `$0E8000` to `$1CFFFF`
+is free but for the sprites' high tiles, 3.6 MB. The movable page reaches them.
 
 ### 640x360 indexed mode
 
@@ -428,6 +437,25 @@ shown there. Above them,
 bits 7:4 leave so many times 8 pixels dark at each side, over the layers and the
 sprites as well, and what is being drawn there is not seen. The place changes at
 vertical blank.
+
+### The movable page
+
+With `$0012` bit 6 the card has one more page, which is never shown and lies
+anywhere in its memory: `$0131` says where it begins for what is read, `$0132` for
+what is written, each in steps of 32 KB (8,192 words), 0 to 255. Its rows are as
+long as the format's, 1,280 or 640 bytes, and there are 819 of them, or 1,024.
+
+- **The blitter** takes it in place of page 0 or 1 where bit 15 of the packet's y
+  is set: in the destination's y the page at `$0132`, in the source's the one at
+  `$0131`. The command's bit for that page is not looked at then. A move within it
+  has `memmove` semantics if both registers are the same.
+- **`$C0B2`**, and the SD card's sectors, go there with `STREAM_TARGET` 8, at the
+  picture's pointer, 0 through 1,048,575.
+
+A step of 32 KB is not a whole number of rows; five are 128 rows of 1280. The two
+registers go back to 0 with a change of format. A command takes them as it starts,
+so they may be written for the next one while it works; what goes through `$C0B2`
+has to be out of the queue first.
 
 ### Text and the pointer over a picture
 
@@ -680,8 +708,8 @@ names both pages explicitly:
 |---|---|
 | 7 | Blitter command page |
 | 6 | Start the loaded command |
-| 5 | Destination page |
-| 4 | Source page; ignored by fill |
+| 5 | Destination page, unless bit 15 of its y names the movable page |
+| 4 | Source page, likewise; ignored by fill |
 | 3:0 | `1` fill, `2` copy, `3` transparent-key copy, `4` copy through the table |
 
 First write `$80` to `$C0B6`. This enters blitter packet mode and resets the
@@ -690,11 +718,11 @@ packet byte index to zero. The next 13 writes to `$C0B2` have this layout:
 | Packet bytes | Little-endian field |
 |---:|---|
 | 0-1 | Destination x |
-| 2-3 | Destination y |
+| 2-3 | Destination y; bit 15 the movable page |
 | 4-5 | Width |
 | 6-7 | Height |
 | 8-9 | Source x; ignored by fill |
-| 10-11 | Source y; ignored by fill |
+| 10-11 | Source y; bit 15 the movable page; ignored by fill |
 | 12 | Fill palette index or transparent palette-index key |
 
 While packet mode is active, `$C0B2` does not write framebuffer memory or

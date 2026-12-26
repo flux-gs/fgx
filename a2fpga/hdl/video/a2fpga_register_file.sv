@@ -28,7 +28,9 @@
 //     $0130        what $C0B2 writes in the pixel formats: 0 the page, 1 the
 //                  tiles, 2 layer A's map, 3 layer B's map, 4 the cell
 //                  layers' maps, 5 the cells, 6 tiles 2,048 to 4,095, 7 the
-//                  living layer
+//                  living layer, 8 the movable page
+//     $0131-$0132  where the movable page begins in the card's memory, in 32 KB:
+//                  what the blitter reads, and what it and $C0B2 write
 //     $0140-$0147  layer B's scroll x and y, then A's, low byte first
 //     $0148        layers shown: bitmap (bit 0), B (1), A (2), sprites (3),
 //                  C (4, with cells), the living layer in A's place (5);
@@ -117,7 +119,8 @@ module a2fpga_register_file #(
     input  logic [17:0] row_map_i,         // three ring rows,
     output logic [17:0] row_map_o,         //   and the memory rows they show
     output logic [2:0]  text_over_o,       // $010D
-    output logic [2:0]  stream_target_o,   // $0130
+    output logic [3:0]  stream_target_o,   // $0130
+    output logic [15:0] places_o,          // $0131, and $0132 in the high byte
     output logic        sound_split_o,     // $00F0 bit 0: the card's DOC ignores $C03C-$C03F
     output logic [11:0] pointer_x_o,
     output logic [11:0] pointer_y_o,
@@ -168,6 +171,8 @@ module a2fpga_register_file #(
     localparam logic [15:0] REG_TEXT_OVER     = 16'h010D;
     localparam logic [15:0] REG_POINTER_CTL   = 16'h0124;
     localparam logic [15:0] REG_STREAM_TARGET = 16'h0130;
+    localparam logic [15:0] REG_PLACE_FROM    = 16'h0131;
+    localparam logic [15:0] REG_PLACE_TO      = 16'h0132;
     localparam logic [15:0] REG_LAYERS        = 16'h0148;
     localparam logic [15:0] REG_SPRITES       = 16'h0149;
     localparam logic [15:0] REG_CELLS         = 16'h0164;
@@ -181,8 +186,8 @@ module a2fpga_register_file #(
     localparam logic [7:0]  FEATURES2         = 8'hFF;
     // The rows' effects and wide maps; the wires from the sound; the living layer;
     // the page's place, and sprites at 1280x720; the blitter's table; the SD card's sectors
-    // straight to the card's memory.
-    localparam logic [7:0]  FEATURES3         = 8'h3F;
+    // straight to the card's memory; the movable page.
+    localparam logic [7:0]  FEATURES3         = 8'h7F;
     // The font, write-only: a write is a visible bitmap row with the
     // leftmost pixel in bit 7, the order bitmap fonts are kept in; the font
     // RAM stores rows active-low with the leftmost pixel in bit 0 (the IIgs
@@ -256,7 +261,9 @@ module a2fpga_register_file #(
             REG_FILL_HI:       reg_read_w = fill_count_o[15:8];
             REG_TEXT_OVER:     reg_read_w = {5'd0, text_over_o};
             REG_POINTER_CTL:   reg_read_w = {6'd0, pointer_ctl_o};
-            REG_STREAM_TARGET: reg_read_w = {5'd0, stream_target_o};
+            REG_STREAM_TARGET: reg_read_w = {4'd0, stream_target_o};
+            REG_PLACE_FROM:    reg_read_w = places_o[7:0];
+            REG_PLACE_TO:      reg_read_w = places_o[15:8];
             REG_LAYERS:        reg_read_w = {2'd0, layers_o};
             REG_CELLS:         reg_read_w = {5'd0, cells_o};
             REG_LINES:         reg_read_w = {4'd0, lines_o};
@@ -355,7 +362,8 @@ module a2fpga_register_file #(
             fill_start_o <= 1'b0;
             fill_count_o <= 16'd0;
             text_over_o <= 3'd0;
-            stream_target_o <= 3'd0;
+            stream_target_o <= 4'd0;
+            places_o <= 16'd0;
             pointer_x_o <= 12'd0;
             pointer_y_o <= 12'd0;
             pointer_ctl_o <= 2'd0;
@@ -406,7 +414,8 @@ module a2fpga_register_file #(
             fill_start_o <= 1'b0;
             fill_count_o <= 16'd0;
             text_over_o <= 3'd0;
-            stream_target_o <= 3'd0;
+            stream_target_o <= 4'd0;
+            places_o <= 16'd0;
             pointer_x_o <= 12'd0;
             pointer_y_o <= 12'd0;
             pointer_ctl_o <= 2'd0;
@@ -447,7 +456,8 @@ module a2fpga_register_file #(
             ram_data_o <= data_i;
             if (format_reset_i) begin
                 text_over_o <= 3'd0;
-                stream_target_o <= 3'd0;
+                stream_target_o <= 4'd0;
+                places_o <= 16'd0;
                 pointer_ctl_o <= 2'd0;
                 scrolls_o <= 40'd0;
                 scrolls_r <= 64'd0;
@@ -505,7 +515,9 @@ module a2fpga_register_file #(
                         cell_drop_o <= !cell_in_grid_w;
                     end
                     REG_TEXT_OVER:     text_over_o <= data_i[2:0];
-                    REG_STREAM_TARGET: stream_target_o <= data_i[2:0];
+                    REG_STREAM_TARGET: stream_target_o <= data_i[3:0];
+                    REG_PLACE_FROM:    places_o[7:0] <= data_i;
+                    REG_PLACE_TO:      places_o[15:8] <= data_i;
                     16'h00F0:          sound_split_o <= data_i[0];
                     REG_POINTER_CTL: begin
                         pointer_x_o <= pointer_r[11:0];

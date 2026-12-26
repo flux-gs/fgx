@@ -21,6 +21,8 @@
 #define CR_TEXTOVER	0x010D
 #define CR_POINTER	0x0120
 #define CR_TARGET	0x0130
+#define CR_PLACES	0x0131		/* where the movable page begins, in 32K: to read,
+					 * and to write */
 #define CR_SCROLLS	0x0140
 #define CR_LAYERS	0x0148
 #define CR_SPRITES	0x0149
@@ -33,6 +35,7 @@
 #define CT_TILES	1
 #define CT_MAPA		2
 #define CT_MAPB		3
+#define CT_MOVABLE	8
 
 #define CF_PLAIN	0x05		/* card_text(): on the background color */
 #define CF_CLEAR	0x07		/* on the picture */
@@ -43,6 +46,9 @@
 #define CB_TABLE	0xC4		/* by CR_COLORS: byte b becomes the b-th */
 #define CB_FROM1	0x10		/* or with these: from page 1, */
 #define CB_TO1		0x20		/* to page 1 */
+#define CB_MOVABLE	0x8000		/* in a y: that row of the movable page, which has
+					 * 819 (1,024 at 640x360); $0012 bit 6 says that
+					 * the card has one */
 
 #define RGB(r, g, b)	(16 + 36 * (r) + 6 * (g) + (b))	/* each 0 to 5 */
 #define GRAY(n)		(232 + (n))			/* 0 to 23 */

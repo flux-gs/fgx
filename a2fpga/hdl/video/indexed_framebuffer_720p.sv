@@ -196,13 +196,23 @@ module indexed_framebuffer_720p #(
     wire blitter_read_inflight_w;
     wire [3:0] blitter_packet_index_w;
     wire [2:0] text_over_w;
-    wire [2:0] stream_target_w;
+    wire [3:0] stream_target_w;
+    wire [15:0] places_w;
     // The text can be drawn on: in its own format, or over a picture.
     wire text_open_w = text_format_control_w || text_over_w[0];
     wire [2:0] text_mode_w = text_open_w ? MODE_TEXT : MODE_NO_TEXT;
     wire text_draw_page_w = text_format_control_w ? control_r[4] :
         text_over_w[2];
     logic [20:0] text_draw_base_r;
+
+    // The movable page: where it begins, in 8,192 words.
+    logic [20:0] from_place_r, to_place_r;
+    logic same_place_r;
+    always_ff @(posedge clk) begin
+        from_place_r <= {places_w[7:0], 13'd0} - PORT_BASE;
+        to_place_r   <= {places_w[15:8], 13'd0} - PORT_BASE;
+        same_place_r <= places_w[7:0] == places_w[15:8];
+    end
 
     // Where $C0B2 writes, registered: it settles long before the next write.
     logic [20:0] stream_base_r;
@@ -215,31 +225,35 @@ module indexed_framebuffer_720p #(
             stream_last_r <= TEXT_LAST_BYTE;
         end else begin
             case (stream_target_w)
-                3'd0: begin
+                4'd0: begin
                     stream_base_r <= (wide_r ?
                         (control_r[4] ? WIDE1_BASE : WIDE0_BASE) :
                         (control_r[4] ? PAGE1_BASE : PAGE0_BASE)) - PORT_BASE;
                     stream_last_r <= wide_r ? WIDE_LAST_BYTE : PAGE_LAST_BYTE;
                 end
-                3'd1: begin
+                4'd1: begin
                     stream_base_r <= TILE_BASE - PORT_BASE;
                     stream_last_r <= TILES_LAST_BYTE;
                 end
-                3'd6: begin
+                4'd6: begin
                     stream_base_r <= TILE2_BASE - PORT_BASE;
                     stream_last_r <= TILES_LAST_BYTE;
                 end
-                3'd4: begin
+                4'd4: begin
                     stream_base_r <= CELL_MAP_BASE - PORT_BASE;
                     stream_last_r <= 20'd98303;     // three of 1,024 rows of 32
                 end
-                3'd5: begin
+                4'd5: begin
                     stream_base_r <= CELL_BASE - PORT_BASE;
                     stream_last_r <= 20'hFFFFF;     // 1,024 of 1,024
                 end
-                3'd7: begin
+                4'd7: begin
                     stream_base_r <= LIVE_BASE - PORT_BASE;
                     stream_last_r <= LIVE_LAST_BYTE;
+                end
+                4'd8: begin
+                    stream_base_r <= to_place_r;
+                    stream_last_r <= 20'hFFFFF;
                 end
                 default: begin
                     stream_base_r <= (stream_target_w[0] ? MAP_B_BASE :
@@ -353,6 +367,7 @@ module indexed_framebuffer_720p #(
         .row_map_o(row_map_w),
         .text_over_o(text_over_w),
         .stream_target_o(stream_target_w),
+        .places_o(places_w),
         .pointer_x_o(pointer_x_w),
         .pointer_y_o(pointer_y_w),
         .pointer_ctl_o(pointer_ctl_w),
@@ -725,6 +740,9 @@ module indexed_framebuffer_720p #(
             blitter_command_mode_r
         ),
         .wide_i(wide_r),
+        .from_place_i(from_place_r),
+        .to_place_i(to_place_r),
+        .same_place_i(same_place_r),
         .packet_reset_i(blitter_packet_reset_w),
         .packet_write_i(blitter_packet_write_w),
         .packet_data_i(a2bus_if.data),
