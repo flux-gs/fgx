@@ -2976,7 +2976,7 @@ _Uimg_Range     MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
-; Uimg_Evictable - may pid A be parked right now?
+; Uimg_Evictable - may pid A, _ui_vpid, be parked right now, for _ui_self?
 ;
 ; Out: C=1 yes (or no such task), C=0 pinned.  Clobbers A/X/Y.
 ;
@@ -2993,7 +2993,10 @@ _Uimg_Range     MX      %00
 ;   - SEF_SNAPCHILD     a snapshot child is pinned until it RELEASES its
 ;     without FORKREL   parent (SEF_FORKREL): the parent waits parked until
 ;                       then, and the shell's fork-then-exec never swaps.
-;   - READY: its dwell  TASK_STK_HOLD_TICKS since it became resident.
+;   - READY: its dwell  TASK_STK_HOLD_TICKS since it became resident, against
+;                       another that computes.  One that was just woken (PWAKE)
+;                       does not wait for it: a key on its way through a window
+;                       would, at every program that lies where one computes.
 ; A merely-READY task IS parkable after its dwell: address-preserving copies
 ; make that safe, and 2.11BSD's own fallback tier does the same.  The flags
 ; are absolute vetoes and are tested before policy.
@@ -3005,8 +3008,7 @@ Uimg_Evictable  ENT
                 LDA:    TCB_Status,X
                 CMP     #TASK_RUNNING
                 BEQ     @ue_no
-                LDA:    TCB_TaskID,X
-                AND     #$00FF
+                LDA    |_ui_vpid
                 CMP    |_docOwner
                 BNE     @ue_flags
                 JSR     Img_Copied              ; C=1: its bank could be
@@ -3022,8 +3024,7 @@ Uimg_Evictable  ENT
                 LDA:    TCB_Status,X
                 CMP     #TASK_READY
                 BNE     @ue_yes                 ; blocked/stopped: freely
-                LDA:    TCB_TaskID,X
-                AND     #$00FF
+                LDA    |_ui_vpid
                 DEC
                 ASL
                 TAY
@@ -3031,7 +3032,12 @@ Uimg_Evictable  ENT
                 SEC                             ; (the difference is what counts)
                 SBC    |_uiAcqTick,Y
                 CMP     #TASK_STK_HOLD_TICKS
-                BCC     @ue_no                  ; still within its dwell
+                BCS     @ue_yes
+                LDX    |_ui_self                ; still within its dwell
+                LDA:    TCB_Priority,X
+                AND     #$00FF
+                CMP     #PWAKE+1
+                BCS     @ue_no
 @ue_yes         SEC
                 RTS
 @ue_no          CLC

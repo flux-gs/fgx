@@ -293,7 +293,8 @@ TASK_STK_OVER_MIN EQU   CFG_KERNEL_STKOVER
 ; copying, and the switch rate is not something the eligibility predicate
 ; should have to model.  It is ALSO the anti-starvation bound -- a waiting task
 ; is delayed by at most this long, after which the resident is parkable
-; whatever it is doing.
+; whatever it is doing.  One that was just woken is not delayed at all
+; (Uimg_Evictable).
 ;
 ; IT IS PAID BY PROGRAMS THAT WAIT FOR EACH OTHER TOO, once a hand-over: a
 ; pipeline whose stacks overlap -- ssh, a terminal's window and the window

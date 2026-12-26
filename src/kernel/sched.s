@@ -369,17 +369,6 @@ swtch_nosave    ENT
                 STAL    $000000+FGX_DP_KERNELC+FCC_STKFLOOR_DP
                 JSR     pick_next               ; C=1 + X=TCB off, or C=0
                 BCC     @sw_none
-                ; What a sleep's priority was for is done with: from here it is
-                ; `curpri = setpri(p)', which upstream does as the process goes
-                ; back to its own code (pdp/trap.c:378).  It has a quantum, or
-                ; one tick of it when another READY task is strictly better.
-                JSR     _SetPri                 ; preserves X
-                LDY     #QUANTUM_TICKS
-                DEC
-                CMP     _pnNext
-                BCC     @sw_quantum
-                LDY     #1
-@sw_quantum     STY     _kQuantum
                 ; THE USER IMAGE: bring the chosen task's bytes back to its
                 ; addresses if they are parked, parking whoever holds them.
                 ; This is the ONLY place a task is restored.  It cannot fail:
@@ -394,6 +383,18 @@ swtch_nosave    ENT
                 ; the syscall boundary, and _Sys_Exit.  The heartbeat ISR sets
                 ; flags and calls _wakeup; it never switches.
                 JSR     Uimg_Ensure             ; preserves X
+                ; What a sleep's priority was for is done with, the choice and
+                ; the place in bank 0 (Uimg_Evictable): from here it is
+                ; `curpri = setpri(p)', which upstream does as the process goes
+                ; back to its own code (pdp/trap.c:378).  It has a quantum, or
+                ; one tick of it when another READY task is strictly better.
+                JSR     _SetPri                 ; preserves X
+                LDY     #QUANTUM_TICKS
+                DEC
+                CMP     _pnNext
+                BCC     @sw_quantum
+                LDY     #1
+@sw_quantum     STY     _kQuantum
                 LDA:    TCB_TaskID,X
                 AND     #$00FF
                 ; _kCurPid, NOT _curTask.  _curTask is now a per-page identity
