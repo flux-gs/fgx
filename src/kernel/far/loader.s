@@ -61,9 +61,10 @@ _ldRelocIter    DS      2               ; per-batch iterator (0..batch-1)
 
 ; --- A text's load image: what a load of a cached text reads, kept in core ---
 ; A text in the table has its code in core, but every exec of it still needs
-; the bytes of each segment the process owns (its data) and the whole
-; relocation table.  The load that brings a text in copies those bytes, in the
-; order a later load asks for them, into pages of the pool's map; the table
+; the bytes of each segment the process owns (its data) and the relocations of
+; those bytes: a word that counts them, the segments, then the relocations.  The
+; load that brings a text in copies them, in that order, which is the order a
+; later load asks for them, into pages of the pool's map; the table
 ; records the pages in the DATA segment's slot, which no text segment uses, so
 ; they are counted and freed with the text.  A load that finds the text reads
 ; from the image and never from the file.
@@ -72,6 +73,7 @@ _ldTplMode      DS      2               ; 0 none, 1 reading the image (a hit),
 _ldTpl          DS      2               ; the image: bank << 8 | first page
 _ldTplN         DS      2               ; its pages
 _ldTplOff       DS      2               ; the next byte's offset in its bank
+_ldTplRel       DS      2               ; the relocations written into it
 _ldTplLen       DS      2               ; a transfer's length
 _ldCpSrcB       DS      1               ; _Ld_FarCopy's banks
 _ldCpDstB       DS      1
@@ -1347,6 +1349,9 @@ _cfp423         JSL     _FarSh_Fs_ReadN
                 LDA     _ldTplMode
                 CMP     #2
                 BNE     @lf2_regNoTpl
+                JSR     _Ld_TplPutCount
+                SEP     #$20
+                MX      %10
                 LDX     _ldDataSegIdx            ; idx hi byte = 0
                 LDA     _ldTpl+1
                 STA     _ldTextList,X
@@ -1708,11 +1713,14 @@ _BankForSeg     MX      %10
 ;
 ; A HIT takes the image out of the data segment's slot in FIND's answer and
 ; clears the slot, so the data segment is not mistaken for text: its
-; relocations are applied and its page stays 0.
+; relocations are applied and its page stays 0.  The image's count of them
+; replaces the file's.
 ;
-; THE TEXT'S FIRST LOAD (_ldTextNew) sizes the image -- the file bytes of every
-; segment a later load will not skip, then the relocation table -- and takes
-; pages for it.  No image when the file has no text segment (nothing would
+; THE TEXT'S FIRST LOAD (_ldTextNew) sizes the image -- its count, the file bytes
+; of every segment a later load will not skip, then room for the whole
+; relocation table, most of which is the text's and stays out -- and takes
+; pages for it.  What stays empty is not given back: a hole for every text would
+; fill the pool's map (coremap: overflow).  No image when the file has no text segment (nothing would
 ; keep the entry), when the bytes do not fit 255 pages, or when the pool has
 ; none to give: that text loads from its file every time.
 ;
@@ -1737,6 +1745,9 @@ _Ld_TplSetup    PHP
                 STZ     _ldTextList+8,X
                 LDA     #1
                 STA     _ldTplMode
+                JSR     _Ld_TplCountPtr
+                LDA     [_libcTmp2]
+                STA     _ldHeader+FGX2_OFF_RELOCS
 @ts_out         PLP
                 RTS
 @ts_plan        REP     #$20
@@ -1746,6 +1757,8 @@ _Ld_TplSetup    PHP
                 BCS     @ts_out
                 ASL
                 ASL
+                INC
+                INC                              ; the count
                 STA     _ldTplLen                ; the running total
                 STZ     _ldTplN                  ; text segments seen
                 LDY     #0                       ; the segment
@@ -1791,9 +1804,38 @@ _cfp1100        JSL     _FarSh_Core_Alloc
                 AND     #$00FF
                 XBA
                 STA     _ldTplOff
+                INC     _ldTplOff
+                INC     _ldTplOff
+                STZ     _ldTplRel
                 LDA     #2
                 STA     _ldTplMode
-                BRA     @ts_out
+                BRL     @ts_out
+
+;==============================================================================
+; _Ld_TplCountPtr - _libcTmp2 = the load image's first word, its count of
+; relocations, and _ldTplOff what follows it.  Any M in, MX %00 out.
+; _Ld_TplPutCount - and _ldTplRel goes there.
+;==============================================================================
+_Ld_TplCountPtr SEP     #$20
+                MX      %10
+                LDA     _ldTpl+1
+                STA     _libcTmp2+2
+                STZ     _libcTmp2
+                LDA     _ldTpl
+                STA     _libcTmp2+1
+                REP     #$20
+                MX      %00
+                LDA     _libcTmp2
+                INC
+                INC
+                STA     _ldTplOff
+                RTS
+_Ld_TplPutCount MX      %10
+                JSR     _Ld_TplCountPtr
+                MX      %00
+                LDA     _ldTplRel
+                STA     [_libcTmp2]
+                RTS
 
 ;==============================================================================
 ; _Ld_TplRead - the next X bytes of the load image, to _frnDstBank:_frnDstOff.
@@ -1878,29 +1920,50 @@ _Ld_TplRecSeg   PHP
 
 ;==============================================================================
 ; _Ld_TplRecBatch - a relocation batch of _ldTextBytes bytes is in
-; _ldRelocBuf: if the load image is being written, it goes in.  MX %00.
+; _ldRelocBuf: if the load image is being written, those a later load applies
+; go in, which are the ones not in a text segment (_Ld_TplRecSeg's test).
+; MX %00.  Clobbers A, X, Y, _libcTmp2.
 ;==============================================================================
 _Ld_TplRecBatch MX      %00
                 LDA     _ldTplMode
                 CMP     #2
                 BNE     @trb_out
-                SEP     #$20
-                MX      %10
-                PHK
-                PLA
-                STA     _ldCpSrcB
-                LDA     _ldTpl+1
-                STA     _ldCpDstB
-                REP     #$20
-                MX      %00
-                LDX     #_ldRelocBuf
-                LDY     _ldTplOff
-                TYA
+                LDA     _ldTpl
+                STA     _libcTmp2+1              ; its bank
+                LDA     _ldTplOff
+                STA     _libcTmp2
+                LDX     #0
+@trb_next       CPX     _ldTextBytes
+                BCS     @trb_done
+                LDA     _ldRelocBuf+FGX2_RELOC_SRC_SEG,X
+                AND     #$00FF
+                CMP     _ldDataSegIdx
+                BEQ     @trb_rec
+                ASL
+                ASL
+                ASL
+                TAY
+                LDA     _ldSegTable+FGX2_SEG_KIND,Y
+                AND     #$00FF
+                CMP     #SEG_KIND_CODE
+                BEQ     @trb_skip
+@trb_rec        LDA     _ldRelocBuf,X
+                STA     [_libcTmp2]
+                LDY     #2
+                LDA     _ldRelocBuf+2,X
+                STA     [_libcTmp2],Y
+                LDA     _libcTmp2
                 CLC
-                ADC     _ldTextBytes
+                ADC     #FGX2_RELOC_ENTRY_SZ
+                STA     _libcTmp2
+                INC     _ldTplRel
+@trb_skip       INX
+                INX
+                INX
+                INX
+                BRA     @trb_next
+@trb_done       LDA     _libcTmp2
                 STA     _ldTplOff
-                LDA     _ldTextBytes
-                JSR     _Ld_FarCopy
 @trb_out        RTS
 
 ;==============================================================================

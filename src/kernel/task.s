@@ -2187,6 +2187,7 @@ _tas_rpages     DS      2                       ; arena alloc: the range's pages
                                                 ;   the stack and its direct page
 _tas_firstpage  DS      2                       ; arena alloc: first page of the run
 _tas_stkEnd     DS      2                       ; hwm: one past the top of the region
+_tas_stkGrd     DS      2                       ; hwm: the last word of its guard page
 _tas_hwm        DS      2                       ; hwm: scratch, then the answer
 _tas_sampled    DS      2                       ; hwm: 1 = the sampled mark, not
                                                 ; a scan (Task_StkHwm)
@@ -2281,20 +2282,49 @@ STK_PAINT       EQU     $A5A5           ; never-written fill word.  A value in
 ;------------------------------------------------------------------------------
 _Tas_PaintStack MX      %00
                 PHX                             ; save TCB offset
+                JSR     _Tas_Region
+@tps_L          LDA     #STK_PAINT
+_tas_paintStal  STAL    $000000,X
+                JSR     _Tas_NextWord
+                BCC     @tps_L
+                PLX                             ; restore TCB offset
+                RTS
+
+;------------------------------------------------------------------------------
+; _Tas_Region, _Tas_NextWord - the words of a region that are painted and
+; scanned: every one of the guard page, where one touched word matters, and one
+; in 32 bytes above it, so a mark there may be up to 30 bytes short.  A region
+; is whole pages, on a page boundary.
+; _Tas_Region:   X = TCB offset -> X = the first; _tas_stkEnd, _tas_stkGrd set.
+; _Tas_NextWord: X -> the next; C=1: X = the region's end.
+; MX %00.  Clobber A.
+;------------------------------------------------------------------------------
+_Tas_Region     MX      %00
                 LDA:    TCB_StackBase,X
-                PHA                             ; base -> becomes the cursor
+                PHA
                 CLC
                 ADC:    TCB_StackSize,X
                 STA     _tas_stkEnd
-                PLX                             ; X = cursor (bank-0 offset)
-                LDA     #STK_PAINT
-@tps_L
-_tas_paintStal  STAL    $000000,X               ; region is page-aligned and a
-                INX                             ; whole number of pages, so the
-                INX                             ; 16-bit stride never straddles
-                CPX     _tas_stkEnd             ; the end
-                BCC     @tps_L
-                PLX                             ; restore TCB offset
+                PLA
+                TAX
+                CLC
+                ADC     #256-2
+                STA     _tas_stkGrd             ; the guard page's last word
+                RTS
+_Tas_NextWord   MX      %00
+                CPX     _tas_stkGrd
+                BCS     @tnw_far
+                INX
+                INX
+                RTS                             ; C=0 from the CPX
+@tnw_far        BNE     @tnw_32
+                TXA                             ; from the last word of the guard
+                ADC     #1                      ;   page (C=1) to the next page's
+                BRA     @tnw_set                ;   first
+@tnw_32         TXA
+                ADC     #31                     ; C=1
+@tnw_set        TAX
+                CPX     _tas_stkEnd
                 RTS
 
 ;------------------------------------------------------------------------------
@@ -2441,19 +2471,13 @@ Task_StkHwm     ENT
                 PLX
                 LDA     _tas_hwm
                 RTS
-@tsh_scan       LDA:    TCB_StackBase,X
-                PHA                             ; base -> becomes the cursor
-                CLC
-                ADC:    TCB_StackSize,X
-                STA     _tas_stkEnd
-                PLX                             ; X = cursor
+@tsh_scan       JSR     _Tas_Region             ; X = cursor
 @tsh_L          LDAL    $000000,X
                 CMP     #STK_PAINT
                 BNE     @tsh_found
-                INX
-                INX
-                CPX     _tas_stkEnd
+                JSR     _Tas_NextWord
                 BCC     @tsh_L
+                LDA     #STK_PAINT
                                                 ; untouched: X = end, hwm = 0
                                                 ; A = the word that stopped the
                                                 ; scan, or STK_PAINT if it ran
