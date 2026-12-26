@@ -418,6 +418,8 @@ swtch_nosave    ENT
                 ; landed in the same directory.
                 LDA     #TASK_RUNNING
                 STA:    TCB_Status,X
+                LDA     _kSystemTicks
+                STA:    TCB_RanTick,X
                 ; seoff_in = (X - FGX_TASK_TBL_OFF) >> 1
                 TXA
                 SEC

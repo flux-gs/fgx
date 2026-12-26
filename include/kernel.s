@@ -303,6 +303,8 @@ TASK_STK_OVER_MIN EQU   CFG_KERNEL_STKOVER
 ; quantum can always go.  A hand-over copies the live bytes alone, a thousand or
 ; two, which is a millisecond at 14 MHz and four at 2.8.
 TASK_STK_HOLD_TICKS EQU 3
+; A sleeper that has not run for this long is the first whose place is taken.
+TASK_STK_IDLE_TICKS EQU 120
 
 ; THE USER DIRECT PAGE RIDES WITH THE STACK.  A task's direct page is the
 ; first page of its stack reservation, immediately below TCB_StackBase
@@ -583,7 +585,7 @@ TCB_CPUTime     DS      4               ; Total CPU time used (ticks)
 
 TCB_Cpu         DS      2               ; `p_cpu', 0 to 255: the ticks it ran, of
                                         ;   which a fifth is forgotten a second
-TCB_PrevReady   DS      2               ; (free)
+TCB_RanTick     DS      2               ; low16 of _kSystemTicks when it was last chosen to run
 
 ; Multi-bank loader (Phase 2 slice 2.1): list of user-pool banks owned
 ; by this task.  Slot N = bank byte for segment N (0 = unused).  Filled

@@ -2836,8 +2836,9 @@ _ui_self        DS      2               ; its TCB, skipped by the walk (0 = none
 _ui_lo          DS      2               ; the range under examination...
 _ui_hi          DS      2               ;   ...and one past its end
 _ui_mode        DS      2               ; UI_*
-_ui_pass        DS      2               ; UI_RANK: 1 sleepers only, 2 READY
-                                        ;   too, 3 anybody (parked at its pick)
+_ui_pass        DS      2               ; UI_RANK: 0 old sleepers only, 1 all
+                                        ;   sleepers, 2 READY too, 3 anybody
+                                        ;   (parked at its pick)
 _ui_slo         DS      2               ; staging base: bytes 0-1...
 _ui_sbank       DS      2               ;   ...and byte 2
 _ui_hits        DS      2               ; walk: intersecting tasks seen
@@ -3160,13 +3161,20 @@ _Uimg_Walk      MX      %00
                 CMP     #SEF_SNAPCHILD
                 BEQ     @uw_fail
                 LDA    |_ui_pass
-                CMP     #1
-                BEQ     @uw_rankR
-                JMP     @uw_skip
+                CMP     #2
+                BCC     @uw_rankR
+@uw_rankOK      JMP     @uw_skip
 @uw_rankR       LDA:    TCB_Status,X
                 CMP     #TASK_READY
                 BEQ     @uw_fail
-                JMP     @uw_skip
+                LDA    |_ui_pass
+                BNE     @uw_rankOK
+                LDA     _kSystemTicks           ; pass 0: and not lately
+                SEC
+                SBC:    TCB_RanTick,X
+                CMP     #TASK_STK_IDLE_TICKS
+                BCS     @uw_rankOK
+                BRA     @uw_fail
 @uw_commit      LDA    |_ui_vpid
                 CMP    |_ui_pid
                 BNE     @uw_commitV
@@ -3216,10 +3224,15 @@ _Uimg_VRes      MX      %00
 ;      Clobbers A/X/Y.
 ;
 ; Candidates are tried in the order the free-run scan would have placed the
-; range -- big from the top, small from the bottom -- and three times over.
-; Pass 1 accepts only sleepers (BLOCKED, STOPPED) as victims and pass 2 READY
-; tasks too, which is 2.11BSD's "an interruptible sleeper, else the oldest
-; runnable"; both park the victims here and now, and neither takes a RUNNING,
+; range -- big from the top, small from the bottom -- and four times over.
+; Pass 0 accepts only sleepers (BLOCKED, STOPPED) that have not run for
+; TASK_STK_IDLE_TICKS, pass 1 every sleeper and pass 2 READY tasks too, which is
+; 2.11BSD's sched() (sys/vm_sched.c): "1) kick out dead wood (processes asleep
+; longer than maxslp+10); or 2) select out of the processes sleeping
+; interruptibly the process with maximum f(size, slptime); or 3) if none, select
+; the oldest."  Two programs that take turns in one range copy stacks at every
+; turn, so a range over the window server costs at every key.  These three park
+; the victims here and now, and none takes a RUNNING,
 ; locked or borrowed task, so the placer's own live range -- on exec, the
 ; stack it is standing on -- is never taken.  Pass 3 accepts anybody: a
 ; session shell spawning a session shell has no range to offer but its own,
@@ -3231,9 +3244,8 @@ _Uimg_VRes      MX      %00
 ; wait(), the fork parent handed its stack back.  That is the lane's spawn
 ; hand-off, for any range.
 ;
-; ponytail: no slptime scoring among candidates; the first range that
-; qualifies in a pass wins.  Score by a last-run tick when a workload shows the
-; wrong sleeper being parked.
+; ponytail: no scoring among candidates; the first range that qualifies in a
+; pass wins.
 ;------------------------------------------------------------------------------
 _Uimg_Overlap   MX      %00
                 LDA:    TCB_TaskID,X
@@ -3248,8 +3260,7 @@ _Uimg_Overlap   MX      %00
                 BCC     @uo_eligible
 @uo_no          CLC
                 RTS
-@uo_eligible    LDA     #1
-                STA    |_ui_pass                ; pass 1: sleepers only
+@uo_eligible    STZ    |_ui_pass                ; pass 0: old sleepers only
 @uo_pass        LDA    |_tas_npages
                 CMP     #TASK_STACK_BIG_PAGES
                 BCS     @uo_down
