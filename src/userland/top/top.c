@@ -58,7 +58,7 @@
 #define MAXCOMLEN (PROC_NAME_MAX - 1)
 
 /* Three views keep sampling separate from presentation:
- * - procs is one snapshot of the kernel's fixed-size process slots;
+ * - ptab is one snapshot of the kernel's fixed-size process slots;
  * - rows contains only occupied slots, enriched with user-area accounting;
  * - history remembers the previous identity and CPU time for each slot.
  * A slot can be reused. PID plus start time prevents charging the new
@@ -83,7 +83,7 @@ struct username {
     char valid, name[9];
 };
 
-static struct procinfo *procs;
+static struct procinfo *ptab;
 static struct row *rows;
 /* qsort moves two-byte indices, not the much larger process records. */
 static unsigned short *row_index;
@@ -143,11 +143,11 @@ setup()
     }
     hz = ci.hz;
     row_capacity = nproc;
-    procs = (struct procinfo *)malloc(nproc * sizeof(struct procinfo));
+    ptab = (struct procinfo *)malloc(nproc * sizeof(struct procinfo));
     rows = (struct row *)malloc(row_capacity * sizeof(struct row));
     history = (struct history *)calloc(nproc, sizeof(struct history));
     row_index = (unsigned short *)malloc(nproc * sizeof(*row_index));
-    if (!procs || !rows || !history || !row_index) {
+    if (!ptab || !rows || !history || !row_index) {
         strcpy(error_text, "not enough data space for process tables");
         return 0;
     }
@@ -213,7 +213,7 @@ int baseline;
     register struct row *r;
     struct history *h;
 
-    n = procs((char *)procs, nproc);
+    n = procs((char *)ptab, nproc);
     if ((int)n <= 0 ||
         !getvalue(CTL_VM, VM_CPTIME, (char *)ticks, sizeof(ticks))) {
         strcpy(error_text, "kernel statistics read failed");
@@ -250,7 +250,7 @@ int baseline;
     for (i = 0; i < nproc; i++)
         history[i].valid &= 1;  /* bit 0 valid last time, bit 1 seen now */
     for (i = 0; i < n; i++) {
-        p = &procs[i];
+        p = &ptab[i];
         if (p->pid < 0 || p->pid >= (int)nproc)
             continue;
         h = &history[p->pid];
