@@ -54,6 +54,7 @@ _biocache_bufbankp DS      192
 _biocache_bufbankuse DS      96
 _biocache_bufclock DS      2
 _biocache_bufnogrow DS      1
+_biocache_ndelwri DS      2
 nbufbank        DS      2
 buf             DS      2200
 bufshrink_sl_skip DS      48

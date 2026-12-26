@@ -2318,6 +2318,8 @@ struct vnode *vp;
     ip = VTOI(vp);
     if ((ip->i_flag & ILOCKED) == 0)
         ufs_panicino("unlkfree", ip->i_number);
+    if (vp->v_mount)
+        vp->v_mount->mnt_flag |= MNT_TOUCHED;
     ip->i_lockholder = 0;
     ip->i_flag &= ~ILOCKED;
     if (ip->i_flag & IWANT) {
