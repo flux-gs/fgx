@@ -10,7 +10,7 @@
  * parent's system call, and for that the kernel points descriptor work at the
  * child (_fdOwnerPid, _kCttyTarget).  An OPEN action can sleep: here it opens
  * /testbin/ldbig while another process is loading that file, which keeps it
- * locked for about a second.  Two things must hold while the spawner sleeps.
+ * locked for some tenths of a second.  Two things must hold while the spawner sleeps.
  *
  *   - Nobody else's descriptor calls land on the child.  A third process
  *     (fdact loop) closes descriptor 0 and reopens it on /etc/passwd as fast
@@ -57,10 +57,19 @@ long sec, usec;
 {
     struct timeval tv;
 
+    /* Asleep, not in a loop: a process that has computed comes after the two it
+     * is to catch at work. */
     for (;;) {
         gettimeofday(&tv, (struct timezone *)0);
         if (tv.tv_sec > sec || (tv.tv_sec == sec && tv.tv_usec >= usec))
             return;
+        tv.tv_sec = sec - tv.tv_sec;
+        tv.tv_usec = usec - tv.tv_usec;
+        if (tv.tv_usec < 0) {
+            tv.tv_usec += 1000000L;
+            tv.tv_sec--;
+        }
+        select(0, (fd_set *)0, (fd_set *)0, (fd_set *)0, &tv);
     }
 }
 
@@ -158,10 +167,11 @@ char **argv;
     fa[5] = 0;
     fa[6] = 0;
 
-    /* A third of a second in, the load has the file locked and has most of
-     * a second still to run.  The spawn must then take that long: if it does
-     * not, the action never slept and this run shows nothing. */
-    until(t, 333000L);
+    /* Three ticks in, the load has the file locked and most of its work still
+     * to do.  The spawn must then take that long, where one of a file that nobody
+     * holds takes two ticks: if it does not, the action never slept and this run
+     * shows nothing. */
+    until(t, 50000L);
     sav[0] = "fdact";
     sav[1] = "chk";
     sav[2] = (char *)0;
@@ -171,7 +181,7 @@ char **argv;
     if (pid < 0)
         printf("FDX spawnx failed errno %d\n", errno);
     ms = (t1.tv_sec - t0.tv_sec) * 1000L + (t1.tv_usec - t0.tv_usec) / 1000L;
-    if (ms >= 400L)
+    if (ms >= 100L)
         printf("FDX P slept\n");
     else
         printf("FDX P NOSLEEP %ld ms\n", ms);
