@@ -228,6 +228,27 @@ void card_vblank(void)
 		;
 }
 
+/* One of them can be there twice.  The index goes on by itself, 32 pairs at a time with
+ * interrupts off. */
+int card_hits(void)
+{
+	int n, k;
+
+	n = card_get(CR_HITS);
+	if (n > 128)
+		n = 128;
+	for (k = 0; k < n; k += 32) {
+		card_o = k * 2;
+		card_i = CR_PAIRS + card_o;
+		card_n = (n - k > 32 ? k + 32 : n) * 2;
+		__asm("PHP", "SEI", "SEP #$20",
+		    "LDA card_i", "STAL $E0C0B7", "LDA card_i+1", "STAL $E0C0BC", "LDX card_o",
+		    "@card_h", "LDAL $E0C0BD", "STA card_buf,X", "INX", "CPX card_n", "BCC @card_h",
+		    "PLP", "MX %00");
+	}
+	return n;
+}
+
 /* The next blank has begun, for a program that has drawn its picture and has nothing
  * to do until then: whoever else is ready gets the processor first.  How often it
  * asked after that says how long there was. */

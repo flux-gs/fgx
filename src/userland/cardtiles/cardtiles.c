@@ -6,7 +6,8 @@
  * at half and at full speed, and up to 256 sprites in front of and behind it,
  * with a line of text over them all.  The card redraws all of that 60 times a
  * second; each frame the program sends the two scrolls and the sprites'
- * places.  Every tile is drawn here, when the program starts.
+ * places.  Every tile is drawn here, when the program starts.  With -c the balls of
+ * different colors knock each other away: the card says which have met.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +36,9 @@
 unsigned char table[2048];		/* the card's sprite table */
 int px[256], py[256], vx[256], vy[256];	/* balls; in sixteenths of a dot */
 int count = 64, speed = 2;
+int knock;				/* -c */
+unsigned char apart[256];		/* so many frames until it can be knocked again */
+long knocks;
 int sq[64];				/* squares of 0 to 63 */
 
 int ramp[NCOL][8] = {
@@ -252,8 +256,8 @@ void sprites()
 			vx[n] = rnd(64) - 32;
 			vy[n] = 0;
 			p[4] = T_BALL + (n >> 2) % NCOL * 4;
-			p[6] = 5;		/* 2 by 2 tiles */
-			p[5] = n < count ? (n & 4 ? 0x90 : 0x80) : 0;
+			p[6] = 5 | CS_GROUP(knock ? ((n >> 2) + 1) % NCOL : 0);	/* 2 by 2 tiles */
+			p[5] = n < count ? (n & 4 && !knock ? 0x90 : 0x80) : 0;
 		} else {
 			p[4] = T_COIN + (n & 7);
 			p[6] = 0;
@@ -313,6 +317,32 @@ int f;
 	}
 }
 
+/* Those that have met, a red, a blue or a yellow one with another, go on with each
+ * other's speed; the fourth color passes through all.  Not again at once: they lie over
+ * each other for some frames more. */
+void meet()
+{
+	int n, a, b, v;
+
+	for (n = 0; n < count; n += 4)
+		if (apart[n])
+			apart[n]--;
+	for (n = card_hits(); --n >= 0; ) {
+		a = card_buf[n * 2];
+		b = card_buf[n * 2 + 1];
+		if (apart[a] || apart[b])
+			continue;
+		apart[a] = apart[b] = 12;
+		v = vx[a];
+		vx[a] = vx[b];
+		vx[b] = v;
+		v = vy[a];
+		vy[a] = vy[b];
+		vy[b] = v;
+		knocks++;
+	}
+}
+
 void send()
 {
 	int n;
@@ -334,7 +364,7 @@ int n;
 	if (n > 256)
 		n = 256;
 	for (i = 0; i < 256; i++)
-		table[i * 8 + 5] = i >= n ? 0 : (i & 3) || !(i & 4) ? 0x80 : 0x90;
+		table[i * 8 + 5] = i >= n ? 0 : (i & 3) || !(i & 4) || knock ? 0x80 : 0x90;
 	count = 256;				/* send them all once */
 	send();
 	count = n;
@@ -362,7 +392,15 @@ char **argv;
 	int *p = (int *)card_buf;
 
 	limit = 0;
-	while (argc > 2 && argv[1][0] == '-') {
+	while (argc > 1 && argv[1][0] == '-') {
+		if (argv[1][1] == 'c') {
+			knock = 1;
+			argc--;
+			argv++;
+			continue;
+		}
+		if (argc < 3)
+			break;
 		if (argv[1][1] == 'n')
 			count = atoi(argv[2]);
 		else if (argv[1][1] == 't')
@@ -373,7 +411,7 @@ char **argv;
 		argv += 2;
 	}
 	if (argc > 1 || count < 4 || count > 256) {
-		fprintf(stderr, "usage: cardtiles [-n sprites] [-t seconds]\n");
+		fprintf(stderr, "usage: cardtiles [-c] [-n sprites] [-t seconds]\n");
 		return 1;
 	}
 	for (k = 0; k < 64; k++)
@@ -381,6 +419,11 @@ char **argv;
 	waves();
 	if (card_open("cardtiles") < 0)
 		return 1;
+	if (knock && !(card_get(0x12) & 0x80)) {
+		card_close();
+		fprintf(stderr, "cardtiles: the card's firmware is too old for -c\n");
+		return 1;
+	}
 	build();
 	sprites();
 	setcount(count);
@@ -406,6 +449,8 @@ char **argv;
 			setcount(count);
 		}
 		if (run) {
+			if (knock)
+				meet();
 			f++;
 			ax += speed;
 			bx = ax >> 1;
@@ -432,5 +477,7 @@ char **argv;
 			break;
 	}
 	card_close();
+	if (knock)
+		printf("cardtiles: %ld times two balls met\n", knocks);
 	return 0;
 }

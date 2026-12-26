@@ -23,12 +23,17 @@
 #define CR_TARGET	0x0130
 #define CR_PLACES	0x0131		/* where the movable page begins, in 32K: to read,
 					 * and to write */
+#define CR_PROBE	0x0134		/* across and down, of 1280x720: which sprite is there? */
+#define CR_HITS		0x0138		/* how many pairs met; the sprite at the probe, its group */
 #define CR_SCROLLS	0x0140
 #define CR_LAYERS	0x0148
 #define CR_SPRITES	0x0149
 #define CR_COLORS	0x0600		/* CB_TABLE's 256 */
 #define CR_SHAPES	0x0800
 #define CR_TABLE	0x3000
+#define CR_PAIRS	0x3800
+
+#define CS_GROUP(n)	((n) << 5)	/* in a sprite's byte 6: 1 to 3, or 0 for none */
 
 /* card_target(): what card_stream() writes. */
 #define CT_PAGE		0
@@ -71,6 +76,9 @@ void card_fill(int x, int y, int w, int h, int c);
 void card_palette(int own);		/* card_buf's 256 GB, R; or xterm's */
 void card_wait(void);			/* the blitter and the queue are done */
 void card_vblank(void);			/* the next one has begun */
+int  card_hits(void);			/* pairs of sprites of different groups that met in the
+					 * frame before it, at most 128, in card_buf: the one
+					 * in front, the one behind.  $0012 bit 7 */
 unsigned card_blank(void);		/* so too, but others may run meanwhile */
 void card_text(int col, int row, int fg, int bg, int flags, char *s);
 void card_bar(int row, int fg, int bg, long done, long total);
