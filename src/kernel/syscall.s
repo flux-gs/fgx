@@ -5962,8 +5962,7 @@ _sp_emitTcb     MX      %00
 @prc_haveHeap   LDY     #PI_HeapHwm
                 STA     [_libcTmp2],Y
                 ; --- priority, CPU time, and the owner from the u-area ---
-                LDA:    TCB_Priority,X
-                AND     #$00FF
+                LDA:    TCB_Priority,X          ; and TCB_Nice above it
                 LDY     #PI_Pri
                 STA     [_libcTmp2],Y
                 LDA:    TCB_Utime,X

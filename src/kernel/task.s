@@ -132,14 +132,15 @@ Task_Alloc      ENT
                                                 ; (== TASK_MAX_SLOTS wraps at
                                                 ; the next scan's CPY)
                 STA:     TCB_TaskID,X
-                ; The scheduling level is the maker's, whichever way the new
-                ; process is made: 2.11BSD's newproc copies p_nice
-                ; (usr/sys/sys/kern_fork.c).  With no maker, at boot, the
-                ; lookup leaves X and the slot keeps its own, 0.
+                ; The nice value is the maker's, whichever way the new process is
+                ; made, and nothing is charged to it yet: 2.11BSD's newproc,
+                ; `rpp->p_nice = rip->p_nice' and `rpp->p_cpu = 0'
+                ; (usr/sys/sys/kern_fork.c).  With no maker, at boot, the lookup
+                ; leaves X and the slot keeps its own, 0.
                 PHX
                 LDA     _curTask
                 JSR     Task_Lookup             ; Y kept
-                LDA:    TCB_Priority,X          ; + BasePriority (byte pair)
+                LDA:    TCB_Priority,X          ; + Nice (byte pair)
                 PLX
                 STA:    TCB_Priority,X
                 ; Phase 2 slice 2.1: zero TCB_BankList so a recycled slot
@@ -153,6 +154,7 @@ Task_Alloc      ENT
                 STA:     TCB_BankList+6,X
                 ; A new process starts with no CPU time charged, as 2.11BSD's
                 ; fork clears the child's u_ru.
+                STA:     TCB_Cpu,X
                 STA:     TCB_Utime,X
                 STA:     TCB_Utime+2,X
                 STA:     TCB_Stime,X
@@ -600,9 +602,9 @@ Task_SetName    ENT
 ;             Task_Alloc'd).
 ;         A.lo = pages requested (0 -> default 1; clamp to [1, MAX]).
 ; Output: C=1, TCB_StackBase,X = page address (bank-0 offset),
-;         TCB_StackSize,X = pages * 256, TCB_DirectPage,X = StackBase - 256,
-;         TCB_StackHandle,X = 0 (no MM handle; Task_FreeStack frees by arena
-;         bounds, not by handle).  The task is RESIDENT: its bytes are at
+;         TCB_StackSize,X = pages * 256, TCB_DirectPage,X = StackBase - 256.
+;         Task_FreeStack frees by arena
+;         bounds.  The task is RESIDENT: its bytes are at
 ;         their own addresses.
 ;         C=0 + A = ENOMEM if no run is free and none can be taken over (the
 ;         tier-2 arm below, _Uimg_Overlap).
@@ -794,8 +796,6 @@ Task_AllocStack ENT
                 XBA                             ; N << 8 = bytes
                 STA:    TCB_StackSize,X
                 LDA     #0
-                STA:    TCB_StackHandle,X       ; arena-managed: no MM handle
-                STA:    TCB_StackHandle+2,X
                 STA:    TCB_StackBank,X         ; stack lives in bank 0
                 ; Where the image is built: bank 0, or -- for a range placed
                 ; while somebody pinned still holds it -- the task's home.
@@ -934,8 +934,6 @@ Task_FreeStack  ENT
                 LDA     #0
                 STA:    TCB_StackBase,X
                 STA:    TCB_StackSize,X
-                STA:    TCB_StackHandle,X
-                STA:    TCB_StackHandle+2,X
 @tfs_done       PLP
                 RTS
 

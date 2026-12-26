@@ -1121,7 +1121,6 @@ _Pipe_PollIntr  MX      %00
                 DEX
                 BPL     @ppi_save
                 LDA     #WCHAN_PIPE
-                LDX     #PRIO_NORMAL            ; pri (reserved); X restored below
                 JSR     _NlKC_Sleep                  ; idle until a pipe peer wakes us;
                                                 ;   C=1 = a signal will act on us
                 LDY     #0                      ; stash the verdict: the restore

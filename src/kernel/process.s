@@ -4626,7 +4626,6 @@ _waitpid_core   LDA     _curTask
                 LDA     _curTask
                 JSR     Task_Lookup                 ; X = our TCB offset = wait chan
                 TXA
-                LDX     #PRIO_NORMAL                 ; pri (reserved)
                 JSR     _sleep                       ; woken by a child's _exit / stop
                                                      ; C=1 -> a signal will act on
                                                      ; us: do NOT re-wait

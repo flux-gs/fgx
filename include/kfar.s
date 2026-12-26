@@ -201,6 +201,8 @@ KFAR_EX_BEGIN       EQU     KFAR_SLOT0+4*90 ; slot 90: _Ex_Begin -- the running 
                                             ;   enters spawn or exec; C=0 = ENOMEM
 KFAR_EX_END         EQU     KFAR_SLOT0+4*91 ; slot 91: _Ex_End -- and leaves it
                                             ;   (far/exarea.s)
+KFAR_SCHEDCPU       EQU     KFAR_SLOT0+4*101 ; slot 101: _Schedcpu -- once a second,
+                                            ;   from _Lbolt_Wake (far/schedcpu.s)
 KFAR_BUFRECLAIM     EQU     KFAR_SLOT0+4*85 ; slot 85: bufreclaim() -- the buffer
                                             ;   cache gives a bank back to the
                                             ;   Memory Manager; A = 1 one went

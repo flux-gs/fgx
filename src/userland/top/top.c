@@ -270,7 +270,7 @@ int baseline;
         default: r->state = '?'; sleeping++; break;
         }
         r->pri = p->pri;
-        r->nice = (p->pri - 4) * 5;     /* the kernel's kern_nice */
+        r->nice = p->nice;
         r->data = p->heaphwm;
         r->stack = p->stksize;
         r->valid = 1;

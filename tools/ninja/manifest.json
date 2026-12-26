@@ -341,6 +341,9 @@
    "name": "ptypkt"
   },
   {
+   "name": "schedtest"
+  },
+  {
    "name": "ptyrec"
   },
   {
@@ -1928,6 +1931,10 @@
   {
    "src": "bin/ptypkt.bin",
    "dst": "disk_src/testbin/ptypkt"
+  },
+  {
+   "src": "bin/schedtest.bin",
+   "dst": "disk_src/testbin/schedtest"
   },
   {
    "src": "bin/ptyremote.bin",

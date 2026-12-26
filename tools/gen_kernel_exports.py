@@ -50,6 +50,7 @@ MANIFESTS = {
     'far': [
         ('_kScrBlank',      '_kScrBlank',      0, 'abs24'),  # the idle screen's state and time
         ('_kBlankTime',     '_kBlankTime',     0, 'abs24'),
+        ('_avenrun',        '_avenrun',        0, 'abs24'),  # the load average (far/schedcpu.s)
         ('_kMouseSpeed',    '_kMouseSpeed',    0, 'abs24'),  # sysctl(3)'s KERN_MOUSESPEED
         ('_FarSh_Fs_Open',  '_FarSh_Fs_Open',  0, 'abs24'),
         ('_FarSh_Fs_Read',  '_FarSh_Fs_Read',  0, 'abs24'),

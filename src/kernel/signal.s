@@ -568,8 +568,7 @@ _Kill_Apply     MX      %00
                 SEI
                 LDA     #0
                 STA     [_schedTblPtr],Y            ; SE_WaitChan: not waiting
-                LDA     #TASK_READY
-                STA:    TCB_Status,X
+                JSR     _SetRun
                 PLP
 @ka_done        PLX
                 RTS

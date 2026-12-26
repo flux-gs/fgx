@@ -41,7 +41,10 @@ DESCRIPTION
      PPID, PGRP
             the parent and the process group.
      PRI, NICE
-            the scheduling priority and the nice value.
+            the scheduling priority, of which the lowest runs first, and
+            the nice value.  26 is a process that was just woken; 50 and
+            the nice value is one that has not computed lately, and up to
+            15 more one that has.
      SZ     kilobytes of data, heap and stack.
      TTY    the terminal's last two letters: co the console, v1 /dev/ttyv1,
             p0 /dev/ttyp0, ? none.

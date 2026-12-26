@@ -106,7 +106,7 @@ static void line(struct procinfo *p)
         else                            /* $FFF8 is the heap's limit */
             printf(" %6u", 0xFFF8 - p->heaphwm);
     } else {
-        nice = (p->pri - 4) * 5;        /* the kernel's kern_nice */
+        nice = p->nice;
         kb = (int)(((long)p->heaphwm + p->stksize + 1023) >> 10);
         if (lflg)
             printf(" %c%6u%6u%6u%6u%4d%5d%4d", stchar(p->state), p->uid, p->pid,

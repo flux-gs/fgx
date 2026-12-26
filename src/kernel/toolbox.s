@@ -316,7 +316,11 @@ _HBTickCount    DW      1                       ; tickCount (fire every VBL)
                 CLC
                 ADC     #FGX_TASK_TBL_OFF
                 TAX
-                LDA    |_kCpState
+                LDA:    TCB_Cpu,X               ; `if (++p->p_cpu == 0) p->p_cpu--'
+                CMP     #255                    ;   (kern_clock.c:103): what the
+                BCS     @hb_cpuFull             ;   scheduler goes by, _SetPri
+                INC:    TCB_Cpu,X
+@hb_cpuFull     LDA    |_kCpState
                 BNE     @hb_ruSys               ; CP_USER is 0
                 INC:    TCB_Utime,X
                 BNE     @hb_ruDone
@@ -449,9 +453,16 @@ _HBTickCount    DW      1                       ; tickCount (fire every VBL)
                 ; resched request.  Model A: this never preempts kernel code;
                 ; the dispatcher honors it between syscalls.
                 ;------------------------------------------------------------
-                DEC     _kQuantum
+                LDA     _nTimerSleepers         ; a sleep that is over ends the
+                BEQ     @hb_quantum             ;   quantum: swtch wakes it
+                LDA     _kSystemTicks
+                CMP     _kTimerNext
+                LDA     _kSystemTicks+2
+                SBC     _kTimerNext+2
+                BCS     @hb_yield
+@hb_quantum     DEC     _kQuantum
                 BNE     @hb_qOK
-                LDA     #QUANTUM_TICKS
+@hb_yield       LDA     #QUANTUM_TICKS
                 STA     _kQuantum
                 LDA     #1
                 STA     _kYieldReq

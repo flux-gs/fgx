@@ -60,7 +60,8 @@ struct procinfo {
     char ttyname[PROC_TTY_MAX]; /* controlling terminal, NUL-padded, no "/dev/"
                                  * prefix ("console", "ttyv1"); "" = none */
     int  uid;                   /* effective uid, 2.11BSD's p_uid */
-    int  pri;                   /* scheduling priority */
+    unsigned char pri;          /* scheduling priority, the lowest first: p_pri */
+    signed char nice;           /* p_nice, -20 to 20 */
     long utime;                 /* clock ticks charged in user mode (u_ru.ru_utime) */
     long stime;                 /* clock ticks charged in system mode (u_ru.ru_stime) */
 };

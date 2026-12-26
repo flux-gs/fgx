@@ -432,8 +432,12 @@
                 JMP     _Far_ConSize            ; slot 100
                 DFB     0
 
-                ; --- slots 101.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
-                LUP     KFAR_SLOT_COUNT-101
+                ; --- slot 101: the scheduler's work once a second ---
+                JMP     _Schedcpu               ; slot 101
+                DFB     0
+
+                ; --- slots 102.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
+                LUP     KFAR_SLOT_COUNT-102
                 JMP     _Far_StubHalt
                 DFB     0
                 --^
@@ -1658,6 +1662,7 @@ Far_BootChime   MX      %00
                 PUT     clock.s
                 PUT     sigmask.s
                 PUT     itimer.s
+                PUT     schedcpu.s
                 PUT     kcdp.s
                 PUT     exarea.s
 

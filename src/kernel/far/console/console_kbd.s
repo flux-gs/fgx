@@ -123,7 +123,6 @@ Con_GetKey      MX      %00
 @gk_L           JSR     Con_PollKey
                 BCS     @gk_done                ; C=1: got a key
                 LDA     #WCHAN_KBD              ; ring empty — block instead of spin
-                LDX     #PRIO_HIGH              ; pri (reserved)
 _cfp020         JSL     _FarSh_Sleep         ; woken by swtch idle loop on keypress;
                                              ;   C=1 = a signal wants us to stop
                 BCC     @gk_L

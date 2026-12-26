@@ -51,14 +51,34 @@ Blocking syscalls call `_sleep` (which calls `swtch`):
 - a **job-control stop** (SIGTSTP/SIGTTIN/SIGTTOU) -- switches away in
   `TASK_STOPPED`.
 
-Task selection (`pick_next`, `src/kernel/sched.s`) is a **two-pass scan** of
-the TCB table: pass 1 finds the lowest `TCB_Priority` among READY tasks, pass 2
-round-robins among the tasks at that priority starting after
-`_schedLastSlot`.  Both passes skip a task whose user stack bytes are parked
-and cannot be brought back right now (`Uimg_CanRun`).  There is no ready
-queue, and nothing sets a nonzero priority (TCBs are zeroed at alloc, there is
-no `setpriority`/`nice`, `vfork` copies the parent's 0), so selection is a flat
-round-robin.
+## Who runs next
+
+2.11BSD's rules (`sys/kern_synch.c`, `sys/kern_clock.c`), with its numbers: the
+lowest `TCB_Priority` runs.
+
+- **What a program has used counts against it.**  The heartbeat charges each tick
+  to the running task (`TCB_Cpu`, 0 to 255).  `_SetPri` makes the priority of it:
+  `PUSER` (50) + `TCB_Cpu`/16 + the nice value (`TCB_Nice`, -20 to 20), when a task
+  is chosen and when it has used up a quantum.
+- **It is forgotten.**  Once a second `_Schedcpu` (`src/kernel/far/schedcpu.s`) takes
+  three sixteenths off every task's `TCB_Cpu` and adds the nice value.  So of two
+  programs that compute, each gets half; one at nice 20 gets what the others leave;
+  and one at nice 0 is never left out.
+- **Who was waiting goes first.**  A task that a wakeup makes runnable (`_SetRun`) has
+  priority `PWAKE` (26), before any program that computes, until it has been chosen.
+  When an interrupt or the end of a sleep woke it, the running program gives way at its
+  next boundary (above).  When the running program did, by writing to a pipe, a terminal
+  or a socket, it keeps the rest of its quantum: mostly it is about to sleep, and a
+  switch is dear.  This last is FGX's own; 2.11BSD gives way there too.
+- **Equals take turns** of `QUANTUM_TICKS` (4, 67 ms), and a task gets one tick only
+  while another READY one is strictly better.
+
+`pick_next` (`src/kernel/sched.s`) is one pass over the TCB table, starting after
+`_schedLastSlot`.  It skips a task whose user stack bytes are parked and cannot be
+brought back right now (`Uimg_CanRun`).  There is no ready queue.
+
+A child starts with its parent's nice value and nothing charged.  Only root may lower
+a nice value; `windowserver` is set-user-ID for that alone and gives root up at once.
 
 ## Context switch (`swtch`)
 
@@ -256,8 +276,5 @@ FGX has **`fork`** (`SYS_FORK`, 2), **`vfork`** (`SYS_VFORK`, 46) and
 
 ## Unused definitions
 
-`include/kernel.s` still defines the `RQ_*` ready-queue struct and the
-`TCB_LastRun` / `TCB_NextReady` / `TCB_PrevReady` fields; no code uses them by
-those names.  `TCB_StackHandle` is an alias over the `TCB_NextReady` bytes, so
-do not resurrect the old fields.  `TCB_Priority` and `PRIO_*` are live but
-constant (see "Model" above).
+`include/kernel.s` still defines the `RQ_*` ready-queue struct and `TCB_PrevReady`;
+no code uses them.
