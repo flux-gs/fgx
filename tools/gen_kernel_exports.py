@@ -179,6 +179,7 @@ MANIFESTS = {
         # rather than through _ttyTable.
         ('_FarSh_SelWakeup','_FarSh_SelWakeup',0, 'abs24'),
         ('_FarSh_SelWaiting','_FarSh_SelWaiting',0, 'abs24'),
+        ('_FarSh_SelRecord','_FarSh_SelRecord',0, 'abs24'),
         ('_FarSh_PtcWakeup','_FarSh_PtcWakeup',0, 'abs24'),
         ('_FarSh_CurPid',   '_FarSh_CurPid',   0, 'abs24'),
         ('_FarSh_Gsignal',  '_FarSh_Gsignal',  0, 'abs24'),

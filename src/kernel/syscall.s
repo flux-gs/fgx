@@ -990,7 +990,8 @@ _Sys_BlkTmp     DS 2                    ; _Sys_PathBlkArg: the offset it returns
 ; output masks + loop-locals below it are rebuilt each scan (not saved).
 _selArgOff     DS  2                    ; argblk offset in caller bank
 _selCallerBk   DS  2                    ; caller bank (low byte)
-_selNfds       DS  2                    ; fd scan limit = min(nfds, 24)
+; From here to _selExIn as in the argblk, and so the three results.
+_selNfds       DS  2                    ; fd scan limit = min(nfds, NOFILE)
 _selPresent    DS  2                    ; present bits: b0=rd b1=wr b2=ex b3=timeout
 _selRdIn       DS  4                    ; input readfds  (32-bit fd_set word)
 _selWrIn       DS  4                    ; input writefds
@@ -1003,6 +1004,7 @@ _selExOut      DS  4                    ; result exceptfds
 _selNcoll      DS  2                    ; select1's `ncoll'
 _selCount      DS  2                    ; ready (fd,set) membership count
 _selFd         DS  2                    ; scan cursor
+_selRow        DS  2                    ; the caller's first mark (_Sel_Row)
 _selBit        DS  4                    ; 32-bit rotating bit (1<<fd)
 _selWanted     DS  2                    ; per-fd requested bits (b0 rd,b1 wr,b2 ex)
 _selReady      DS  2                    ; per-fd readiness bits from _Sel_Classify
@@ -1530,54 +1532,27 @@ _Sel_SetPtr     MX      %00
                 RTS
 _Sel_ReadArgblk MX      %00
                 JSR     _Sel_SetPtr
-                LDY     #0
-                LDA     [_libcTmp2],Y
-                CMP     #25
-                BCC     @sra_ok
-                LDA     #24
-@sra_ok         STA     _selNfds
-                LDY     #2
-                LDA     [_libcTmp2],Y
-                STA     _selPresent
-                LDY     #4
-                LDA     [_libcTmp2],Y
-                STA     _selRdIn
-                LDY     #6
-                LDA     [_libcTmp2],Y
-                STA     _selRdIn+2
-                LDY     #8
-                LDA     [_libcTmp2],Y
-                STA     _selWrIn
-                LDY     #10
-                LDA     [_libcTmp2],Y
-                STA     _selWrIn+2
-                LDY     #12
-                LDA     [_libcTmp2],Y
-                STA     _selExIn
                 LDY     #14
-                LDA     [_libcTmp2],Y
-                STA     _selExIn+2
-                RTS
+@sra_l          LDA     [_libcTmp2],Y
+                STA     |_selNfds,Y
+                DEY
+                DEY
+                BPL     @sra_l
+                LDA     _selNfds                ; `if (uap->nd > NOFILE)
+                CMP     #FS_MAX_FDS+1           ;    uap->nd = NOFILE;'
+                BCC     @sra_ok
+                LDA     #FS_MAX_FDS
+                STA     _selNfds
+@sra_ok         RTS
 _Sel_WriteArgblk MX     %00
                 JSR     _Sel_SetPtr
-                LDY     #4
-                LDA     _selRdOut
-                STA     [_libcTmp2],Y
-                LDY     #6
-                LDA     _selRdOut+2
-                STA     [_libcTmp2],Y
-                LDY     #8
-                LDA     _selWrOut
-                STA     [_libcTmp2],Y
-                LDY     #10
-                LDA     _selWrOut+2
-                STA     [_libcTmp2],Y
-                LDY     #12
-                LDA     _selExOut
-                STA     [_libcTmp2],Y
                 LDY     #14
-                LDA     _selExOut+2
+@swa_l          LDA     |_selRdOut-4,Y
                 STA     [_libcTmp2],Y
+                DEY
+                DEY
+                CPY     #4
+                BCS     @swa_l
                 RTS
 _Sel_Expired    MX      %00                     ; C=1 iff _kSystemTicks >= deadline(@+16)
                 JSR     _Sel_SetPtr
@@ -1661,8 +1636,9 @@ _Sel_SigPending MX      %00                     ; C=1 iff a signal is pending (E
                 RTS
 
 ;------------------------------------------------------------------------------
-; _Sel_Scan - one non-blocking pass over fd 0..min(nfds,24)-1: classify each
-; requested fd, gather readiness, build _selRdOut/_selWrOut/_selExOut +
+; _Sel_Scan - one non-blocking pass over fd 0..min(nfds,NOFILE)-1: classify each
+; requested fd but those with a mark (sched.s _Sel_Record), which have nothing
+; to read, gather readiness, build _selRdOut/_selWrOut/_selExOut +
 ; _selCount.  Uses a 32-bit rotating bit (_selBit) so word boundaries need no
 ; special case (a bit lands in exactly one of the two 16-bit halves).  In:
 ; _selNfds/_selPresent/_selRdIn/WrIn/ExIn.  Out: masks+count; C=1 / C=0+A=EBADF.
@@ -1676,6 +1652,10 @@ _Sel_Scan       MX      %00
                 STZ     _selExOut+2
                 STZ     _selCount
                 STZ     _selFd
+                LDA     _curTask
+                AND     #$00FF
+                JSR     _Sel_Row
+                STA     _selRow
                 LDA     #1
                 STA     _selBit
                 STZ     _selBit+2
@@ -1758,7 +1738,16 @@ _Sel_Scan       MX      %00
                 STA     _selWanted
 @sscan_have        LDA     _selWanted
                 BEQ     @sscan_next                ; fd not in any requested set
-                JSR     _Sel_Classify           ; A = ready bits / C=0 EBADF
+                DEC
+                BNE     @sscan_ask              ; more than reading
+                LDA     _selRow
+                CLC
+                ADC     _selFd
+                TAY
+                LDA     [_schedTblPtr],Y
+                AND     #$00FF
+                BNE     @sscan_next             ; its mark: nothing to read
+@sscan_ask      JSR     _Sel_Classify           ; A = ready bits / C=0 EBADF
                 BCS     @sscan_cok
                 MX      %00                     ; EBADF: bail the scan (A already set)
                 CLC

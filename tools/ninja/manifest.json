@@ -346,6 +346,9 @@
    "name": "schedtest"
   },
   {
+   "name": "seltest"
+  },
+  {
    "name": "ptyrec"
   },
   {
@@ -1937,6 +1940,10 @@
   {
    "src": "bin/schedtest.bin",
    "dst": "disk_src/testbin/schedtest"
+  },
+  {
+   "src": "bin/seltest.bin",
+   "dst": "disk_src/testbin/seltest"
   },
   {
    "src": "bin/ptyremote.bin",

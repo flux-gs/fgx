@@ -650,11 +650,11 @@ KSVC_SLEEPUNR           EQU     61  ; A = wait channel: KSVC_SLEEPUN for a wait
                                     ;   with no bound -- a snapshot fork child
                                     ;   releases its parent first (sched.s
                                     ;   _sleepUnRel).  C=1.
-KSVC_SELWAKEUP          EQU     62  ; A = a recorded selector's pid or 0,
+KSVC_SELWAKEUP          EQU     62  ; A = a recorded selector's note or 0,
                                     ;   Y = non-zero for a collision: BSD's
                                     ;   selwakeup(p, coll) (sched.s
                                     ;   _Sel_Wakeup).  C=1.
-KSVC_SELWAITING         EQU     63  ; A = a pid or 0 -> C=1 + A = 1 when that
+KSVC_SELWAITING         EQU     63  ; A = a note or 0 -> C=1 + A = 1 when that
                                     ;   process sleeps in select, else 0: the
                                     ;   test an object makes of its recorded
                                     ;   selector (sched.s _Sel_Waiting).
@@ -672,7 +672,10 @@ KSVC_CONPRIMARY         EQU     65  ; A = table offset, Y = table bank: the
                                     ;   refused: a display is registered
                                     ;   already, or the size is not one the
                                     ;   console can draw.
-KSVC_COUNT              EQU     66
+KSVC_SELRECORD          EQU     66  ; Y = 1 for reading -> C=1 + A = the note to
+                                    ;   keep for the select that asks now, for
+                                    ;   the two above (sched.s _Sel_Record).
+KSVC_COUNT              EQU     67
 SYS_BLKREAD             EQU     MOD_JT_BASE+$16
 SYS_BLKWRITE            EQU     MOD_JT_BASE+$1A
 SYS_BLKSTATUS           EQU     MOD_JT_BASE+$1E

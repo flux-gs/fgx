@@ -1014,10 +1014,18 @@ _Klog_Wake      ENT
 
 ;=============================================================================
 ; select(2)'s wake, 2.11BSD's (usr/sys/sys/sys_generic.c).  An object a select
-; found not ready holds that select's pid -- sb_sel in a socket buffer, t_rsel
+; found not ready holds that select's note -- sb_sel in a socket buffer, t_rsel
 ; and t_wsel in a tty, PTYR_SelR and PTYR_SelW in a pty pair -- and wakes that
 ; one process when it becomes ready.  A second selector on the same object is a
 ; collision: the object notes it, and its wake releases every select.
+;
+; UPSTREAM'S NOTE NAMES THE PROCESS; THIS ONE NAMES THE DESCRIPTOR TOO.  It is the
+; offset of the descriptor's mark (SELQ_OFF, kernel.s), 32 of them a process.  The
+; mark says that the object has nothing and holds this note, and select passes
+; over such a descriptor (_Sel_Scan) where upstream's selscan asks every one, each
+; time it is called and each time it wakes.  It goes, in _Sel_Waiting, when the
+; object wakes its selector and when another selector takes the note's place; and
+; when the descriptor is closed (fcb.s _Fcb_Free).
 ;
 ; _Sel_Wakeup - selwakeup(p, coll).
 ;
@@ -1032,7 +1040,7 @@ _Klog_Wake      ENT
 ;                       p->p_flag &= ~P_SELECT;
 ;       }
 ;
-; In:  A = the recorded pid, 0 for none.  Y = non-zero for a collision.
+; In:  A = the note, 0 for none.  Y = non-zero for a collision.
 ; MX %00, the kernel's direct page, DBR the core bank.  Clobbers A/X/Y.  Masked
 ; for its length and restores the caller's mask: a tty reaches it from its
 ; receive interrupt.
@@ -1051,7 +1059,7 @@ _Sel_Wakeup     ENT
                 JSR     _wakeup
 @swk_one        PLA
                 BEQ     @swk_out
-                JSR     _Sel_Waiting            ; X, Y for that pid
+                JSR     _Sel_Waiting            ; X, Y for that process
                 BCC     @swk_flag
                 LDA     #0
                 STA     [_schedTblPtr],Y        ; SE_WaitChan: not waiting
@@ -1071,18 +1079,18 @@ _Sel_Wakeup     ENT
 
 ; _Sel_Waiting - `p && p->p_wchan == (caddr_t)&selwait', the test an object
 ; makes of its recorded selector before another select takes its place.
-; In:  A = a pid, 0 for none.  Out: C=1 when that process sleeps in select.
+; In:  A = a note, 0 for none.  Out: C=1 when its process sleeps in select.
 ;      X = its task entry, Y = its SE_WaitChan, when A was not 0.
+; The note's mark goes, whichever it is: at worst select asks once too often.
 _Sel_Waiting    ENT
                 MX      %00
-                AND     #$00FF
+                CMP     #0
                 BEQ     @swt_no
-                DEC
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL                             ; (pid-1) * SE_SIZE
+                JSR     _Sel_Forget
+                TYA
+                AND     #$FFE0                  ; its process's first mark
+                SEC
+                SBC     #SELQ_OFF               ; (pid-1) * SE_SIZE
                 PHA
                 CLC
                 ADC     #SE_WaitChan
@@ -1102,6 +1110,55 @@ _Sel_Waiting    ENT
                 SEC
                 RTS
 @swt_no         CLC
+                RTS
+
+; _Sel_Record - what an object that is not ready notes for the select that asks
+; it, upstream's `sb->sb_sel = u.u_procp'.  With Y = 1, for reading, and when that
+; is all the select wants of the descriptor, its mark is set.  An object asks for
+; the note and stores it with its own wakeups held off, so none falls between.
+; Out: A = the note.  Clobbers X, Y.  Only within _Sel_Scan.
+                ERR     FS_MAX_FDS/33           ; 32 marks a process
+_Sel_Record     ENT
+                MX      %00
+                LDA     _selRow
+                CLC
+                ADC     _selFd
+                DEY
+                BNE     @srec_out
+                LDX     _selWanted
+                DEX
+                BNE     @srec_out
+                PHA
+                TAY
+                SEP     #$20
+                MX      %10
+                LDA     #1
+                STA     [_schedTblPtr],Y
+                REP     #$20
+                MX      %00
+                PLA
+@srec_out       RTS
+
+; _Sel_Forget - the mark that A, a note, names goes.  Y = A.  Clobbers A.
+_Sel_Forget     MX      %00
+                TAY
+                SEP     #$20
+                MX      %10
+                LDA     #0
+                STA     [_schedTblPtr],Y
+                REP     #$20
+                MX      %00
+                RTS
+
+; _Sel_Row - A = a pid -> A = the offset of its first mark.
+_Sel_Row        MX      %00
+                ASL
+                ASL
+                ASL
+                ASL
+                ASL
+                CLC
+                ADC     #SELQ_OFF-32
                 RTS
 
 ; _Sel_Mark - `u.u_procp->p_flag |= P_SELECT', before select's scan.

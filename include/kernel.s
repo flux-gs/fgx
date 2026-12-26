@@ -1567,6 +1567,15 @@ LC_PROBE_TICKS  EQU     8
 ; Per-task cwd/name table total sizes = (NPROC+1)*stride, for pid 0..NPROC.
 ; Written mult-first so left-to-right evaluation = (NPROC+1)*stride WITHOUT
 ; parens (Merlin32 rejects '(' inside #{} immediate expressions).
+; select's marks, behind the scheduler table in the same block: a byte for each
+; descriptor of each process, 32 a process.  1: it had nothing to read when select
+; asked, and what it stands for noted who asked and has not said otherwise since,
+; so select does not ask it again (sched.s _Sel_Record).  A MARK'S OFFSET IN THE
+; BLOCK IS WHAT AN OBJECT NOTES where 2.11BSD's notes a `struct proc *'.  It is
+; never 0.
+SELQ_OFF        EQU     NPROC*SE_SIZE
+SELQ_BYTES      EQU     NPROC*32
+                ERR     SE_SIZE-32              ; a process's are its entry's size
 CWD_TBL_BYTES   EQU     NPROC*CWD_MAX+CWD_MAX
 NAME_TBL_BYTES  EQU     NPROC*PROC_NAME_MAX+PROC_NAME_MAX
 

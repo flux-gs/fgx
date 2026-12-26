@@ -80,6 +80,21 @@ brought back right now (`Uimg_CanRun`).  There is no ready queue.
 A child starts with its parent's nice value and nothing charged.  Only root may lower
 a nice value; `windowserver` is set-user-ID for that alone and gives root up at once.
 
+## select
+
+`select` asks each descriptor whether it is ready, and one that is not notes who
+asked and wakes that process when it changes (2.11BSD `sys/sys_generic.c`,
+`selwakeup`).  FGX's note names the descriptor as well, and the kernel keeps a mark
+for each descriptor that has such a note out.  `select` passes over marked ones, so
+a program that waits on many pays for those with news: the check of a socket goes
+through the network code and takes most of a millisecond.  The mark goes when the
+object wakes its process, when another process's note takes the place of this one,
+and when the descriptor is closed (`_Sel_Record` and `_Sel_Waiting`, `src/kernel/sched.s`).
+
+A driver takes part by keeping what `KSVC_SELRECORD` gives it.  It then has to wake
+the note for EVERY change that makes it readable, a change of modes too, for it is
+not asked again.  One that keeps nothing is asked each time.
+
 ## Context switch (`swtch`)
 
 `swtch` (`src/kernel/sched.s`) saves the outgoing task's kernel SP and resume

@@ -718,9 +718,9 @@ _ctp034         JSL     _FarSh_SigPending       ; A = bytes 0,1  X = bytes 2,3
                 RTL
 
 ;------------------------------------------------------------------------------
-; kc_selwakeup(pid, coll) - BSD's selwakeup(p, coll).  No return.
+; kc_selwakeup(note, coll) - BSD's selwakeup(p, coll).  No return.
 ;
-; `pid' is the selector a line recorded in t_rsel or t_wsel, 0 for none, and
+; `note' is the note a line recorded in t_rsel or t_wsel, 0 for none, and
 ; `coll' is non-zero when a second select found the slot taken.  The core's
 ; _Sel_Wakeup is the routine.
 ;
@@ -741,7 +741,7 @@ _ctp013         JSL     _FarSh_SelWakeup        ; shim sets DBR = core bank
                 RTL
 
 ;------------------------------------------------------------------------------
-; kc_selwaiting(pid) -> 1 when that process sleeps in select, else 0.
+; kc_selwaiting(note) -> 1 when its process sleeps in select, else 0.
 ; ttyselect's `tp->t_rsel && tp->t_rsel->p_wchan == (caddr_t)&selwait'.
 ;------------------------------------------------------------------------------
 kc_selwaiting   MX      %00
@@ -752,6 +752,20 @@ _ctp081         JSL     _FarSh_KernDP
                 TCD
                 PLA
 _ctp082         JSL     _FarSh_SelWaiting
+                PLD
+                RTL
+
+;------------------------------------------------------------------------------
+; kc_selrecord(rd) -> what a line notes in t_rsel (rd = 1) or t_wsel for the
+; select that asks now: ttyselect's `u.u_procp'.
+;------------------------------------------------------------------------------
+kc_selrecord    MX      %00
+                LDA     4,S                     ; rd
+                TAY
+                PHD
+_ctp083         JSL     _FarSh_KernDP
+                TCD
+_ctp084         JSL     _FarSh_SelRecord
                 PLD
                 RTL
 
@@ -768,18 +782,6 @@ _ctp085         JSL     _FarSh_KernDP
                 PLA
 _ctp086         JSL     _FarSh_Forceclose
                 PLD
-                RTL
-
-;------------------------------------------------------------------------------
-; kc_curpid() -> the running pid: ttyselect's `u.u_procp'.
-;------------------------------------------------------------------------------
-kc_curpid       MX      %00
-                PHD
-_ctp083         JSL     _FarSh_KernDP
-                TCD
-_ctp084         JSL     _FarSh_CurPid
-                PLD
-                AND     #$00FF
                 RTL
 
 ;------------------------------------------------------------------------------

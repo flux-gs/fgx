@@ -994,22 +994,18 @@ ms_select       MX      %00
 @ml_record      PHB
                 PHK
                 PLB
-                LDX     #KSVC_CURPID
-                JSL     SYS_KCALL
-                CMP     ms_selpid
-                BEQ     @ml_none                ; recorded already
-                PHA
                 LDA     ms_selpid
                 BEQ     @ml_take
                 LDX     #KSVC_SELWAITING
                 JSL     SYS_KCALL
                 CMP     #0
                 BEQ     @ml_take                ; it no longer waits
-                PLA
                 LDA     #1                      ; SI_COLL: two of them
                 STA     ms_selcoll
                 BRA     @ml_none
-@ml_take        PLA
+@ml_take        LDY     #1
+                LDX     #KSVC_SELRECORD
+                JSL     SYS_KCALL
                 STA     ms_selpid
 @ml_none        PLB
                 LDA     #POLLOUT
@@ -1052,7 +1048,7 @@ ms_ub           DS      2       ; MODBANK-OK.  user button state
 ms_dx           DS      2       ; MODBANK-OK.  movement not yet queued
 ms_dy           DS      2       ; MODBANK-OK
 ms_wake         DS      2       ; MODBANK-OK.  ms_soft has a wakeup to do
-ms_selpid       DS      2       ; MODBANK-OK.  si_pid: who selects on it, or 0
+ms_selpid       DS      2       ; MODBANK-OK.  si_pid: the note of who selects on it, or 0
 ms_selcoll      DS      2       ; MODBANK-OK.  SI_COLL: more than one does
 ; The interrupt half's.
 ms_xb           DS      1       ; MODBANK-OK.  the sample; the two are read as words

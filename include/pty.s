@@ -37,7 +37,7 @@ PTYR_Send       DS      2               ; `pt_send': the TIOCPKT_* status bits
                                         ; for a u_char, because everything in
                                         ; this record is one and the arms that
                                         ; OR into it are 16-bit.
-PTYR_SelR       DS      2               ; `pt_selr' and `pt_selw': the pid of
+PTYR_SelR       DS      2               ; `pt_selr' and `pt_selw': the note of
 PTYR_SelW       DS      2               ; the select waiting to read or write
                                         ; the master, 0 for none
 PTYR_MIdx       DS      2               ; the master's chardev index, 0 until
