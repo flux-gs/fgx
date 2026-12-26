@@ -809,6 +809,8 @@ the whole port.  What differs:
   `sshpty.c`, `loginrec.c` and the termios code.
 - Lengths, windows, sequence numbers and rekey counts are `uint32_t` where
   upstream holds them in an `int` or `unsigned int`, which have 16 bits here.
+- `svr-chansession.c`: a program on a terminal starts when the server has closed its
+  own descriptor of it (`ptycommand`), so that the server's close is never the last.
 
 ## cardshow's pictures (`src/userland/cardshow/pics/`)
 
