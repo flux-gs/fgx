@@ -527,7 +527,10 @@ place()
 	card_regs(CR_PLACE, 7);
 }
 
-/* The dust, a layer that only 640x360 has: it drifts on, and stays with the town. */
+/* The dust, a layer that only 640x360 has: it drifts on, and stays with the town.  It is
+ * 384 dots by 224, and is where it was after ROUND ticks: 14 times across, 3 times down. */
+#define ROUND	5376L
+
 static void
 dust(t)
 int t;
@@ -953,6 +956,7 @@ char **argv;
 		now = ticks();
 		dt = (int)(now - last);
 		last = now;
+		now %= ROUND;			/* an int has room for nine minutes */
 		if (dt > 12)			/* the format changed, or somebody stopped it */
 			dt = 1;
 		if (flash && (flash -= dt) < 0)
