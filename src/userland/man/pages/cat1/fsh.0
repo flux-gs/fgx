@@ -1,0 +1,138 @@
+FSH(1)                   FGX Programmer's Manual                    FSH(1)
+
+NAME
+     fsh - a small shell to type at, after zsh
+
+SYNOPSIS
+     fsh [ -c commands ]
+     fsh file [ argument ... ]
+
+DESCRIPTION
+     Fsh reads commands from the terminal and runs them.  It works as zsh(1)
+     does, with less in it, and takes a sixth of the memory for its stack.
+     With -c it runs the commands it is given.  A file is a script, which
+     fsh leaves to sh(1).
+
+     When someone types at it, fsh reads ~/.fshrc first: commands, one after
+     the other, such as
+
+          PROMPT='%F{cyan}%~%f %# '
+          alias ll='ls -l'
+
+   Commands
+     a | b     the output of a goes to b; with |&, its errors too.
+     a ; b     one after the other.     a & does not wait for a.
+     a && b    b if a succeeded.        a || b    b if a failed.
+     ( a )     in a second shell.       { a; }    in this one.
+     ! a       succeeds if a fails.
+
+     < file, > file, >> file, 2> file, 2>&1, &> file (output and errors),
+     n>&-: redirections, on a command or after a block.
+
+     for x in words; do ...; done
+     for ((i = 0; i < 9; i++)); do ...; done
+     while ...; do ...; done            until ...; do ...; done
+     if ...; then ...; elif ...; then ...; else ...; fi
+     break and continue, with a number for more than one loop.
+
+     The last part of a pipe, if it is a block, runs in the shell itself,
+     so "ls | while read f; do n=$f; done" sets n.
+
+   Words
+     'as it is'   "with $ and `"   \c   $'with \n and \t'
+     $x  ${x}  ${#x}       a variable; its length
+     ${x:-w}  ${x:+w}  ${x:?w}     w if x is empty; w if not; an error
+     ${x%p}  ${x%%p}  ${x#p}  ${x##p}   without its end, or beginning, that
+                  matches p; the shortest, or the longest
+     $?  $$  $!            the last status, also $status; this shell; the last
+                  & command
+     $(commands)  `commands`       what they print
+     $((1 + x * 2))        arithmetic in 32 bits, with C's operators
+     ~  ~user              home directories
+     {a,b}  {1..9}  {01..10..3}  {a..e}    each of them
+     *  ?  [a-z]  [!a-z]   names of files; one that matches none stays
+
+     A variable is not split into words and its * means nothing, unlike in
+     sh(1); what $(...) prints is split outside quotes.
+
+   Typing
+     Left, Right, ^B, ^F     Home, ^A, End, ^E     Option-Left and -Right,
+     Esc-b, Esc-f: by words.
+     Delete, ^H   ^D: the character under the cursor, or at the end what
+     could follow; on an empty line, the end of the shell.
+     ^K to the end, ^U all, ^W and Esc-Delete the word before, Esc-d the
+     word after; ^Y brings back what they took.
+     ^T swaps two characters, ^L clears the screen, ^V takes the next key as
+     it is, ^C and ^G give the line up, Esc-. brings the last word of the
+     command before.
+     Tab completes a command, a file or a $variable, or lists what it can be.
+
+   History
+     Up and Down go through the commands that begin with what is before the
+     cursor; ^P and ^N through all.
+
+     ^R looks for a command by any part of it.  Each character finds the last
+     command with what has been typed, ^R again one before it, Delete goes a
+     step back.  Return runs it; an arrow, ^A or ^E keeps it to be edited; ^G
+     gives back the line as it was.  Capitals matter if one is typed; ^ first
+     means at the beginning.
+
+     Commands are kept in ~/.fsh_history, or the file $HISTFILE names, but
+     not one that begins with a space or is the same as the one before.
+
+   Jobs
+     ^Z stops what runs: fg goes on with it, bg does so without waiting, jobs
+     lists all.  %1 is job 1, %+ or % the last, %- the one before, %vi the one
+     that begins so; kill and wait take them too.  ^Z in a loop or another
+     block stops all of it, and what is left of the line waits with it.
+
+   Built-in commands
+     . file, source file     runs a file's commands here
+     alias [name=text ...]   unalias name ...
+     bg fg jobs kill wait    see Jobs; kill [-signal] number or %job
+     cd [directory]          home without one; cd - goes back
+     echo [-neE] ...         knows \n, \t, \e, \0nnn, \xnn
+     exec command            in place of the shell; exec > file from here on
+     exit [status]           logout
+     export name[=value]     unset name ...
+     history [n]
+     pwd  umask [mask]  :  true  false
+     read [-r] name ...      a line into variables
+     test, [                 -e -f -d -s -r -w -x -L file, -n -z text, = !=,
+                             -eq -ne -lt -le -gt -ge, -nt -ot, ! -a -o
+     type name ...  which name ...
+
+   PROMPT
+     %n user   %m host   %~ directory with ~   %/ without   %1~ its last part
+     %# is # for root, else %   %? status   %j jobs   %T 15:04   %* 15:04:05
+     %D date   %F{red} %F{208} %f color   %K{blue} %k background
+     %B %b bold   %U %u underlined   %S %s inverse   %% a %
+
+ENVIRONMENT
+     HOME, PATH, TERM; HISTFILE, PROMPT.  With TERM=xterm... several lines
+     pasted at once wait for Return.
+
+FILES
+     ~/.fshrc, ~/.fsh_history
+
+DIAGNOSTICS
+     The status of a command that a signal ended is 128 and its number; 127 if
+     there is no such command, 126 if it cannot be run.
+
+BUGS
+     Not in fsh: case, functions, << documents, arrays, [[ ]], ! history, vi
+     keys, ** and { } in { }.  Fsh says so, and sh(1), ksh(1) and zsh(1) have
+     them.
+     Everything has a limit, and fsh says when it is reached: a command of
+     2047 characters, 400 words, and 5120 bytes with the environment for a
+     program; 3 KB of variables, 1 KB of aliases, 16 jobs.  The history has
+     the last 5 KB.
+     A shell that is open does not see what others add to the history file.
+     "> file" alone empties the file, where zsh runs cat.
+     Zsh drops what follows a block that ^Z stopped; fsh runs it after the
+     block.
+
+SEE ALSO
+     csh(1), ksh(1), sh(1), zsh(1), tcsh(1)
+
+FGX                                                                      1

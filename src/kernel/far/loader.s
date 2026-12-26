@@ -61,9 +61,10 @@ _ldRelocIter    DS      2               ; per-batch iterator (0..batch-1)
 
 ; --- A text's load image: what a load of a cached text reads, kept in core ---
 ; A text in the table has its code in core, but every exec of it still needs
-; the bytes of each segment the process owns (its data) and the whole
-; relocation table.  The load that brings a text in copies those bytes, in the
-; order a later load asks for them, into pages of the pool's map; the table
+; the bytes of each segment the process owns (its data) and the relocations of
+; those bytes: a word that counts them, the segments, then the relocations.  The
+; load that brings a text in copies them, in that order, which is the order a
+; later load asks for them, into pages of the pool's map; the table
 ; records the pages in the DATA segment's slot, which no text segment uses, so
 ; they are counted and freed with the text.  A load that finds the text reads
 ; from the image and never from the file.
@@ -72,22 +73,17 @@ _ldTplMode      DS      2               ; 0 none, 1 reading the image (a hit),
 _ldTpl          DS      2               ; the image: bank << 8 | first page
 _ldTplN         DS      2               ; its pages
 _ldTplOff       DS      2               ; the next byte's offset in its bank
+_ldTplRel       DS      2               ; the relocations written into it
 _ldTplLen       DS      2               ; a transfer's length
 _ldCpSrcB       DS      1               ; _Ld_FarCopy's banks
 _ldCpDstB       DS      1
 
 ; --- Slice-3 stack-laid argv/envp staging ----------------------------------
-LSARGV_MAX      EQU     16              ; max argc OR max envc per spawn
-; Per-string scan ceiling.  NOT a truncation point -- a string that reaches it
-; makes the frame measure as "does not fit", and the pre-write floor gate below
-; answers E2BIG, which is what 2.11BSD does for an over-long arg list
-; (`nc >= NCARGS-1' -> E2BIG, usr/sys/sys/kern_exec.c:237-240).  It exists only
-; so the scan terminates on an unterminated string, and so that T stays inside
-; 16 bits: max T = 10 + 2*LSARGV_MAX*(LSARG_STRMAX+3) = 32,874.  It is well
-; above anything that can actually fit -- the child's stack caps the whole
-; frame near 8 KB -- so the ceiling never decides an outcome the gate would
-; not have decided anyway.
-LSARG_STRMAX    EQU     1024
+; What the argv/envp frame may take of the child's stack: the strings, four
+; bytes a pointer and the resume frame.  2.11BSD's NCARGS, which counts the
+; strings alone (usr/sys/sys/kern_exec.c:237-240, `nc >= NCARGS-1' -> E2BIG).
+; <sys/param.h> has the same number.
+LSARG_MAX       EQU     5120
 _ldChildTCB     DS      2               ; _ps_childTCB, cached once per
                                         ;   _Loader_StageArgs call.  It is a
                                         ;   CORE static and the four reads of it
@@ -119,7 +115,9 @@ _la_strBank     DS      1               ; bank holding the STRING under inspecti
                                         ;   _la_walkBank: the vector sits in one
                                         ;   bank, the strings it names may sit in
                                         ;   any, which is the point of the widening.
-_la_curAddr     DS      2               ; running write cursor (bank-0 stack address)
+_la_curAddr     DS      2               ; the strings' cursor, going down
+_la_vec         DS      2               ; the pointers' cursor, going up
+_la_savedS      DS      2               ; the frame's foot, less one
 _la_startAddr   DS      2               ; first-char addr of the most-recent string
 _la_childBank   DS      1               ; child's PB (cached from TCB_CodeBank)
 _la_dataBank    DS      1               ; child's DBR at entry (slice 4.5:
@@ -127,13 +125,9 @@ _la_dataBank    DS      1               ; child's DBR at entry (slice 4.5:
                                         ; FGX1 / n_data_segment=0 binaries this
                                         ; equals _la_childBank — same as before).
 _la_argc        DS      2
-_la_envc        DS      2
 _la_strLen      DS      2               ; running strlen scratch
-_la_strOvf      DS      2               ; 1 = a string hit LSARG_STRMAX (#438)
 _la_frameT      DS      2               ; #45: argv/envp frame size T (pre-walk)
 _la_byteScratch DS      2               ; per-byte transfer slot (low byte used)
-_la_argStrAddrs DS      2*LSARGV_MAX    ; bank-0 addr of argv[i]'s first byte
-_la_envStrAddrs DS      2*LSARGV_MAX    ; bank-0 addr of envp[j]'s first byte
 _exFarEnd       EQU     *
 
 ;==============================================================================
@@ -1355,6 +1349,9 @@ _cfp423         JSL     _FarSh_Fs_ReadN
                 LDA     _ldTplMode
                 CMP     #2
                 BNE     @lf2_regNoTpl
+                JSR     _Ld_TplPutCount
+                SEP     #$20
+                MX      %10
                 LDX     _ldDataSegIdx            ; idx hi byte = 0
                 LDA     _ldTpl+1
                 STA     _ldTextList,X
@@ -1576,6 +1573,33 @@ _cfp404         LDAL    _frnDstOff              ; core static; bank byte patched
                 REP     #$20
                 MX      %00
                 PLA                             ; A = count, read from OUR bank
+@los_bss_32     CMP     #32                     ; 32 bytes a turn: 3.5 cycles a
+                BCC     @los_bss_wL             ;   byte where a word a turn is 12
+                STZ:    $0000,X
+                STZ:    $0002,X
+                STZ:    $0004,X
+                STZ:    $0006,X
+                STZ:    $0008,X
+                STZ:    $000A,X
+                STZ:    $000C,X
+                STZ:    $000E,X
+                STZ:    $0010,X
+                STZ:    $0012,X
+                STZ:    $0014,X
+                STZ:    $0016,X
+                STZ:    $0018,X
+                STZ:    $001A,X
+                STZ:    $001C,X
+                STZ:    $001E,X
+                TAY
+                TXA
+                CLC
+                ADC     #32
+                TAX
+                TYA
+                SEC
+                SBC     #32
+                BRA     @los_bss_32
 @los_bss_wL     CMP     #2
                 BCC     @los_bss_tail
                 STZ:    $0000,X
@@ -1689,11 +1713,14 @@ _BankForSeg     MX      %10
 ;
 ; A HIT takes the image out of the data segment's slot in FIND's answer and
 ; clears the slot, so the data segment is not mistaken for text: its
-; relocations are applied and its page stays 0.
+; relocations are applied and its page stays 0.  The image's count of them
+; replaces the file's.
 ;
-; THE TEXT'S FIRST LOAD (_ldTextNew) sizes the image -- the file bytes of every
-; segment a later load will not skip, then the relocation table -- and takes
-; pages for it.  No image when the file has no text segment (nothing would
+; THE TEXT'S FIRST LOAD (_ldTextNew) sizes the image -- its count, the file bytes
+; of every segment a later load will not skip, then room for the whole
+; relocation table, most of which is the text's and stays out -- and takes
+; pages for it.  What stays empty is not given back: a hole for every text would
+; fill the pool's map (coremap: overflow).  No image when the file has no text segment (nothing would
 ; keep the entry), when the bytes do not fit 255 pages, or when the pool has
 ; none to give: that text loads from its file every time.
 ;
@@ -1718,6 +1745,9 @@ _Ld_TplSetup    PHP
                 STZ     _ldTextList+8,X
                 LDA     #1
                 STA     _ldTplMode
+                JSR     _Ld_TplCountPtr
+                LDA     [_libcTmp2]
+                STA     _ldHeader+FGX2_OFF_RELOCS
 @ts_out         PLP
                 RTS
 @ts_plan        REP     #$20
@@ -1727,6 +1757,8 @@ _Ld_TplSetup    PHP
                 BCS     @ts_out
                 ASL
                 ASL
+                INC
+                INC                              ; the count
                 STA     _ldTplLen                ; the running total
                 STZ     _ldTplN                  ; text segments seen
                 LDY     #0                       ; the segment
@@ -1772,9 +1804,38 @@ _cfp1100        JSL     _FarSh_Core_Alloc
                 AND     #$00FF
                 XBA
                 STA     _ldTplOff
+                INC     _ldTplOff
+                INC     _ldTplOff
+                STZ     _ldTplRel
                 LDA     #2
                 STA     _ldTplMode
-                BRA     @ts_out
+                BRL     @ts_out
+
+;==============================================================================
+; _Ld_TplCountPtr - _libcTmp2 = the load image's first word, its count of
+; relocations, and _ldTplOff what follows it.  Any M in, MX %00 out.
+; _Ld_TplPutCount - and _ldTplRel goes there.
+;==============================================================================
+_Ld_TplCountPtr SEP     #$20
+                MX      %10
+                LDA     _ldTpl+1
+                STA     _libcTmp2+2
+                STZ     _libcTmp2
+                LDA     _ldTpl
+                STA     _libcTmp2+1
+                REP     #$20
+                MX      %00
+                LDA     _libcTmp2
+                INC
+                INC
+                STA     _ldTplOff
+                RTS
+_Ld_TplPutCount MX      %10
+                JSR     _Ld_TplCountPtr
+                MX      %00
+                LDA     _ldTplRel
+                STA     [_libcTmp2]
+                RTS
 
 ;==============================================================================
 ; _Ld_TplRead - the next X bytes of the load image, to _frnDstBank:_frnDstOff.
@@ -1859,29 +1920,50 @@ _Ld_TplRecSeg   PHP
 
 ;==============================================================================
 ; _Ld_TplRecBatch - a relocation batch of _ldTextBytes bytes is in
-; _ldRelocBuf: if the load image is being written, it goes in.  MX %00.
+; _ldRelocBuf: if the load image is being written, those a later load applies
+; go in, which are the ones not in a text segment (_Ld_TplRecSeg's test).
+; MX %00.  Clobbers A, X, Y, _libcTmp2.
 ;==============================================================================
 _Ld_TplRecBatch MX      %00
                 LDA     _ldTplMode
                 CMP     #2
                 BNE     @trb_out
-                SEP     #$20
-                MX      %10
-                PHK
-                PLA
-                STA     _ldCpSrcB
-                LDA     _ldTpl+1
-                STA     _ldCpDstB
-                REP     #$20
-                MX      %00
-                LDX     #_ldRelocBuf
-                LDY     _ldTplOff
-                TYA
+                LDA     _ldTpl
+                STA     _libcTmp2+1              ; its bank
+                LDA     _ldTplOff
+                STA     _libcTmp2
+                LDX     #0
+@trb_next       CPX     _ldTextBytes
+                BCS     @trb_done
+                LDA     _ldRelocBuf+FGX2_RELOC_SRC_SEG,X
+                AND     #$00FF
+                CMP     _ldDataSegIdx
+                BEQ     @trb_rec
+                ASL
+                ASL
+                ASL
+                TAY
+                LDA     _ldSegTable+FGX2_SEG_KIND,Y
+                AND     #$00FF
+                CMP     #SEG_KIND_CODE
+                BEQ     @trb_skip
+@trb_rec        LDA     _ldRelocBuf,X
+                STA     [_libcTmp2]
+                LDY     #2
+                LDA     _ldRelocBuf+2,X
+                STA     [_libcTmp2],Y
+                LDA     _libcTmp2
                 CLC
-                ADC     _ldTextBytes
+                ADC     #FGX2_RELOC_ENTRY_SZ
+                STA     _libcTmp2
+                INC     _ldTplRel
+@trb_skip       INX
+                INX
+                INX
+                INX
+                BRA     @trb_next
+@trb_done       LDA     _libcTmp2
                 STA     _ldTplOff
-                LDA     _ldTextBytes
-                JSR     _Ld_FarCopy
 @trb_out        RTS
 
 ;==============================================================================
@@ -1978,81 +2060,73 @@ _cfp432         JSL     _FarSh_Bank_Free         ; preserves X
 
 ;==============================================================================
 ; _Loader_MeasureArgs - compute the exact size T of the argv/envp frame
-; _Loader_StageArgs will lay, WITHOUT writing anything.  Same layout + same
-; per-string cap (via _la_measureStr) => T matches the laid frame byte-for-byte.
-; #45: (a) posix_spawn sizes the child stack to hold the frame ON TOP of the
-; linker-sized C stack; (b) StageArgs gates on the floor BEFORE any write.
-; Seeding is the CALLERS' job now (_Loader_StageArgs / _Loader_ArgsExtraPages
-; each call _la_SeedFromBlk); this routine is reached only through them.
+; _Loader_StageArgs will lay, WITHOUT writing anything: spawn and exec size the
+; child's stack to hold the frame ON TOP of the linker-sized C stack, and
+; StageArgs gates on it before any write.  The callers seed the vectors
+; (_la_SeedFromBlk).
 ;
-; Input  (MX %00): _la_argvPtr / _la_envpPtr and their banks, unpacked from the
-;                  caller's arg-block by _la_SeedFromBlk (0 offset = empty).
-; Output: _la_frameT = 4(resume) + 2(argc) + 2(argv NULL) + 2(envp NULL)
-;                      + SUM(min(strlen,128)+1 +2 ptr slot).  Bounded LSARGV_MAX
-;                      per array.  Matches _Loader_StageArgs's laid frame exactly.
-;         Clobbers A/X/Y, _libcTmp2, _la_walk, _la_strSrc, _la_strLen,
-;         _la_argc, _la_envc.
+; Input  (MX %00): _la_argvPtr / _la_envpPtr and their banks (0 offset = empty).
+; Output: _la_frameT = 4 (resume) + 2 (argc) + 4 + 4 (the NULLs)
+;                      + SUM(strlen + 1 + 4), or $FFFF past LSARG_MAX, which no
+;                      stack satisfies.
+;         Clobbers A/X/Y, _libcTmp2, _la_walk, _la_strSrc, _la_strLen.
 ;==============================================================================
 _Loader_MeasureArgs MX %00
-                STZ     _la_strOvf              ; cleared per pass (#438)
-                LDA     #4+2+2+2                ; resume + argc + argv/envp NULLs
+                LDA     #4+2+4+4
                 STA     _la_frameT
-                STZ     _la_argc
                 LDA     _la_argvPtr
                 BEQ     @lma_env
                 STA     _la_walk
                 JSR     _la_UseArgvBank
-@lma_argL       LDA     _la_argc
-                CMP     #LSARGV_MAX
-                BCS     @lma_env
-                LDA     _la_walk
-                JSR     _la_readVecEntry
-                BEQ     @lma_env                ; NULL terminates
-                STA     _la_strSrc
+@lma_argL       JSR     _la_next
+                BCC     @lma_env
                 JSR     _lma_addStr
-                INC     _la_argc
-                LDA     _la_walk
-                CLC
-                ADC     #4
-                STA     _la_walk
-                BRA     @lma_argL
-@lma_env        STZ     _la_envc
-                LDA     _la_envpPtr
+                BCS     @lma_argL
+                RTS                             ; too long, and T says so
+@lma_env        LDA     _la_envpPtr
                 BEQ     @lma_done
                 STA     _la_walk
                 JSR     _la_UseEnvpBank
-@lma_envL       LDA     _la_envc
-                CMP     #LSARGV_MAX
-                BCS     @lma_done
+@lma_envL       JSR     _la_next
+                BCC     @lma_done
+                JSR     _lma_addStr
+                BCS     @lma_envL
+@lma_done       RTS
+
+; _la_next - the vector's next string.  C=1: _la_strSrc and _la_strBank are its
+; address and _la_walk is past it.  C=0: the vector ends here.  Caller MX %00.
+_la_next        MX      %00
                 LDA     _la_walk
                 JSR     _la_readVecEntry
-                BEQ     @lma_done
+                BEQ     @ln_end
                 STA     _la_strSrc
-                JSR     _lma_addStr
-                INC     _la_envc
                 LDA     _la_walk
                 CLC
                 ADC     #4
                 STA     _la_walk
-                BRA     @lma_envL
-@lma_done       RTS
+                SEC
+                RTS
+@ln_end         CLC
+                RTS
 
-; _lma_addStr - _la_frameT += strlen + 1 (NUL) + 2 (ptr slot).  A string that
-; hit the scan ceiling pins T at $FFFF, which no stack can satisfy, so the
-; floor gate returns E2BIG rather than anything being truncated.
+; _lma_addStr - _la_frameT += strlen + 1 (NUL) + 4 (its pointer).  C=0 and
+; T = $FFFF once that is past LSARG_MAX; the walk ends there, so a vector with
+; no NULL ends too.
 _lma_addStr     MX      %00
                 JSR     _la_measureStr
-                LDA     _la_strOvf
-                BEQ     @lma_as_fits
-                LDA     #$FFFF
-                STA     _la_frameT
-                RTS
-@lma_as_fits    LDA     _la_strLen
+                BCC     @lma_as_over
+                LDA     _la_strLen
                 CLC
-                ADC     #1+2
-                CLC
+                ADC     #1+4
                 ADC     _la_frameT
                 STA     _la_frameT
+                CMP     #LSARG_MAX+1
+                BCS     @lma_as_over
+                SEC
+                RTS
+@lma_as_over    LDA     #$FFFF
+                STA     _la_frameT
+                CLC
                 RTS
 
 ;==============================================================================
@@ -2092,18 +2166,18 @@ _Loader_ArgsExtraPages MX %00
 ;   C=1 + A = saved_S (16-bit) — caller stores in TCB_SavedS.  After PLB+RTL,
 ;             the child's S = saved_S+4 = byte just below argc.  Userland
 ;             reads argc as `LDA LSARGV_ARGC,S` (= LDA 1,S).
-;   C=0 + A = errno (E2BIG if the layout would overflow the stack page, or if
-;             argc/envc exceeds LSARGV_MAX -- BSD answers E2BIG for an
-;             over-long arg list, `nc >= NCARGS-1' at Reno kern_exec.c:373).
+;   C=0 + A = errno: E2BIG if the frame is past LSARG_MAX or the stack cannot
+;             hold it -- BSD answers E2BIG for an over-long arg list,
+;             `nc >= NCARGS-1' at Reno kern_exec.c:373.
 ;
 ; Bank-0 stack page = TCB_StackBase..TCB_StackBase+TCB_StackSize-1.
-; Layout grows top-down:
+; Its frame, from the top down:
 ;
-;   <strings region: argv[0..argc-1] then envp[0..envc-1], NUL-term each>
-;   envp NULL-terminator  (16-bit, low at lower addr)
-;   envp[envc-1] ptr  ...  envp[0] ptr
-;   argv NULL-terminator
-;   argv[argc-1] ptr  ...  argv[0] ptr
+;   <strings: argv[0] highest, then the others, then envp's, NUL-term each>
+;   envp NULL             (4 bytes)
+;   envp[envc-1]  ...  envp[0]     fcc far pointers {offset16, 0, 0}
+;   argv NULL
+;   argv[argc-1]  ...  argv[0]     so that argv and environ point here
 ;   argc                  (16-bit)
 ;   PB                    (resume frame; popped LAST by RTL)
 ;   PCH
@@ -2111,6 +2185,8 @@ _Loader_ArgsExtraPages MX %00
 ;   DBR                   (popped FIRST by PLB)
 ;   <-- saved_S (= PB_addr - 4)
 ;
+; 2.11BSD's layout, for the same reason: main's vectors are the frame's own
+; (usr/sys/sys/kern_exec.c, "copy back arglist").
 ;==============================================================================
 _Loader_StageArgs ENT
                 MX      %00
@@ -2178,18 +2254,10 @@ _cfp463       ADCL    TCB_StackSize,X
                 ; --- #45 PRE-WRITE floor gate.  Measure the frame size T and
                 ;     require it to leave >= FCC_STK_FLOOR_MARGIN below saved_S
                 ;     (saved_S = base+size-T; need saved_S >= base+MARGIN, i.e.
-                ;     T <= size-MARGIN) BEFORE laying a single byte.  The old
-                ;     tail check (below) ran AFTER the frame was already written,
-                ;     so an oversized frame had already scribbled below StackBase
-                ;     into the neighbouring task's arena.  posix_spawn sizes the
-                ;     stack for the frame (ArgsExtraPages), so this only bites the
-                ;     32-page clamp -> a clean E2BIG (POSIX "arg list too long").
-                ;     FAIL-CLOSED / currently UNREACHABLE: max T = 10 +
-                ;     2*LSARGV_MAX*(128+1+2) = 4202 B < (32 pages - MARGIN) = 8064,
-                ;     and any request <=32 pages yields size >= T+256 by
-                ;     construction — so no input trips this today.  It goes live
-                ;     only if LSARGV_MAX or the per-string 128 cap ever grows;
-                ;     keep it as the structural guard, not testable dead code.
+                ;     T <= size-MARGIN) BEFORE laying a single byte.  Spawn and
+                ;     exec size the stack for the frame (ArgsExtraPages), so
+                ;     this is the list that is past LSARG_MAX, or the program
+                ;     whose stack is at the clamp already -> E2BIG.
                 JSR     _Loader_MeasureArgs             ; _la_frameT = T
                 LDX     _ldChildTCB
 _cfp464       LDAL    TCB_StackSize,X
@@ -2202,163 +2270,76 @@ _cfp464       LDAL    TCB_StackSize,X
                 RTS
 @lsa_roomOK
 
-                ; --- Pass 1: walk caller's argv array, copy each string
-                ;     down onto the child's stack page, remember its start
-                ;     address. ---
+                ; T gives the frame's foot, and so every place in it.
+                LDA     _la_curAddr
+                SEC
+                SBC     _la_frameT
+                STA     _la_savedS
+                CLC
+                ADC     #4+2+1                  ; past the resume frame and argc
+                STA     _la_vec                 ; argv[0]'s place
+
                 STZ     _la_argc
                 LDA     _la_argvPtr
                 BEQ     @lsa_argDone
                 STA     _la_walk
                 JSR     _la_UseArgvBank
-@lsa_argL       ; Read 16-bit ptr at caller_bank[_la_walk]; NULL terminates.
-                LDA     _la_walk
-                JSR     _la_readVecEntry
-                CMP     #0
-                BEQ     @lsa_argDone
-                STA     _la_strSrc
-                ; Bounds check argc.
-                LDA     _la_argc
-                CMP     #LSARGV_MAX
-                BCC     @lsa_argRoom
-                LDA     #E2BIG
-                CLC
-                RTS
-@lsa_argRoom    ; Copy this string onto the child's stack page (top-down).
-                JSR     _la_copyStringDown      ; sets _la_startAddr = first-char addr
-                ; Record start in argStrAddrs[argc].
-                LDX     _la_argc
-                TXA
-                ASL
-                TAX
+@lsa_argL       JSR     _la_next
+                BCC     @lsa_argDone
+                JSR     _la_copyStringDown
                 LDA     _la_startAddr
-                STA     _la_argStrAddrs,X
-                ; Bump argc.
+                JSR     _la_putPtr
                 INC     _la_argc
-                ; Advance walk by 2 (next ptr).
-                LDA     _la_walk
-                CLC
-                ADC     #4
-                STA     _la_walk
                 BRA     @lsa_argL
-@lsa_argDone
+@lsa_argDone    LDA     #0
+                JSR     _la_putPtr              ; argv[argc] = NULL
 
-                ; --- Pass 2: same for envp. ---
-                STZ     _la_envc
                 LDA     _la_envpPtr
                 BEQ     @lsa_envDone
                 STA     _la_walk
                 JSR     _la_UseEnvpBank
-@lsa_envL       LDA     _la_walk
-                JSR     _la_readVecEntry
-                CMP     #0
-                BEQ     @lsa_envDone
-                STA     _la_strSrc
-                LDA     _la_envc
-                CMP     #LSARGV_MAX
-                BCC     @lsa_envRoom
-                LDA     #E2BIG
-                CLC
-                RTS
-@lsa_envRoom    JSR     _la_copyStringDown
-                LDX     _la_envc
-                TXA
-                ASL
-                TAX
+@lsa_envL       JSR     _la_next
+                BCC     @lsa_envDone
+                JSR     _la_copyStringDown
                 LDA     _la_startAddr
-                STA     _la_envStrAddrs,X
-                INC     _la_envc
-                LDA     _la_walk
-                CLC
-                ADC     #4
-                STA     _la_walk
+                JSR     _la_putPtr
                 BRA     @lsa_envL
-@lsa_envDone
+@lsa_envDone    LDA     #0
+                JSR     _la_putPtr              ; envp[envc] = NULL
 
-                ; --- Pass 3: emit envp NULL terminator + envp ptr table
-                ;     (highest index first since we go down). ---
-                LDA     #0
-                JSR     _la_writeWordDown       ; envp[envc] = NULL
-                LDA     _la_envc
-                BEQ     @lsa_envPtrsDone
-                LDX     _la_envc
-                DEX
-@lsa_envPtrL    PHX                             ; save loop index
-                TXA
-                ASL
-                TAX
-                LDA     _la_envStrAddrs,X
-                JSR     _la_writeWordDown
-                PLX
-                DEX
-                BPL     @lsa_envPtrL
-@lsa_envPtrsDone
+                ; The two cursors meet, unless what was measured is not what
+                ; was laid.
+                LDA     _la_curAddr
+                INC
+                CMP     _la_vec
+                BNE     @lsa_overflow
 
-                ; --- argv NULL terminator + argv ptr table. ---
-                LDA     #0
-                JSR     _la_writeWordDown       ; argv[argc] = NULL
-                LDA     _la_argc
-                BEQ     @lsa_argPtrsDone
-                LDX     _la_argc
-                DEX
-@lsa_argPtrL    PHX
-                TXA
-                ASL
-                TAX
-                LDA     _la_argStrAddrs,X
-                JSR     _la_writeWordDown
-                PLX
-                DEX
-                BPL     @lsa_argPtrL
-@lsa_argPtrsDone
-
-                ; --- argc word. ---
-                LDA     _la_argc
-                JSR     _la_writeWordDown
-
-                ; --- Resume frame: PB, PCH, PCL, DBR (top to bottom of the
-                ;     4 bytes; cur cursor is currently the address ABOVE PB).
-                ;     We want PB at addr X, PCH at X-1, PCL at X-2, DBR at X-3.
-                ;     _la_writeByteDown writes at _la_curAddr then decrements,
-                ;     so emit in order PB → PCH → PCL → DBR.
+                ; --- The foot: DBR PCL, PCH PB, argc.
+                LDA     _la_savedS
+                INC
+                STA     _la_vec
+                LDA     _ldEntry
+                DEC                             ; entry-1 (RTL adds 1)
+                PHA
+                XBA                             ; high byte = PCL
+                SEP     #$20
+                MX      %10
+                LDA     _la_dataBank            ; low byte = DBR (slice 4.5: may
+                                                ;   differ from PB)
+                REP     #$20
+                MX      %00
+                JSR     _la_putWord
+                PLA                             ; high byte = PCH
                 SEP     #$20
                 MX      %10
                 LDA     _la_childBank
-                JSR     _la_writeByteDown       ; PB
                 REP     #$20
                 MX      %00
-                LDA     _ldEntry                ; entry low word
-                DEC                              ; entry-1 (RTL adds 1)
-                XBA                              ; A.lo = high byte
-                SEP     #$20
-                MX      %10
-                JSR     _la_writeByteDown       ; PCH
-                REP     #$20
-                MX      %00
-                LDA     _ldEntry
-                DEC
-                SEP     #$20
-                MX      %10
-                JSR     _la_writeByteDown       ; PCL (A still holds low byte)
-                LDA     _la_dataBank
-                JSR     _la_writeByteDown       ; DBR (slice 4.5: may differ
-                                                ; from PB when n_data_segment>0)
-                REP     #$20
-                MX      %00
-
-                ; --- Final guard (now a defensive ASSERTION; the #45 pre-write
-                ;     floor gate above already proved T <= size-MARGIN, so
-                ;     saved_S >= base+MARGIN > base and this cannot fire unless
-                ;     _Loader_MeasureArgs and the laid frame ever diverge).
-                ;     cur_addr now points one byte below DBR; saved_S equals
-                ;     cur_addr.  Return error if cur_addr < StackBase. ---
-                LDX     _ldChildTCB
-_cfp465       LDAL    TCB_StackBase,X
-                CMP     _la_curAddr
-                BEQ     @lsa_atBase
-                BCS     @lsa_overflow
-@lsa_atBase
-                ; saved_S = _la_curAddr.
-                LDA     _la_curAddr
+                XBA                             ; low byte = PCH, high = PB
+                JSR     _la_putWord
+                LDA     _la_argc
+                JSR     _la_putWord
+                LDA     _la_savedS
                 SEC
                 RTS
 
@@ -2370,7 +2351,7 @@ _cfp465       LDAL    TCB_StackBase,X
 ; _la_readVecEntry — read the 4-byte far pointer entry at _la_walkBank[A].
 ; Out: A = the string's 16-bit offset (0 ends the array), _la_strBank = its
 ; bank.  Entries are fcc far pointers, {offset16, bank, pad} -- see
-; toolchain/src/cc/parse_expr.c:14 and crt0.s:163.  Caller MX %00; clobbers Y.
+; toolchain/src/cc/parse_expr.c:14.  Caller MX %00; clobbers Y.
 ; Uses _libcTmp2 as a long pointer.
 ;------------------------------------------------------------------------------
 ; _la_SeedFromBlk - unpack the caller's arg-block into the four staging cells.
@@ -2461,18 +2442,11 @@ _la_readVecEntry MX    %00
 ;
 ; Caller MX %00.  Clobbers A/X/Y, _libcTmp2, _la_strLen, _la_startAddr.
 ;------------------------------------------------------------------------------
-; _la_measureStr - _la_strLen = strlen(caller_bank[_la_strSrc]), bounded by
-; LSARG_STRMAX, and LEAVE _libcTmp2 = caller_bank:strSrc set (so
-; _la_copyStringDown reuses it for the copy).  The SAME routine is called by
-; _Loader_MeasureArgs so the pre-alloc page estimate cannot drift from what
-; gets laid down here (#45).  Caller + exit MX %00.
-;
-; IT NO LONGER TRUNCATES (apple/fgx#438).  The bound was 128 and a longer
-; string was silently shortened, so a program was handed an argument that was
-; not the one its caller passed -- the same silent-truncation shape as
-; apple/fgx#436, one layer up.  Reaching the ceiling sets `_la_strOvf' now, and
-; _lma_addStr turns that into a frame size nothing can satisfy, so the
-; pre-write floor gate answers E2BIG.
+; _la_measureStr - _la_strLen = strlen(caller_bank[_la_strSrc]), and LEAVE
+; _libcTmp2 = caller_bank:strSrc set (so _la_copyStringDown reuses it for the
+; copy).  The SAME routine is called by _Loader_MeasureArgs so the pre-alloc
+; page estimate cannot drift from what gets laid down here (#45).  C=1; or C=0
+; when there is no NUL within LSARG_MAX.  Caller + exit MX %00.
 _la_measureStr  MX      %00
                 LDA     _la_strSrc
                 STA     _libcTmp2
@@ -2484,18 +2458,16 @@ _la_measureStr  MX      %00
 @lms_L          LDA     [_libcTmp2],Y
                 BEQ     @lms_done
                 INY
-                CPY     #LSARG_STRMAX           ; scan ceiling, not a cap
+                CPY     #LSARG_MAX
                 BCC     @lms_L
-                ; No NUL inside the ceiling: record it and let the gate refuse.
                 REP     #$20
                 MX      %00
-                STY     _la_strLen
-                LDA     #1
-                STA     _la_strOvf
+                CLC
                 RTS
 @lms_done       REP     #$20
                 MX      %00
-                STY     _la_strLen              ; = strlen; hi byte 0
+                STY     _la_strLen              ; = strlen
+                SEC
                 RTS
 
 _la_copyStringDown MX  %00
@@ -2549,59 +2521,19 @@ _la_stal2      STAL    $000000,X
                 RTS
 
 ;------------------------------------------------------------------------------
-; _la_writeWordDown — write 16-bit value in A at bank0[curAddr-1..curAddr]
-; (high byte at curAddr, low at curAddr-1).  Decrement curAddr by 2.
-; Caller MX %00.  Clobbers X/_la_byteScratch.  Preserves A.
+; _la_putPtr - A as a far pointer into bank 0 at the pointers' cursor;
+; _la_putWord - A alone.  The cursor moves up past it.  Caller MX %00.
+; Clobbers A, X.
 ;------------------------------------------------------------------------------
-_la_writeWordDown MX   %00
-                STA     _la_byteScratch
-                ; High byte at curAddr.
-                LDX     _la_curAddr
-                SEP     #$20
-                MX      %10
-                LDA     _la_byteScratch+1
+_la_putPtr      MX      %00
+                JSR     _la_putWord
+                LDA     #0
+_la_putWord     MX      %00
+                LDX     _la_vec
 _la_stal3      STAL    $000000,X
-                ; Low byte at curAddr-1.
-                REP     #$20
-                MX      %00
-                LDA     _la_curAddr
-                DEC
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA     _la_byteScratch
-_la_stal4      STAL    $000000,X
-                REP     #$20
-                MX      %00
-                ; cur_addr -= 2.
-                LDA     _la_curAddr
-                DEC
-                DEC
-                STA     _la_curAddr
-                LDA     _la_byteScratch
-                RTS
-
-;------------------------------------------------------------------------------
-; _la_writeByteDown — write low byte of A at bank0[curAddr], decrement curAddr.
-; Caller MX %10 (M=1, X=0).  Clobbers X.  Preserves A.
-;------------------------------------------------------------------------------
-_la_writeByteDown MX   %10
-                STA     _la_byteScratch
-                REP     #$20
-                MX      %00
-                LDX     _la_curAddr
-                SEP     #$20
-                MX      %10
-                LDA     _la_byteScratch
-_la_stal5      STAL    $000000,X
-                REP     #$20
-                MX      %00
-                LDA     _la_curAddr
-                DEC
-                STA     _la_curAddr
-                SEP     #$20
-                MX      %10
-                LDA     _la_byteScratch
+                INX
+                INX
+                STX     _la_vec
                 RTS
 
 ;==============================================================================
@@ -2612,7 +2544,7 @@ _la_stal5      STAL    $000000,X
 ;------------------------------------------------------------------------------
 ; _La_SetStageBase - point every StageArgs stack write at the 24-bit base A:Y.
 ;
-; The five stores are `STAL base,X` with X a bank-0 stack address, and the
+; The three stores are `STAL base,X` with X a bank-0 stack address, and the
 ; base is $000000 for an ordinary carve.  A range placed while somebody pinned
 ; still holds it is built in the task's HOME instead (task.s _Uimg_StageAt):
 ; then the base is the 24-bit difference between the home copy and the range,
@@ -2626,8 +2558,6 @@ _La_SetStageBase ENT
                 STA     _la_stal1+1
                 STA     _la_stal2+1
                 STA     _la_stal3+1
-                STA     _la_stal4+1
-                STA     _la_stal5+1
                 PHP
                 SEP     #$20
                 MX      %10
@@ -2635,7 +2565,5 @@ _La_SetStageBase ENT
                 STA     _la_stal1+3
                 STA     _la_stal2+3
                 STA     _la_stal3+3
-                STA     _la_stal4+3
-                STA     _la_stal5+3
                 PLP
                 RTS

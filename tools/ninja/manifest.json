@@ -131,6 +131,11 @@
    "seg4_tus": ["fastmem", "dumb_output", "text", "dumb_input"]
   },
   {
+   "name": "mkfs",
+   "tu_list": "src/userland/mkfs/tu.list",
+   "flags": "-I src/kernel/vfs -I src/userland/fsck"
+  },
+  {
    "name": "fsck",
    "static": true,
    "tu_list": "src/userland/fsck/tu.list",
@@ -282,7 +287,8 @@
   {
    "name": "top",
    "tu_list": "src/userland/top/tu.list",
-   "libs": "termlib"
+   "libs": "termlib",
+   "flags": "--explicit-signed-char"
   },
   {
    "name": "ensoniqplay"
@@ -309,7 +315,8 @@
    "name": "printenv"
   },
   {
-   "name": "ps"
+   "name": "ps",
+   "flags": "--explicit-signed-char"
   },
   {
    "name": "ptyflush"
@@ -334,6 +341,15 @@
   },
   {
    "name": "ptypkt"
+  },
+  {
+   "name": "schedtest"
+  },
+  {
+   "name": "seltest"
+  },
+  {
+   "name": "scrsw"
   },
   {
    "name": "ptyrec"
@@ -420,6 +436,10 @@
    "name": "cryptoprobe"
   },
   {
+   "name": "fioctest",
+   "tu_list": "src/userland/fioctest/tu.list"
+  },
+  {
    "name": "sshd",
    "main": "src/userland/dropbear/svr-main.c",
    "tu_list": "src/userland/sshd/tu.list",
@@ -478,6 +498,9 @@
   },
   {
    "name": "tee"
+  },
+  {
+   "name": "nice"
   },
   {
    "name": "comm"
@@ -550,6 +573,34 @@
    "tu_list": "src/userland/cardtiles/tu.list"
   },
   {
+   "name": "cardplay",
+   "tu_list": "src/userland/cardplay/tu.list"
+  },
+  {
+   "name": "drywell",
+   "tu_list": "src/userland/drywell/tu.list"
+  },
+  {
+   "name": "cairn",
+   "tu_list": "src/userland/cairn/tu.list"
+  },
+  {
+   "name": "cardradio",
+   "tu_list": "src/userland/cardradio/tu.list"
+  },
+  {
+   "name": "cardusb",
+   "tu_list": "src/userland/cardusb/tu.list"
+  },
+  {
+   "name": "mp3play",
+   "tu_list": "src/userland/mp3play/tu.list"
+  },
+  {
+   "name": "tumble",
+   "tu_list": "src/userland/tumble/tu.list"
+  },
+  {
    "name": "gxbench",
    "tu_list": "src/userland/gxbench/tu.list"
   },
@@ -581,6 +632,13 @@
   },
   {
    "name": "fgxmon"
+  },
+  {
+   "name": "fsh",
+   "tu_list": "src/userland/fsh/tu.list",
+   "pack": true,
+   "flags": "-I src/userland/fsh",
+   "gen_deps": ["src/userland/fsh/*.h"]
   },
   {
    "name": "ftp",
@@ -1053,6 +1111,11 @@
    "tu_list": "src/userland/ws/term.list"
   },
   {
+   "name": "wslag",
+   "main": "src/userland/ws/lag.c",
+   "tu_list": "src/userland/ws/wsfake.list"
+  },
+  {
    "name": "wsfake",
    "main": "src/userland/ws/fake.c",
    "tu_list": "src/userland/ws/wsfake.list"
@@ -1223,6 +1286,10 @@
   {
    "src": "bin/wget.bin",
    "dst": "disk_src/bin/wget"
+  },
+  {
+   "src": "bin/fsh.bin",
+   "dst": "disk_src/bin/fsh"
   },
   {
    "src": "bin/zsh.bin",
@@ -1499,6 +1566,14 @@
   {
    "src": "src/userland/diff3/diff3.sh",
    "dst": "disk_src/bin/diff3"
+  },
+  {
+   "src": "bin/nice.bin",
+   "dst": "disk_src/bin/nice"
+  },
+  {
+   "src": "src/userland/nohup/nohup.sh",
+   "dst": "disk_src/usr/bin/nohup"
   },
   {
    "src": "src/userland/lddig/ld.so.conf.t",
@@ -1877,6 +1952,18 @@
    "dst": "disk_src/testbin/ptypkt"
   },
   {
+   "src": "bin/schedtest.bin",
+   "dst": "disk_src/testbin/schedtest"
+  },
+  {
+   "src": "bin/seltest.bin",
+   "dst": "disk_src/testbin/seltest"
+  },
+  {
+   "src": "bin/scrsw.bin",
+   "dst": "disk_src/testbin/scrsw"
+  },
+  {
    "src": "bin/ptyremote.bin",
    "dst": "disk_src/testbin/ptyremote"
   },
@@ -1985,6 +2072,10 @@
    "dst": "disk_src/testbin/cryptoprobe"
   },
   {
+   "src": "bin/fioctest.bin",
+   "dst": "disk_src/testbin/fioctest"
+  },
+  {
    "src": "bin/sshd.bin",
    "dst": "disk_src/usr/libexec/sshd"
   },
@@ -2038,7 +2129,7 @@
   },
   {
    "src": "bin/telnetd.bin",
-   "dst": "disk_src/testbin/telnetd"
+   "dst": "disk_src/usr/libexec/telnetd"
   },
   {
    "src": "bin/trunkfree.bin",
@@ -2093,6 +2184,86 @@
    "dst": "disk_src/usr/fgx/bin/cardtiles"
   },
   {
+   "src": "bin/cardplay.bin",
+   "dst": "disk_src/usr/fgx/bin/starfall"
+  },
+  {
+   "src": "src/userland/cardplay/starfall.dat",
+   "dst": "disk_src/usr/fgx/lib/shows/starfall.dat"
+  },
+  {
+   "src": "bin/cardplay.bin",
+   "dst": "disk_src/usr/fgx/bin/moonmere"
+  },
+  {
+   "src": "src/userland/cardplay/moonmere.dat",
+   "dst": "disk_src/usr/fgx/lib/shows/moonmere.dat"
+  },
+  {
+   "src": "bin/cardplay.bin",
+   "dst": "disk_src/usr/fgx/bin/genesis"
+  },
+  {
+   "src": "src/userland/cardplay/genesis.dat",
+   "dst": "disk_src/usr/fgx/lib/shows/genesis.dat"
+  },
+  {
+   "src": "bin/cardplay.bin",
+   "dst": "disk_src/usr/fgx/bin/tinband"
+  },
+  {
+   "src": "src/userland/cardplay/tinband.dat",
+   "dst": "disk_src/usr/fgx/lib/shows/tinband.dat"
+  },
+  {
+   "src": "bin/cardplay.bin",
+   "dst": "disk_src/usr/fgx/bin/pinwheel"
+  },
+  {
+   "src": "src/userland/cardplay/pinwheel.dat",
+   "dst": "disk_src/usr/fgx/lib/shows/pinwheel.dat"
+  },
+  {
+   "src": "bin/drywell.bin",
+   "dst": "disk_src/usr/fgx/bin/drywell"
+  },
+  {
+   "src": "src/userland/drywell/drywell.dat",
+   "dst": "disk_src/usr/fgx/lib/shows/drywell.dat"
+  },
+  {
+   "src": "bin/cairn.bin",
+   "dst": "disk_src/usr/fgx/bin/cairn"
+  },
+  {
+   "src": "src/userland/cairn/cairn.dat",
+   "dst": "disk_src/usr/fgx/lib/shows/cairn.dat"
+  },
+  {
+   "src": "bin/cardradio.bin",
+   "dst": "disk_src/usr/fgx/bin/cardradio"
+  },
+  {
+   "src": "bin/cardusb.bin",
+   "dst": "disk_src/usr/fgx/bin/cardusb"
+  },
+  {
+   "src": "bin/mp3play.bin",
+   "dst": "disk_src/usr/fgx/bin/mp3play"
+  },
+  {
+   "src": "src/userland/mp3play/moonmere.mp3",
+   "dst": "disk_src/usr/fgx/lib/shows/moonmere.mp3"
+  },
+  {
+   "src": "bin/tumble.bin",
+   "dst": "disk_src/usr/fgx/bin/tumble"
+  },
+  {
+   "src": "src/userland/tumble/tumble.dat",
+   "dst": "disk_src/usr/fgx/lib/shows/tumble.dat"
+  },
+  {
    "src": "bin/gxbench.bin",
    "dst": "disk_src/usr/fgx/bin/gxbench"
   },
@@ -2102,35 +2273,35 @@
   },
   {
    "src": "src/userland/cardshow/pics/sunset.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/sunset.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/sunset.pic"
   },
   {
    "src": "src/userland/cardshow/pics/cliffs.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/cliffs.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/cliffs.pic"
   },
   {
    "src": "src/userland/cardshow/pics/spring.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/spring.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/spring.pic"
   },
   {
    "src": "src/userland/cardshow/pics/wzo.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/wzo.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/wzo.pic"
   },
   {
    "src": "src/userland/cardshow/pics/night.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/night.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/night.pic"
   },
   {
    "src": "src/userland/cardshow/pics/nightwin.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/nightwin.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/nightwin.pic"
   },
   {
    "src": "src/userland/cardshow/pics/day.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/day.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/day.pic"
   },
   {
    "src": "src/userland/cardshow/pics/daywin.pic",
-   "dst": "disk_src/usr/fgx/lib/cardshow/daywin.pic"
+   "dst": "disk_src/usr/fgx/lib/shows/cardshow/daywin.pic"
   },
   {
    "src": "bin/cardcrypt.bin",
@@ -2183,6 +2354,10 @@
   {
    "src": "bin/ptyhog.bin",
    "dst": "disk_src/testbin/ptyhog"
+  },
+  {
+   "src": "bin/mkfs.bin",
+   "dst": "disk_src/sbin/mkfs"
   },
   {
    "src": "bin/fsck.bin",
@@ -2339,6 +2514,10 @@
   {
    "src": "bin/term.bin",
    "dst": "disk_src/usr/fgx/bin/term"
+  },
+  {
+   "src": "bin/wslag.bin",
+   "dst": "disk_src/testbin/wslag"
   },
   {
    "src": "bin/wsfake.bin",

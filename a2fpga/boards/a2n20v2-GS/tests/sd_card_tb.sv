@@ -18,9 +18,15 @@ module sd_card_tb;
   assign a2.phi0 = phi0, a2.phi1 = !phi0, a2.data_in_strobe = strobe;
 
   logic [7:0] rdata; logic rd_en, ports, sck, mosi, miso, cs_n;
+  // The card's memory: it takes four bytes when it likes.
+  logic dv, dt = 0; logic [31:0] dd; logic [7:0] got [0:262143]; int gn = 0; int slow = 0;
+  always @(posedge clk) begin
+    if (dv && dt) begin for (int k = 0; k < 4; k++) got[gn + k] = dd[8*k +: 8]; gn += 4; end
+    dt <= dv && !dt && $urandom_range(0, slow) == 0;
+  end
   // A millisecond is 1,000 clocks here, so that waiting is not what the run is made of.
   sd_card #(.MS(1000)) dut (.clk, .reset_n_i(rst_n), .system_reset_n_i(sys_n), .access_i(access), .a2bus_if(a2),
-    .data_o(rdata), .rd_en_o(rd_en), .ports_o(ports), .sd_clk_o(sck), .sd_cmd_o(mosi), .sd_dat0_i(miso), .sd_dat3_o(cs_n));
+    .data_o(rdata), .rd_en_o(rd_en), .ports_o(ports), .direct_valid_o(dv), .direct_data_o(dd), .direct_take_i(dt), .sd_clk_o(sck), .sd_cmd_o(mosi), .sd_dat0_i(miso), .sd_dat3_o(cs_n));
   sd_card_model card (.clk(sck), .cs_n, .mosi, .miso);
 
   int errors = 0, checks = 0; string now = "start";
@@ -82,6 +88,14 @@ module sd_card_tb;
     repeat (3) @(posedge clk);
     if (check) is(wrong, 0, $sformatf("wrong bytes of sector %0d", lba));
     is(ports, 0, "the ports after a sector");
+  endtask
+  task automatic direct(input int lba, input int n, input int good);   // good: how many get there
+    logic [7:0] st, q; int wrong = 0;
+    gn = 0; idx(16'h0509); wr(16'hC0BD, 8'(n)); command(lba, 8, st);
+    is(st[6], good != n, "a direct read's error"); is(gn, good * 512, "the bytes that got there");
+    for (int k = 0; k < gn; k++) if (got[k] !== card.mem[lba*512+k]) wrong++;
+    is(wrong, 0, $sformatf("wrong bytes of %0d sectors from %0d", n, lba)); is(ports, 0, "the ports after them");
+    idx(16'h0509); rd(16'hC0BD, q); is(q, 8'(n - good), "the sectors left");
   endtask
   function automatic [7:0] pat(int lba, int k, int v); return 8'(lba * 13 + k * 3 + (k >> 8) + v); endfunction
   task automatic write_sector(input int lba, input int v);
@@ -145,6 +159,16 @@ module sd_card_tb;
     for (int s = 61; s < 70; s++) read_sector(s, 1);
     now = "past the end"; command(5000, 1, st); is(st[6], 1, "the error"); idx(16'h0508); rd(16'hC0BD, q); is(q, 2, "the reason"); quiet(50); read_sector(3, 1);
     command(4095, 1, st); for (int k = 0; k < 512; k++) rd(16'hC0B2, q); quiet(300); read_sector(4094, 1);
+    now = "direct"; opened = card.reads_opened; t0 = clocks; direct(1000, 64, 64);
+    $display("direct: 64 sectors, %0d clocks each", (clocks - t0) / 64);
+    direct(1064, 1, 1); read_sector(1065, 1); direct(1066, 5, 5); is(card.reads_opened - opened, 1, "streams for all of it");
+    slow = 200; direct(1071, 9, 9); slow = 0; direct(30, 256, 256); write_sector(310, 5); direct(309, 3, 3);
+    is(ports, 0, "the ports"); quiet(500);
+    now = "direct, an error ahead"; read_sector(1200, 1); quiet(3000); slow = 400; card.spoil_read = 2; opened = card.reads_opened; direct(1201, 12, 12); slow = 0; is(card.reads_opened - opened, 1, "streams more"); quiet(100);
+    now = "direct, a spoiled sector"; read_sector(40, 1); card.spoil_read = 1; direct(1300, 4, 0); idx(16'h0508); rd(16'hC0BD, q); is(q, 5, "the reason"); quiet(100); direct(1300, 4, 4);
+    now = "direct, past the end"; direct(4090, 12, 6); quiet(300); direct(4090, 6, 6); read_sector(3, 1);
+    now = "direct, stopped"; idx(16'h0509); wr(16'hC0BD, 8'd200); idx(16'h0502); wr(16'hC0BD, 8'd9); for (int k = 0; k < 3; k++) wr(16'hC0BD, 0); wr(16'hC0BD, 8);
+    quiet(700); finish(1); gn = 0; quiet(500); is(gn, 0, "bytes after a finish"); read_sector(12, 1); direct(13, 2, 2);
     now = "a refused write"; card.refuse_write = 1; write_sector(800, 1); quiet(600); command(801, 2, st); is(st[6], 1, "the error");
     idx(16'h0508); rd(16'hC0BD, q); is(q, 6, "the reason"); card.refuse_write = 0; quiet(50); write_sector(801, 3); finish(1); written(801, 3);
     now = "refused, seen at a finish"; card.refuse_write = 1; write_sector(800, 1); finish(0); idx(16'h0507); rd(16'hC0BD, q); card.refuse_write = 0;

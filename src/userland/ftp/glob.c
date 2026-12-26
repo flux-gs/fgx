@@ -45,7 +45,7 @@ static char sccsid[] = "@(#)glob.c	5.7 (Berkeley) 12/14/88";
 #define	QUOTE 0200
 #define	TRIM 0177
 #define	eq(a,b)		(strcmp(a, b)==0)
-#define	GAVSIZ		(NCARGS/6)
+#define	GAVSIZ		128		/* FGX: upstream's NCARGS/6 is 3.4 KB of stack */
 #define	isdir(d)	((d.st_mode & S_IFMT) == S_IFDIR)
 
 static	char **gargv;		/* Pointer to the (stack) arglist */

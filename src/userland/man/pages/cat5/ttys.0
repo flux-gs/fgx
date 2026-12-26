@@ -46,6 +46,10 @@ VIRTUAL CONSOLES
      is not used: on a real IIgs keyboard it never reaches the
      handler that would see it.
 
+     The keys work while a program has the whole screen, too.  A
+     game waits until its console is shown again.  The programs in
+     the windows of workspace(1) go on.
+
      Turning a line "on" is not free.  Each costs one process slot
      for its getty and another for the session shell, so the
      shipped three-console configuration needs kernel.nproc to be

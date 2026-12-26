@@ -192,7 +192,8 @@ module top #(
     localparam SHADOW_WRITE_PORT = 5;   // The IIgs's writes to its screen memory
     localparam FB_WRITE_PORT     = 6;   // Text, pixel and tile writes
     localparam GLU_MEM_PORT      = 7;   // GLU write to sound memory
-    localparam NUM_PORTS         = 8;
+    localparam LIVING_PORT       = 8;   // The living layer, when nobody else asks
+    localparam NUM_PORTS         = 9;
 
     localparam PORT_ADDR_WIDTH = 21;
     localparam DATA_WIDTH = 32;
@@ -236,7 +237,8 @@ module top #(
             SHADOW_WORD_BASE,   // [4] Shadow read
             SHADOW_WORD_BASE,   // [5] Shadow write
             FB_WORD_BASE,       // [6] FB write
-            ENSONIQ_WORD_BASE   // [7] GLU write
+            ENSONIQ_WORD_BASE,  // [7] GLU write
+            21'h000000          // [8] living layer, absolute
         }),
         .CAS_LATENCY(2),
         .SETTING_REFRESH_TIMER_NANO_SEC(15000),
@@ -504,8 +506,43 @@ module top #(
         .a2bus_if(a2bus_if),
         .data_o(mcu_d_w),
         .rd_en_o(mcu_rd_w),
+        .sound_data_o(mcu_sound_d_w),
+        .sound_valid_o(mcu_sound_valid_w),
+        .sound_start_o(mcu_sound_start_w),
+        .sound_end_o(mcu_sound_end_w),
+        .sound_want_i(mcu_sound_want_w),
+        .sound_asked_o(mcu_sound_asked_w),
         .uart_tx_o(uart_tx),
         .uart_rx_i(uart_rx)
+    );
+
+    // Sound that the microcontroller makes, which is added to the rest further
+    // down.  Its samples are taken 44,100 times a second, at a pulse of the 27 MHz
+    // clock, two of this one's long.
+    wire [7:0] mcu_sound_d_w;
+    wire mcu_sound_valid_w, mcu_sound_start_w, mcu_sound_end_w;
+    wire mcu_sound_want_w, mcu_sound_asked_w;
+    wire signed [15:0] mcu_sound_l_w, mcu_sound_r_w;
+    wire clk_audio_process_pulse_w;
+    reg mcu_sound_pulse_r, mcu_sound_pulse_was_r;
+    reg mcu_sound_reset_r;
+    always @(posedge clk_logic_w) begin
+        mcu_sound_reset_r <= !device_reset_n_w || !system_reset_n_w;
+        mcu_sound_pulse_r <= clk_audio_process_pulse_w;
+        mcu_sound_pulse_was_r <= mcu_sound_pulse_r;
+    end
+    card_sound card_sound (
+        .clk(clk_logic_w),
+        .reset_i(mcu_sound_reset_r),
+        .data_i(mcu_sound_d_w),
+        .valid_i(mcu_sound_valid_w),
+        .start_i(mcu_sound_start_w),
+        .end_i(mcu_sound_end_w),
+        .want_o(mcu_sound_want_w),
+        .asked_i(mcu_sound_asked_w),
+        .sample_i(mcu_sound_pulse_r && !mcu_sound_pulse_was_r),
+        .left_o(mcu_sound_l_w),
+        .right_o(mcu_sound_r_w)
     );
 
     // The SD card, whose sectors go through two addresses that are the picture's
@@ -514,6 +551,9 @@ module top #(
     wire [7:0] sd_d_w;
     wire sd_rd_w;
     wire sd_ports_w;
+    wire sd_direct_w;                       // straight to the picture's memory
+    wire [31:0] sd_direct_d_w;
+    wire sd_direct_take_w;
     sd_card sd_card (
         .clk(clk_logic_w),
         .reset_n_i(device_reset_n_w),
@@ -523,6 +563,9 @@ module top #(
         .data_o(sd_d_w),
         .rd_en_o(sd_rd_w),
         .ports_o(sd_ports_w),
+        .direct_valid_o(sd_direct_w),
+        .direct_data_o(sd_direct_d_w),
+        .direct_take_i(sd_direct_take_w),
         .sd_clk_o(sd_clk),
         .sd_cmd_o(sd_cmd),
         .sd_dat0_i(sd_dat0),
@@ -576,6 +619,10 @@ module top #(
     wire [23:0] sg_mixes_w;
     wire [31:0] sg_clips_w;
     wire sg_split_w;              // $00F0 bit 0, from the register file
+    wire sg_turn_w;               // each oscillator's turn, for sound_wires
+    wire [4:0] sg_turn_osc_w;
+    wire signed [17:0] sg_turn_sound_w;
+    wire sg_turn_last_w;
     sound_glu #(
         .ENABLE(ENSONIQ_ENABLE),
         .MONO_MIX(ENSONIQ_MONO_MIX),
@@ -601,6 +648,10 @@ module top #(
         .glu_mem_if(mem_ports[GLU_MEM_PORT]),
         .doc_mem_if(mem_ports[DOC_MEM_PORT]),
         .glu_wq_drops_o(sg_wq_drops_w),
+        .turn_o(sg_turn_w),
+        .turn_osc_o(sg_turn_osc_w),
+        .turn_sound_o(sg_turn_sound_w),
+        .turn_last_o(sg_turn_last_w),
         .diag_fetches_o(sg_fetches_w),
         .diag_late_o(sg_late_w),
         .diag_mixes_o(sg_mixes_w),
@@ -661,7 +712,6 @@ module top #(
 
     localparam AUDIO_RATE = 44100;
     localparam AUDIO_BIT_WIDTH = 16;
-    wire clk_audio_process_pulse_w;
     audio_timing #(
         .CLK_RATE(27_000_000),
         .AUDIO_RATE(AUDIO_RATE)
@@ -719,6 +769,19 @@ module top #(
     // payload has settled before the toggle can be seen: the pixel side takes
     // the payload through the same two-stage chain as the toggle, and with
     // both changing on one edge it could catch some bits old and some new.
+    // The microcontroller's sound joins here, past the filter, which is for the
+    // Ensoniq's.  It changes just after one pulse and is taken at the next.
+    reg signed [15:0] mcu_sound_l_r, mcu_sound_r_r;
+    reg signed [15:0] audio_sum_l_r, audio_sum_r_r;
+    always @(posedge clk_audio_process_w) begin
+        mcu_sound_l_r <= mcu_sound_l_w;
+        mcu_sound_r_r <= mcu_sound_r_w;
+        audio_sum_l_r <= clamp16({{2{processed_audio_sample_word[0][15]}}, processed_audio_sample_word[0]} +
+            {{2{mcu_sound_l_r[15]}}, mcu_sound_l_r});
+        audio_sum_r_r <= clamp16({{2{processed_audio_sample_word[1][15]}}, processed_audio_sample_word[1]} +
+            {{2{mcu_sound_r_r[15]}}, mcu_sound_r_r});
+    end
+
     reg [15:0] audio_sample_hold_r[1:0];
     reg audio_sample_toggle_r;
     reg audio_sample_pending_r;
@@ -729,8 +792,8 @@ module top #(
             audio_sample_toggle_r <= 1'b0;
             audio_sample_pending_r <= 1'b0;
         end else if (clk_audio_process_pulse_w) begin
-            audio_sample_hold_r[0] <= processed_audio_sample_word[0];
-            audio_sample_hold_r[1] <= processed_audio_sample_word[1];
+            audio_sample_hold_r[0] <= audio_sum_l_r;
+            audio_sample_hold_r[1] <= audio_sum_r_r;
             audio_sample_pending_r <= 1'b1;
         end else if (audio_sample_pending_r) begin
             audio_sample_toggle_r <= ~audio_sample_toggle_r;
@@ -814,6 +877,7 @@ module top #(
         .fb_read_port(mem_ports[FB_READ_PORT]),
         .layer0_port(mem_ports[LAYER0_PORT]),
         .layer1_port(mem_ports[LAYER1_PORT]),
+        .living_port(mem_ports[LIVING_PORT]),
         .hdmi_cx(hdmi_x),
         .hdmi_cy(hdmi_y),
         .r_o(indexed_r_w),
@@ -825,8 +889,15 @@ module top #(
         .write_drops_o(indexed_write_drops_w),
         .late_lines_o(indexed_late_w),
         .ports_idle_o(indexed_fb_ports_idle_w),
+        .direct_valid_i(sd_direct_w),
+        .direct_data_i(sd_direct_d_w),
+        .direct_take_o(sd_direct_take_w),
         .sound_diag_i({sg_mixes_w, sg_clips_w, sg_wq_drops_w, sg_late_w, sg_fetches_w}),
-        .sound_split_o(sg_split_w)
+        .sound_split_o(sg_split_w),
+        .turn_i(sg_turn_w),
+        .turn_osc_i(sg_turn_osc_w),
+        .turn_sound_i(sg_turn_sound_w),
+        .turn_last_i(sg_turn_last_w)
     );
 
     wire [7:0] mirror_r_w;

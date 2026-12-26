@@ -2,10 +2,11 @@
 // a picture, with the text over it if a program asks and a pointer over all.
 //
 // Everything is a palette index until the last stage, which looks it up in a
-// 256-entry RGB444 palette.  A text cell is one SDRAM word: character,
+// 256-entry RGB444 palette, each hue of which the sound can make brighter or
+// darker (sound_wires.sv).  A text cell is one SDRAM word: character,
 // foreground and background palette index, and flags.  The picture (pages of
 // 640x360 at 2x or of 1280x720, tile layers, sprites) comes from card_layers;
-// a blitter fills and copies its pages.
+// a blitter fills and copies its pages; living.sv works on the living layer.
 
 module indexed_framebuffer_720p #(
     parameter bit ENABLE = 1'b1,
@@ -24,6 +25,7 @@ module indexed_framebuffer_720p #(
     parameter logic [20:0] MAP_B_BASE = 21'h0E0800,
     parameter logic [20:0] CELL_MAP_BASE = 21'h0E2000,
     parameter logic [20:0] CELL_BASE  = 21'h100000,
+    parameter logic [20:0] LIVE_BASE  = 21'h160000,
     // Identity reported through the register file.
     parameter logic [55:0] BUILD_BCD = 56'h0
 ) (
@@ -38,6 +40,7 @@ module indexed_framebuffer_720p #(
     mem_port_if.client fb_read_port,
     mem_port_if.client layer0_port,         // absolute addresses
     mem_port_if.client layer1_port,
+    mem_port_if.client living_port,
 
     input  logic [10:0] hdmi_cx,
     input  logic [9:0] hdmi_cy,
@@ -51,8 +54,15 @@ module indexed_framebuffer_720p #(
     output logic [7:0] write_drops_o,
     output logic [7:0] late_lines_o,
     output logic ports_idle_o,
+    input  logic direct_valid_i,          // the SD card's, as if through $C0B2:
+    input  logic [31:0] direct_data_i,    //   four bytes, the pointer at the first
+    output logic direct_take_o,
     input  logic [127:0] sound_diag_i,    // {mixes, clips, GLU drops, late, fetches}
-    output logic sound_split_o            // the card's DOC ignores $C03C-$C03F
+    output logic sound_split_o,           // the card's DOC ignores $C03C-$C03F
+    input  logic turn_i,                  // each oscillator's turn (doc5503.sv)
+    input  logic [4:0] turn_osc_i,
+    input  logic signed [17:0] turn_sound_i,
+    input  logic turn_last_i
 );
 
     localparam logic [15:0] CONTROL_ADDR     = 16'hC0B0;
@@ -79,6 +89,7 @@ module indexed_framebuffer_720p #(
     localparam logic [19:0] WIDE_LAST_BYTE    = 20'd921599;
     localparam logic [19:0] TILES_LAST_BYTE   = 20'd524287;
     localparam logic [19:0] MAP_LAST_BYTE     = 20'd8191;
+    localparam logic [19:0] LIVE_LAST_BYTE    = 20'd57599;
 
     // A text row is 160 words.
     function automatic logic [20:0] row_word_offset(input logic [8:0] row);
@@ -88,10 +99,10 @@ module indexed_framebuffer_720p #(
     // The row map (register file $0400-$043F): a ring row below 64 shows
     // the memory row its entry names; the rest show themselves.
     function automatic logic [7:0] map_row(
-        input logic [383:0] map,
+        input logic [5:0] entry,
         input logic [7:0] ring
     );
-        return (ring < 8'd64) ? {2'b00, map[ring[5:0]*6 +: 6]} : ring;
+        return (ring < 8'd64) ? {2'b00, entry} : ring;
     endfunction
 
     // Control: [7] enable, [6] test pattern, [5] display page,
@@ -185,13 +196,26 @@ module indexed_framebuffer_720p #(
     wire blitter_read_inflight_w;
     wire [3:0] blitter_packet_index_w;
     wire [2:0] text_over_w;
-    wire [2:0] stream_target_w;
+    wire [3:0] stream_target_w;
+    wire [15:0] places_w;
+    wire [20:0] probe_place_w;
+    wire [9:0] probe_w;
+    wire [7:0] hits_count_w, hits_data_w;
     // The text can be drawn on: in its own format, or over a picture.
     wire text_open_w = text_format_control_w || text_over_w[0];
     wire [2:0] text_mode_w = text_open_w ? MODE_TEXT : MODE_NO_TEXT;
     wire text_draw_page_w = text_format_control_w ? control_r[4] :
         text_over_w[2];
     logic [20:0] text_draw_base_r;
+
+    // The movable page: where it begins, in 8,192 words.
+    logic [20:0] from_place_r, to_place_r;
+    logic same_place_r;
+    always_ff @(posedge clk) begin
+        from_place_r <= {places_w[7:0], 13'd0} - PORT_BASE;
+        to_place_r   <= {places_w[15:8], 13'd0} - PORT_BASE;
+        same_place_r <= places_w[7:0] == places_w[15:8];
+    end
 
     // Where $C0B2 writes, registered: it settles long before the next write.
     logic [20:0] stream_base_r;
@@ -204,27 +228,35 @@ module indexed_framebuffer_720p #(
             stream_last_r <= TEXT_LAST_BYTE;
         end else begin
             case (stream_target_w)
-                3'd0: begin
+                4'd0: begin
                     stream_base_r <= (wide_r ?
                         (control_r[4] ? WIDE1_BASE : WIDE0_BASE) :
                         (control_r[4] ? PAGE1_BASE : PAGE0_BASE)) - PORT_BASE;
                     stream_last_r <= wide_r ? WIDE_LAST_BYTE : PAGE_LAST_BYTE;
                 end
-                3'd1: begin
+                4'd1: begin
                     stream_base_r <= TILE_BASE - PORT_BASE;
                     stream_last_r <= TILES_LAST_BYTE;
                 end
-                3'd6: begin
+                4'd6: begin
                     stream_base_r <= TILE2_BASE - PORT_BASE;
                     stream_last_r <= TILES_LAST_BYTE;
                 end
-                3'd4: begin
+                4'd4: begin
                     stream_base_r <= CELL_MAP_BASE - PORT_BASE;
                     stream_last_r <= 20'd98303;     // three of 1,024 rows of 32
                 end
-                3'd5: begin
+                4'd5: begin
                     stream_base_r <= CELL_BASE - PORT_BASE;
                     stream_last_r <= 20'hFFFFF;     // 1,024 of 1,024
+                end
+                4'd7: begin
+                    stream_base_r <= LIVE_BASE - PORT_BASE;
+                    stream_last_r <= LIVE_LAST_BYTE;
+                end
+                4'd8: begin
+                    stream_base_r <= to_place_r;
+                    stream_last_r <= 20'hFFFFF;
                 end
                 default: begin
                     stream_base_r <= (stream_target_w[0] ? MAP_B_BASE :
@@ -259,17 +291,40 @@ module indexed_framebuffer_720p #(
     wire [7:0] draw_rows_w;
     wire [7:0] cell_ring_row_w;
     wire regfile_fill_start_w;
-    wire [383:0] row_map_w;
+    wire [17:0] row_map_w;          // for a line, a fill and a cell
+    logic [8:0] fetch_memory_row_r;
+    logic [7:0] fill_ring_row_r;
+    logic [7:0] cell_ring_row_r;
     wire [15:0] regfile_fill_count_w;
 
     wire [11:0] pointer_x_w;
     wire [11:0] pointer_y_w;
     wire [1:0] pointer_ctl_w;
     wire [39:0] scrolls_w;
-    wire [4:0] layers_w;
+    wire [5:0] layers_w;
+    wire [37:0] page_at_w;
+    wire color_we_w;
     wire [39:0] window_w;
-    wire [71:0] cell_at_w;
-    wire [1:0] cells_w;
+    wire [74:0] cell_at_w;
+    wire [2:0] cells_w;
+    wire [31:0] line_at_w;
+    wire [3:0] lines_w;
+    wire live_w;
+    wire [7:0] live_edge_w;
+    wire wires_w;
+    wire [39:0] wave_w;
+    wire live_mat_we_w, live_react_we_w, live_emit_we_w, wire_we_w;
+    wire aim_we_w;
+    wire [6:0] aim_addr_w;
+    wire signed [11:0] aim_data_w;
+    wire [7:0] wave_addr_w;
+    wire signed [7:0] wave_sample_w;
+    wire layers_frame_w;
+    wire living_busy_w;
+    wire line_we_w;
+    wire line_color_we_w;
+    wire [8:0] line_addr_w;
+    wire [47:0] line_data_w;
     wire sprite_commit_w;
     wire pointer_we_w;
     wire sprite_we_w;
@@ -311,18 +366,40 @@ module indexed_framebuffer_720p #(
         .ext_format_o(regfile_ext_format_w),
         .fill_start_o(regfile_fill_start_w),
         .fill_count_o(regfile_fill_count_w),
+        .row_map_i({fetch_memory_row_r[5:0], fill_ring_row_r[5:0], cell_ring_row_r[5:0]}),
         .row_map_o(row_map_w),
         .text_over_o(text_over_w),
         .stream_target_o(stream_target_w),
+        .places_o(places_w),
         .pointer_x_o(pointer_x_w),
         .pointer_y_o(pointer_y_w),
         .pointer_ctl_o(pointer_ctl_w),
         .scrolls_o(scrolls_w),
         .layers_o(layers_w),
+        .page_at_o(page_at_w),
+        .color_we_o(color_we_w),
         .window_o(window_w),
         .cell_at_o(cell_at_w),
         .cells_o(cells_w),
+        .line_at_o(line_at_w),
+        .lines_o(lines_w),
+        .live_o(live_w),
+        .live_edge_o(live_edge_w),
+        .wires_o(wires_w),
+        .wave_o(wave_w),
+        .live_mat_we_o(live_mat_we_w),
+        .live_react_we_o(live_react_we_w),
+        .live_emit_we_o(live_emit_we_w),
+        .wire_we_o(wire_we_w),
+        .line_we_o(line_we_w),
+        .line_color_we_o(line_color_we_w),
+        .line_addr_o(line_addr_w),
+        .line_data_o(line_data_w),
         .sprite_commit_o(sprite_commit_w),
+        .probe_o(probe_place_w),
+        .probe_i(probe_w),
+        .hits_count_i(hits_count_w),
+        .hits_data_i(hits_data_w),
         .pointer_we_o(pointer_we_w),
         .sprite_we_o(sprite_we_w),
         .ram_addr_o(ram_addr_w),
@@ -345,12 +422,11 @@ module indexed_framebuffer_720p #(
     // the bus-to-queue path.  The ring row is registered first, so the
     // mode's row arithmetic starts from a register rather than from the
     // ring's compare and subtract.
-    logic [7:0] cell_ring_row_r;
     logic [7:0] cell_memory_row_r;
     logic [20:0] cell_word_address_r;
     always_ff @(posedge clk) begin
         cell_ring_row_r <= cell_ring_row_w;
-        cell_memory_row_r <= map_row(row_map_w, cell_ring_row_r);
+        cell_memory_row_r <= map_row(row_map_w[5:0], cell_ring_row_r);
         cell_word_address_r <= text_draw_base_r +
             row_word_offset({1'b0, cell_memory_row_r}) +
             {13'd0, regfile_cell_col_w};
@@ -371,7 +447,6 @@ module indexed_framebuffer_720p #(
     wire [7:0] fill_ring_row_w;
     wire [7:0] fill_rows_w;
     wire [7:0] fill_columns_w;
-    logic [7:0] fill_ring_row_r;
     logic [7:0] fill_memory_row_r;
     logic [20:0] fill_row_address_r;
 
@@ -386,7 +461,7 @@ module indexed_framebuffer_720p #(
 
     always_ff @(posedge clk) begin
         fill_ring_row_r <= fill_ring_row_w;
-        fill_memory_row_r <= map_row(row_map_w, fill_ring_row_r);
+        fill_memory_row_r <= map_row(row_map_w[11:6], fill_ring_row_r);
         fill_row_address_r <= text_draw_base_r +
             row_word_offset({1'b0, fill_memory_row_r});
     end
@@ -630,8 +705,14 @@ module indexed_framebuffer_720p #(
         wq_room_w && !framebuffer_write_request_w;
     assign fill_accept_w = fill_write_request_w && wq_room_w &&
         !framebuffer_write_request_w && !blitter_write_request_w;
+    // Taken in any case, or the SD card would wait for ever.
+    assign direct_take_o = direct_valid_i && wq_room_w &&
+        !register_write_w && !framebuffer_write_request_w &&
+        !blitter_write_request_w && !fill_write_request_w;
+    wire direct_push_w = direct_take_o && !blitter_command_mode_r &&
+        control_r[7] && (pixel_pointer_r <= stream_last_r);
     wire wq_push_w = cpu_wq_push_w || blitter_write_accept_w ||
-        fill_accept_w;
+        fill_accept_w || direct_push_w;
     wire [20:0] selected_word_addr_w =
         regfile_cell_we_w ? cell_word_address_r :
         stream_base_r + {3'd0, pixel_pointer_r[19:2]};
@@ -646,10 +727,11 @@ module indexed_framebuffer_720p #(
         fill_accept_w ? fill_address_w : selected_word_addr_w;
     wire [31:0] queued_write_data_w =
         blitter_write_accept_w ? blitter_write_data_w :
-        fill_accept_w ? fill_data_w : selected_write_data_w;
+        fill_accept_w ? fill_data_w :
+        direct_push_w ? direct_data_i : selected_write_data_w;
     wire [3:0] queued_write_byte_enable_w =
         blitter_write_accept_w ? blitter_write_byte_enable_w :
-        fill_accept_w ? 4'b1111 : selected_write_byte_enable_w;
+        fill_accept_w || direct_push_w ? 4'b1111 : selected_write_byte_enable_w;
 
     indexed_framebuffer_blitter #(
         .PAGE0_WORD_BASE(PAGE0_BASE - PORT_BASE),
@@ -665,12 +747,18 @@ module indexed_framebuffer_720p #(
             blitter_command_mode_r
         ),
         .wide_i(wide_r),
+        .from_place_i(from_place_r),
+        .to_place_i(to_place_r),
+        .same_place_i(same_place_r),
         .packet_reset_i(blitter_packet_reset_w),
         .packet_write_i(blitter_packet_write_w),
         .packet_data_i(a2bus_if.data),
         .command_write_i(blitter_command_write_w),
         .command_data_i(a2bus_if.data),
         .error_clear_i(blitter_error_clear_w),
+        .table_we_i(color_we_w),
+        .table_addr_i(ram_addr_w[7:0]),
+        .table_data_i(ram_data_w),
         .write_request_o(blitter_write_request_w),
         .write_word_address_o(blitter_write_word_address_w),
         .write_data_o(blitter_write_data_w),
@@ -776,6 +864,10 @@ module indexed_framebuffer_720p #(
                     end
                 endcase
             end
+
+            if (direct_push_w && control_r[3] &&
+                (pixel_pointer_r[19:2] != stream_last_r[19:2]))
+                pixel_pointer_r <= pixel_pointer_r + 20'd4;
 
             if (regfile_palette_we_w) begin
                 palette_write_index_r <= regfile_palette_index_w;
@@ -900,7 +992,6 @@ module indexed_framebuffer_720p #(
     // fetched text row is mapped onto the memory ring in FETCH_MAP and
     // through the row map in FETCH_ROW.
     logic [7:0] scroll_origin_active_r;
-    logic [8:0] fetch_memory_row_r;
     logic fetch_bank_r;
     logic [7:0] fetch_word_r;
     logic [20:0] fetch_addr_r;
@@ -1038,7 +1129,7 @@ module indexed_framebuffer_720p #(
     assign fb_read_port.burst8 = 1'b1;
     assign ports_idle_o = (fetch_state_r != FETCH_WAIT) &&
         !fetch_issue_w && !write_active_r && (wq_count_r == 0) &&
-        !blitter_busy_w && !blitter_read_accept_w && layers_idle_w;
+        !blitter_busy_w && !blitter_read_accept_w && layers_idle_w && !living_busy_w;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -1093,7 +1184,7 @@ module indexed_framebuffer_720p #(
                 FETCH_ROW: begin
                     // A text row through the row map (register file $0400).
                     fetch_memory_row_r <= {1'b0,
-                        map_row(row_map_w, fetch_memory_row_r[7:0])};
+                        map_row(row_map_w[17:12], fetch_memory_row_r[7:0])};
                     fetch_state_r <= FETCH_PREP;
                 end
                 FETCH_PREP: begin
@@ -1175,7 +1266,8 @@ module indexed_framebuffer_720p #(
         .WIDE0_BASE(WIDE0_BASE), .WIDE1_BASE(WIDE1_BASE),
         .TILE_BASE(TILE_BASE), .TILE2_BASE(TILE2_BASE),
         .MAP_A_BASE(MAP_A_BASE), .MAP_B_BASE(MAP_B_BASE),
-        .CELL_MAP_BASE(CELL_MAP_BASE), .CELL_BASE(CELL_BASE)
+        .CELL_MAP_BASE(CELL_MAP_BASE), .CELL_BASE(CELL_BASE),
+        .LIVE_BASE(LIVE_BASE)
     ) card_layers (
         .clk(clk),
         .clk_pixel(clk_pixel),
@@ -1184,6 +1276,7 @@ module indexed_framebuffer_720p #(
         .wide_i(display_config_active_r[0]),
         .page_i(display_config_active_r[4]),
         .layers_i(layers_w),
+        .page_at_i(page_at_w),
         .b_x_i(scrolls_w[9:0]),
         .b_y_i(scrolls_w[19:10]),
         .a_x_i(scrolls_w[29:20]),
@@ -1192,6 +1285,20 @@ module indexed_framebuffer_720p #(
         .a_average_i(cells_w[1]),
         .window_i(window_w),
         .cell_at_i(cell_at_w),
+        .wide_map_i(cells_w[2]),
+        .lines_i(lines_w[0]),
+        .line_at_i(line_at_w),
+        .sounding_i(lines_w[2]),
+        .still_i(lines_w[3]),
+        .wave_addr_o(wave_addr_w),
+        .wave_i(wave_sample_w),
+        .aim_we_i(aim_we_w),
+        .aim_addr_i(aim_addr_w),
+        .aim_data_i(aim_data_w),
+        .frame_o(layers_frame_w),
+        .line_we_i(line_we_w),
+        .line_addr_i(line_addr_w),
+        .line_data_i(line_data_w),
         .sprite_we_i(sprite_we_w),
         .sprite_addr_i(ram_addr_w),
         .sprite_data_i(ram_data_w),
@@ -1202,7 +1309,51 @@ module indexed_framebuffer_720p #(
         .hdmi_cy(hdmi_cy),
         .index_o(picture_index_w),
         .late_lines_o(late_lines_o),
-        .idle_o(layers_idle_w)
+        .idle_o(layers_idle_w),
+        .probe_i(probe_place_w),
+        .probe_o(probe_w),
+        .hits_addr_i(ram_addr_w[8:0]),
+        .hits_data_o(hits_data_w),
+        .hits_count_o(hits_count_w)
+    );
+
+    sound_wires sound_wires (
+        .clk(clk),
+        .rst_n(rst_n),
+        .start_i(hdmi_vblank_logic_w && !hdmi_vblank_logic_d_r),
+        .on_i(wires_w && mode_enable_o),
+        .sound_we_i(turn_i),
+        .sound_osc_i(turn_osc_i),
+        .sound_i(turn_sound_i),
+        .scan_i(turn_last_i),
+        .wire_we_i(wire_we_w),
+        .ram_addr_i(ram_addr_w[7:0]),
+        .ram_data_i(ram_data_w),
+        .aim_we_o(aim_we_w),
+        .aim_addr_o(aim_addr_w),
+        .aim_data_o(aim_data_w),
+        .wave_ctl_i(wave_w[39:32]),
+        .wave_mask_i(wave_w[31:0]),
+        .wave_addr_i(wave_addr_w),
+        .wave_o(wave_sample_w)
+    );
+
+    living #(.BASE(LIVE_BASE)) living (
+        .clk(clk),
+        .rst_n(rst_n),
+        .start_i(layers_frame_w),
+        .run_i(live_w && port_enable_i && mode_enable_o),
+        .edge_i(live_edge_w),
+        .busy_o(living_busy_w),
+        .mat_we_i(live_mat_we_w),
+        .react_we_i(live_react_we_w),
+        .emit_we_i(live_emit_we_w),
+        .ram_addr_i(ram_addr_w[7:0]),
+        .ram_data_i(ram_data_w),
+        .aim_we_i(aim_we_w && aim_addr_w[6:4] == 3'd3),
+        .aim_addr_i(aim_addr_w[3:0]),
+        .aim_data_i(aim_data_w),
+        .mem_if(living_port)
     );
 
     logic [25:0] pointer_shadow_r;  // {shape, show, y, x}
@@ -1236,14 +1387,88 @@ module indexed_framebuffer_720p #(
         };
     endfunction
 
-    logic [11:0] palette [0:255]
+    // The palette twice over: as it was written, in the low 12 bits, and from
+    // 256 on as it is shown, 6 bits of each color, made from it in every
+    // vertical blank with its hue's brightness.
+    logic [17:0] palette [0:511]
         /* synthesis syn_ramstyle="block_ram" */;
+    logic [17:0] palette_q_r;
 
-    logic [7:0] palette_init_index_r;
+    // c times 1 + gain/64, no more than 63.
+    logic signed [8:0] gains [0:15];        // -64 to 191: written in the blank's first lines
+    always_ff @(posedge clk)
+        if (aim_we_w && aim_addr_w[6:4] == 3'd1)
+            gains[aim_addr_w[3:0]] <= aim_data_w > 12'sd191 ? 9'sd191 :
+                aim_data_w < -12'sd64 ? -9'sd64 : aim_data_w[8:0];
+    logic gains_toggle_r;
+    always_ff @(posedge clk or negedge rst_n)
+        if (!rst_n) gains_toggle_r <= 1'b0;
+        else if (aim_we_w && &aim_addr_w) gains_toggle_r <= !gains_toggle_r;
+    (* syn_preserve = 1 *) logic gains_sync1_r, gains_sync2_r;
+    logic gains_seen_r;
+    logic tint_active_r;
+    logic [7:0] tint_index_r;
+    logic [2:0] tint_step_r;
+    logic [8:0] tint_gain_r;                // 1 + gain/64, in 1/64
+    logic [5:0] tint_color_r;
+    logic [14:0] tint_product_r;
+    logic [11:0] tint_base_r;
+    logic [17:0] tint_done_r;
+    wire [5:0] tint_capped_w = tint_product_r[14:12] != 3'd0 ? 6'd63 : tint_product_r[11:6];
+
+    // A color for each of 360 rows, shown in place of palette entry 0.
+    logic [11:0] line_colors [0:511]
+        /* synthesis syn_ramstyle="block_ram" */;
+    logic [11:0] line_color_q_r, line_color_r;
+    logic line_colors_s1_r, line_colors_r, index_zero_s6_r;
+    always_ff @(posedge clk)
+        if (line_color_we_w) line_colors[line_addr_w] <= line_data_w[11:0];
+    always_ff @(posedge clk_pixel) begin
+        {line_colors_r, line_colors_s1_r} <= {line_colors_s1_r, lines_w[1]};
+        line_color_q_r <= line_colors[pixel_y_p0_r[9:1]];
+        line_color_r <= line_color_q_r;
+        index_zero_s6_r <= pixel_index_s5_r == 8'd0;
+    end
+    function automatic [17:0] wide_rgb(input [11:0] c);
+        return {c[11:8], c[11:10], c[7:4], c[7:6], c[3:0], c[3:2]};
+    endfunction
+    wire [17:0] shown_rgb_w = line_colors_r && index_zero_s6_r ? wide_rgb(line_color_r) : palette_q_r;
+
+    logic [8:0] palette_init_index_r;
     logic palette_init_active_r;
     logic palette_toggle_sync1_r;
     logic palette_toggle_sync2_r;
     logic palette_toggle_seen_r;
+
+    // One write a clock: at power-on, a program's, or a color made for showing.
+    wire palette_busy_w = palette_init_active_r || palette_toggle_sync2_r != palette_toggle_seen_r;
+    wire [11:0] palette_first_w = initial_palette(palette_init_index_r[7:0]);
+    wire palette_we_w = palette_busy_w || (tint_active_r && &tint_step_r);
+    wire [8:0] palette_at_w = palette_init_active_r ? palette_init_index_r :
+        palette_busy_w ? {1'b0, palette_write_index_r} : {1'b1, tint_index_r};
+    wire [17:0] palette_in_w = palette_init_active_r ?
+        (palette_init_index_r[8] ? wide_rgb(palette_first_w) : {6'd0, palette_first_w}) :
+        palette_busy_w ? {6'd0, palette_write_data_r} : tint_done_r;
+    always_ff @(posedge clk_pixel) begin
+        if (palette_we_w) palette[palette_at_w] <= palette_in_w;
+        palette_q_r <= palette[tint_active_r ? {1'b0, tint_index_r} : {1'b1, pixel_index_s5_r}];
+        tint_product_r <= tint_color_r * tint_gain_r;
+        case (tint_step_r)
+            3'd1: begin
+                tint_base_r <= palette_q_r[11:0];
+                tint_gain_r <= 9'd64 + gains[tint_index_r[7:4]];
+            end
+            3'd2: tint_color_r <= {tint_base_r[11:8], tint_base_r[11:10]};
+            3'd3: tint_color_r <= {tint_base_r[7:4], tint_base_r[7:6]};
+            3'd4: begin
+                tint_color_r <= {tint_base_r[3:0], tint_base_r[3:2]};
+                tint_done_r[17:12] <= tint_capped_w;
+            end
+            3'd5: tint_done_r[11:6] <= tint_capped_w;
+            3'd6: tint_done_r[5:0] <= tint_capped_w;
+            default: ;
+        endcase
+    end
 
     logic mode_pixel_sync1_r;
     logic mode_pixel_sync2_r;
@@ -1326,7 +1551,6 @@ module indexed_framebuffer_720p #(
     logic active_s5_r;
     logic ready_s5_r;
 
-    logic [11:0] palette_rgb_s6_r;
     logic active_s6_r;
     logic ready_s6_r;
 
@@ -1446,11 +1670,14 @@ module indexed_framebuffer_720p #(
 
     always_ff @(posedge clk_pixel or negedge rst_n) begin
         if (!rst_n) begin
-            palette_init_index_r <= 8'd0;
+            palette_init_index_r <= 9'd0;
             palette_init_active_r <= 1'b1;
             palette_toggle_sync1_r <= 1'b0;
             palette_toggle_sync2_r <= 1'b0;
             palette_toggle_seen_r <= 1'b0;
+            {gains_sync1_r, gains_sync2_r, gains_seen_r, tint_active_r} <= 4'b0;
+            tint_index_r <= 8'd0;
+            tint_step_r <= 3'd0;
             mode_pixel_sync1_r <= 1'b0;
             mode_pixel_sync2_r <= 1'b0;
             config_toggle_sync1_r <= 1'b0;
@@ -1518,7 +1745,6 @@ module indexed_framebuffer_720p #(
             pixel_index_s5_r <= 8'd0;
             active_s5_r <= 1'b0;
             ready_s5_r <= 1'b0;
-            palette_rgb_s6_r <= 12'd0;
             active_s6_r <= 1'b0;
             ready_s6_r <= 1'b0;
             lookahead_cx_r <= 11'd0;
@@ -1569,15 +1795,25 @@ module indexed_framebuffer_720p #(
             palette_toggle_sync1_r <= palette_write_toggle_r;
             palette_toggle_sync2_r <= palette_toggle_sync1_r;
             if (palette_init_active_r) begin
-                palette[palette_init_index_r] <=
-                    initial_palette(palette_init_index_r);
-                if (palette_init_index_r == 8'hFF)
-                    palette_init_active_r <= 1'b0;
-                else
-                    palette_init_index_r <= palette_init_index_r + 8'd1;
-            end else if (palette_toggle_sync2_r != palette_toggle_seen_r) begin
-                palette[palette_write_index_r] <= palette_write_data_r;
+                palette_init_index_r <= palette_init_index_r + 9'd1;
+                if (&palette_init_index_r) palette_init_active_r <= 1'b0;
+            end else if (palette_toggle_sync2_r != palette_toggle_seen_r)
                 palette_toggle_seen_r <= palette_toggle_sync2_r;
+
+            // The colors as they are to be shown, 8 clocks each.
+            gains_sync1_r <= gains_toggle_r;
+            gains_sync2_r <= gains_sync1_r;
+            gains_seen_r <= gains_sync2_r;
+            if (gains_sync2_r != gains_seen_r) begin
+                tint_active_r <= 1'b1;
+                tint_index_r <= 8'd0;
+                tint_step_r <= 3'd0;
+            end else if (tint_active_r && !(&tint_step_r && palette_busy_w)) begin
+                tint_step_r <= tint_step_r + 3'd1;
+                if (&tint_step_r) begin
+                    tint_index_r <= tint_index_r + 8'd1;
+                    if (&tint_index_r) tint_active_r <= 1'b0;
+                end
             end
 
             lookahead_cx_r <= lookahead_cx_w;
@@ -1673,14 +1909,14 @@ module indexed_framebuffer_720p #(
             active_s5_r <= active_s4_r;
             ready_s5_r <= ready_s4_r;
 
-            palette_rgb_s6_r <= palette[pixel_index_s5_r];
             active_s6_r <= active_s5_r;
             ready_s6_r <= ready_s5_r;
 
             if (mode_pixel_sync2_r && active_s6_r && ready_s6_r) begin
-                r_o <= {palette_rgb_s6_r[11:8], palette_rgb_s6_r[11:8]};
-                g_o <= {palette_rgb_s6_r[7:4], palette_rgb_s6_r[7:4]};
-                b_o <= {palette_rgb_s6_r[3:0], palette_rgb_s6_r[3:0]};
+                // 4 bits made 6 and then 8 are the 4 bits twice.
+                r_o <= {shown_rgb_w[17:12], shown_rgb_w[15:14]};
+                g_o <= {shown_rgb_w[11:6], shown_rgb_w[9:8]};
+                b_o <= {shown_rgb_w[5:0], shown_rgb_w[3:2]};
             end else begin
                 r_o <= 8'd0;
                 g_o <= 8'd0;

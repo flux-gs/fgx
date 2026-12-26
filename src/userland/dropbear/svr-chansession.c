@@ -751,6 +751,8 @@ static int noptycommand(struct Channel *channel, struct ChanSess *chansess) {
 static int ptycommand(struct Channel *channel, struct ChanSess *chansess) {
 
 	pid_t pid;
+	int go[2];
+	char c;
 #if DO_MOTD
 	buffer * motdbuf = NULL;
 	int len;
@@ -766,17 +768,29 @@ static int ptycommand(struct Channel *channel, struct ChanSess *chansess) {
 		return DROPBEAR_FAILURE;
 	}
 	
+	/* FGX: the child begins when this process has closed the terminal.  If it
+	 * ended before that, this close would be the last one, and the last close
+	 * of a terminal waits in the kernel until all output is read:
+	 * from here, by the process that waits. */
+	if (pipe(go) < 0)
+		return DROPBEAR_FAILURE;
 #if DROPBEAR_VFORK
 	pid = vfork();
 #else
 	pid = fork();
 #endif
-	if (pid < 0)
+	if (pid < 0) {
+		close(go[0]);
+		close(go[1]);
 		return DROPBEAR_FAILURE;
+	}
 
 	if (pid == 0) {
 		/* child */
-		
+		close(go[1]);
+		read(go[0], &c, 1);
+		close(go[0]);
+
 		TRACE(("back to normal sigchld"))
 		/* Revert to normal sigchld handling */
 		if (signal(SIGCHLD, SIG_DFL) == SIG_ERR) {
@@ -854,6 +868,8 @@ static int ptycommand(struct Channel *channel, struct ChanSess *chansess) {
 		addchildpid(chansess, pid);
 
 		close(chansess->slave);
+		close(go[0]);
+		close(go[1]);
 		channel->writefd = chansess->master;
 		channel->readfd = chansess->master;
 		/* don't need to set stderr here */

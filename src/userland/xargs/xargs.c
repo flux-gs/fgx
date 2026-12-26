@@ -8,12 +8,9 @@
  *   FGX changes are BSD-2-Clause (see LICENSE / docs/PROVENANCE.md).
  *
  * vendor/2.11BSD/usr/usr.bin/xargs/xargs.c, verbatim below this comment
- * except that the command line may take ARG_MAX / 2 rather than ARG_MAX - 4K.
- * ARG_MAX is NCARGS, 5120 on 2.11BSD, which left 1K for arguments and 4K for
- * the environment; FGX's NCARGS is 768, where the subtraction goes negative
- * and every run ended "insufficient space for command".  Half of it keeps
- * room for the environment in the same spirit.  And exec(2) takes no more
- * than MAXARG arguments, however short, so a batch holds no more either.
+ * except that the command line may take ARG_MAX / 2 rather than ARG_MAX - 4K,
+ * and a batch MAXARG arguments, however short: the pointers count in FGX's
+ * ARG_MAX, and the environment needs the rest.
  */
 /*-
  * Copyright (c) 1990, 1993
@@ -82,7 +79,7 @@ extern int optind;
  */
 
 #define ARG_MAX NCARGS
-#define MAXARG  16              /* exec(2): LSARGV_MAX, far/loader.s */
+#define MAXARG  (ARG_MAX / 4 / sizeof(char *))
 
 int tflag, rval;
 

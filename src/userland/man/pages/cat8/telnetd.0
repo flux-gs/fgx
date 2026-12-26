@@ -52,7 +52,7 @@ DESCRIPTION
      of the pseudo-terminal and closes the connection.
 
 FILES
-     /testbin/telnetd    the server; see BUGS
+     /usr/libexec/telnetd  the server
      /bin/login          run on the slave side
      /dev/pty[p-s]?      master sides, tried in order
      /dev/tty[p-s]?      slave sides
@@ -77,9 +77,6 @@ BUGS
      Some TELNET commands are only partially implemented, and the
      terminal type name is truncated to 40 characters, as in
      2.11BSD.
-
-     Telnetd is staged as /testbin/telnetd, which is not on the
-     default path.
 
 
 

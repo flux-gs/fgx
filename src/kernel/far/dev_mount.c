@@ -82,9 +82,11 @@ extern int  vfs_select();
  * that must be TRANSLATED -- it is one that must be COMPLETE, and the core
  * completes each iov_base from the caller's bank before calling.
  *
- * THE COUNT WINS OVER THE ERRNO when both are present.  A transfer that moved
- * bytes and then failed must report the bytes: the bytes are gone from the
- * source and an errno loses them (2.11BSD rwuio's setjmp arm).
+ * THE COUNT WINS OVER AN INTERRUPTION, AND ONLY OVER THAT.  A transfer that
+ * moved bytes and was then interrupted reports the bytes (2.11BSD rwuio's
+ * setjmp arm; Reno's write(), `auio.uio_resid != cnt && (error == ERESTART ||
+ * error == EINTR || error == EWOULDBLOCK)').  Any other error is the answer,
+ * whatever moved before it: a disk that filled up half way says ENOSPC.
  *
  * Returns the count (>= 0), or -errno.  The two cannot collide: no errno is 0
  * and no count is negative -- the core refuses totals past 32767.
@@ -100,11 +102,9 @@ struct uio *uio;
 
     cnt = 0;
     error = rwuio(pid, fd, uio, &cnt);
-    if (cnt > 0)
-        return (cnt);
-    if (error)
+    if (error && (cnt == 0 || (error != EINTR && error != EWOULDBLOCK)))
         return (-error);
-    return (0);
+    return (cnt);
 }
 
 

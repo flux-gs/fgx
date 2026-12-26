@@ -66,7 +66,8 @@ import sys
 ORDER = ('net', 'serial', 'bpf', 'ramdisk', 'pty',
          'vfs', 'ufs', 'ufsprobe', 'ufsdir', 'prodos', 'prodosw', 'cda',
          'sscon', 'klog', 'fpsim', 'ld', 'isofs', 'mem', 'nfs', 'a2fcon',
-         'mouse', 'random', 'cardmcu')
+         'mouse', 'random', 'cardmcu', 'conmouse')
+# conmouse (the console's mouse) appended last, so nothing placed moves.
 # cardmcu (/dev/crypto) appended last, so nothing placed moves.
 # random (/dev/random) appended last, so nothing placed moves.
 # mouse (/dev/mouse) appended last, so nothing placed moves.
@@ -103,7 +104,9 @@ ORDER = ('net', 'serial', 'bpf', 'ramdisk', 'pty',
 # bank would have crowded out the drivers still to migrate and then overflowed
 # anyway, which is the exact failure this comment already warned about.
 OWN_BANK = {'vfs': 1, 'ufs': 2, 'ufsprobe': 3, 'ufsdir': 4, 'prodos': 5,
-            'prodosw': 6, 'isofs': 7, 'nfs': 13}
+            'prodosw': 6, 'isofs': 7, 'nfs': 13, 'conmouse': 4}
+# conmouse is behind ufsdir, which is always loaded and leaves a quarter of its bank:
+# the shared bank has 1 KB left.
 # nfs is ordinal 13, for isofs's reason; 8 to 12 are the network stack's
 # (tools/build_bsdnet.py).
 # isofs is ordinal 7, for prodos's reason: a filesystem is most of a bank, and

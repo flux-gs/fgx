@@ -124,6 +124,8 @@ mod_init        MX      %00
                 BRA     @mi_out
 @mi_mode        JSR     _A2_Tables              ; _A2_Cells's lookups
                 JSR     _A2_Setup               ; palette, mode, a clear page
+                JSR     _A2_SetOrigin           ; 0: only Apple Reset clears the
+                                                ;   card's, and a restart is none
                 JSR     _A2_MapInit             ; the row map, identity
                 JSR     _A2_Register
                 BCS     @mi_up
@@ -413,11 +415,32 @@ _A2_Setup       MX      %00
                 DEY
                 BNE     @su_cells
                 STA     _a2Cells
+                JSR     _A2_Show
+                JMP     _A2_ClearPage
+
+;------------------------------------------------------------------------------
+; _A2_Show - the console's palette and mode, once the card has done what it was
+; told: the console begins, or takes the display back from a program that drew
+; on the card.  MX %00, DBR = this bank.
+;------------------------------------------------------------------------------
+_A2_Show        MX      %00
                 PHP
                 SEI
                 SEP     #$20
                 MX      %10
                 JSR     _A2_Unlock
+                PLP
+                MX      %00
+                LDX     #0
+@sh_wait        LDAL    A2F_GUARD
+                AND     #A2F_BUSY+$20
+                BEQ     @sh_still
+                DEX
+                BNE     @sh_wait
+@sh_still       PHP
+                SEI
+                SEP     #$20
+                MX      %10
                 LDA     #<A2F_R_PALETTE
                 STAL    A2F_IDXLO
                 LDA     #>A2F_R_PALETTE
@@ -486,7 +509,7 @@ _A2_Setup       MX      %00
                 STAL    A2F_CTL                 ;   drawn ($8B 80x45, $8F 160x45)
                 PLP                             ; interrupts back, MX %00
                 MX      %00
-                JMP     _A2_ClearPage
+                RTS
 
 ;------------------------------------------------------------------------------
 ; _A2_ClearPage - every cell of the page a space, color 7 on 0: one cell and
@@ -564,6 +587,7 @@ _A2_Register    MX      %00
                 STA     _a2Table+14
                 STA     _a2Table+17
                 STA     _a2Table+20
+                STA     _a2Table+26
                 LDA     _a2Cols
                 STA     _a2Table+21
                 LDA     _a2Rows
@@ -764,6 +788,18 @@ _A2_Cursor      MX      %00
                 LDA     #$01                            ; on, steady, block
 @cu_ctl         STAL    A2F_DATA                        ; CURSOR_CTL
                 PLP
+                RTL
+
+;------------------------------------------------------------------------------
+; _A2_Take - the display is the console's again (Con_CardVideo).  What it showed
+; is drawn by the caller.
+;------------------------------------------------------------------------------
+_A2_Take        MX      %00
+                PHB
+                PHK
+                PLB
+                JSR     _A2_Show
+                PLB
                 RTL
 
 ;------------------------------------------------------------------------------
@@ -1528,7 +1564,7 @@ _a2MsgTaken     ASC     'a2fcon: the console is already on another display',00
 
 ; The registration table (console_backend.s, Con_SetPrimary): seven routines,
 ; their bank bytes the assembled $05 until _A2_Register relocates them, then
-; the columns, the rows and the cell height.
+; the columns, the rows and the cell height, and an eighth routine.
 _a2Table        DA      _A2_RenderRow                   ; MODBANK-OK: written by _A2_Register under mod_init's bracket
                 DFB     ^_A2_RenderRow
                 DA      _A2_RenderCell
@@ -1546,6 +1582,8 @@ _a2Table        DA      _A2_RenderRow                   ; MODBANK-OK: written by
                 DFB     0                               ; +21 columns
                 DFB     0                               ; +22 rows
                 DFB     0                               ; +23 cell height
+                DA      _A2_Take                        ; +24
+                DFB     ^_A2_Take
 
 ; xterm's sixteen system colors as RGB444 ($0RGB): GB is the low byte, R the
 ; high.

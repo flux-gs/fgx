@@ -1,0 +1,30 @@
+{
+ "name": "fiocard",
+ "description": "FROM THE SD CARD TO THE CARD'S MEMORY (FIOCARD, mmc(4)): what it refuses, how far it gets, and moonmere(1) loading that way from a root on the SD card.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 60,
+ "command": "/testbin/fioctest; moonmere -q -t 2; S=OK; echo MO $S",
+ "console_cols": 160,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "no A2FPGA",
+   "too old",
+   "is not what",
+   "not enough"
+  ],
+  "screen_contains": [
+   "FIO GOOD",
+   "MO OK"
+  ]
+ },
+ "sd_card": true
+}

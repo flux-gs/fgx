@@ -1,0 +1,53 @@
+{
+ "name": "fgxtuser",
+ "description": "The fgxt account, fgx's twin with tcsh as its shell (uid 102, group staff, member of wheel, password `fgx', home /home/fgxt), logs in on a virtual console: getty, login(1), the password, and tcsh as the login shell.  It owns what it writes, login gave it SHELL, and it can su to root with root's password.",
+ "command": "pwd",
+ "raw_inject": [
+  [
+   300,
+   50,
+   2
+  ]
+ ],
+ "post_commands": [
+  "fgxt",
+  "fgx",
+  "id; pwd; echo hi > note; ls -l note",
+  "echo SH=$SHELL U=$USER",
+  "su root",
+  "fgx",
+  "id"
+ ],
+ "post_gap_frames": 900,
+ "exit_on_prompt": false,
+ "timeout_s": 360,
+ "memory_regions": [
+  {
+   "name": "vc1char",
+   "addr_hex": "030000",
+   "len": 2000,
+   "vcbank": 1
+  }
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "klog_region": "vc1char",
+  "klog_contains": [
+   "uid=102(fgxt) gid=10(staff)",
+   "/home/fgxt",
+   "-rw-r--r--  1 fgxt",
+   "SH=/bin/tcsh",
+   "uid=0(root)"
+  ],
+  "klog_lacks": [
+   "Login incorrect",
+   "You do not have permission to su root",
+   "Sorry",
+   "BAD SU",
+   "out of memory"
+  ]
+ }
+}

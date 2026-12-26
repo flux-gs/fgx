@@ -7,17 +7,15 @@
 ;==============================================================================
 _LS_DATA_DP     EQU     $B8                 ; DP byte: the task's data bank (fcc_runtime.s DP map)
 _LS_SETMASK     EQU     102                 ; SYS_SIGSETMASK
-_LS_ARGS_MAX    EQU     16                  ; MUST MATCH args_data.s ARGS_MAX
-_LS_ENV_MAX     EQU     256                 ; MUST MATCH args_data.s ARGS_ENV_MAX
-_LS_ENVV_MAX    EQU     32                  ; MUST MATCH args_data.s ARGS_ENVV_MAX
 
 ;------------------------------------------------------------------------------
 ; _libc_start - fill libc's argument, environment and signal cells.
 ; JSL'd by crt0 before it pushes anything, A = the offset of the program's
 ; _sig_tramp in segment 0 (the kernel delivers signals there).  After the JSL
 ; (3 bytes) and the PHP (1) the kernel's argv frame is at caller_S = S+4:
-; argc at caller_S+1, argv[i] at +3+2i, envp after argv's NULL.  MX %00 in
-; and out; RTL.
+; argc at caller_S+1, argv[i] at +3+4i, envp after argv's NULL.  argv and
+; environ are those two arrays where they lie, as in 2.11BSD's crt0
+; (usr/lib/libc/pdp/csu/crt0.s).  MX %00 in and out; RTL.
 ;------------------------------------------------------------------------------
                 FGX2_EXPORT _libc_start
 _libc_start     MX      %00
@@ -27,205 +25,56 @@ _libc_start     MX      %00
                 MX      %00
                 TSC
                 CLC
-                ADC     #4
-                STA     _ls_callerS
-
-                ; Zero output state.
-                STZ     args_argc
-                STZ     __progname
+                ADC     #4+1                    ; X = argc in the kernel's frame
+                TAX
+                LDAL    $000000,X
+                STA     args_argc
+                TXA
+                INC
+                INC
+                STA     args_argv               ; argv = &argv[0], in bank 0
+                STZ     args_argv+2
+                LDA     args_argc
+                INC
+                ASL
+                ASL
+                CLC
+                ADC     args_argv
+                STA     environ                 ; environ = &argv[argc + 1]
+                STZ     environ+2
                 LDA     #1
-                STA     args_optind                 ; BSD: optind starts at 1
+                STA     args_optind             ; BSD: optind starts at 1
                 STZ     args_optarg
                 STZ     args_optopt
-                ; Cache the DBR (the data bank holding args_env) so the
-                ; envp walk can stamp each environ entry's bank byte.  argv
-                ; needs no such value: its strings are all in bank 0.
-                STZ     _ls_dataBank
+                ; __progname = the last part of argv[0]: its bank-0 offset, in
+                ; a 2-byte cell.  Nothing dereferences it; err(3) takes the
+                ; name from args_argv[0].
+                STZ     __progname
+                LDX     args_argv
+                LDAL    $000000,X
+                BEQ     @ls_named               ; argc = 0
+                TAX
+@ls_base        STX     __progname
+@ls_name        LDAL    $000000,X
+                AND     #$00FF
+                BEQ     @ls_named
+                INX
+                CMP     #'/'
+                BNE     @ls_name
+                BRA     @ls_base                ; just past the '/'
+@ls_named       ; The task's data bank: for _libc_sigtramp (DP is per-task and
+                ; bank-free) and for libc's int->pointer conversions.
                 SEP     #$20
                 MX      %10
                 PHB
                 PLA
-                STA     _ls_dataBank
-                REP     #$20
-                MX      %00
-                LDX     #0
-@cs_zaL         STZ     args_argv,X
-                INX
-                INX
-                CPX     #4*_LS_ARGS_MAX
-                BCC     @cs_zaL
-
-                ; Read kernel argc from caller_S+1.
-                LDA     _ls_callerS
-                INC
-                TAX
-                LDAL    $000000,X
-                AND     #$00FF                      ; cap at 255
-                STA     _ls_kernArgc
-
-                ; Walk argv[i] for i = 0..kernArgc-1.  Copy each string into
-                ; and point args_argv[i] at it in the frame (only if
-                ; i < _LS_ARGS_MAX).
-                STZ     _ls_walkIdx
-@cs_walkL       LDA     _ls_walkIdx
-                CMP     _ls_kernArgc
-                BCS     @cs_walkDone
-
-                ; ptr_addr = caller_S + 3 + 2*walkIdx.
-                LDA     _ls_walkIdx
-                ASL
-                CLC
-                ADC     #3
-                CLC
-                ADC     _ls_callerS
-                TAX
-                LDAL    $000000,X                   ; A = argv[walkIdx] ptr
-                STA     _ls_strBank0Ptr
-
-                ; If walkIdx < _LS_ARGS_MAX, store a 4-byte char* (offset+bank)
-                ; into args_argv[walkIdx].
-                LDA     _ls_walkIdx
-                CMP     #_LS_ARGS_MAX
-                BCS     @cs_skipPtr
-                ASL                                 ; *4 (4-byte entries)
-                ASL
-                TAX
-                LDA     _ls_strBank0Ptr
-                STA     args_argv,X                 ; +0/+1 = the frame offset
-                STZ     args_argv+2,X               ; +2 = bank 0, +3 = pad
-                ; Track args_argc as the count of slots actually populated.
-                INC     args_argc
-
-                ; If this is argv[0], compute __progname = basename(argv[0]).
-                LDA     _ls_walkIdx
-                BNE     @cs_skipPtr
-                JSR     _ls_set_progname
-
-@cs_skipPtr     INC     _ls_walkIdx
-                JMP     @cs_walkL
-
-@cs_walkDone    ; T7-environ (E1): walk the envp table that follows argv's NULL
-                ; terminator (ptrs from caller_S + 5 + 2*kernArgc) and pack
-                ; each "NAME=VAL" string into args_env; an entry that would
-                ; not fit ends the walk (fail-soft).  The
-                ; block is double-NUL terminated for getenv's walker.
-                STZ     args_envc
-                STZ     _ls_envIdx
-                STZ     _ls_envOff
-@ce_L           LDA     _ls_kernArgc
-                CLC
-                ADC     _ls_envIdx
-                ASL
-                CLC
-                ADC     #5
-                CLC
-                ADC     _ls_callerS
-                TAX
-                LDAL    $000000,X                   ; A = envp[envIdx] ptr
-                BEQ     @ce_done                    ; NULL terminator
-                STA     _ls_strBank0Ptr
-                ; T7 E4: record this entry's args_env offset in the `environ`
-                ; vector BEFORE packing it (_ls_envOff still points at the
-                ; entry's first byte).  A slot written for an entry that then
-                ; fails to fit is harmless: @ce_done NUL-terminates at
-                ; _ls_envIdx, overwriting it.
-                LDA     _ls_envIdx
-                CMP     #_LS_ENVV_MAX
-                BCS     @ce_noVec                   ; vector full, keep packing
-                ASL                                 ; *4 (4-byte entries)
-                ASL
-                TAX
-                LDA     _ls_envOff
-                CLC
-                ADC     #args_env
-                STA     args_envv,X                 ; +0/+1 = offset
-                LDA     _ls_dataBank
-                STA     args_envv+2,X               ; +2 = bank, +3 = 0 (pad)
-@ce_noVec       JSR     _ls_copyToEnv             ; C=0 -> did not fit, stop
-                BCC     @ce_done
-                INC     _ls_envIdx
-                INC     args_envc
-                BRA     @ce_L
-@ce_done        ; terminating EMPTY string (the double NUL)
-                LDY     _ls_envOff
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     args_env,Y
-                REP     #$20
-                MX      %00
-                ; T7 E4: NULL-terminate the environ vector and publish it.
-                LDA     _ls_envIdx
-                CMP     #_LS_ENVV_MAX
-                BCC     @ce_vecOk
-                LDA     #_LS_ENVV_MAX              ; clamp: reserved last slot
-@ce_vecOk       ASL                                 ; *4
-                ASL
-                TAX
-                STZ     args_envv,X
-                STZ     args_envv+2,X
-                LDA     #args_envv                  ; environ = &args_envv[0]
-                STA     environ
-                LDA     _ls_dataBank
-                STA     environ+2
-                ; The task's data bank, which the walk above cached in
-                ; _ls_dataBank: for _libc_sigtramp (DP is per-task and
-                ; bank-free) and for libc's int->pointer conversions.
-                LDA     _ls_dataBank
-                STA     _fcc_dbr
-                SEP     #$20
-                MX      %10
                 STA     _LS_DATA_DP
                 REP     #$20
                 MX      %00
+                AND     #$00FF
+                STA     _fcc_dbr
                 PLP
                 RTL
-
-
-_ls_copyToEnv MX      %00
-                LDX     _ls_strBank0Ptr
-                LDY     _ls_envOff
-                SEP     #$20
-                MX      %10
-@cv_L           CPY     #_LS_ENV_MAX-2
-                BCS     @cv_nofit
-                LDAL    $000000,X
-                STA     args_env,Y
-                BEQ     @cv_done
-                INX
-                INY
-                BRA     @cv_L
-@cv_nofit       REP     #$20
-                MX      %00
-                CLC
-                RTS
-@cv_done        INY
-                REP     #$20
-                MX      %00
-                STY     _ls_envOff
-                SEC
-                RTS
-
-_ls_set_progname MX  %00
-                ; Default basename = the start of argv[0] in the frame.
-                LDA     _ls_strBank0Ptr
-                STA     _ls_baseOff
-                LDX     _ls_strBank0Ptr
-@pn_L           SEP     #$20
-                MX      %10
-                LDAL    $000000,X                   ; byte of argv[0], bank 0
-                REP     #$20
-                MX      %00
-                AND     #$00FF
-                BEQ     @pn_done
-                INX
-                CMP     #'/'
-                BNE     @pn_L
-                STX     _ls_baseOff               ; offset just past the '/'
-                BRA     @pn_L
-@pn_done        LDA     _ls_baseOff
-                STA     __progname
-                RTS
 
 ;------------------------------------------------------------------------------
 ; _libc_sigtramp - the fcc signal-handler adapter, reached by JML from the

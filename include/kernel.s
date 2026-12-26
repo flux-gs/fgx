@@ -293,7 +293,8 @@ TASK_STK_OVER_MIN EQU   CFG_KERNEL_STKOVER
 ; copying, and the switch rate is not something the eligibility predicate
 ; should have to model.  It is ALSO the anti-starvation bound -- a waiting task
 ; is delayed by at most this long, after which the resident is parkable
-; whatever it is doing.
+; whatever it is doing.  One that was just woken is not delayed at all
+; (Uimg_Evictable).
 ;
 ; IT IS PAID BY PROGRAMS THAT WAIT FOR EACH OTHER TOO, once a hand-over: a
 ; pipeline whose stacks overlap -- ssh, a terminal's window and the window
@@ -302,6 +303,8 @@ TASK_STK_OVER_MIN EQU   CFG_KERNEL_STKOVER
 ; quantum can always go.  A hand-over copies the live bytes alone, a thousand or
 ; two, which is a millisecond at 14 MHz and four at 2.8.
 TASK_STK_HOLD_TICKS EQU 3
+; A sleeper that has not run for this long is the first whose place is taken.
+TASK_STK_IDLE_TICKS EQU 120
 
 ; THE USER DIRECT PAGE RIDES WITH THE STACK.  A task's direct page is the
 ; first page of its stack reservation, immediately below TCB_StackBase
@@ -543,8 +546,9 @@ FCC_SFP_DP           EQU $BD              ; DP byte offset of _fcc_sfp (offset
                 DUM     0
 TCB_TaskID      DS      2               ; Unique task identifier
 TCB_Status      DS      2               ; Task status (see TASK_* constants)
-TCB_Priority    DS      1               ; Current priority (0-7)
-TCB_BasePriority DS     1               ; Base priority (for aging reset)
+TCB_Priority    DS      1               ; `p_pri': the lowest runs first (PWAKE,
+                                        ;   or PUSER and up; _SetPri)
+TCB_Nice        DS      1               ; `p_nice', -20 to 20, signed
 TCB_Flags       DS      2               ; Task flags (see TFLAG_*)
 
 TCB_StackBank   DS      2               ; Bank containing task stack
@@ -579,8 +583,9 @@ TCB_Stime       DS      4               ; ticks charged in system mode: u.u_ru.r
                                         ;   u-area (a far pointer through DP)
 TCB_CPUTime     DS      4               ; Total CPU time used (ticks)
 
-TCB_NextReady   DS      2               ; Next task in ready queue
-TCB_PrevReady   DS      2               ; Previous task in ready queue
+TCB_Cpu         DS      2               ; `p_cpu', 0 to 255: the ticks it ran, of
+                                        ;   which a fifth is forgotten a second
+TCB_RanTick     DS      2               ; low16 of _kSystemTicks when it was last chosen to run
 
 ; Multi-bank loader (Phase 2 slice 2.1): list of user-pool banks owned
 ; by this task.  Slot N = bank byte for segment N (0 = unused).  Filled
@@ -623,17 +628,6 @@ TCB_SigIgnore   EQU     TCB_MsgQCount   ; v1: 2-byte SIG_IGN mask (16 sigs).
                                         ;     Bit set = SIG_IGN; clear = SIG_DFL.
                                         ;     SYS_SIGNAL records disposition;
                                         ;     real delivery is slice-3+.
-TCB_StackHandle EQU     TCB_NextReady   ; vi-port slice 2: 4-byte MM handle to
-                                        ;     this task's bank-0 user stack
-                                        ;     pages.  $0000.0000 means "static
-                                        ;     allocation" (e.g. PID 1 init at
-                                        ;     $3100), skip DisposeHandle on
-                                        ;     Task_Free.  Overlays
-                                        ;     TCB_NextReady+TCB_PrevReady = 4
-                                        ;     bytes (v3 ready-queue, unused
-                                        ;     in v1 since the cooperative
-                                        ;     scheduler is queue #4 on the
-                                        ;     roadmap and not yet wired).
 TCB_FdTablePtr  EQU     TCB_CPUTime     ; Slice-3 B.2: 3-byte long ptr to this
                                         ;     task's fd table (Kmalloc'd in
                                         ;     M_FS, FS_MAX_FDS*3 bytes).  High
@@ -774,17 +768,12 @@ PIPE_BufSz      EQU     12              ; 2 B: CURRENT ring size (Stage P; init
 ; PRIORITY LEVELS
 ;==============================================================================
 
-PRIO_REALTIME   EQU     0               ; Highest: interrupt handlers, audio
-PRIO_SYSTEM     EQU     1               ; Kernel threads, critical services
-PRIO_HIGH       EQU     2               ; Interactive UI, input
-PRIO_ABOVE      EQU     3               ; Important user tasks
-PRIO_NORMAL     EQU     4               ; Default for user tasks
-PRIO_BELOW      EQU     5               ; Background processing
-PRIO_LOW        EQU     6               ; Batch jobs, maintenance
-PRIO_IDLE       EQU     7               ; Lowest: only when nothing else runs
-
-PRIO_COUNT      EQU     8               ; Number of priority levels
-PRIO_DEFAULT    EQU     PRIO_NORMAL     ; Default priority for new tasks
+; 2.11BSD's (h/param.h).  A process in its own code has PUSER and up, by what it
+; used and by its nice value; one that a wakeup made runnable has PWAKE until it
+; has been chosen.  Upstream gives each kind of sleep its own number below PUSER
+; (disk 20, socket and select 26, terminal 28, wait 30); here they share one.
+PWAKE           EQU     26              ; PSOCK
+PUSER           EQU     50
 
 ;==============================================================================
 ; SCHEDULER-STATE TABLE (cooperative multitasking)
@@ -1581,6 +1570,15 @@ LC_PROBE_TICKS  EQU     8
 ; Per-task cwd/name table total sizes = (NPROC+1)*stride, for pid 0..NPROC.
 ; Written mult-first so left-to-right evaluation = (NPROC+1)*stride WITHOUT
 ; parens (Merlin32 rejects '(' inside #{} immediate expressions).
+; select's marks, behind the scheduler table in the same block: a byte for each
+; descriptor of each process, 32 a process.  1: it had nothing to read when select
+; asked, and what it stands for noted who asked and has not said otherwise since,
+; so select does not ask it again (sched.s _Sel_Record).  A MARK'S OFFSET IN THE
+; BLOCK IS WHAT AN OBJECT NOTES where 2.11BSD's notes a `struct proc *'.  It is
+; never 0.
+SELQ_OFF        EQU     NPROC*SE_SIZE
+SELQ_BYTES      EQU     NPROC*32
+                ERR     SE_SIZE-32              ; a process's are its entry's size
 CWD_TBL_BYTES   EQU     NPROC*CWD_MAX+CWD_MAX
 NAME_TBL_BYTES  EQU     NPROC*PROC_NAME_MAX+PROC_NAME_MAX
 

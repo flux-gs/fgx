@@ -1,6 +1,7 @@
 # the login shells, getusershell(3): sshd(8) refuses any other
 /bin/sh
 /bin/csh
+/bin/fsh
 /bin/ksh
 /bin/tcsh
 /bin/zsh

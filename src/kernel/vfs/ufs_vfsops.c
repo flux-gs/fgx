@@ -969,8 +969,13 @@ int           waitfor;
             vflushbuf(ump->um_devvp, B_SYNC | B_STEP);
             return (-1);
         }
-        if (ufs_iflush1())
-            return (-1);
+        /* The walk is over every inode there is, each second, so only when one
+         * of this mount's was in use since the last that found nothing. */
+        if (mp->mnt_flag & MNT_TOUCHED) {
+            if (ufs_iflush1())
+                return (-1);
+            mp->mnt_flag &= ~MNT_TOUCHED;
+        }
         if (ump->um_sb.sb_fmod) {
             ump->um_sb.sb_fmod = 0;
             (void)ufs_sbupdate(ump->um_devvp, &ump->um_sb);

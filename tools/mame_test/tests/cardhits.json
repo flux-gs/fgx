@@ -1,0 +1,28 @@
+{
+ "name": "cardhits",
+ "description": "SPRITES THAT MEET ($0012 bit 7), by cardtiles(1) -c: the card finds which balls lie over each other, and those of different colors go on with each other's speed.  Runs for 10 seconds and says how often.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 60,
+ "command": "cardtiles -c -n 128 -t 10; S=OK; echo CH $S",
+ "console_cols": 160,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "too old",
+   "cardtiles: 0 times"
+  ],
+  "card_screen_min": 1,
+  "screen_contains": [
+   "CH OK",
+   "times two balls met"
+  ]
+ }
+}

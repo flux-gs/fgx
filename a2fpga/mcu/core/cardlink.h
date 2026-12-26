@@ -8,6 +8,9 @@
  *   frame, both ways:     $A5 lenlo lenhi payload(1..2048) crclo crchi
  *   event, to the card:   $5A type 7-bytes sum
  *
+ *   sound, to the card:   $C3 and 64 samples: left, right, 16 bits each
+ *   and from the card:    $C3, between frames: send a block
+ *
  * The CRC is CRC-16/CCITT-FALSE over the length and the payload; an event's ten
  * bytes add to 0 mod 256.
  */
@@ -25,11 +28,12 @@ extern "C" {
 #define CARDLINK_MAXPAYLOAD     2048
 #define CARDLINK_MAXFRAME       (CARDLINK_MAXPAYLOAD + 5)
 #define CARDLINK_EVENT          10      /* bytes in an event */
+#define CARDLINK_SOUND          0xc3    /* before a block, and to ask for one */
 #define CARDLINK_EVENT_MS       500     /* "I am here" is sent this often */
 
 #define CARDLINK_EV_HERE        0
 #define CARDLINK_EV_KEYBOARD    1
-#define CARDLINK_EV_MOUSE       2
+#define CARDLINK_EV_MOUSE       2       /* held (4 left, 2 middle, 1 right), right, down */
 
 #define CARDLINK_GOT_FRAME      1
 #define CARDLINK_GOT_EVENT      2
@@ -56,6 +60,49 @@ struct cardlink_rx {
         size_t used;                    /* of them, done with */
         uint8_t buf[CARDLINK_MAXFRAME];
 };
+
+/*
+ * What the card sends, before a receiver sees it: 1 if the byte is part of a frame, 0 if
+ * it is $C3 between frames, which asks for a block of sound.  A frame may hold any
+ * byte, so its length is followed; and its bytes come one behind the other, so after
+ * CARDLINK_GAP milliseconds without one what comes next begins anew.  Without that, a
+ * byte that was lost on the way would have the next frames taken for the rest of its
+ * frame, and their $C3 taken out of them.  Here, so that an interrupt has it at hand.
+ */
+#define CARDLINK_GAP            2
+
+struct cardlink_sift {
+        uint32_t when, left;
+        int state;                      /* 0 between frames; then what comes next */
+};
+
+static inline int
+cardlink_sift(struct cardlink_sift *s, uint8_t c, uint32_t ms)
+{
+        if (ms - s->when >= CARDLINK_GAP)
+                s->state = 0;
+        s->when = ms;
+        switch (s->state) {
+        case 0:
+                if (c == CARDLINK_SOUND)
+                        return 0;
+                s->state = c == 0xa5;
+                break;
+        case 1:
+                s->left = c;
+                s->state = 2;
+                break;
+        case 2:
+                s->left |= (uint32_t)c << 8;
+                s->state = s->left <= CARDLINK_MAXPAYLOAD ? 3 : 0;
+                s->left += 2;
+                break;
+        default:
+                if (--s->left == 0)
+                        s->state = 0;
+        }
+        return 1;
+}
 
 /* events: nonzero at the card's end, 0 at the far end, which gets none. */
 void cardlink_rx_init(struct cardlink_rx *rx, int events);

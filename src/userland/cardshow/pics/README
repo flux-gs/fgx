@@ -1,5 +1,5 @@
 The pictures cardshow(1) shows.  tools/mkcardpics.py makes the .pic files and
-describes their format; the build only copies them, to /usr/fgx/lib/cardshow.
+describes their format; the build only copies them, to /usr/fgx/lib/shows/cardshow.
 
 sunset.pic    Drawn by mkcardpics.py.
 

@@ -5,7 +5,15 @@
  "timeout_s": 60,
  "exit_on_prompt": false,
  "expect": {
-  "screen_contains": [ "PL1", "stack arena:", "BGOK" ],
-  "screen_lacks": [ "BRK", "PANIC", "no holder" ]
+  "screen_contains": [
+   "PL1",
+   "TIME COMMAND",
+   "BGOK"
+  ],
+  "screen_lacks": [
+   "BRK",
+   "PANIC",
+   "no holder"
+  ]
  }
 }

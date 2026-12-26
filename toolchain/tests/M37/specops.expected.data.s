@@ -40,6 +40,7 @@ _specops_bufbankp DS      192
 _specops_bufbankuse DS      96
 _specops_bufclock DS      2
 _specops_bufnogrow DS      1
+_specops_ndelwri DS      2
 nbufbank        DS      2
 buf             DS      2200
 bufshrink_sl_skip DS      48

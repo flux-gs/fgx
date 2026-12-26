@@ -22,6 +22,7 @@
  * get two program loads in progress at once.  The wait is a busy poll, so the
  * later one is runnable the whole time the earlier one loads. */
 #include <stdio.h>
+#include <sys/types.h>
 #include <sys/time.h>
 #include <sys/wait.h>
 #include <fgx.h>
@@ -66,6 +67,15 @@ char **argv;
         gettimeofday(&tv, (struct timezone *)0);
         if (tv.tv_sec > sec || (tv.tv_sec == sec && tv.tv_usec >= usec))
             break;
+        /* Asleep, not in a loop: two that wait here would share the processor,
+         * and which has it when its time comes would be chance. */
+        tv.tv_sec = sec - tv.tv_sec;
+        tv.tv_usec = usec - tv.tv_usec;
+        if (tv.tv_usec < 0) {
+            tv.tv_usec += 1000000L;
+            tv.tv_sec--;
+        }
+        select(0, (fd_set *)0, (fd_set *)0, (fd_set *)0, &tv);
     }
     if (tell) {
         late = (tv.tv_sec - sec) * 60L + (tv.tv_usec - usec) / 16667L;

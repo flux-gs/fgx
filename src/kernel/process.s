@@ -3473,6 +3473,19 @@ _evf_winClr     MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
+; _Scr_Give - the running task ends, or gives the screen back: _Scr_Release if
+; it has it, and nothing is kept for it on a console that is not shown.
+;------------------------------------------------------------------------------
+_Scr_Give       MX      %00
+                LDX     #SCR_EXIT
+_ktp135         JSL     KTTY_SCREEN
+                LDA     _screenOwner
+                EOR     _curTask
+                AND     #$00FF
+                BEQ     _Scr_Release
+                RTS
+
+;------------------------------------------------------------------------------
 ; _Scr_Release - the console takes the screen back from whoever has it.  MX %00,
 ; DBR = this bank, D = the kernel's page; clobbers A, X, Y.
 ;------------------------------------------------------------------------------
@@ -3619,11 +3632,7 @@ _Exit_Core      ENT
 _kfp013         JSL     KFAR_SOUND_EXIT         ; far bank; bank byte patched by Far_Init
                 ; If the dying task owns the SCREEN (SYS_SCREEN_CTL), restore the
                 ; console so a killed gfx tool doesn't leave it suspended.
-                LDA     _screenOwner            ; (0 likewise)
-                CMP     _curTask
-                BNE     @psx_noScr
-                JSR     _Scr_Release
-@psx_noScr
+                JSR     _Scr_Give
                 ;
                 ; Close every fd this task held.  Without this, any FCB the
                 ; task opened (e.g.
@@ -4626,7 +4635,6 @@ _waitpid_core   LDA     _curTask
                 LDA     _curTask
                 JSR     Task_Lookup                 ; X = our TCB offset = wait chan
                 TXA
-                LDX     #PRIO_NORMAL                 ; pri (reserved)
                 JSR     _sleep                       ; woken by a child's _exit / stop
                                                      ; C=1 -> a signal will act on
                                                      ; us: do NOT re-wait
@@ -4754,8 +4762,10 @@ _waitpid_WriteStatus MX %00
 ;------------------------------------------------------------------------------
 ; _Sys_Setpgid (#80) - setpgid(pid, pgid): place a task in a process group.
 ;
-; A = pid  (0 = the calling task), X = pgid (0 = use the (resolved) pid, i.e.
-; "make pid a group leader").  Sets SE_PGroup[pid] = pgid.  The shell uses this
+; A = pid  (0 = the calling task), X = pgid.  Sets SE_PGroup[pid] = pgid, and 0 is
+; no group, as in 2.11BSD's setpgrp() (sys/kern_prot.c, `p->p_pgrp = uap->pgrp'):
+; a task in none takes the first terminal it opens (_Se_TtyOpenPg).  POSIX's
+; setpgid(pid, 0), a group of its own, is libc's.  The shell uses this
 ; to put each job's tasks in their own group so signals (^C/^Z, kill -pgid) and
 ; the tty foreground-group gate target a whole job.
 ;
@@ -4898,9 +4908,7 @@ _Sys_Setpgid    ENT
                 STA     _spg_pid
 @spg_havePid    TXA
                 AND     #$00FF
-                BNE     @spg_havePgid
-                LDA     _spg_pid                    ; pgid 0 -> use pid
-@spg_havePgid   STA     _spg_pgid
+                STA     _spg_pgid
                 ; Validate the pid is a live task.
                 LDA     _spg_pid
                 JSR     Task_Lookup

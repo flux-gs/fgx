@@ -25,12 +25,12 @@
 ;=============================================================================
 ; pick_next - choose the highest-priority READY task.
 ;
-; "Highest priority" = lowest TCB_Priority value (PRIO_REALTIME=0 ..
-; PRIO_IDLE=7).  Ties round-robin: the scan starts at the slot after
-; _schedLastSlot and wraps, and only a strictly better priority replaces the
-; choice, so among equals the first one met wins.  A busy task that yields
-; therefore does not immediately win again, and a foreground command is not
-; starved by a background job in a lower slot.
+; "Highest priority" = lowest TCB_Priority value, 2.11BSD's p_pri.  Ties
+; round-robin: the scan starts at the slot after _schedLastSlot and wraps, and
+; only a strictly better priority replaces the choice, so among equals the first
+; one met wins.  A busy task that yields therefore does not immediately win
+; again, and a foreground command is not starved by a background job in a lower
+; slot.
 ;
 ; It is one pass, as 2.11BSD's swtch makes one pass over its run queue
 ; (sys/kern_synch.c: "search for highest-priority runnable process",
@@ -42,7 +42,8 @@
 ; choice.
 ;
 ; Out: C=1 + X = TCB byte offset (within the kernel bank) of the chosen task.
-;      C=0 if no task is READY.
+;      C=0 if no task is READY.  _pnNext = the best priority among the others
+;      that are READY, $FFFF when there is none.
 ; Caller MX %00.  Clobbers A, X, Y, _pnBestPri, _pnBest.  Runs DBR=kernel-bank.
 ;=============================================================================
 pick_next       MX      %00
@@ -50,6 +51,7 @@ pick_next       MX      %00
                 MX      %00
                 LDA     #$FFFF
                 STA     _pnBestPri
+                STA     _pnNext
                 LDA     _schedLastSlot          ; X = the slot after the last
                 INC                             ;   one scheduled, wrapped
                 CMP     #TASK_MAX_SLOTS
@@ -71,13 +73,19 @@ pick_next       MX      %00
                 LDA:    TCB_Priority,X
                 AND     #$00FF
                 CMP     _pnBestPri              ; strictly lower than best?
-                BCS     @pn_next
+                BCS     @pn_other
                 JSR     Uimg_CanRun             ; preserves X and Y
                 BCC     @pn_next
+                LDA     _pnBestPri
+                STA     _pnNext
                 LDA:    TCB_Priority,X
                 AND     #$00FF
                 STA     _pnBestPri
                 STX     _pnBest
+                BRA     @pn_next
+@pn_other       CMP     _pnNext
+                BCS     @pn_next
+                STA     _pnNext
 @pn_next        TXA
                 CLC
                 ADC     #TCB_SIZE
@@ -105,6 +113,66 @@ pick_next       MX      %00
                 RTS
 @pn_none        CLC
                 RTS
+
+;=============================================================================
+; _SetPri - 2.11BSD's setpri (sys/kern_synch.c):
+;
+;       p = (pp->p_cpu & 0377)/16;
+;       p += PUSER + pp->p_nice;
+;
+; The priority of a task in its own code: 30 to 85, so upstream's bound of 127
+; is never met.  Reno sets it at every fourth tick of the running process as
+; well (kern/kern_clock.c), and so does this, at the end of a quantum.
+;
+; In: X = TCB offset, kept.  Out: A = the priority.  MX %00, DBR = kernel bank.
+;=============================================================================
+_SetPri         MX      %00
+                LDA:    TCB_Cpu,X
+                LSR
+                LSR
+                LSR
+                LSR
+                SEP     #$20
+                MX      %10
+                CLC
+                ADC:    TCB_Nice,X
+                CLC
+                ADC     #PUSER
+                STA:    TCB_Priority,X
+                REP     #$20                    ; the high byte is 0 since the
+                MX      %00                     ;   shifts
+                RTS
+
+;=============================================================================
+; _SetRun - a sleeping task may run: 2.11BSD's setrun, and wakeup's copy of it
+; (sys/kern_synch.c).  It comes before every task that computes, with the
+; priority tsleep gave it (`p->p_pri = priority & PRIMASK').
+;
+; Upstream then asks whoever runs to give way, `runrun++': "Since curpri is a
+; usrpri, p->p_pri is always better than curpri."  So does this when an interrupt
+; woke it while a program ran.  A running task that did it by a system call of
+; its own keeps the rest of its quantum: it has mostly written to a pipe, a
+; terminal or a socket and is about to sleep, and a switch, which may move two
+; stacks, is dear here.
+;
+; In: X = TCB offset, kept, and Y.  Clobbers A.  MX %00, DBR = kernel bank.
+;=============================================================================
+_SetRun         ENT
+                MX      %00
+                LDA     #TASK_READY
+                STA:    TCB_Status,X
+                SEP     #$20
+                MX      %10
+                LDA     #PWAKE
+                STA:    TCB_Priority,X
+                REP     #$20
+                MX      %00
+                LDA    |_kCpState
+                BNE     @srn_done                ; not CP_USER
+                INC
+                STA     _kYieldReq
+                STAL    KFGX_YIELD_MIRROR
+@srn_done        RTS
 
 ;=============================================================================
 ; swtch - select the next task and make it current.
@@ -299,6 +367,9 @@ swtch_nosave    ENT
                 ; measured against that; _KcDp_Rest puts the picked task's back.
                 LDA     #FGX_STK_SWITCH+FCC_STK_FLOOR_MARGIN
                 STAL    $000000+FGX_DP_KERNELC+FCC_STKFLOOR_DP
+                LDA     #0                      ; `runrun = 0': the pick answers
+                STA     _kYieldReq              ;   every request made until now
+                STAL    KFGX_YIELD_MIRROR       ;   (2.11BSD swtch, kern_synch.c)
                 JSR     pick_next               ; C=1 + X=TCB off, or C=0
                 BCC     @sw_none
                 ; THE USER IMAGE: bring the chosen task's bytes back to its
@@ -315,6 +386,18 @@ swtch_nosave    ENT
                 ; the syscall boundary, and _Sys_Exit.  The heartbeat ISR sets
                 ; flags and calls _wakeup; it never switches.
                 JSR     Uimg_Ensure             ; preserves X
+                ; What a sleep's priority was for is done with, the choice and
+                ; the place in bank 0 (Uimg_Evictable): from here it is
+                ; `curpri = setpri(p)', which upstream does as the process goes
+                ; back to its own code (pdp/trap.c:378).  It has a quantum, or
+                ; one tick of it when another READY task is strictly better.
+                JSR     _SetPri                 ; preserves X
+                LDY     #QUANTUM_TICKS
+                DEC
+                CMP     _pnNext
+                BCC     @sw_quantum
+                LDY     #1
+@sw_quantum     STY     _kQuantum
                 LDA:    TCB_TaskID,X
                 AND     #$00FF
                 ; _kCurPid, NOT _curTask.  _curTask is now a per-page identity
@@ -324,6 +407,7 @@ swtch_nosave    ENT
                 ; the right pid; SWITCHING D IS THE ASSIGNMENT, and that
                 ; happens at the resume below.
                 STA     _kCurPid
+                STZ    |_kNoProc
                 ; The cwd rebase USED TO BE HERE and has moved to the resume,
                 ; below.  _fsCwdPtr is a DIRECT-PAGE cell, and at this point D
                 ; is still the OUTGOING task's kernel page -- so writing the
@@ -335,6 +419,8 @@ swtch_nosave    ENT
                 ; landed in the same directory.
                 LDA     #TASK_RUNNING
                 STA:    TCB_Status,X
+                LDA     _kSystemTicks
+                STA:    TCB_RanTick,X
                 ; seoff_in = (X - FGX_TASK_TBL_OFF) >> 1
                 TXA
                 SEC
@@ -419,6 +505,7 @@ swtch_nosave    ENT
                 ; runnable this is a benign 60 Hz wake-poll-sleep, not busy-spin.
 @sw_idle        LDA     #CP_IDLE                ; the tick that wakes us is idle
                 STA    |_kCpState
+                STA    |_kNoProc
                 CLI
                 WAI                             ; halt until the next IRQ
                 SEI
@@ -520,8 +607,8 @@ _Task_FirstRun  ENT
 ;=============================================================================
 ; _sleep - block the current task on a wait channel until _wakeup(chan).
 ;
-; In:  A = chan (16-bit, nonzero wait address), X = pri (BSD sleep priority —
-;      reserved; the task keeps its TCB_Priority for now).
+; In:  A = chan (16-bit, nonzero wait address).  BSD's second argument, the
+;      priority, is PWAKE for every sleep (_SetRun).
 ; Out: returns (CLI'd) when a _wakeup(chan) marks us READY and swtch reselects
 ;      us — i.e. resumes the caller's syscall right after its _sleep call.
 ;      C=1 means DO NOT LOOP: a signal is pending that will act on this task at
@@ -845,8 +932,7 @@ _wakeup         ENT
                 BNE     @wk_stale
                 LDA     #0
                 STA     [_schedTblPtr],Y        ; SE_WaitChan = 0 (no longer waiting)
-                LDA     #TASK_READY
-                STA:    TCB_Status,X
+                JSR     _SetRun
 @wk_stale       PLX
                 LDA     _wkChan
                 BRA     @wk_next
@@ -867,6 +953,9 @@ _wakeup         ENT
 ; something is running and making syscalls, and swtch's idle arm when
 ; everything is blocked -- which is exactly when a tty writer waiting on a slow
 ; device needs it and the syscall boundary will never come.
+;
+; The loop over all processes that schedcpu goes on with is the far bank's
+; (far/schedcpu.s).
 ;
 ; WHAT THIS DOES NOT DO, STATED RATHER THAN DISCOVERED: 2.11BSD writes
 ; `++runrun;  /* swtch at least once a second */' on the line before it re-arms
@@ -898,12 +987,8 @@ _Lbolt_Wake     ENT
                 LDA     _kLboltDue
                 BEQ     @lbw_none               ; the common path: 59 ticks in 60
                 STZ     _kLboltDue
-                DEC     _kLoadTick              ; vmmeter's `time.tv_sec % 5 == 0'
-                BNE     @lbw_wake               ;   (vm_sched.c:178)
-                LDA     #5
-                STA     _kLoadTick
-                JSR     _Vm_Loadav
-@lbw_wake       LDA     #WCHAN_LBOLT
+_kfp1191        JSL     KFAR_SCHEDCPU           ; schedcpu's loop, vmmeter's average
+                LDA     #WCHAN_LBOLT
                 JSR     _wakeup
                 SEC
                 RTS
@@ -937,10 +1022,18 @@ _Klog_Wake      ENT
 
 ;=============================================================================
 ; select(2)'s wake, 2.11BSD's (usr/sys/sys/sys_generic.c).  An object a select
-; found not ready holds that select's pid -- sb_sel in a socket buffer, t_rsel
+; found not ready holds that select's note -- sb_sel in a socket buffer, t_rsel
 ; and t_wsel in a tty, PTYR_SelR and PTYR_SelW in a pty pair -- and wakes that
 ; one process when it becomes ready.  A second selector on the same object is a
 ; collision: the object notes it, and its wake releases every select.
+;
+; UPSTREAM'S NOTE NAMES THE PROCESS; THIS ONE NAMES THE DESCRIPTOR TOO.  It is the
+; offset of the descriptor's mark (SELQ_OFF, kernel.s), 32 of them a process.  The
+; mark says that the object has nothing and holds this note, and select passes
+; over such a descriptor (_Sel_Scan) where upstream's selscan asks every one, each
+; time it is called and each time it wakes.  It goes, in _Sel_Waiting, when the
+; object wakes its selector and when another selector takes the note's place; and
+; when the descriptor is closed (fcb.s _Fcb_Free).
 ;
 ; _Sel_Wakeup - selwakeup(p, coll).
 ;
@@ -955,7 +1048,7 @@ _Klog_Wake      ENT
 ;                       p->p_flag &= ~P_SELECT;
 ;       }
 ;
-; In:  A = the recorded pid, 0 for none.  Y = non-zero for a collision.
+; In:  A = the note, 0 for none.  Y = non-zero for a collision.
 ; MX %00, the kernel's direct page, DBR the core bank.  Clobbers A/X/Y.  Masked
 ; for its length and restores the caller's mask: a tty reaches it from its
 ; receive interrupt.
@@ -974,12 +1067,11 @@ _Sel_Wakeup     ENT
                 JSR     _wakeup
 @swk_one        PLA
                 BEQ     @swk_out
-                JSR     _Sel_Waiting            ; X, Y for that pid
+                JSR     _Sel_Waiting            ; X, Y for that process
                 BCC     @swk_flag
                 LDA     #0
                 STA     [_schedTblPtr],Y        ; SE_WaitChan: not waiting
-                LDA     #TASK_READY
-                STA:    TCB_Status,X
+                JSR     _SetRun
                 BRA     @swk_out
 @swk_flag       TYA
                 SEC
@@ -995,18 +1087,18 @@ _Sel_Wakeup     ENT
 
 ; _Sel_Waiting - `p && p->p_wchan == (caddr_t)&selwait', the test an object
 ; makes of its recorded selector before another select takes its place.
-; In:  A = a pid, 0 for none.  Out: C=1 when that process sleeps in select.
+; In:  A = a note, 0 for none.  Out: C=1 when its process sleeps in select.
 ;      X = its task entry, Y = its SE_WaitChan, when A was not 0.
+; The note's mark goes, whichever it is: at worst select asks once too often.
 _Sel_Waiting    ENT
                 MX      %00
-                AND     #$00FF
+                CMP     #0
                 BEQ     @swt_no
-                DEC
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL                             ; (pid-1) * SE_SIZE
+                JSR     _Sel_Forget
+                TYA
+                AND     #$FFE0                  ; its process's first mark
+                SEC
+                SBC     #SELQ_OFF               ; (pid-1) * SE_SIZE
                 PHA
                 CLC
                 ADC     #SE_WaitChan
@@ -1026,6 +1118,55 @@ _Sel_Waiting    ENT
                 SEC
                 RTS
 @swt_no         CLC
+                RTS
+
+; _Sel_Record - what an object that is not ready notes for the select that asks
+; it, upstream's `sb->sb_sel = u.u_procp'.  With Y = 1, for reading, and when that
+; is all the select wants of the descriptor, its mark is set.  An object asks for
+; the note and stores it with its own wakeups held off, so none falls between.
+; Out: A = the note.  Clobbers X, Y.  Only within _Sel_Scan.
+                ERR     FS_MAX_FDS/33           ; 32 marks a process
+_Sel_Record     ENT
+                MX      %00
+                LDA     _selRow
+                CLC
+                ADC     _selFd
+                DEY
+                BNE     @srec_out
+                LDX     _selWanted
+                DEX
+                BNE     @srec_out
+                PHA
+                TAY
+                SEP     #$20
+                MX      %10
+                LDA     #1
+                STA     [_schedTblPtr],Y
+                REP     #$20
+                MX      %00
+                PLA
+@srec_out       RTS
+
+; _Sel_Forget - the mark that A, a note, names goes.  Y = A.  Clobbers A.
+_Sel_Forget     MX      %00
+                TAY
+                SEP     #$20
+                MX      %10
+                LDA     #0
+                STA     [_schedTblPtr],Y
+                REP     #$20
+                MX      %00
+                RTS
+
+; _Sel_Row - A = a pid -> A = the offset of its first mark.
+_Sel_Row        MX      %00
+                ASL
+                ASL
+                ASL
+                ASL
+                ASL
+                CLC
+                ADC     #SELQ_OFF-32
                 RTS
 
 ; _Sel_Mark - `u.u_procp->p_flag |= P_SELECT', before select's scan.
@@ -1078,83 +1219,6 @@ _Sys_ExecLoad   ENT
                 RTS
 
 _selColl        DS      2                       ; `nselcoll'
-
-;=============================================================================
-; _Vm_Loadav - 2.11BSD's load average, every five seconds: vmtotal()'s nrun
-; and loadav() (sys/vm_sched.c:191, :346).  Upstream's arithmetic is
-;
-;       avg[i] = (cexp[i] * (avg[i]-(n<<8)) + (((long)n)<<16)) >> 8;
-;
-; with avg and cexp scaled by 256.  Multiplied out, the numerator is
-; cexp*avg + 256*n*(256-cexp), and the second term is a multiple of 256, so
-; the shift gives exactly
-;
-;       avg[i] = ((cexp[i] * avg[i]) >> 8) + (256-cexp[i]) * n
-;
-; which is what this computes: one 8x16 multiply and no signed arithmetic.
-; nrun is the READY and RUNNING tasks.  Upstream also counts a sleep that is
-; not interruptible (`!(p->p_flag & P_SINTR)'); FGX records no such flag, so
-; a task blocked in the disk path is not counted.
-; In: MX %00, DBR = kernel bank.  Clobbers A, X, Y.
-;=============================================================================
-_Vm_Loadav      MX      %00
-                STZ     _lvN
-                LDX     #FGX_TASK_TBL_OFF
-                LDY     #TASK_MAX_SLOTS
-@lv_cnt         LDA:    TCB_Status,X
-                AND     #$00FF
-                CMP     #TASK_READY
-                BEQ     @lv_run
-                CMP     #TASK_RUNNING
-                BNE     @lv_next
-@lv_run         INC     _lvN
-@lv_next        TXA
-                CLC
-                ADC     #TCB_SIZE
-                TAX
-                DEY
-                BNE     @lv_cnt
-                LDX     #0                      ; i*2
-@lv_avg         STZ     _lvAcc                  ; acc = 0 (32 bits)
-                STZ     _lvAcc+2
-                LDA     _avenrun,X              ; m = avg[i] (32 bits)
-                STA     _lvM
-                STZ     _lvM+2
-                LDA     _lvCexp,X
-                STA     _lvC
-@lv_mul         LSR     _lvC                    ; next bit of cexp
-                BCC     @lv_shift
-                LDA     _lvAcc
-                CLC
-                ADC     _lvM
-                STA     _lvAcc
-                LDA     _lvAcc+2
-                ADC     _lvM+2
-                STA     _lvAcc+2
-@lv_shift       ASL     _lvM
-                ROL     _lvM+2
-                LDA     _lvC
-                BNE     @lv_mul
-                LDA     #256                    ; (256-cexp) * n
-                SEC
-                SBC     _lvCexp,X
-                TAY
-                LDA     _lvAcc+1                ; bytes 1-2: acc >> 8
-@lv_addn        CPY     #0
-                BEQ     @lv_store
-                CLC
-                ADC     _lvN
-                DEY
-                BRA     @lv_addn
-@lv_store       STA     _avenrun,X
-                INX
-                INX
-                CPX     #6
-                BCC     @lv_avg
-                RTS
-
-_lvCexp         DW      235,251,254             ; 256*exp(-1/12), -1/60, -1/180:
-                                                ;   upstream's 0353, 0373, 0376
 
 ;=============================================================================
 ; _Timer_WakeExpired - mark every task blocked on WCHAN_TIMER or WCHAN_SELECT
@@ -1245,8 +1309,7 @@ _Timer_WakeExpired MX   %00
                 TAY
                 LDA     #0
                 STA     [_schedTblPtr],Y
-                LDA     #TASK_READY
-                STA:    TCB_Status,X
+                JSR     _SetRun
 @tw_next        TXA
                 CLC
                 ADC     #TCB_SIZE
@@ -1271,17 +1334,13 @@ _Timer_WakeExpired MX   %00
 ;=============================================================================
 _Sys_Yield      ENT
                 MX      %00
-                ; P2': servicing a yield clears the resched request + its
-                ; userland mirror, so a safepoint that called SYS_YIELD here
-                ; doesn't also trip the dispatcher's F5 hook on the way out
-                ; (one swtch per request, not two).
-                LDA     #0
-                STA     _kYieldReq
-                STAL    KFGX_YIELD_MIRROR
+                ; Whoever runs next has a whole quantum (swtch).  So a program that
+                ; yields once a picture is never made to in the middle of one.
                 LDA     _curTask
                 AND     #$00FF
                 BEQ     @yld_ret                ; no user task (boot) — nop
                 JSR     Task_Lookup
+                JSR     _SetPri                 ; by what it has used until now
                 LDA     #TASK_READY
                 STA:    TCB_Status,X            ; stay runnable
                 SEI
@@ -1435,6 +1494,8 @@ _KcDp_Rest      ENT
                 MX      %00
 _kfp1104        JSL     KFAR_KCDP_REST
                 RTS
+_pnNext         DS      2                       ; pick_next: the best priority among
+                                                ; the READY tasks it did not choose
 _slpChan        DS      2                       ; _sleep wait channel stash
 _wkChan         DS      2                       ; _wakeup target channel
 _slpChanOf      DS      TASK_MAX_SLOTS*2        ; by pid-1: the channel each task
@@ -1463,17 +1524,14 @@ _vmSwtch        DS      4               ; v_swtch:   every swtch entry
 _vmSyscall      DS      4               ; v_syscall: every dispatcher entry
 _vmIntr         DS      4               ; v_intr:    every hardware IRQ
 _cp_time        DS      CPUSTATES*4     ; ticks charged per CP_* state
+_kNoProc        DW      0               ; `noproc': swtch has found nobody to run, and
+                                        ;   what it does meanwhile is charged to nobody
 _kCpState       DW      CP_SYS          ; the CP_* state the next tick goes to;
                                         ; the boot is system time
 ; struct loadavg (h/resource.h): 2.11BSD's `short avenrun[3]' scaled by 256,
 ; then fscale.  VM_LOADAVG copies all eight bytes.
 _avenrun        DW      0,0,0
                 DW      256                     ; fscale
-_kLoadTick      DW      5               ; lbolts until the next _Vm_Loadav
-_lvN            DS      2               ; _Vm_Loadav scratch: nrun,
-_lvC            DS      2               ;   cexp's remaining bits,
-_lvM            DS      4               ;   the shifted multiplicand,
-_lvAcc          DS      4               ;   and the product
 
 ;==============================================================================
 ; END sched.s

@@ -26,6 +26,10 @@ honoured at two boundaries and never inside the kernel:
   `_fcc_safepoint` (`toolchain/lib/fcc_runtime.s`), which makes `SYS_YIELD`.  This is what preempts a compute loop that makes no
   syscalls.
 
+A program that gives the CPU up by itself, with `yield()`, starts a new quantum for
+whoever runs next.  One that does so once a picture, when it has drawn and has only
+the display's blank to wait for, is not made to in the middle of drawing.
+
 A C tool built with safepoints loses the CPU on a quantum even in a tight
 loop; hand-written assembly that neither traps nor safepoints runs until it
 blocks.  Kernel sequences are never preempted, which is what keeps the kernel's
@@ -47,14 +51,49 @@ Blocking syscalls call `_sleep` (which calls `swtch`):
 - a **job-control stop** (SIGTSTP/SIGTTIN/SIGTTOU) -- switches away in
   `TASK_STOPPED`.
 
-Task selection (`pick_next`, `src/kernel/sched.s`) is a **two-pass scan** of
-the TCB table: pass 1 finds the lowest `TCB_Priority` among READY tasks, pass 2
-round-robins among the tasks at that priority starting after
-`_schedLastSlot`.  Both passes skip a task whose user stack bytes are parked
-and cannot be brought back right now (`Uimg_CanRun`).  There is no ready
-queue, and nothing sets a nonzero priority (TCBs are zeroed at alloc, there is
-no `setpriority`/`nice`, `vfork` copies the parent's 0), so selection is a flat
-round-robin.
+## Who runs next
+
+2.11BSD's rules (`sys/kern_synch.c`, `sys/kern_clock.c`), with its numbers: the
+lowest `TCB_Priority` runs.
+
+- **What a program has used counts against it.**  The heartbeat charges each tick
+  to the running task (`TCB_Cpu`, 0 to 255).  `_SetPri` makes the priority of it:
+  `PUSER` (50) + `TCB_Cpu`/16 + the nice value (`TCB_Nice`, -20 to 20), when a task
+  is chosen and when it has used up a quantum.
+- **It is forgotten.**  Once a second `_Schedcpu` (`src/kernel/far/schedcpu.s`) takes
+  three sixteenths off every task's `TCB_Cpu` and adds the nice value.  So of two
+  programs that compute, each gets half; one at nice 20 gets what the others leave;
+  and one at nice 0 is never left out.
+- **Who was waiting goes first.**  A task that a wakeup makes runnable (`_SetRun`) has
+  priority `PWAKE` (26), before any program that computes, until it has been chosen.
+  When an interrupt or the end of a sleep woke it, the running program gives way at its
+  next boundary (above).  When the running program did, by writing to a pipe, a terminal
+  or a socket, it keeps the rest of its quantum: mostly it is about to sleep, and a
+  switch is dear.  This last is FGX's own; 2.11BSD gives way there too.
+- **Equals take turns** of `QUANTUM_TICKS` (4, 67 ms), and a task gets one tick only
+  while another READY one is strictly better.
+
+`pick_next` (`src/kernel/sched.s`) is one pass over the TCB table, starting after
+`_schedLastSlot`.  It skips a task whose user stack bytes are parked and cannot be
+brought back right now (`Uimg_CanRun`).  There is no ready queue.
+
+A child starts with its parent's nice value and nothing charged.  Only root may lower
+a nice value; `windowserver` is set-user-ID for that alone and gives root up at once.
+
+## select
+
+`select` asks each descriptor whether it is ready, and one that is not notes who
+asked and wakes that process when it changes (2.11BSD `sys/sys_generic.c`,
+`selwakeup`).  FGX's note names the descriptor as well, and the kernel keeps a mark
+for each descriptor that has such a note out.  `select` passes over marked ones, so
+a program that waits on many pays for those with news: the check of a socket goes
+through the network code and takes most of a millisecond.  The mark goes when the
+object wakes its process, when another process's note takes the place of this one,
+and when the descriptor is closed (`_Sel_Record` and `_Sel_Waiting`, `src/kernel/sched.s`).
+
+A driver takes part by keeping what `KSVC_SELRECORD` gives it.  It then has to wake
+the note for EVERY change that makes it readable, a change of modes too, for it is
+not asked again.  One that keeps nothing is asked each time.
 
 ## Context switch (`swtch`)
 
@@ -194,7 +233,8 @@ same yield request as quantum expiry.
 ## Job control (BSD-shaped)
 
 - **`setpgid`** / **`getpgrp`** (`SYS_SETPGID` / `SYS_GETPGRP`) -- read/write
-  `SE_PGroup`; pid 0 = caller, pgid 0 = make the pid its own group leader.
+  `SE_PGroup`; pid 0 = caller, and pgid 0 is no group, as in 2.11BSD's
+  `setpgrp`; libc's `setpgid(pid, 0)` passes the pid.
 - **`tcsetpgrp` / `tcgetpgrp`** are the `TIOCSPGRP` / `TIOCGPGRP` ioctls,
   reading/writing the terminal's `TTY_FgPgrp`.
 - **`waitpid`** (`SYS_WAITPID`) with `WUNTRACED` reaps a ZOMBIE child or reports
@@ -251,8 +291,5 @@ FGX has **`fork`** (`SYS_FORK`, 2), **`vfork`** (`SYS_VFORK`, 46) and
 
 ## Unused definitions
 
-`include/kernel.s` still defines the `RQ_*` ready-queue struct and the
-`TCB_LastRun` / `TCB_NextReady` / `TCB_PrevReady` fields; no code uses them by
-those names.  `TCB_StackHandle` is an alias over the `TCB_NextReady` bytes, so
-do not resurrect the old fields.  `TCB_Priority` and `PRIO_*` are live but
-constant (see "Model" above).
+`include/kernel.s` still defines the `RQ_*` ready-queue struct and `TCB_PrevReady`;
+no code uses them.

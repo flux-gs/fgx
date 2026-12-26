@@ -240,7 +240,13 @@ module doc5503 #(
     // volume to these, so a loud mix is turned down before it is limited.
     output reg signed [23:0] left_sum_o,
     output reg signed [23:0] right_sum_o,
-    output reg signed [23:0] mono_sum_o
+    output reg signed [23:0] mono_sum_o,
+    // Each oscillator's turn: what it gives, 0 if it is halted; and the end of
+    // a scan of them all.
+    output reg turn_o,
+    output reg [4:0] turn_osc_o,
+    output reg signed [17:0] turn_sound_o,
+    output reg turn_last_o
 
 );
 
@@ -615,6 +621,10 @@ module doc5503 #(
             left_sum_o <= '0;
             right_sum_o <= '0;
             mono_sum_o <= '0;
+            turn_o <= 1'b0;
+            turn_osc_o <= '0;
+            turn_sound_o <= '0;
+            turn_last_o <= 1'b0;
             host_followup_r <= 1'b0;
             halt_zero_r <= 1'b0;
             halt_overflow_r <= 1'b0;
@@ -679,6 +689,8 @@ module doc5503 #(
         end else begin
 
             wave_rd_o <= '0;
+            turn_o <= 1'b0;
+            turn_last_o <= 1'b0;
 
             if (host_access_r) begin
                 host_request_pending_r <= 1'b1;
@@ -921,6 +933,7 @@ module doc5503 #(
             // Only copy the final values when processing the last channel (15)
             if (cycle_timer_r[3:0] == 4'hF) begin
                 diag_mixes_o <= diag_mixes_o + 24'd1;
+                turn_last_o <= 1'b1;
                 if (next_left_mix_r >= 24'sd262144 || next_left_mix_r < -24'sd262144 ||
                     next_right_mix_r >= 24'sd262144 || next_right_mix_r < -24'sd262144)
                     diag_clips_o <= diag_clips_o + 32'd1;
@@ -1080,6 +1093,9 @@ module doc5503 #(
                 ram_acc_we_r <= 1'b1;
                 ram_acc_din_r <= '0;
             end
+            turn_o <= 1'b1;
+            turn_osc_o <= curr_osc_r;
+            turn_sound_o <= '0;
             // When halted, skip OUT and return to IDLE state
             osc_state_r <= OSC_IDLE;
         end
@@ -1140,6 +1156,9 @@ module doc5503 #(
             automatic logic signed [8:0] vol_s = {1'b0, curr_vol_r};        // convert volume to signed (unsigned expanded)
             automatic logic signed [17:0] output_w = data_w * vol_s;        // output is waveform data * volume (signed * signed)
             curr_output_r <= output_w;                                      // store calculated output
+            turn_o <= 1'b1;
+            turn_osc_o <= curr_osc_r;
+            turn_sound_o <= output_w;
             channel_sum_r <= next_channel_r[curr_ca_w];                     // load channel accumulator
             
             // Always go to OSC_MIX from here except in the special case above

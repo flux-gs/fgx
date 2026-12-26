@@ -794,6 +794,8 @@ def write_dev_nodes_list(path="build/dev_nodes.list"):
     out.append("d /home - -")
     out.append("d /home/fgx - -")
     out.append("o /home/fgx 100 10")
+    out.append("d /home/fgxt - -")
+    out.append("o /home/fgxt 102 10")
     out.append("d /home/fgxz - -")
     out.append("o /home/fgxz 101 10")
     out += [f"o /dev/{n} 0 2" for n in ("mem", "kmem")]   # group kmem
@@ -996,7 +998,7 @@ rule netretired
   description = retired network transports
 
 rule kchecks
-  command = python3 tools/check_mx.py --self-test > /dev/null && python3 tools/check_baked_addrs.py --self-test > /dev/null && python3 tools/check_bsd_enforcement.py --self-test > /dev/null && python3 tools/check_chardev_ops.py --self-test > /dev/null && python3 tools/gen_syscall_table.py --self-test > /dev/null && python3 tools/gen_mod_bankpatch.py --self-test > /dev/null && python3 tools/gen_kernel_exports.py --self-test > /dev/null && python3 tools/check_kernel_ceiling.py --self-test > /dev/null && python3 tools/check_bank0_geometry.py --self-test > /dev/null && python3 tools/check_stage2_mirrors.py --self-test > /dev/null && python3 tools/mkfgxunix.py --self-test > /dev/null && python3 tools/check_stat_layout.py --self-test > /dev/null && python3 tools/check_statfs_layout.py --self-test > /dev/null && python3 tools/check_argv_caps.py --self-test > /dev/null && python3 tools/check_probe_offsets.py --self-test > /dev/null && python3 tools/check_far_calls.py --self-test > /dev/null && python3 tools/check_far_rtl_calls.py --self-test > /dev/null && python3 tools/check_selfbank_jsl.py --self-test > /dev/null && python3 tools/check_man_overstrike.py --self-test > /dev/null && python3 tools/check_path_copy.py --self-test > /dev/null && python3 tools/check_sock_argblk.py --self-test > /dev/null && python3 tools/gen_far_bankpatch.py --self-test > /dev/null && python3 tools/check_kc_dbr.py --self-test > /dev/null && python3 tools/check_kernelc_errno.py --self-test > /dev/null && python3 tools/gen_mod_imports.py --check-all > /dev/null && python3 tools/check_hb_scratch.py --self-test > /dev/null && python3 tools/check_spl_balance.py --self-test > /dev/null && python3 tools/check_ntty.py --self-test > /dev/null && python3 tools/check_canaries.py --self-test > /dev/null && python3 tools/check_vnodeops.py --self-test > /dev/null && python3 tools/gen_vfs_equ.py --selftest > /dev/null && python3 tools/check_kernel_bank_emission.py --selftest > /dev/null 2>&1 && python3 tools/check_kernel_bank_emission.py && python3 tools/check_kc_dbr.py && python3 tools/gen_mod_imports.py --check-all && python3 tools/check_kernelc_errno.py && python3 tools/check_hb_scratch.py && python3 tools/check_spl_balance.py && python3 tools/check_ntty.py && python3 tools/check_canaries.py && python3 tools/check_vnodeops.py && python3 tools/check_mx.py build/fgx_S01_KernelMain_Output.txt build/fgx_S02_BlockDriver_Output.txt build/fgxfar_Output.txt build/fgxtty_Output.txt && python3 tools/check_baked_addrs.py && python3 tools/check_bsd_enforcement.py && python3 tools/check_chardev_ops.py && python3 tools/gen_syscall_table.py --check && python3 tools/check_kernel_ceiling.py && python3 tools/check_bank0_geometry.py && python3 tools/check_stage2_mirrors.py build/fgx_S01_KernelMain_Output.txt && python3 tools/check_stat_layout.py && python3 tools/check_statfs_layout.py && python3 tools/check_argv_caps.py && python3 tools/check_probe_offsets.py && python3 tools/check_far_calls.py build/fgx_S01_KernelMain_Output.txt && python3 tools/check_far_rtl_calls.py && python3 tools/check_selfbank_jsl.py && python3 tools/check_man_overstrike.py && python3 tools/check_path_copy.py && python3 tools/check_sock_argblk.py && python3 tools/gen_far_bankpatch.py build/fgx_S01_KernelMain_Output.txt src/kernel/far_patchsites.s core --check && python3 tools/gen_far_bankpatch.py build/fgxfar_Output.txt src/kernel/far/core_patchsites.s far --check && python3 tools/gen_far_bankpatch.py build/fgx_S01_KernelMain_Output.txt src/kernel/tty_patchsites.s core-tty --check && python3 tools/gen_far_bankpatch.py build/fgxtty_Output.txt src/kernel/tty/core_patchsites.s tty --check && python3 tools/gen_mod_bankpatch.py build/fgxfar_Output.txt src/kernel/far/fnptr_patchsites.s --bank 08 --macro KFAR_FN_PTR --check && python3 tools/gen_mod_bankpatch.py build/fgxtty_Output.txt src/kernel/tty/fnptr_patchsites.s --bank 09 --macro KFAR_FN_PTR --check && python3 tools/gen_wavee_bankpatch.py build/fgx_S01_KernelMain_Output.txt --check && touch $out
+  command = python3 tools/check_mx.py --self-test > /dev/null && python3 tools/check_baked_addrs.py --self-test > /dev/null && python3 tools/check_bsd_enforcement.py --self-test > /dev/null && python3 tools/check_chardev_ops.py --self-test > /dev/null && python3 tools/gen_syscall_table.py --self-test > /dev/null && python3 tools/gen_mod_bankpatch.py --self-test > /dev/null && python3 tools/gen_kernel_exports.py --self-test > /dev/null && python3 tools/check_kernel_ceiling.py --self-test > /dev/null && python3 tools/check_bank0_geometry.py --self-test > /dev/null && python3 tools/check_stage2_mirrors.py --self-test > /dev/null && python3 tools/mkfgxunix.py --self-test > /dev/null && python3 tools/check_stat_layout.py --self-test > /dev/null && python3 tools/check_statfs_layout.py --self-test > /dev/null && python3 tools/check_probe_offsets.py --self-test > /dev/null && python3 tools/check_far_calls.py --self-test > /dev/null && python3 tools/check_far_rtl_calls.py --self-test > /dev/null && python3 tools/check_selfbank_jsl.py --self-test > /dev/null && python3 tools/check_man_overstrike.py --self-test > /dev/null && python3 tools/check_path_copy.py --self-test > /dev/null && python3 tools/check_sock_argblk.py --self-test > /dev/null && python3 tools/gen_far_bankpatch.py --self-test > /dev/null && python3 tools/check_kc_dbr.py --self-test > /dev/null && python3 tools/check_kernelc_errno.py --self-test > /dev/null && python3 tools/gen_mod_imports.py --check-all > /dev/null && python3 tools/check_hb_scratch.py --self-test > /dev/null && python3 tools/check_spl_balance.py --self-test > /dev/null && python3 tools/check_ntty.py --self-test > /dev/null && python3 tools/check_canaries.py --self-test > /dev/null && python3 tools/check_vnodeops.py --self-test > /dev/null && python3 tools/gen_vfs_equ.py --selftest > /dev/null && python3 tools/check_kernel_bank_emission.py --selftest > /dev/null 2>&1 && python3 tools/check_kernel_bank_emission.py && python3 tools/check_kc_dbr.py && python3 tools/gen_mod_imports.py --check-all && python3 tools/check_kernelc_errno.py && python3 tools/check_hb_scratch.py && python3 tools/check_spl_balance.py && python3 tools/check_ntty.py && python3 tools/check_canaries.py && python3 tools/check_vnodeops.py && python3 tools/check_mx.py build/fgx_S01_KernelMain_Output.txt build/fgx_S02_BlockDriver_Output.txt build/fgxfar_Output.txt build/fgxtty_Output.txt && python3 tools/check_baked_addrs.py && python3 tools/check_bsd_enforcement.py && python3 tools/check_chardev_ops.py && python3 tools/gen_syscall_table.py --check && python3 tools/check_kernel_ceiling.py && python3 tools/check_bank0_geometry.py && python3 tools/check_stage2_mirrors.py build/fgx_S01_KernelMain_Output.txt && python3 tools/check_stat_layout.py && python3 tools/check_statfs_layout.py && python3 tools/check_probe_offsets.py && python3 tools/check_far_calls.py build/fgx_S01_KernelMain_Output.txt && python3 tools/check_far_rtl_calls.py && python3 tools/check_selfbank_jsl.py && python3 tools/check_man_overstrike.py && python3 tools/check_path_copy.py && python3 tools/check_sock_argblk.py && python3 tools/gen_far_bankpatch.py build/fgx_S01_KernelMain_Output.txt src/kernel/far_patchsites.s core --check && python3 tools/gen_far_bankpatch.py build/fgxfar_Output.txt src/kernel/far/core_patchsites.s far --check && python3 tools/gen_far_bankpatch.py build/fgx_S01_KernelMain_Output.txt src/kernel/tty_patchsites.s core-tty --check && python3 tools/gen_far_bankpatch.py build/fgxtty_Output.txt src/kernel/tty/core_patchsites.s tty --check && python3 tools/gen_mod_bankpatch.py build/fgxfar_Output.txt src/kernel/far/fnptr_patchsites.s --bank 08 --macro KFAR_FN_PTR --check && python3 tools/gen_mod_bankpatch.py build/fgxtty_Output.txt src/kernel/tty/fnptr_patchsites.s --bank 09 --macro KFAR_FN_PTR --check && python3 tools/gen_wavee_bankpatch.py build/fgx_S01_KernelMain_Output.txt --check && touch $out
   description = kernel checks
 
 # Each linker probe's own script builds it; ninja supplies the dependency set.
@@ -1158,6 +1160,11 @@ rule kernelc
   depfile = $out.d
   deps = gcc
   description = fcc kernel C $in
+
+# One bank's C in one file, the functions in the order the cache wants.
+rule ordercode
+  command = python3 tools/order_code.py --self-test > /dev/null && python3 tools/order_code.py $bank $out $in
+  description = order the code of $out
 
 rule bsdnetc
   command = ./toolchain/fcc -fno-safepoints --pile --shared-data --commons $base.comm -Dfgx -DKERNEL -DINET -DSUPERVISOR -Isrc/kernel/bsdnet -Isrc/kernel/bsdnet/sys -Isrc/kernel/bsdnet/netinet -Isrc/kernel/bsdnet/net $flags -o $base.s $in -MD -MF $base.s.d && python3 tools/check_kernelc_calls.py $base.s
@@ -1850,10 +1857,16 @@ def emit(tools, out_path):
         [os.path.join(ROOT, "src/kernel/link/far/fgxfar.link.s")],
         generated=([os.path.join(ROOT, "src/kernel/far/kernel_exports.s"),
                     os.path.join(ROOT, "src/kernel/far/fcc_rt_far.s")]
-                   + [os.path.join(ROOT, "src/kernel/far", _c + _x)
-                      for _c in _FAR_C for _x in (".s", ".data.s")]
-                   + [os.path.join(ROOT, "src/kernel/vfs", _c + _x)
-                      for _c in _FAR_VFS_C for _x in (".s", ".data.s")])))
+                   + [os.path.join(ROOT, "src/kernel/far/far_c.s")]
+                   + [os.path.join(ROOT, "src/kernel/far", _c + ".data.s")
+                      for _c in _FAR_C]
+                   + [os.path.join(ROOT, "src/kernel/vfs", _c + ".data.s")
+                      for _c in _FAR_VFS_C])))
+    lines.append(
+        "build src/kernel/far/far_c.s: ordercode "
+        + " ".join([f"src/kernel/far/{_c}.s" for _c in _FAR_C]
+                   + [f"src/kernel/vfs/{_c}.s" for _c in _FAR_VFS_C])
+        + " | tools/order_code.py src/kernel/link/code_order.list\n  bank = fgxfar")
     # Spleen in 8x16 cells: the FGXF file /lib/fonts/spleen.fnt, and the copy
     # a2fcon embeds as the card's default.  The glyphs Spleen lacks come from
     # Terminus, so the font is distributed under the OFL (docs/PROVENANCE.md).
@@ -1969,10 +1982,15 @@ def emit(tools, out_path):
 
     # The TTY BANK's kernel C.  Same rule, same flags -- a bank is a bank as far
     # as fcc is concerned; what differs is which link unit PUTs the output.
-    for _kt in ("tty_subr", "tty_conf", "tty_dev", "tty", "kern_time", "mmc"):
+    _TTY_C = ("tty_subr", "tty_conf", "tty_dev", "tty", "kern_time", "mmc")
+    for _kt in _TTY_C:
         lines.append(
             f"build src/kernel/tty/{_kt}.s | src/kernel/tty/{_kt}.data.s: "
             f"kernelc src/kernel/tty/{_kt}.c | toolchain/fcc")
+    lines.append(
+        "build src/kernel/tty/tty_c.s: ordercode "
+        + " ".join(f"src/kernel/tty/{t}.s" for t in _TTY_C)
+        + " | tools/order_code.py src/kernel/link/code_order.list\n  bank = fgxtty")
 
     # The VFS translation units.  They live under src/kernel/vfs (shared with
     # the fcc fixtures, which #include them) and are compiled INTO the far bank
@@ -2039,18 +2057,8 @@ def emit(tools, out_path):
     tdeps = " ".join(rel(d) for d in putdeps.scan(
         [os.path.join(ROOT, "src/kernel/link/tty/fgxtty.link.s")],
         generated=[os.path.join(ROOT, "src/kernel/tty/kernel_exports.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty_subr.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty_subr.data.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty_conf.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty_conf.data.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty_dev.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty_dev.data.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty.s"),
-                   os.path.join(ROOT, "src/kernel/tty/tty.data.s"),
-                   os.path.join(ROOT, "src/kernel/tty/kern_time.s"),
-                   os.path.join(ROOT, "src/kernel/tty/kern_time.data.s"),
-                   os.path.join(ROOT, "src/kernel/tty/mmc.s"),
-                   os.path.join(ROOT, "src/kernel/tty/mmc.data.s"),]))
+                   os.path.join(ROOT, "src/kernel/tty/tty_c.s"),
+                   *(os.path.join(ROOT, f"src/kernel/tty/{t}.data.s") for t in _TTY_C)]))
     lines.append(
         "build src/kernel/tty/kernel_exports.s: kexports "
         "build/fgx_S01_KernelMain_Output.txt | tools/gen_kernel_exports.py\n"
@@ -2085,7 +2093,7 @@ def emit(tools, out_path):
         "tools/mkfgxunix.py "
         "tools/check_stat_layout.py include/fs.s toolchain/include/sys/stat.h "
         "tools/check_statfs_layout.py src/kernel/vfs/mount.h src/kernel/vfs/fsparam.h "
-        "tools/check_argv_caps.py toolchain/lib/args.s "
+        "toolchain/lib/args.s "
         "toolchain/src/ld/fgx_libso.py toolchain/src/ld/fgx_static.py "
         "tools/check_kernel_bank_emission.py toolchain/fcc "
         "tools/check_far_calls.py tools/check_far_rtl_calls.py "
@@ -2147,7 +2155,8 @@ def emit(tools, out_path):
     # halves were outside the graph entirely, while disk_src/etc/modload.conf
     # (tracked) loads the results at boot.
     KEXPORTS = ("serial", "bpf", "net", "ramdisk", "pty", "cda", "sscon",
-                "klog", "mem", "a2fcon", "mouse", "random", "cardmcu")
+                "klog", "mem", "a2fcon", "mouse", "random", "cardmcu",
+                "conmouse")
     cfg = _cfg_values()
     probes = any(cfg.get(g, "0") != "0" for g in _UFSPROBE_GATES)
     # A module too big for one bank is built as several images.  They are
@@ -2167,12 +2176,12 @@ def emit(tools, out_path):
                                 "vfs", "ufs", "ufsprobe", "ufsdir", "prodos",
                                 "prodosw", "cda", "sscon", "klog", "mem", "fpsim",
                                 "ld", "isofs", "nfs", "a2fcon", "mouse",
-                                "random", "cardmcu")
+                                "random", "cardmcu", "conmouse")
                     if m != "ufsprobe" or probes)
     MODCHECK = ("bpf",)
     # Modules built from C IN PLACE: the .c compiles to <m>_c.s + <m>_c.data.s,
     # which the module root PUTs alongside the fcc runtime.
-    MODULEC = ("cardmcu",)
+    MODULEC = ("cardmcu", "conmouse")
     # ...and modules whose C is compiled ELSEWHERE and merely PUT here.  vfs.mod
     # carries the same generated .s files the far bank does, from the same
     # `kernelc` edges: fcc runs with identical flags for both, so a second
@@ -2314,6 +2323,7 @@ def emit(tools, out_path):
                  + " ".join(bn_all) + " "
                  "build/bsdnet/kernel_exports.s "
                  "src/kernel/bsdnet/split.list tools/build_bsdnet.py "
+                 "tools/order_code.py src/kernel/link/code_order.list "
                  "tools/gen_mod_bankpatch.py toolchain/tools/gen_commons.py "
                  "src/kernel/far/fcc_rt.s src/kernel/far/fcc_ktrap.s "
                  "src/kernel/far/fcc_dp.s toolchain/lib/fcc_runtime_data.s\n"

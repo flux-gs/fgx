@@ -399,8 +399,8 @@ Document every field in data structures:
 ;=============================================================================
 TCB_TaskID      EQU     $00             ; [2] Unique task identifier
 TCB_Status      EQU     $02             ; [2] READY/RUNNING/BLOCKED/ZOMBIE
-TCB_Priority    EQU     $04             ; [1] Current priority (0-7)
-TCB_BasePrio    EQU     $05             ; [1] Base priority (for aging)
+TCB_Priority    EQU     $04             ; [1] Priority, the lowest first
+TCB_Nice        EQU     $05             ; [1] Nice value, -20 to 20
 TCB_StackBank   EQU     $06             ; [2] Bank containing task stack
 TCB_StackPtr    EQU     $08             ; [2] Current stack pointer
 ; ... etc ...

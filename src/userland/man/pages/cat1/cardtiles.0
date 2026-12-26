@@ -4,7 +4,7 @@ NAME
      cardtiles - tile layers and sprites on the A2FPGA card
 
 SYNOPSIS
-     cardtiles [ -n _s_p_r_i_t_e_s ] [ -t _s_e_c_o_n_d_s ]
+     cardtiles [ -c ] [ -n _s_p_r_i_t_e_s ] [ -t _s_e_c_o_n_d_s ]
 
 DESCRIPTION
      _C_a_r_d_t_i_l_e_s shows what the A2FPGA card draws by itself on
@@ -15,6 +15,10 @@ DESCRIPTION
      all.  The card redraws it 60 times a second.  The
      program sends the two scrolls and the sprites' places,
      and the top line says how often.
+
+     With -c the balls of three colors knock each other away,
+     and those of the fourth pass through them: the card finds
+     the sprites that meet.  Its firmware must be able to.
 
      With -t it ends by itself.  The keys:
 

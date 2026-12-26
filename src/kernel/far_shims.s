@@ -664,7 +664,7 @@ _FarSh_CdIoctl  PHB
 
 ;------------------------------------------------------------------------------
 ; _FarSh_SelWakeup - selwakeup(p, coll) for a bank that is not the core one.
-; In:  A = the recorded pid, 0 for none; Y = non-zero for a collision.
+; In:  A = the recorded note, 0 for none; Y = non-zero for a collision.
 ;      D = the kernel's REAL direct page.  sched.s _Sel_Wakeup.
 ;------------------------------------------------------------------------------
 _FarSh_SelWakeup PHB
@@ -687,8 +687,19 @@ _FarSh_PtcWakeup PHB
                 RTL
 
 ;------------------------------------------------------------------------------
+; _FarSh_SelRecord - the note for the select that asks now.  In: Y = 1 for
+; reading.  Out: A.  D = the kernel's REAL direct page.  sched.s _Sel_Record.
+;------------------------------------------------------------------------------
+_FarSh_SelRecord PHB
+                PHK
+                PLB                     ; DBR = CORE bank
+                JSR     _Sel_Record
+                PLB
+                RTL
+
+;------------------------------------------------------------------------------
 ; _FarSh_SelWaiting - `p && p->p_wchan == (caddr_t)&selwait'.
-; In:  A = a pid, 0 for none.  Out: A = 1 when it sleeps in select, else 0.
+; In:  A = a note, 0 for none.  Out: A = 1 when it sleeps in select, else 0.
 ;      D = the kernel's REAL direct page.  sched.s _Sel_Waiting.
 ;------------------------------------------------------------------------------
 _FarSh_SelWaiting PHB

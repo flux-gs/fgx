@@ -1,0 +1,10 @@
+{
+  "name": "schedtest",
+  "description": "2.11BSD's scheduler: a woken process runs before one that computes, equals share, nice goes by degrees, and nobody at nice 0 is left out.",
+  "command": "/testbin/schedtest",
+  "timeout_s": 120,
+  "expect": {
+    "screen_lacks": ["PANIC", "BAD", "FAILED"],
+    "screen_contains": ["schedtest passed"]
+  }
+}

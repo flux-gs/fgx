@@ -50,6 +50,7 @@ MANIFESTS = {
     'far': [
         ('_kScrBlank',      '_kScrBlank',      0, 'abs24'),  # the idle screen's state and time
         ('_kBlankTime',     '_kBlankTime',     0, 'abs24'),
+        ('_avenrun',        '_avenrun',        0, 'abs24'),  # the load average (far/schedcpu.s)
         ('_kMouseSpeed',    '_kMouseSpeed',    0, 'abs24'),  # sysctl(3)'s KERN_MOUSESPEED
         ('_FarSh_Fs_Open',  '_FarSh_Fs_Open',  0, 'abs24'),
         ('_FarSh_Fs_Read',  '_FarSh_Fs_Read',  0, 'abs24'),
@@ -155,6 +156,7 @@ MANIFESTS = {
         ('_kBlankTime',     '_kBlankTime',     0, 'abs24'),
         ('_kYieldReq',      '_kYieldReq',      0, 'abs24'),
         ('_kTtyOutAny',     '_kTtyOutAny',     0, 'abs24'),
+        ('_selPipe',        '_selPipe',        0, 'abs24'),  # pipe.s
         ('_FarSh_KernDP',   '_FarSh_KernDP',   0, 'abs24'),
         ('_FarSh_Wakeup',   '_FarSh_Wakeup',   0, 'abs24'),
         # The INTERRUPTIBLE sleep, T6 increment 4b.  `_FarSh_SleepUn' below is
@@ -178,6 +180,7 @@ MANIFESTS = {
         # rather than through _ttyTable.
         ('_FarSh_SelWakeup','_FarSh_SelWakeup',0, 'abs24'),
         ('_FarSh_SelWaiting','_FarSh_SelWaiting',0, 'abs24'),
+        ('_FarSh_SelRecord','_FarSh_SelRecord',0, 'abs24'),
         ('_FarSh_PtcWakeup','_FarSh_PtcWakeup',0, 'abs24'),
         ('_FarSh_CurPid',   '_FarSh_CurPid',   0, 'abs24'),
         ('_FarSh_Gsignal',  '_FarSh_Gsignal',  0, 'abs24'),
@@ -491,8 +494,10 @@ MANIFESTS = {
         ('_kTodSec', '_kTodSec', 0, 'lo16'),
     ],
     # mouse: /dev/mouse.  The clock, the drain and the yield request its
-    # interrupt half uses, the speed, and ioctl(2)'s staged command.
+    # interrupt half uses, the speed, ioctl(2)'s staged command, and
+    # whether the card is there.
     'mouse': [
+        ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
         ('_kMouseSpeed', '_kMouseSpeed', 0, 'lo16'),
         ('_kTodSec', '_kTodSec', 0, 'lo16'),
         ('_kTodFrac', '_kTodFrac', 0, 'lo16'),
@@ -501,6 +506,15 @@ MANIFESTS = {
         ('_Sys_IoctlCmd', '_Sys_IoctlCmd', 0, 'lo16'),
         ('_Sys_IoctlArgLo', '_Sys_IoctlArgLo', 0, 'lo16'),
         ('_Sys_IoctlArgBank', '_Sys_IoctlArgBank', 0, 'lo16'),
+    ],
+    # conmouse: the console's mouse.  Whose the screen is, which console is on it and
+    # which is typed into, and the clock.
+    'conmouse': [
+        ('_screenOwner', '_screenOwner', 0, 'lo16'),
+        ('_kScrBlank', '_kScrBlank', 0, 'lo16'),
+        ('_kVcActive', '_kVcActive', 0, 'lo16'),
+        ('_kVcFocus', '_kVcFocus', 0, 'lo16'),
+        ('_kSystemTicks', '_kSystemTicks', 0, 'lo16'),
     ],
     'cda': [
         ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),

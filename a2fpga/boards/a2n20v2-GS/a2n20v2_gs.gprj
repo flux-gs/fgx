@@ -22,6 +22,7 @@
         <File path="../../hdl/hdmi/tmds_channel.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/mcu/card_uart.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/mcu/card_mailbox.sv" type="file.verilog" enable="1"/>
+        <File path="../../hdl/mcu/card_sound.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/memory/a2mem_if.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/mockingboard/mockingboard.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/sd/sd_spi.sv" type="file.verilog" enable="1"/>
@@ -56,6 +57,9 @@
         <File path="../../hdl/video/enhanced_text_attributes.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/indexed_framebuffer_blitter.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/card_layers.sv" type="file.verilog" enable="1"/>
+        <File path="../../hdl/video/sprite_hits.sv" type="file.verilog" enable="1"/>
+        <File path="../../hdl/video/living.sv" type="file.verilog" enable="1"/>
+        <File path="../../hdl/video/sound_wires.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/card_pointer.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/indexed_framebuffer_720p.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/indexed_visible_select.sv" type="file.verilog" enable="1"/>

@@ -510,6 +510,8 @@
   "protofnptr": 42,
   "parenpair": 42,
   "nullcastq": 42,
+  "slptraddr": 42,
+  "postincarrow": 42,
   "chainptridx": 42,
   "castderefstore": 42,
   "ptr_member_elem": 42,

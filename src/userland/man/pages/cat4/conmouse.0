@@ -1,0 +1,54 @@
+CONMOUSE(4)          UNIX Programmer's Manual           CONMOUSE(4)
+
+
+
+NAME
+     conmouse - copy and paste with the mouse on the console
+
+SYNOPSIS
+     /sbin/modload conmouse
+
+DESCRIPTION
+     While no program has the mouse, the console does.  Move it and
+     a pointer appears: on an A2FPGA card's console, a2fcon(4), an
+     arrow over the text, and on the Apple IIgs's own screen the
+     character it is on, inverted.  It goes away when the mouse has
+     rested for five seconds.
+
+     To copy, press the left button, drag, and let go.  What is
+     taken is shown inverted, and copied when the button comes up.
+     A second click in the same place takes the whole word, and a
+     third the whole line.
+
+     To paste, press the middle or the right button, or hold the
+     Option key and click, which is the way with the one button of an
+     Apple mouse.  What was copied goes to the console that has the
+     keyboard as if it were typed there, wherever the pointer is.
+
+     Blanks at the end of a line are not copied.  A line that fills
+     the whole width is taken to go on in the next one, and the two are
+     copied as one.  A line drawn with the terminal's line-drawing
+     characters is copied as -, | and +.
+
+     The text that was copied stays until the next time, also from
+     one virtual console to another.  Whatever is written to the
+     console takes the mark away, but not the copy.
+
+     A program that opens /dev/mouse, workspace(1) for one, has the
+     mouse for itself until it closes it.
+
+     mousespeed(1) sets how fast the pointer goes.  /etc/rc loads the
+     module, after the one for the mouse.
+
+SEE ALSO
+     a2fcon(4), mouse(4), mousespeed(1), workspace(1)
+
+BUGS
+     A line that is pasted into a shell runs as soon as its end is
+     there, so of several lines each runs before the next arrives.
+
+     2,000 characters are copied at most.
+
+     Only what is on the screen can be copied: it does not scroll.
+
+                                                       CONMOUSE(4)

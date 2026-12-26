@@ -35,9 +35,5 @@ SEE ALSO
      nice(3), fork(2)
 
 BUGS
-     The scheduler has eight levels and no aging: five values are
-     one level, what is read back is the level's value, and a
-     process runs only when none below its value wants to.
-
      2.11BSD lets a user name any process of their own; here it is
      the calling one alone.

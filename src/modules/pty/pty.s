@@ -729,6 +729,9 @@ _Pty_SelWake    MX      %00
 ;       else
 ;               pti->pt_selr = u.u_procp;
 ;
+; What is kept for u_procp is KSVC_SELRECORD's note, and while pt_selr holds it
+; select does not ask again.
+;
 ; In: X = the pair.  Preserves X.  Clobbers A/Y.
 ;------------------------------------------------------------------------------
 _PtyM_SelR      MX      %00
@@ -744,10 +747,10 @@ _PtyM_SelR      MX      %00
                 STA     _ptyTable+PTYR_Flags,X
                 RTS
 @ps_take        PHX
-                LDX     #KSVC_CURPID
+                LDY     #1
+                LDX     #KSVC_SELRECORD
                 JSL     SYS_KCALL
                 PLX
-                AND     #$00FF
                 STA     _ptyTable+PTYR_SelR,X
                 RTS
 _PtyM_SelW      MX      %00
@@ -763,10 +766,10 @@ _PtyM_SelW      MX      %00
                 STA     _ptyTable+PTYR_Flags,X
                 RTS
 @pw_take        PHX
-                LDX     #KSVC_CURPID
+                LDY     #0
+                LDX     #KSVC_SELRECORD
                 JSL     SYS_KCALL
                 PLX
-                AND     #$00FF
                 STA     _ptyTable+PTYR_SelW,X
                 RTS
 

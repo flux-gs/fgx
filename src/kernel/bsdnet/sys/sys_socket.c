@@ -101,7 +101,7 @@ soo_select(so, which)
 			splx(s);
 			return (1);
 		}
-		sbselqueue(&so->so_rcv);
+		sbselqueue(&so->so_rcv, 1);
 		break;
 
 	case FWRITE:
@@ -109,7 +109,7 @@ soo_select(so, which)
 			splx(s);
 			return (1);
 		}
-		sbselqueue(&so->so_snd);
+		sbselqueue(&so->so_snd, 0);
 		break;
 
 	case 0:
@@ -118,7 +118,7 @@ soo_select(so, which)
 			splx(s);
 			return (1);
 		}
-		sbselqueue(&so->so_rcv);
+		sbselqueue(&so->so_rcv, 0);
 		break;
 	}
 	splx(s);

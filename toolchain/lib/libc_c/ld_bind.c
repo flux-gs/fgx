@@ -212,21 +212,21 @@ int n;
 #define LB_DIGEST   2
 
 /* LD_TRACE_LOADED_OBJECTS and LD_BIND_DIGEST, in one walk of the kernel's
- * frame (bank 0: argc, then argv's 16-bit pointers to a 0, then envp's). */
+ * frame (bank 0: argc, then argv's pointers to a 0, then envp's). */
 static int
 lb_env(frame)
 unsigned frame;
 {
-    unsigned *v;
+    char **v;
     char *e, *var;
     int i, j, f;
 
     f = 0;
-    v = (unsigned *)(unsigned long)frame + 1;
+    v = (char **)(unsigned long)(frame + 2);
     while (*v)
         v++;
     for (v++; *v; v++) {
-        e = (char *)(unsigned long)*v;
+        e = *v;
         if (e[0] != 'L' || e[1] != 'D')
             continue;
         for (j = 0; j < 2; j++) {
@@ -267,7 +267,7 @@ struct ldblk *blk;
 
     bank = (unsigned long)(char *)&errno & 0xFF0000L;  /* libc's core: this data bank */
     brk = *(unsigned *)(bank | 0xFFFEL);                 /* HEAP_BRK, the data's end */
-    prog = (char *)(unsigned long)((unsigned *)(unsigned long)frame)[1];  /* argv[0] */
+    prog = *(char **)(unsigned long)(frame + 2);         /* argv[0] */
     fl = lb_env(frame);
     h = nd = nskip = 0;
     at0 = (brk + 1) & 0xFFFE;

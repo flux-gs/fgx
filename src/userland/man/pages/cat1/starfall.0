@@ -1,0 +1,56 @@
+STARFALL(1)       UNIX Programmer's Manual       STARFALL(1)
+
+NAME
+     starfall - a flight through space on the A2FPGA card
+
+SYNOPSIS
+     starfall [ -qv ] [ -m _m_p_3 ] [ -t _s_e_c_o_n_d_s ]
+
+DESCRIPTION
+     _S_t_a_r_f_a_l_l flies a ship past a planet, over a space station and
+     into a mothership, to music, and begins again after 68
+     seconds.  The pictures are the A2FPGA card's, 640x360; the
+     music and the sounds are the IIgs's own Ensoniq's, at the
+     Control Panel's volume.  A line of text says what the card is
+     doing:
+
+     - Three layers of 24x28 cells, whole levels long: stars and
+       the station, clouds that average with what is behind them,
+       and bridges that pass over the ships.
+     - Sprites that halve what is under them, for shadows, or
+       average with it, for engines, shields, beams and light.
+     - Sprites in another hue, for the squadrons and the title,
+       and in a brighter one, for the mothership when it is hit.
+     - 2,048 more tiles, for sprites, and two bytes to a store in
+       sending the sprites' table.
+
+     The flight keeps time with the music: a slower machine shows
+     fewer pictures and not a slower flight.  The options:
+
+     -m _m_p_3      play this one over HDMI besides, with mp3play(1)
+     -q          no sound
+     -t _s_e_c_o_n_d_s  end by itself
+     -v          say how many pictures there were, and how much of the
+                 time was to spare
+
+     q or ESC quits.  The card must be the console (a2fcon(4)), and
+     its firmware must have the cells and the sprite modes, which
+     came after release 2.5.0.  However the program ends, the
+     console comes back as it was.
+
+FILES
+     /usr/fgx/lib/shows/starfall.dat  the pictures, the flight and the
+                                      music, made by tools/mkstarfall.py
+
+SEE ALSO
+     moonmere(1), genesis(1), tinband(1), pinwheel(1),
+     cardtiles(1), cardshow(1), a2fcon(4)
+
+BUGS
+     FGX: after a kill -9 the picture is the console's again but the
+     keyboard is not: type stty -cbreak echo.  Its colors are the
+     show's until a show or cardtiles(1) has ended by itself.
+
+     FGX: the sound takes the Ensoniq from any program that has it.
+
+                                                  STARFALL(1)

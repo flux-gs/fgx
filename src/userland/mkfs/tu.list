@@ -1,0 +1,4 @@
+# mkfs(8) translation units after mkfs.c: the encoders of the disk are the
+# kernel's, as fsck(8) has them.
+src/kernel/vfs/ufs_sb.c
+src/kernel/vfs/ufs_dinode.c

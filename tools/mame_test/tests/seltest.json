@@ -1,0 +1,10 @@
+{
+  "name": "seltest",
+  "description": "select(2) passes over descriptors that had nothing and have not said otherwise since: ten ways for that to be wrong, and what nine of them cost beside one.",
+  "command": "/testbin/seltest",
+  "timeout_s": 90,
+  "expect": {
+    "screen_lacks": ["PANIC", "BAD", "FAILED"],
+    "screen_contains": ["seltest passed"]
+  }
+}

@@ -41,7 +41,7 @@ DESCRIPTION
      program ends, the console comes back as it was.
 
 FILES
-     /usr/fgx/lib/cardshow/*.pic
+     /usr/fgx/lib/shows/cardshow/*.pic
 
 SEE ALSO
      cardtiles(1), cardcrypt(1), fractal(1), a2fcon(4), mouse(4)

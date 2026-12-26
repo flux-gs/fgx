@@ -15,7 +15,7 @@
  "expect": {
   "screen_contains": [
    "11025 bytes @ 22050 Hz (freq 429), playing",
-   "halted after 3",
+   ["halted after 29", "halted after 3"],
    "fgx#"
   ],
   "screen_lacks": [

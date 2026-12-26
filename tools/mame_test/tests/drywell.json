@@ -1,0 +1,29 @@
+{
+ "name": "drywell",
+ "description": "drywell(1), A TOWN AT 1280x720 AND AT 640x360: IT PLAYS BY ITSELF, AND CHANGES THE FORMAT.  Runs for 20 seconds, says how many pictures it showed, and gives the console back.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 125,
+ "command": "drywell -d -v -t 20; S=OK; echo DW $S",
+ "console_cols": 160,
+ "png_snaps": {
+  "early": 2500,
+  "late": 3200
+ },
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "no A2FPGA",
+   "too old",
+   "is not what"
+  ],
+  "card_screen_min": 1
+ }
+}

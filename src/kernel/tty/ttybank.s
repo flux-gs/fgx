@@ -423,11 +423,15 @@
                 JMP     _KTty_MmcIo             ; 72
                 DFB     0
 
-                ; --- slots 73.. unassigned, stride 4 (3-byte JMP + 1 pad).
+                ; --- slot 73: programs that have the screen, screen.s. ---
+                JMP     _KTty_Screen            ; 73
+                DFB     0
+
+                ; --- slots 74.. unassigned, stride 4 (3-byte JMP + 1 pad).
                 ; Growing KTTY_SLOT_COUNT is on the terms include/ktty.s states:
                 ; it moves where the bank's code starts and renumbers nothing --
                 ; slot n is KTTY_SLOT0 + 4n and KTTY_SLOT0 is fixed. ---
-                LUP     KTTY_SLOT_COUNT-73
+                LUP     KTTY_SLOT_COUNT-74
                 JMP     _Ktty_StubHalt
                 DFB     0
                 --^
@@ -1393,27 +1397,24 @@ _kttyScrSave    DS      _kttyScrHi-_kttyScrLo+1
 ;--- THE TENANT.  2.11BSD's clists (docs/PROVENANCE.md), plus T1's witness.
 ;--- Each fcc translation unit brings its DATA segment with it: leaving one out
 ;--- is how a kernel-C global silently does not exist, and cfree IS a global.
-                PUT     tty_subr.s
+;--- Its code is in tty_c.s, below.
                 PUT     tty_subr.data.s
 
 ;--- T2.1: the line-discipline switch, the tty instances, and their witness.
-                PUT     tty_conf.s
                 PUT     tty_conf.data.s
-                PUT     tty_dev.s
                 PUT     tty_dev.data.s
 
 ;--- T3: the discipline itself, one increment at a time.  ttyoutput first --
 ;--- the only part of upstream's tty.c that reaches nothing outside this bank.
-                PUT     tty.s
                 PUT     tty.data.s
 
 ;--- The kernel clock (kern_time.c): a tenant for this bank's room, not its
 ;--- subject.  docs/history/plans/tty-kernel-bank.md, "Tenants other than the tty layer".
-                PUT     kern_time.s
                 PUT     kern_time.data.s
                 PUT     ld_hooks.s
                 PUT     net_hooks.s
                 PUT     scrblank.s
+                PUT     screen.s
 
 ;--- The shared-text table: a tenant for this bank's room, like the clock.
                 PUT     text.s
@@ -1432,9 +1433,11 @@ _kttyScrSave    DS      _kttyScrHi-_kttyScrLo+1
 ;--- The SD card in the A2FPGA card: a tenant for this bank's room, and here
 ;--- rather than in a module because the root may be on it.
                 PUT     mmc_io.s
-                PUT     mmc.s
                 PUT     mmc.data.s
 
+;--- The code of all the C above, in the order the accelerator's cache wants
+;--- (tools/order_code.py).
+                PUT     tty_c.s
 
 ;--- Generated: CORE symbol addresses (tools/gen_kernel_exports.py, 'tty'
 ;--- manifest).  abs24 with the core ORG bank baked in; Tty_BankInit rewrites

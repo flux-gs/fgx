@@ -1,0 +1,31 @@
+{
+ "name": "cardusb",
+ "description": "cardusb(1): what the port says and the reports, from the keyboard and the pad that MAME's card makes up; an escape in what a device says must not come through.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 60,
+ "command": "cardusb -t 2; S=OK; echo CU $S",
+ "console_cols": 160,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "microcontroller",
+   "not found",
+   "no program"
+  ],
+  "screen_contains": [
+   "New full-speed device on Bus 0, Hub 1, Port 1",
+   "Product: a.[7mkeyboard",
+   "keyboard 0: 00 00 04 00 00 00 00 00",
+   "device 1: 01 80 7f 81 80 00 00 20 08 00 00",
+   "CU OK"
+  ]
+ }
+}

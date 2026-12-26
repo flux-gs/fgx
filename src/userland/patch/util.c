@@ -1,10 +1,13 @@
 /* SPDX-License-Identifier: LicenseRef-Larry-Wall-Patch
  * FGX-Provenance: 2.11BSD usr.bin/patch/util.c (patch 2.0, patchlevel 12)
- *   Larry Wall's patch, as 2.11BSD ships it: VERBATIM below this block.
+ *   Larry Wall's patch, as 2.11BSD ships it: VERBATIM below this block,
+ *   but that say(), fatal() and ask() take their arguments by varargs(3): they took
+ *   three longs for whatever was given, which holds where an int is as long.
  *   Its terms, from patch.c: "Copyright 1986, Larry Wall.  This program may
  *   be copied as long as you don't try to make any money off of it, or
  *   pretend that you wrote it."
  */
+#include <varargs.h>
 #include "EXTERN.h"
 #include "common.h"
 #include "INTERN.h"
@@ -165,43 +168,54 @@ ask(pat) char *pat; { ; }
 /* Vanilla terminal output (buffered). */
 
 void
-say(pat,arg1,arg2,arg3)
+say(pat, va_alist)
 char *pat;
-long arg1,arg2,arg3;
+va_dcl
 {
-    fprintf(stderr, pat, arg1, arg2, arg3);
+    va_list ap;
+
+    va_start(ap);
+    vfprintf(stderr, pat, ap);
+    va_end(ap);
     Fflush(stderr);
 }
 
 /* Terminal output, pun intended. */
 
 void				/* very void */
-fatal(pat,arg1,arg2,arg3)
+fatal(pat, va_alist)
 char *pat;
-long arg1,arg2,arg3;
+va_dcl
 {
+    va_list ap;
 #ifdef VOIDSIG
     void my_exit();
 #else
     int my_exit();
 #endif
 
-    say(pat, arg1, arg2, arg3);
+    va_start(ap);
+    vfprintf(stderr, pat, ap);
+    va_end(ap);
+    Fflush(stderr);
     my_exit(1);
 }
 
 /* Get a response from the user, somehow or other. */
 
 void
-ask(pat,arg1,arg2,arg3)
+ask(pat, va_alist)
 char *pat;
-long arg1,arg2,arg3;
+va_dcl
 {
+    va_list ap;
     int ttyfd;
     int r;
     bool tty2 = isatty(2);
 
-    Sprintf(buf, pat, arg1, arg2, arg3);
+    va_start(ap);
+    vsprintf(buf, pat, ap);
+    va_end(ap);
     Fflush(stderr);
     write(2, buf, strlen(buf));
     if (tty2) {				/* might be redirected to a file */

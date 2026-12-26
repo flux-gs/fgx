@@ -8,7 +8,8 @@
  *   UCB notice retained per the BSD license; FGX changes are BSD-2-Clause
  *   (see LICENSE / docs/PROVENANCE.md).
  *
- * vendor/2.11BSD/usr/ucb/tail.c, verbatim below this comment.
+ * vendor/2.11BSD/usr/ucb/tail.c, verbatim below this comment but for LBIN, which is
+ * the PDP-11's here too.
  */
 /*
  * Copyright (c) 1980 Regents of the University of California.
@@ -46,7 +47,7 @@ static char sccsid[] = "@(#)tail.c	5.2.1 (2.11BSD GTE) 1/1/94";
 #include	<sys/file.h>
 #include	<errno.h>
 
-#ifdef pdp11
+#if defined(pdp11) || defined(__FGX__)	/* read(2) returns an int, of 16 bits */
 #define LBIN 16385
 #else
 #define LBIN 32769
