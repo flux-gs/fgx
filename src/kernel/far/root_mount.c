@@ -62,7 +62,7 @@ extern int  vfs_rename();   /* vfs.mod, VFSCORE_Rename -- 2026-09-05 */
 extern int  vfs_symlink();  /* vfs.mod, VFSCORE_Symlink -- 2026-09-05 */
 extern int  vfs_setattr();  /* vfs.mod, VFSCORE_Setattr -- chmod/chown, 2.6 */
 extern int  vfs_link();     /* vfs.mod, VFSCORE_Link    -- link(2),    2.6 */
-extern int  vfs_mkdir();        /* this bank: mkdir(2)'s */
+extern int  vfs_mkdir();        /* this bank: mkdir(2)'s and mknod(2)'s */
 extern int  vfs_rmdir();        /* this bank: rmdir(2)'s */
 extern int  vfs_access();       /* this bank: access(2)'s.  UFS 2.6 */
 extern void vfs_cdirfork();     /* vfs.mod: the cwd's fork half */
@@ -518,15 +518,16 @@ char *to;
 }
 
 int
-root_mkdir(pid, path, dmode)
+root_mkdir(pid, path, dmode, dev)
 int   pid;
 char *path;
 int   dmode;
+int   dev;
 {
     if (root_status != 1)
         return (ENXIO);
     return (vfs_mkdir(pid, (*path == '/') ? (struct vnode *)0 : vfs_cdir(pid),
-                      path, dmode));
+                      path, dmode, dev));
 }
 
 /* root_statfs -- statfs(2) against the mounted root.  apple/fgx#329, df(1).

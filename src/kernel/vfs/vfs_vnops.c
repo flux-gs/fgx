@@ -98,6 +98,9 @@
 #include "uio.h"
 #include "dir.h"     /* DIRBLKSIZ -- readdir's alignment IS its interface */
 #include "vfsops.h" /* VFS_STATFS -- statfs(2) dispatches, so it lives here */
+#include "statlayout.h"   /* S_IFMT and the types, for mknod(2) */
+
+extern int kc_curuid();
 
 extern int  namei();
 /* DECLARED, AND K&R C IS WHY.  An undeclared function defaults to returning
@@ -1153,18 +1156,27 @@ char         *to;
 }
 
 
-/* vfs_mkdir -- make a directory.  Reno's mkdir(2). */
+/* vfs_mkdir -- mkdir(2) and mknod(2), Reno kern/vfs_syscalls.c.  The type in
+ * `dmode' says which: S_IFDIR, or S_IFCHR and S_IFBLK with the device's number in
+ * `dev'.  Making a device takes the super-user, and that is asked first, as upstream
+ * does.  S_IFMT, badsect(8)'s, and every other type are EINVAL. */
 int
-vfs_mkdir(pid, dvp, path, dmode)
+vfs_mkdir(pid, dvp, path, dmode, dev)
 int           pid;
 struct vnode *dvp;
 char         *path;
 int           dmode;
+int           dev;
 {
     struct nameidata *ndp;
     struct vnode     *vp;
     struct vattr      vattr;
     int               error;
+    int               type;
+
+    type = dmode & S_IFMT;
+    if (type != S_IFDIR && kc_curuid() != 0)
+        return (EPERM);
 
     ndp = ndslot(pid, 0);
     if (ndp == (struct nameidata *)0)
@@ -1189,13 +1201,20 @@ int           dmode;
     }
 
     vattr_null(&vattr);
-    vattr.va_type = VDIR;
-    vattr.va_mode = (unsigned short)(dmode & 0777);
-    error = VOP_MKDIR(ndp, &vattr);
-    /* THE NEW DIRECTORY IS PUT BACK ON SUCCESS ONLY.  ufs_mkdir returns it
-     * referenced and locked in ni_vp; on failure it has already let go. */
-    if (error == 0)
-        vput(ndp->ni_vp);
+    vattr.va_mode = (unsigned short)(dmode & 07777);
+    if (type == S_IFDIR) {
+        vattr.va_type = VDIR;
+        error = VOP_MKDIR(ndp, &vattr);
+        /* THE NEW DIRECTORY IS PUT BACK ON SUCCESS ONLY.  ufs_mkdir returns it
+         * referenced and locked in ni_vp; on failure it has already let go. */
+        if (error == 0)
+            vput(ndp->ni_vp);
+    } else if (type == S_IFCHR || type == S_IFBLK) {
+        vattr.va_type = (type == S_IFCHR) ? VCHR : VBLK;
+        vattr.va_rdev = (dev_t)dev;
+        error = VOP_MKNOD(ndp, &vattr);     /* hands no vnode back */
+    } else
+        error = EINVAL;
     /* AND THE PARENT ALWAYS, for vfs_unlink's reason -- ufs_mkdir reads
      * ni_dvp and never touches its reference or its lock. */
     vput(ndp->ni_dvp);

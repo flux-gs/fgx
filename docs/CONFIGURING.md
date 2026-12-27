@@ -250,6 +250,15 @@ does not start, the card puts the old one back by itself, and `cardflash -b` doe
 so at any time. `cardflash -t` tries the whole way without writing anything to the
 FPGA. See `cardflash(8)`.
 
+## Game controllers
+
+A PlayStation 5 controller, a DualSense or a DualSense Edge, works on the A2FPGA card's
+USB port, straight or behind a hub. Plug it in at any time; there is nothing to set up.
+A second one is the second player's. `joytest` shows what it does and tries its motors,
+its lights and its triggers, and `tumble` can be played with it. The card's
+microcontroller must have version 0.23 of its program, which `cardflash` installs.
+See `joy(4)`, which also says how a program uses one.
+
 ## The shows' disk
 
 `cairn`, `cardshow`, `drywell`, `genesis`, `moonmere`, `pinwheel`, `starfall`,

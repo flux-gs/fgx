@@ -94,7 +94,7 @@ extern void kc_cdstop_now();    /* kc_sys.s -- d_stop, WITHOUT the rail */
  * past it unbound -- `tty_devbind' never asks the registry about it.
  */
 #define NTTY            13
-#define CHARDEV_MAX     40
+#define CHARDEV_MAX     44
 
 struct tty ttys[NTTY];
 

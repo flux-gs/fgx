@@ -14,10 +14,13 @@
 /* ---- the store ---- */
 
 /*
- * Pieces of 16 bytes and up, each size a power of 2 or half as much again.  A
- * piece that is let go is for the next of its size.  A new world empties it all.
+ * Pieces of 16 bytes and up: to 512 every 16, and then each a power of 2 or half as
+ * much again.  A piece that is let go is for the next of its size.  A new world
+ * empties it all.
  */
-#define PIECES  32
+#define FINE    32                      /* sizes to 512 */
+#define PIECES  (FINE + 24)
+#define HEAD    8                       /* before a piece, which size it is */
 
 static union {
         uint8_t b[PHYS_STORE];
@@ -27,17 +30,21 @@ static size_t store_n, store_most;
 static void *spare[PIECES];
 static jmp_buf out_of_it;
 
-static int
-piece(size_t n, size_t *size)
+static size_t
+piece_size(int k)
 {
-        size_t s = 16;
-        int k = 0;
+        return k < FINE ? (size_t)(k + 1) * 16 : ((size_t)(k % 2 == 0 ? 768 : 1024) << (k - FINE) / 2);
+}
 
-        while (s < n) {
-                s = k % 2 == 0 ? s / 2 * 3 : s / 3 * 4;
-                k++;
-        }
-        *size = s;
+static int
+piece(size_t n)
+{
+        int k;
+
+        if (n <= FINE * 16)
+                return n == 0 ? 0 : (int)((n - 1) / 16);
+        for (k = FINE; k < PIECES && piece_size(k) < n; k++)
+                ;
         return k;
 }
 
@@ -52,21 +59,22 @@ phys_calloc(size_t n, size_t each)
 {
         size_t size;
         uint8_t *p;
-        int k = piece(n * each, &size);
+        int k = piece(n * each);
 
         if (k >= PIECES)
                 phys_die();
+        size = piece_size(k);
         if (spare[k] != NULL) {
                 p = (uint8_t *)spare[k];
                 memcpy(&spare[k], p, sizeof spare[k]);
         } else {
-                if (sizeof store.b - store_n < size + 16)
+                if (sizeof store.b - store_n < size + HEAD)
                         phys_die();
-                p = store.b + store_n + 16;     /* before it, which size it is */
-                store_n += size + 16;
+                p = store.b + store_n + HEAD;
+                store_n += size + HEAD;
                 if (store_n > store_most)
                         store_most = store_n;
-                p[-16] = (uint8_t)k;
+                p[-HEAD] = (uint8_t)k;
         }
         memset(p, 0, size);
         return p;
@@ -77,23 +85,21 @@ phys_free(void *p)
 {
         if (p == NULL)
                 return;
-        memcpy(p, &spare[((uint8_t *)p)[-16]], sizeof spare[0]);
-        spare[((uint8_t *)p)[-16]] = p;
+        memcpy(p, &spare[((uint8_t *)p)[-HEAD]], sizeof spare[0]);
+        spare[((uint8_t *)p)[-HEAD]] = p;
 }
 
 void *
 phys_realloc(void *p, size_t n)
 {
-        size_t size, was = 16;
+        size_t was;
         void *q;
-        int k;
 
         if (p == NULL)
                 return phys_calloc(1, n);
-        for (k = 0; k < ((uint8_t *)p)[-16]; k++)
-                was = k % 2 == 0 ? was / 2 * 3 : was / 3 * 4;
-        if (piece(n, &size) == ((uint8_t *)p)[-16])
+        if (piece(n) == ((uint8_t *)p)[-HEAD])
                 return p;
+        was = piece_size(((uint8_t *)p)[-HEAD]);
         q = phys_calloc(1, n);
         memcpy(q, p, was < n ? was : n);
         phys_free(p);

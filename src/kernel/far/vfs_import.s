@@ -1569,26 +1569,28 @@ kvfsret_vfs_unlink TAY                             ; park the return value; the 
                 RTL
 
 ;------------------------------------------------------------------------------
-; vfs_mkdir().  12 argument bytes.
+; vfs_mkdir().  14 argument bytes.
 ;
 ; vrele's thunk above, slot for slot -- the ONLY things that move are the
 ; argument width and the two numbers that must move together with it: the
-; source offset 14,S (which is 4 + 2N - 2, and stays put because each PHA
-; walks the stack down past the word it just copied) and the ADC #12 that
+; source offset 16,S (which is 4 + 2N - 2, and stays put because each PHA
+; walks the stack down past the word it just copied) and the ADC #14 that
 ; drops the copy afterwards.
 ;------------------------------------------------------------------------------
 vfs_mkdir       MX      %00
-                LDA     14,S
+                LDA     16,S
                 PHA
-                LDA     14,S
+                LDA     16,S
                 PHA
-                LDA     14,S
+                LDA     16,S
                 PHA
-                LDA     14,S
+                LDA     16,S
                 PHA
-                LDA     14,S
+                LDA     16,S
                 PHA
-                LDA     14,S
+                LDA     16,S
+                PHA
+                LDA     16,S
                 PHA
                 LDA     |_kVfsImp+VFSCORE_Mkdir
                                         ; MODBANK-OK: entered from C, which left
@@ -1619,7 +1621,7 @@ kvfsret_vfs_mkdir TAY                             ; park the return value; the s
                                                 ;   fix needs the register
                 TSC
                 CLC
-                ADC     #12
+                ADC     #14
                 TCS
                 TYA
                 PHK

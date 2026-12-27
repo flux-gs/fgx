@@ -4,10 +4,13 @@
  *   The ioctls of cryptof_ioctl, cryptodev_op and cryptodev_key, over another
  *   device.  Upstream: Copyright (c) 2001 Theo de Raadt; its notice is in
  *   toolchain/include/crypto/cryptodev.h.
+ * FGX-Provenance: NetBSD 4 vendor/netbsd-4/sys/dev/ic/joy.c
+ *   joyopen, joyclose, joyread and joyioctl, over another device.  Upstream:
+ *   Copyright (c) 1995 Jean-Marc Zucconi; ported to NetBSD by Matthieu Herrb.
  */
 /*
- * cardmcu.c -- /dev/crypto: what a program asks for, put as requests to the
- * A2FPGA card's microcontroller.  cardmcu.s has the registers and the entry;
+ * cardmcu.c -- /dev/crypto, and /dev/joy0 and joy1 at the end: what a program asks
+ * for, put as requests to the A2FPGA card's microcontroller.  cardmcu.s has the registers and the entry;
  * mcu/PROTOCOL.md of the card's firmware has the requests.
  *
  * EVERY REQUEST IS WHOLE IN ITSELF, its keys in it, and the far end keeps nothing.
@@ -24,6 +27,7 @@
  */
 #include <sys/types.h>
 #include <errno.h>
+#include <sys/joystick.h>
 #include <crypto/cryptodev.h>
 
 /* The mailbox's status, $C0B5, and what is written there. */
@@ -72,6 +76,9 @@ extern int	cm_getc();
 extern void	cm_copy();
 extern long	cm_now();
 extern void	cm_yield();
+extern int	jo_find();
+extern void	jo_look();
+extern int	jo_uiomove();
 extern int	kc_curuid();		/* ../common/kc_sys.s */
 extern int	kc_sleepi();
 extern void	kc_sleepr();
@@ -618,4 +625,180 @@ cm_attach()
 	cm_hdr[1] = CO_GOOD;
 	cm_seg((caddr_t)head, sizeof head);
 	cm_ask(0);
+}
+
+/*
+ * /dev/joy0 and joy1: the game controllers on the card's USB port.  What they do comes
+ * by itself, as events that mouse.mod takes out of the card and keeps (MSOPS_PADS);
+ * jo_look copies it here.  So a read never waits, and there is no port to time.
+ *
+ * Upstream's timeout is kept for the programs that set it, and as upstream has it:
+ * not 0 says that the device is open.
+ */
+#define JOY_TIMEOUT	2000
+#define JO_FEEL		17		/* bytes of a struct joyfeel, which is rounded up */
+
+static struct joy_softc {
+	int	timeout;
+	int	x_off, y_off;
+	int	felt;			/* it was told something */
+} jo_sc[2];
+
+u_char jo_st[18];			/* two events and the presses, from jo_look */
+#define jo_flags	jo_st[1]	/*   PROTOCOL.md, "Game controllers" */
+#define jo_stick(i)	jo_signed(jo_st[4 + (i)])
+#define jo_rest		(&jo_st[9])
+
+static int
+jo_signed(c)
+int c;
+{
+	return c > 127 ? c - 256 : c;
+}
+
+/* jo_look, and is it there? */
+static int
+jo_there(unit)
+int unit;
+{
+	jo_look(unit);
+	return jo_st[0] != 0 && jo_flags & JPF_THERE;
+}
+
+/* The card is told what one is to do, from f, a struct joyfeel. */
+static int
+jo_feel(unit, f, quiet)
+int unit;
+caddr_t f;
+int quiet;
+{
+	int e;
+
+	if ((e = cm_lock(quiet)) != 0)
+		return e;
+	cm_hdr[1] = CO_PADFEEL;
+	cm_hdr[2] = unit;
+	cm_hn = 3;
+	cm_seg(f, JO_FEEL);
+	e = cm_ask(quiet);
+	cm_unlock();
+	return e;
+}
+
+int
+joy_open(unit)
+int unit;
+{
+	struct joy_softc *sc;
+
+	sc = &jo_sc[unit];
+	if (!jo_find())
+		return ENXIO;
+	if (sc->timeout)
+		return EBUSY;
+	sc->x_off = sc->y_off = 0;
+	sc->timeout = JOY_TIMEOUT;
+	sc->felt = 0;
+	jo_look(unit);			/* what was pressed before is not for this one */
+	return 0;
+}
+
+/* It is left as it was found: no trigger stays stiff after a program that died. */
+int
+joy_close(unit)
+int unit;
+{
+	static struct joyfeel off;
+
+	if (jo_sc[unit].felt && jo_there(unit)) {
+		off.jf_what = JF_ALLOFF;
+		jo_feel(unit, (caddr_t)&off, 1);
+	}
+	jo_sc[unit].timeout = 0;
+	return 0;
+}
+
+int
+joy_read(unit, uio)
+int unit;
+caddr_t uio;
+{
+	static struct joystick c;
+
+	c.x = c.y = 0x8000;		/* upstream's "it did not answer" */
+	c.b1 = c.b2 = 0;
+	if (jo_there(unit)) {
+		c.x = jo_sc[unit].x_off + 128 + jo_stick(0);
+		c.y = jo_sc[unit].y_off + 128 + jo_stick(1);
+		c.b1 = (jo_st[2] & JP_CROSS) != 0;
+		c.b2 = (jo_st[2] & JP_CIRCLE) != 0;
+	}
+	return jo_uiomove((caddr_t)&c, sizeof c, uio);
+}
+
+/* Upstream's answer to a command that it does not know is ENXIO; this one's is ENOTTY,
+ * 2.11BSD's ("Inappropriate ioctl for device", intro(2)). */
+int
+joy_ioctl(unit, cmd, data)
+int unit, cmd;
+caddr_t data;
+{
+	struct joy_softc *sc;
+	struct joypad *p;
+	int x;
+
+	sc = &jo_sc[unit];
+	switch (cmd) {
+	case JOY_SETTIMEOUT:
+		x = *(int *)data;
+		if (x < 1 || x > 10000)	/* 10ms maximum! */
+			return EINVAL;
+		sc->timeout = x;
+		return 0;
+	case JOY_GETTIMEOUT:
+		*(int *)data = sc->timeout;
+		return 0;
+	case JOY_SET_X_OFFSET:
+		sc->x_off = *(int *)data;
+		return 0;
+	case JOY_SET_Y_OFFSET:
+		sc->y_off = *(int *)data;
+		return 0;
+	case JOY_GET_X_OFFSET:
+		*(int *)data = sc->x_off;
+		return 0;
+	case JOY_GET_Y_OFFSET:
+		*(int *)data = sc->y_off;
+		return 0;
+	case JOY_GETPAD:
+		p = (struct joypad *)data;
+		bzero(data, sizeof(struct joypad));
+		p->jp_tx = p->jp_ty = -1;
+		if (!jo_there(unit))
+			return 0;
+		p->jp_flags = jo_flags & ~3;
+		p->jp_buttons = *(u_short *)&jo_st[2];
+		p->jp_pressed = *(u_short *)&jo_st[16];
+		p->jp_lx = jo_stick(0);
+		p->jp_ly = jo_stick(1);
+		p->jp_rx = jo_stick(2);
+		p->jp_ry = jo_stick(3);
+		if (jo_st[8] == 0)
+			return 0;		/* the rest has not come yet */
+		p->jp_l2 = jo_rest[1];
+		p->jp_r2 = jo_rest[2];
+		if ((jo_rest[3] & jo_rest[4] & jo_rest[5]) != 0xFF) {
+			p->jp_tx = jo_rest[3] | (jo_rest[4] & 15) << 8;
+			p->jp_ty = jo_rest[4] >> 4 | jo_rest[5] << 4;
+		}
+		p->jp_battery = jo_rest[6] & 15;
+		p->jp_flags |= (jo_rest[6] & 0xC0) << 8;
+		return 0;
+	case JOY_FEEL:
+		if (!jo_there(unit))
+			return ENXIO;
+		sc->felt = 1;
+		return jo_feel(unit, data, 0);
+	}
+	return ENOTTY;
 }

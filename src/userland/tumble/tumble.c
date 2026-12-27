@@ -34,6 +34,7 @@
 #include <unistd.h>
 #include <fgx.h>
 #include "../card/card.h"
+#include "../card/pad.h"
 #include "../cardplay/tune.h"
 
 #define NPIC	64
@@ -78,6 +79,7 @@ static int fd = -1, mcu = -1;
 static long scene_at[NSCENE], polls;
 static long got, togo;			/* the bar's; no togo, no bar */
 static int num, adding;
+static u_short felt;			/* the last blow that was, in ticks */
 
 /* ---- the microcontroller ---- */
 
@@ -497,6 +499,11 @@ unsigned char *p;
 	int n, k, v, x, m;
 
 	n = *p++;
+	if (n > 0 && (v = *(int *)p) >= 100 && (u_short)((u_short)ticks() - felt) >= 8) {
+		felt = (u_short)ticks();	/* in the hand too, but not every one */
+		v = v > 1000 ? 255 : v / 4;
+		pad_rumble(v, v / 2, 6 + v / 32);
+	}
 	for (k = 0; k < n && k < 2; k++, p += 8) {
 		v = *(int *)p;
 		if (v < 24)
@@ -516,6 +523,31 @@ unsigned char *p;
 		next = (next + 2) % 6;
 		n = 6;
 	}
+}
+
+/* A game controller's buttons as the keys: it goes while the cross or the left stick is
+ * held, and stops when it is let go. */
+static int
+button(at)
+int at;
+{
+	static int went;
+	int go;
+
+	if (!pad_look())
+		return (-1);
+	go = pad.jp_pressed;
+	if (go & (JP_LEFT | JP_RIGHT)) {
+		went = 1;
+		return (go & JP_LEFT ? 'h' : 'l');
+	}
+	if (went && !(pad.jp_buttons & (JP_LEFT | JP_RIGHT))) {
+		went = 0;
+		return ('j');
+	}
+	return (go & JP_DOWN ? 'j' : go & (JP_UP | JP_CROSS) ? 'k' : go & JP_TRIANGLE ? 'r' :
+	    go & JP_R1 ? '1' + (at + 1) % NSCENE : go & JP_L1 ? '1' + (at + NSCENE - 1) % NSCENE :
+	    go & JP_OPTIONS ? 'q' : -1);
 }
 
 int
@@ -595,12 +627,14 @@ char **argv;
 		e = scene(at);
 	if (e < 0)
 		goto bad;
+	pad_open();
 	tune_play(1, nticks);
 	polls = 0;
 	start = last = ticks();
 	t = line = moving = 0;
 	for (;;) {
-		k = card_key();
+		if ((k = card_key()) < 0)
+			k = button(at);
 		if (k == 'q')
 			break;
 		if (k == 033)			/* an arrow, or it is over */

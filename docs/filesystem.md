@@ -284,7 +284,7 @@ Numbers are in `include/loader.s`; the dispatch table is `_Syscall_Table` in
 | 5 / 6 | open / close | 49 | listdir (FGX, see below) |
 | 9 | link | 65 | ioctl |
 | 10 | unlink | 67 | getfsstat |
-| 12 | chdir | 88 | pipe |
+| 12 / 14 | chdir / mknod | 88 | pipe |
 | 15 / 16 | chmod / chown | 92 / 94 | mkdir / rmdir |
 | 18 | stat | 93 | utime (epoch atime/mtime; `root_utimes`) |
 | 19 | lseek | 95 | rename |

@@ -17,7 +17,7 @@
 
 #define CP_USE_CGTYPES          0
 #define CP_USE_DOUBLES          0
-#define CP_BUFFER_BYTES         4096
+#define CP_BUFFER_BYTES         1024    /* what it takes at a time for its lists */
 #define NDEBUG                  1
 
 void *phys_calloc(size_t n, size_t size);

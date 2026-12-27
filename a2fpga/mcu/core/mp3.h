@@ -31,10 +31,10 @@ extern "C" {
 #define MPM_HOLD                2       /* it does not begin for HDMI yet, but when it is full,
                                          * or with a piece that says so no more */
 
-/* Bytes of MP3 it holds, 4 s of the densest.  The first of the two pieces that they are
+/* Bytes of MP3 it holds, 3.4 s of the densest.  The first of the two pieces that they are
  * in is what the BL616 has set aside for a radio, and nobody uses. */
 #define MP3_IN_A                65536
-#define MP3_IN_B                102400
+#define MP3_IN_B                73728
 #define MP3_IN                  (MP3_IN_A + MP3_IN_B)
 #define MP3_OUT                 16384   /* and of samples */
 

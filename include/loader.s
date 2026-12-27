@@ -253,6 +253,13 @@ SYS_REALLOC     EQU     91                  ; userland-libc: resize a SYS_MALLOC
                                             ;   clobbers handler-return X); C=0 + A =
                                             ;   errno (ENOMEM: old block left intact,
                                             ;   per the C realloc contract).
+SYS_MKNOD       EQU     14                  ; mknod(path,mode,dev): A = path (caller bank),
+                                            ;   X = mode with its type, S_IFCHR or
+                                            ;   S_IFBLK, masked by the umask, Y = dev.
+                                            ;   Super-user only.  Returns C=1 + A=0, or
+                                            ;   C=0 + A=errno (EPERM/EEXIST/EINVAL/
+                                            ;   ENOSPC/ENOTDIR/ENOENT/EROFS/EIO).
+                                            ;   2.11BSD's own number.
 SYS_MKDIR       EQU     92                  ; mkdir(path,mode): A = path (caller bank),
                                             ;   X = mode, masked by the umask as Reno
                                             ;   does.  Returns C=1 + A=0, or C=0 +

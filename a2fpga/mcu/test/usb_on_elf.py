@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 """usb_on_elf.py cardmcu_bl616.elf [ms [late [away]]] -- the BL616's program itself, as it was linked,
 asked for its USB port and run against a made-up EHCI port with a hub, a keyboard, a mouse,
-a pad and a card reader.
+a DualSense and a card reader.  The DualSense's place for reports is its fourth, after three
+for sound; what the program tells it is looked at, and a rumble must end by itself.
 
 It wants pip's unicorn and pyelftools.  Memory that nobody clears is full of $A5; a USB
 register that is looked at while the block has no clock ends the run, and so do an access
@@ -127,9 +128,22 @@ class Hub(Dev):
         if s.asked == 1: return 'spoiled'
         m = sum(1 << i for i in s.ch if s.ch[i]); return bytes([m]) if m else None
 hid = lambda sub, pro, ep, mps, iv, rl=63: bytes([9, 4, 0, 0, 1, 3, sub, pro, 0, 9, 0x21, 0x11, 1, 0, 1, 0x22, rl, 0, 7, 5, ep, 3, mps, 0, iv])
-kids = [Dev('keyboard', 1, 0x046d, 0xc31c, 0, cfg([hid(1, 1, 0x81, 8, 10)]), 8, [bytes([0, 0, 4, 0, 0, 0, 0, 0]), bytes(8)]),
+class Pad(Dev):
+    """One at high speed, and its own program's version is 4.70."""
+    told = []; asked = 0
+    def own(s, rt, rq, val, idx, ln):
+        if (rt, rq, val) == (0xa1, 1, 0x320): s.asked += idx == 3; return bytes([0x20]) + bytes(43) + b'\x46\x04' + bytes(18) if idx == 3 else None
+        return Dev.own(s, rt, rq, val, idx, ln) if (rt, idx) != (0x21, 0) else None
+    def out(s, ep, p): assert ep == 3 and p[0] == 2, 'told %d %s' % (ep, p.hex()); s.told = s.told + [p]; log('   pad is told ' + p.hex())
+sound = lambda n, ep: bytes([9, 4, n, 0, 0, 1, 2, 0, 0, 9, 4, n, 1, 1, 1, 2, 0, 0, 7, 5, ep, 9, 0xc4, 0, 4])
+# The real one's: left in the buffer that all share, it is an interface 51 to CherryUSB behind
+# the 32 or 34 bytes that the next device has to say.
+SPEAKER = bytes([10, 0x24, 1, 0, 1, 0x49, 0, 2, 1, 2, 12, 0x24, 2, 1, 1, 1, 6, 4, 0x33, 0, 0, 0])
+PADDED = bytes([1, 0, 255, 128, 128, 200, 0, 1, 0x28, 1, 0, 0]) + bytes(21) + b'\x80' + bytes(19) + b'\x07' + bytes(10)
+kids = [Dev('keyboard', 0, 0x046d, 0xc31c, 0, cfg([hid(1, 1, 0x81, 8, 10)]), 8, [bytes([0, 0, 4, 0, 0, 0, 0, 0]), bytes(8)]),
         Dev('mouse', 1, 0x046d, 0xc077, 0, cfg([hid(1, 2, 0x81, 4, 10)]), 8, [bytes([1, 5, 0xfb, 0])]),
-        Dev('pad', 0, 0x054c, 0x0ce6, 0, cfg([hid(0, 0, 0x84, 64, 6)], 0xc0, 500), 64, [bytes([1] + list(range(63)))])]
+        Pad('pad', 2, 0x054c, 0x0ce6, 0, cfg([bytes([9, 4, 0, 0, 0, 1, 1, 0, 0]) + SPEAKER, sound(1, 1), sound(2, 0x82),
+            bytes([9, 4, 3, 0, 2, 3, 0, 0, 0, 9, 0x21, 0x11, 1, 0, 1, 0x22, 0x21, 1, 7, 5, 0x84, 3, 64, 0, 6, 7, 5, 3, 3, 64, 0, 6])], 0xc0, 500), 64, [PADDED])]
 class Reader(Dev):
     """Bulk-only storage: a slot with nothing in it, and one whose card takes a while.  Anything
     but a look ends the run."""
@@ -231,7 +245,13 @@ def said():
 print('usb_io_start:', call(sym('usb_io_start')))
 seen = {}; inp = sym('usb_inputs'); isz = next(z for v, z in sy['usb_inputs']) // 8; plugged = 0
 end = us[0] + MS * 1000; loops = 0
+pad = kids[2]; assert len(PADDED) == 64
+def feel(req):
+    at = 0x23000200; uc.mem_write(at, req.ljust(18, b'\0')); r = call(sym('pad_request'), at, len(req.ljust(18, b'\0')), us[0] // 1000)
+    if r: print('BAD: the pad may not be told that: %d' % r); sys.exit(1)
+MIDDLE = end - 2000000; buzzed = False
 while us[0] < end:
+    if us[0] > MIDDLE and not buzzed: buzzed = True; print('--- a rumble of half a second, and the right trigger snaps'); feel(bytes([0, 0x11, 200, 90, 30, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 6, 8]))
     if us[0] > E.get('at', end): del E['at']; attach()
     if us[0] >= AWAY * 1000:
         AWAY = 1 << 40; end += 30000000
@@ -246,8 +266,14 @@ while us[0] < end:
         b = bytes(uc.mem_read(inp + i * isz, isz))
         if seen.get(i) != b and any(b): seen[i] = b; print('   input %d: %s' % (i, b.hex(' ')[:120]))
 st, sz = next((v, z) for v, z in sy['stack'] if z >= 4096); b = bytes(uc.mem_read(st, sz)); EV = 0x23000100
-if not (call(sym('usb_event'), EV, us[0] // 1000 + 1000) == 1 and bytes(uc.mem_read(EV, 7)) == bytes([4, 1, 0xff, 0, 0, 0, 0])):
+if not (call(sym('usb_event'), EV, us[0] // 1000 + 1000) == 2 and bytes(uc.mem_read(EV, 7)) == bytes([4, 1, 0xff, 0, 0, 0, 0])):
     print('BAD: the mouse has no event, or another: ' + bytes(uc.mem_read(EV, 7)).hex()); sys.exit(1)
-gone = [k.name for k in kids if k.reports or k.speed == 1 and not k.simple] + ([] if b'type 0c, from 2048' in all_[0] and b'nothing in it' in all_[0] else ['reader'])
+gone = [k.name for k in kids if k.reports or k.name in ('keyboard', 'mouse') and not k.simple] + ([] if b'type 0c, from 2048' in all_[0] and b'nothing in it' in all_[0] else ['reader'])
+had = [(call(sym('usb_event'), EV, us[0] // 1000 + 1000 + 5 * i), bytes(uc.mem_read(EV, 7)).hex()) for i in range(4)]
+print('the pad says', [h for h in had if h[0]]); print('it was told %d times, asked its version %d times' % (len(pad.told), pad.asked))
+if [h for h in had if h[0]] != [(3, '801001817f0000'), (4, '80c800ffffff07')]: print('BAD: the pad says something else'); sys.exit(1)
+lit, buzz, still = pad.told[1], [t for t in pad.told if t[3] or t[4]], pad.told[-1]
+if not (pad.asked and (pad.told[0][39], pad.told[0][42]) == (2, 2) and lit[2] & 0x14 == 0x14 and any(lit[45:48]) and lit[44] and len(buzz) == 1 and (buzz[0][4], buzz[0][3]) == (200, 90) and buzz[0][11] == 0x25 and not still[3] | still[4]):
+    print('BAD: the pad was not told right'); sys.exit(1)
 print('thread stack: %d of %d bytes used' % (sz - next(i for i in range(sz) if b[i]), sz), 'after %d turns' % loops)
 print('BAD: nothing heard of ' + ', '.join(gone) if gone else 'good'); sys.exit(bool(gone))

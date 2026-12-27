@@ -1031,7 +1031,7 @@ _Syscall_Table  DA      _Sys_Stub               ; 0:  unused
                 DA      _Sys_Execve             ; 11: SYS_EXECVE
                 DA      _Sys_Chdir              ; 12: SYS_CHDIR
                 DA      _Sys_Stub               ; 13: unused
-                DA      _Sys_Stub               ; 14: unused
+                DA      _Sys_Mknod              ; 14: SYS_MKNOD (2.11BSD number)
                 DA      _Sys_Chmod              ; 15: SYS_CHMOD
                 DA      _Sys_Chown              ; 16: SYS_CHOWN
                 DA      _Sys_Brk                ; 17: SYS_BRK (fork train Stage S)
@@ -4943,6 +4943,9 @@ _kfp970         JSL     KFAR_VFS_ROOTUNLINK
                 CLC
                 ADC     #6                      ; drop the copy -- caller cleans
                 TCS
+
+; What a far hook answered, in Y, as a system call's: 0 is done, and else an errno.
+_Sys_FarErrno   MX      %00
                 TYA
                 BNE     @unl_err
                 SEC                             ; 0 = done
@@ -4951,38 +4954,37 @@ _kfp970         JSL     KFAR_VFS_ROOTUNLINK
                 CLC
                 RTS
 
-
 ;------------------------------------------------------------------------------
-; _Sys_Mkdir (#92) - mkdir(path, mode).  A = path (caller bank), X = mode; the
-; path is copied into the kernel's path buffer.
+; _Sys_Mkdir (#92) - mkdir(path, mode).  A = path (caller bank), X = mode.
+; _Sys_Mknod (#14) - mknod(path, mode, dev), and Y = dev.
+;
+; ONE CALL, AND THE MODE'S TYPE SAYS WHAT IS MADE: mkdir(2)'s is always S_IFDIR.
+; vfs_mkdir has the rest, the super-user's privilege for a device too.
+;
+; THE PERMISSIONS: mkdir keeps 0777 (4.3BSD-Reno kern/vfs_syscalls.c, mkdir:
+; `vattr.va_mode = (uap->dmode & 0777) &~ u.u_cmask') and mknod 07777.  The
+; mask has no bits above 0777, so the type goes through _Sys_ApplyCmask whole.
 ;------------------------------------------------------------------------------
 _Sys_Mkdir      MX      %00
-                ; THE MODE ARRIVES IN X, NAMED RATHER THAN GUESSED.  This
-                ; routine's header said A.lo and was wrong: libc's
-                ; mkdir(path, mode) passes it third through __syscall_db, which
-                ; is X.  It is stashed before _Sys_CopyPathToBuf, which
-                ; clobbers X.
-                STX     _Sys_OpenMode           ; SYS_OPEN's cell; the two
+                PHA
+                TXA
+                AND     #$01FF                  ; & 0777
+                ORA     #$4000                  ; S_IFDIR
+                TAX
+                PLA
+_Sys_Mknod      MX      %00
+                PHY                             ; dev, root_mkdir's last argument
+                STX     _Sys_OpenMode           ; SYS_OPEN's cell; the
                                                 ;   creating syscalls never
                                                 ;   overlap in one trap
-                JSR     _Sys_CopyPathToBuf
+                JSR     _Sys_CopyPathToBuf      ; clobbers X
                 BCC     @mkd_plok
+                PLY
                 JMP     _Sys_PathTooLong
 @mkd_plok
-
-                ; --- THE ROOT'S mkdir -- apple/fgx#318 ---
-                ; root_mkdir(pid, path, mode): mode is the RIGHTMOST argument
-                ; and so goes down FIRST.  EIGHT ARGUMENT BYTES.
-                ;
-                ; THE MODE IS THE CALLER'S NOW, MASKED THE WAY RENO MASKS IT:
-                ; `vattr.va_mode = (uap->dmode & 0777) &~ u.u_cmask'
-                ; (kern/vfs_syscalls.c:1518).  0777 AND NOT 07777 -- mkdir
-                ; keeps three digits where open keeps four, which is upstream's
-                ; asymmetry and not a slip.  It was hardcoded 0777 while
-                ; ProDOS had no mode bits to put a mode in, and that is what
-                ; made every new directory drwxrwxrwx with the umask ignored.
+                ; root_mkdir(pid, path, mode, dev), fcc right to left: TEN
+                ; ARGUMENT BYTES with dev's.
                 LDA     _Sys_OpenMode
-                AND     #$01FF                  ; & 0777
                 JSR     _Sys_ApplyCmask         ; &~ u_cmask
                 PHA                             ; mode
                 SEP     #$20
@@ -4999,15 +5001,9 @@ _kfp971         JSL     KFAR_VFS_ROOTMKDIR
                 TAY
                 TSC
                 CLC
-                ADC     #8                      ; four words, not three
+                ADC     #10
                 TCS
-                TYA
-                BNE     @mkd_err
-                SEC
-                RTS
-@mkd_err        AND     #$00FF
-                CLC
-                RTS
+                BRA     _Sys_FarErrno
 
 ;------------------------------------------------------------------------------
 ; _Sys_Fchdir (#115) - fchdir(fd).  A = fd (low byte).

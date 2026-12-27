@@ -26,6 +26,7 @@
 #include "usbh_hid.h"
 #include "usbh_msc.h"
 
+#include "pad.h"
 #include "usb.h"
 #include "usb_io.h"
 
@@ -188,7 +189,22 @@ usb_osal_sem_reset(usb_osal_sem_t s)
 /* One thread keeps nobody out. */
 usb_osal_mutex_t usb_osal_mutex_create(void) { return stack; }
 void usb_osal_mutex_delete(usb_osal_mutex_t m) { (void)m; }
-int usb_osal_mutex_take(usb_osal_mutex_t m) { (void)m; return 0; }
+
+/* But this is where every question to a device begins, and what the last one said has to be
+ * gone by then: parse_config_descriptor() in usbh_core.c goes on for up to 9 bytes behind
+ * the end of what a device says of itself, and only a 0 there stops it.  What a DualSense
+ * leaves there has an interface 51 in it. */
+int
+usb_osal_mutex_take(usb_osal_mutex_t m)
+{
+        extern uint8_t ep0_request_buffer[][USB_ALIGN_UP(CONFIG_USBHOST_REQUEST_BUFFER_LEN,
+            CONFIG_USB_ALIGN_SIZE)];
+
+        (void)m;
+        memset(ep0_request_buffer[0], 0, sizeof ep0_request_buffer[0]);
+        return 0;
+}
+
 int usb_osal_mutex_give(usb_osal_mutex_t m) { (void)m; return 0; }
 
 usb_osal_mq_t
@@ -332,7 +348,11 @@ static struct {
         volatile bool asked;
         bool told;                      /* that it went wrong */
         uint32_t when;
+        volatile int left;              /* of what a game controller is told: how often to
+                                         * try, 0 when it has it */
+        volatile bool telling;
 } in[USB_INPUTS];
+static USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t outs[USB_INPUTS][USB_REPORT];
 
 /* From the interrupt. */
 static void
@@ -342,6 +362,34 @@ came(void *arg, int n)
 
         in[k].got = n;
         in[k].asked = false;
+}
+
+static void
+went(void *arg, int n)
+{
+        int k = (int)(uintptr_t)arg;
+
+        in[k].left = n < 0 ? in[k].left - 1 : 0;
+        in[k].telling = false;
+}
+
+/* The version of a DualSense's own program, 0 if it does not say: two bytes of its feature
+ * report $20.  On the thread. */
+static uint16_t
+version(struct usbh_hid *h)
+{
+        struct usb_setup_packet *s = h->hport->setup;
+        uint8_t *p = outs[h->minor];
+
+        memset(p, 0, USB_REPORT);
+        s->bmRequestType = USB_REQUEST_DIR_IN | USB_REQUEST_CLASS | USB_REQUEST_RECIPIENT_INTERFACE;
+        s->bRequest = HID_REQUEST_GET_REPORT;
+        s->wValue = 3 << 8 | 0x20;
+        s->wIndex = h->intf;
+        s->wLength = USB_REPORT;
+        if (usbh_control_transfer(h->hport, s, p) < 0 || p[0] != 0x20)
+                return 0;
+        return (uint16_t)(p[44] | p[45] << 8);
 }
 
 /* A keyboard or a mouse with the reports that every one of its kind has (HID 1.11, 7.2.6).
@@ -378,6 +426,16 @@ usbh_hid_run(struct usbh_hid *h)
         in[h->minor].asked = false;
         in[h->minor].told = false;
         in[h->minor].when = now();
+        in[h->minor].left = 0;
+        in[h->minor].telling = false;
+        if (h->intout != NULL && pad_known(u->vendor, u->product)) {
+                uint16_t v = version(h);
+                int n = pad_plug(h->minor, v);
+
+                if (n >= 0)
+                        u->kind = 4;
+                usb_io_printf("input %d: game controller %d, version %d.%d\n", h->minor, n, v >> 8, v & 255);
+        }
         in[h->minor].hid = h;
         usb_io_printf("input %d: %04x:%04x, interface %d, protocol %d, %d bytes every %d, %d mA\n",
             h->minor, u->vendor, u->product, h->intf, h->protocol,
@@ -424,6 +482,22 @@ ask(void)
                 if ((r = usbh_submit_urb(&h->intin_urb)) < 0) {
                         in[k].asked = false;
                         in[k].got = r;
+                }
+        }
+        for (k = 0; k < USB_INPUTS; k++) {              /* what they are to do */
+                if ((h = in[k].hid) == NULL || h->intout == NULL || in[k].telling)
+                        continue;
+                if (in[k].left <= 0) {
+                        if (!pad_output(k, outs[k], now()))
+                                continue;
+                        in[k].left = 3;
+                }
+                in[k].telling = true;
+                usbh_int_urb_fill(&h->intout_urb, h->hport, h->intout, outs[k], PAD_OUT, 0, went,
+                    (void *)(uintptr_t)k);
+                if (usbh_submit_urb(&h->intout_urb) < 0) {
+                        in[k].left--;
+                        in[k].telling = false;
                 }
         }
 }

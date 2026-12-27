@@ -76,10 +76,14 @@ $(B)/test_radio_san: test/test_radio.c core/radio.c core/radio.h core/cardmcu.h 
 	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_radio.c core/radio.c
 
 # What is plugged in.
-$(B)/test_usb_san: test/test_usb.c core/usb.c core/usb.h core/cardmcu.h | $(B)
-	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_usb.c core/usb.c
+$(B)/test_usb_san: test/test_usb.c core/usb.c core/usb.h core/pad.c core/pad.h core/cardmcu.h | $(B)
+	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_usb.c core/usb.c core/pad.c
 
-T = test_usb_san test_radio_san test_mp3 test_mp3_san test_phys test_phys_san test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
+# Game controllers.
+$(B)/test_pad_san: test/test_pad.c core/pad.c core/pad.h core/cardmcu.h | $(B)
+	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_pad.c core/pad.c
+
+T = test_pad_san test_usb_san test_radio_san test_mp3 test_mp3_san test_phys test_phys_san test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
 	test_update test_cuts test_update_san test_update_cxx
 # None needs another, so "make -j8 test" runs eight at a time.
 test: $(addprefix run-,$(T)) run-host
@@ -111,10 +115,13 @@ $(MAMERADIO): core/radio.h core/radio.c Makefile
 	(echo '// Made from mcu/core/radio.c by "make mame" in mcu/.'; echo '// Do not edit.'; \
 	 echo 'namespace a2fpga_radio {'; grep -hv '^#include "' core/radio.h core/radio.c; \
 	 echo '}') > $@
-$(MAMEUSB): core/usb.h core/usb.c Makefile
-	(echo '// Made from mcu/core/usb.c by "make mame" in mcu/.'; echo '// Do not edit.'; \
-	 echo 'namespace a2fpga_usb {'; grep -hv '^#include "' core/usb.h core/usb.c; \
-	 echo '}') > $@
+USBPARTS = core/pad.h core/usb.h core/pad.c core/usb.c
+$(MAMEUSB): $(USBPARTS) Makefile
+	(echo '// Made from mcu/core/usb.c and pad.c by "make mame" in mcu/.'; echo '// Do not edit.'; \
+	 echo 'namespace a2fpga_usb {'; grep -hv '^#include "' $(USBPARTS); \
+	 echo '}'; \
+	 cat $(USBPARTS) | \
+	 sed -n 's/^[ 	]*#[ 	]*define[ 	]*\([A-Za-z_][A-Za-z_0-9]*\).*/#undef \1/p' | sort -u) > $@
 $(MAMEMP3): $(MP3) Makefile
 	(echo '// Made from mcu/core/mp3.c and mcu/minimp3 by "make mame" in mcu/.'; \
 	 echo '// Do not edit.'; echo '#pragma STDC FP_CONTRACT OFF'; \

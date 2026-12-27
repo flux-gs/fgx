@@ -75,14 +75,14 @@ said()
 static void
 reports()
 {
-	static char *kinds[] = { "", "keyboard", "mouse", "device" };
+	static char *kinds[] = { "", "keyboard", "mouse", "device", "controller" };
 	int i, k;
 
 	for (i = 0; i < INPUTS; i++) {
 		req[0] = i;
 		if (ask(CO_USBREPORT, 1) < 0 || op.co_max < HEAD)
 			fail("the card's microcontroller");
-		if (ans[0] == 0 || ans[0] > 3 || ans[6] > REPORT || *(long *)&ans[8] == 0 ||
+		if (ans[0] == 0 || ans[0] > 4 || ans[6] > REPORT || *(long *)&ans[8] == 0 ||
 		    (ans[6] == last[i][6] && memcmp(ans + HEAD, last[i] + HEAD, ans[6]) == 0))
 			continue;
 		memcpy(last[i], ans, HEAD + ans[6]);

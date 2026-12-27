@@ -24,7 +24,7 @@
 ; (include/devnodes.s).  The table is a Kmalloc'd soft-global, so the cost is heap rather
 ; than kernel bank.  _Chardev_RegisterInternal's slot test carries the number a
 ; SECOND time as a literal; both move together.
-CHARDEV_MAX     EQU     40              ; max registered char devices
+CHARDEV_MAX     EQU     44              ; max registered char devices
 
 ; CDIDX_NDELAY -- WHERE THE IOFLAG RIDES INSIDE THE INDEX BYTE.
 ;
@@ -181,7 +181,7 @@ UIO_USERSPACE   EQU     0               ; uio.h -- the caller's own buffer
 ; long-pointer _cdTablePtr (dpmap.s); allocated by _Chardev_InitBuiltins.  Was a
 ; 384-byte static _chardev_table in memmap.s -- moved to the heap so its address
 ; no longer drifts with kernel layout.
-CDTAB_BLK_SIZE  EQU     CHARDEV_MAX*CD_REC_STRIDE   ; 768
+CDTAB_BLK_SIZE  EQU     CHARDEV_MAX*CD_REC_STRIDE   ; 1,056
 
 ;------------------------------------------------------------------------------
 ; CharDev_Ops vtable — what a chardev module exports.  Long-pointer

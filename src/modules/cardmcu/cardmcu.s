@@ -3,7 +3,8 @@
 ; SPDX-FileCopyrightText: Copyright (c) 2026 flux and the FGX contributors
 ; FGX-Provenance: none.  Original FGX code.
 ;
-; cardmcu.mod - /dev/crypto, encryption by the A2FPGA card's microcontroller.
+; cardmcu.mod - /dev/crypto, encryption by the A2FPGA card's microcontroller, and
+; /dev/joy0 and joy1, the game controllers on its USB port.
 ;
 ; cardmcu.c decides everything; here are the device's entries, the card's
 ; registers, and what C has no words for.  On a machine without the card, or with
@@ -25,7 +26,7 @@
 
                 PUT     ../../../include/config.s
                 PUT     ../../../include/macros.s       ; FGX2_MODE/EXPORT/RELOC
-                PUT     ../../../include/devnodes.s     ; DEVNODE_CRYPTO
+                PUT     ../../../include/devnodes.s     ; DEVNODE_CRYPTO, DEVNODE_JOY0
                 PUT     ../../../include/errno.s
                 PUT     ../../../include/chardev.s      ; CDF_*, COPS_*
                 PUT     ../../../include/kernel.s       ; FGX_DP_KERNELC
@@ -112,6 +113,13 @@ mod_init        MX      %00
                 INX
                 CPX     #18                     ; 6 filled slots x 3 B
                 BCC     @mi_spL
+                LDX     #2
+@mi_jop         STA:    joy_ops,X
+                INX
+                INX
+                INX
+                CPX     #21                     ; 7 of them
+                BCC     @mi_jop
                 REP     #$30
                 MX      %00
                 LDX     #0                      ; the check's table
@@ -143,7 +151,17 @@ mod_init        MX      %00
                 LDX     #cr_ops
                 LDY     #{{CDF_FIXED+{DEVNODE_CRYPTO*4}}*256}+0
                 JSL     MOD_REGISTERCHARDEV
-                LDX     #regfail_msg
+                BCC     @mi_full
+                LDA     #joy0_name
+                LDX     #joy_ops
+                LDY     #{{CDF_RECORD+CDF_FIXED+{DEVNODE_JOY0*4}}*256}+0
+                JSL     MOD_REGISTERCHARDEV
+                BCC     @mi_full
+                LDA     #joy1_name
+                LDX     #joy_ops
+                LDY     #{{CDF_RECORD+CDF_FIXED+{DEVNODE_JOY1*4}}*256}+1
+                JSL     MOD_REGISTERCHARDEV
+@mi_full        LDX     #regfail_msg
                 BCC     @mi_log
                 LDX     #regok_msg
                 SEP     #$20                    ; is the far end there?
@@ -203,6 +221,90 @@ cr_ioctl        MX      %00
                 RTL
 @ic_err         CLC
                 RTL
+
+;==============================================================================
+; The game controllers' CharDev_Ops.  Y = the unit; the C answers with an errno.
+;==============================================================================
+jo_open         MX      %00
+                MOD_KC_ENTER
+                PHY
+                PHK
+                PEA     @op_back-1
+                JMP     joy_open
+@op_back        PLY
+                BRA     jo_done
+
+jo_close        MX      %00
+                MOD_KC_ENTER
+                PHY
+                PHK
+                PEA     @cl_back-1
+                JMP     joy_close
+@cl_back        PLY
+jo_done         TAX
+                MOD_KC_LEAVE
+jo_errno        TXA
+                BNE     @je_err
+                SEC
+                RTL
+@je_err         CLC
+                RTL
+
+jo_enodev       MX      %00                     ; nowrite, and no read by bytes
+                LDA     #ENODEV
+                CLC
+                RTL
+
+; d_read: 9,S the uio's offset and 11,S its bank, as klog.mod's klog_dread has them.
+jo_read         MX      %00
+                LDA     11,S
+                AND     #$00FF
+                TAX
+                LDA     9,S
+                PHA
+                MOD_KC_ENTER
+                PHX                             ; uio
+                LDA     6,S                     ;   its offset: over 2 and the
+                PHA                             ;   bracket's 3
+                PHY                             ; unit
+                PHK
+                PEA     @rd_back-1
+                JMP     joy_read
+@rd_back        TAX
+                PLA
+                PLA
+                PLA
+                MOD_KC_LEAVE
+                PLA
+                BRA     jo_errno
+
+jo_ioctl        MX      %00
+                PHY                             ; unit
+                LDA     _Sys_IoctlCmd
+                PHA
+                LDA     _Sys_IoctlArgBank
+                AND     #$00FF
+                TAX
+                LDY     _Sys_IoctlArgLo
+                MOD_KC_ENTER
+                PHX                             ; data
+                PHY
+                LDA     8,S                     ; cmd: over 4 of data and the
+                PHA                             ;   bracket's 3
+                LDA     12,S                    ; unit: over 2 more, and cmd's 2
+                PHA
+                PHK
+                PEA     @jc_back-1
+                JMP     joy_ioctl
+@jc_back        TAX
+                PLA
+                PLA
+                PLA
+                PLA
+                MOD_KC_LEAVE
+                PLA
+                PLA
+                BRA     jo_errno
 
 ;==============================================================================
 ; For cardmcu.c: fcc's pile call, so arguments from 4,S and an RTL.  D is kernel
@@ -389,8 +491,124 @@ cm_yield        MX      %00
                 LEAVEK
                 RTL
 
+; int jo_find() - where mouse.mod keeps what the controllers do, into jo_pads.  0 if
+; it is not loaded.
+jo_find         MX      %00
+                ENTERK
+                LDA     #VT_MOUSE
+                LDX     #KSVC_FINDVTABLE
+                JSL     SYS_KCALL               ; C=1 + A = its offset, X.lo = bank
+                LEAVEK
+                BCS     @jf_have
+                LDA     #0
+                RTL
+@jf_have        TAY
+                SEP     #$20
+                MX      %10
+                TXA
+                STA     jo_pads+2
+                PHB
+                PHA
+                PLB                             ; DBR = mouse.mod's bank
+                REP     #$20
+                MX      %00
+                LDA     |MSOPS_PADS,Y
+                PLB
+                STA     jo_pads
+                LDA     #1
+                RTL
+
+; void jo_look(unit) - its events and its presses into jo_st, and the presses start again.
+; mouse.mod writes them at interrupt time.
+jo_look         MX      %00
+                LDA     4,S
+                XBA                             ; * MSP_SIZE
+                LSR
+                LSR
+                LSR
+                CLC
+                ADC     jo_pads
+                TAX
+                SEP     #$20
+                MX      %10
+                PHK
+                PLA
+                STA     cm_mvn+1
+                LDA     jo_pads+2
+                STA     cm_mvn+2
+                REP     #$20
+                MX      %00
+                PHX
+                LDY     #jo_st
+                LDA     #MSP_PRESSED+1          ; MSP_STICKS to MSP_PRESSED
+                PHB
+                SEI
+                JSR     cm_mvn                  ; DBR = our bank
+                SEP     #$20
+                MX      %10
+                LDA     jo_pads+2
+                PHA
+                PLB
+                REP     #$20
+                MX      %00
+                LDA     2,S
+                TAX
+                STZ     |MSP_PRESSED,X
+                CLI
+                PLB
+                PLX
+                RTL
+
+; int jo_uiomove(cp, n, uio) - uiomove in vfs.mod, 4.3BSD-Reno's kern_subr.c.
+jo_uiomove      MX      %00
+                ENTERK
+                LDA     #VT_VFSCORE
+                LDX     #KSVC_FINDVTABLE
+                JSL     SYS_KCALL
+                LEAVEK
+                BCS     @ju_have
+                LDA     #ENXIO                  ; no vfs.mod: nothing moves bytes
+                RTL
+@ju_have        CLC
+                ADC     #VFSCORE_Uiomove
+                TAY
+                PHB
+                SEP     #$20
+                MX      %10
+                TXA
+                PHA
+                PLB                             ; DBR = vfs.mod's bank
+                REP     #$20
+                MX      %00
+                LDA     |$0000,Y                ; uiomove's offset there
+                TAY
+                LDA     13,S                    ; the ten bytes of arguments again: each
+                PHA                             ;   push brings the next one here
+                LDA     13,S
+                PHA
+                LDA     13,S
+                PHA
+                LDA     13,S
+                PHA
+                LDA     13,S
+                PHA
+                PHK
+                PEA     @ju_back-1
+                PHB
+                DEY
+                PHY
+                RTL                             ; to uiomove
+@ju_back        TAY
+                TSC
+                CLC
+                ADC     #10
+                TCS
+                PLB
+                TYA
+                RTL
+
 ;==============================================================================
-; The vtable: nine 3-byte slots (include/chardev.s); mod_init patches the banks.
+; The vtables: nine 3-byte slots (include/chardev.s); mod_init patches the banks.
 ;==============================================================================
 cr_ops          DFB     <cr_ok,>cr_ok,^cr_ok            ; d_open
                 DFB     <cr_ok,>cr_ok,^cr_ok            ; d_close
@@ -401,7 +619,18 @@ cr_ops          DFB     <cr_ok,>cr_ok,^cr_ok            ; d_open
                 DFB     0,0,0                   ; d_read: none
                 DFB     0,0,0                   ; d_write: none
                 DFB     0,0,0                   ; d_stop: nothing in flight
+joy_ops         DFB     <jo_open,>jo_open,^jo_open
+                DFB     <jo_close,>jo_close,^jo_close
+                DFB     <jo_enodev,>jo_enodev,^jo_enodev
+                DFB     <jo_enodev,>jo_enodev,^jo_enodev
+                DFB     <jo_ioctl,>jo_ioctl,^jo_ioctl
+                DFB     <cr_select,>cr_select,^cr_select
+                DFB     <jo_read,>jo_read,^jo_read
+                DFB     0,0,0                   ; d_write: none
+                DFB     0,0,0                   ; d_stop: nothing in flight
 cr_name         ASC     'crypto',00
+joy0_name       ASC     'joy0',00
+joy1_name       ASC     'joy1',00
 
 regok_msg       ASC     '/dev/crypto ready',00
 away_msg        ASC     'the microcontroller does not answer',00
@@ -410,6 +639,7 @@ regfail_msg     ASC     'chardev registration failed',00
 ; This module's own data.  MODBANK-OK marks a cell that is reached only between
 ; a PHK/PLB and its PLB, or from C.
 cm_kbank        DS      2       ; MODBANK-OK.  the kernel's bank
+jo_pads         DS      4       ; MODBANK-OK.  mouse.mod's MSOPS_PADS, a long pointer
 cm_crclo        DS      256     ; MODBANK-OK.  the check's table, by halves
 cm_crchi        DS      256     ; MODBANK-OK
 

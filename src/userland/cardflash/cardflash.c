@@ -440,6 +440,8 @@ char **argv;
 			if ((i = ask(CO_ABOUT, 0)) > 3) {
 				ans[i < (int)sizeof ans ? i : (int)sizeof ans - 1] = 0;
 				printf("it runs %s\n", ans + 3);
+				if (ans[2] & 2)		/* off since then: cardusb -s */
+					ask(CO_USB, 0);
 			}
 			exit(0);
 		}

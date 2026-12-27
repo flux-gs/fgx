@@ -769,6 +769,14 @@ MSOPS_GET               EQU     6           ;     the next to take
 MSOPS_PUT               EQU     8           ;     and where there are none yet
 MSOPS_DUE               EQU     10          ;   ticks until the call, 0 for none
 MSOPS_QBYTES            EQU     896         ;   64 events of 14 bytes
+MSOPS_PADS              EQU     12          ;   for cardmcu.mod, the card's two game
+                                            ;   controllers, MSP_SIZE bytes each:
+MSP_STICKS              EQU     0           ;     the last event of each kind, or 0
+MSP_REST                EQU     8           ;     (a2fpga/mcu/PROTOCOL.md)
+MSP_PRESSED             EQU     16          ;     the buttons that went down since the
+                                            ;     reader last put 0 here
+MSP_LEFT                EQU     18          ;     ticks until it counts as gone
+MSP_SIZE                EQU     32
 ; A process's socket call on the kernel's stack: the call block's op, which
 ; net.mod's net_kso.s names and src/kernel/bsdnet/machine/bn_sys.c switches on.
 ; The C side spells them as its own #defines; the two must agree.
@@ -1017,7 +1025,7 @@ VFSCORE_CdirExit        EQU     94          ; vfs_cdirexit(pid)
 ; used to own.  They are vfs.mod's because their walks are namei, ndslot, vput
 ; and vrele, and VOP_REMOVE/MKDIR/RMDIR are dispatched beside them.
 VFSCORE_Unlink          EQU     96          ; vfs_unlink(pid, dvp, path) -> errno
-VFSCORE_Mkdir           EQU     98          ; vfs_mkdir(pid, dvp, path, mode)
+VFSCORE_Mkdir           EQU     98          ; vfs_mkdir(pid, dvp, path, mode, dev)
 VFSCORE_Rmdir           EQU     100         ; vfs_rmdir(pid, dvp, path) -> errno
 ; APPENDED, never inserted: a slot number is ABI and the ten dead Spec slots
 ; above are dead precisely so nothing below them moved.  ufsdir.mod hands the

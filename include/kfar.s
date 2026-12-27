@@ -310,7 +310,7 @@ KFAR_SYS_MODLOAD    EQU     KFAR_SLOT0+4*51 ; slot 51: SYS_MODLOAD (#110)
 ; apple/fgx#318's second half, landing with ProDOS's removal because the code
 ; they replace is what freed the core bytes they cost.
 KFAR_VFS_ROOTUNLINK EQU     KFAR_SLOT0+4*52 ; slot 52: root_unlink(pid, path)
-KFAR_VFS_ROOTMKDIR  EQU     KFAR_SLOT0+4*53 ; slot 53: root_mkdir(pid, path, mode)
+KFAR_VFS_ROOTMKDIR  EQU     KFAR_SLOT0+4*53 ; slot 53: root_mkdir(pid, path, mode, dev)
 KFAR_VFS_ROOTRMDIR  EQU     KFAR_SLOT0+4*54 ; slot 54: root_rmdir(pid, path)
 ; Slot 55: lseek(2) onto a root descriptor -- apple/fgx#322.  The seam carried
 ; vfs_read and vfs_write and nothing else, so a seek could not reach the
