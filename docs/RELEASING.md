@@ -64,22 +64,24 @@ A release is a `vX.Y.Z` tag on a fully gate-backed commit on `main`.
      pull request first.  The branch and the release commit then land in one
      pull request, and the release is built once, by its tag.
 
-## The published image
+## The published images
 
 Pushing a `vX.Y.Z` tag runs `.github/workflows/build.yml`.  It builds the
-toolchain, runs fcc's fixture and library suites, builds `disk/fgxroot.fs` with
-`ninja release` on Linux, and publishes it on the tag's GitHub release as
-`fgx-X.Y.Z.fs`; the version is in the file name and in the image as
-`/etc/version`.  The release's description is written by
+toolchain, runs fcc's fixture and library suites, builds the images with
+`ninja release` on Linux, and publishes them on the tag's GitHub release:
+`disk/fgxrelease.fs`, the system without what only the tests use, as
+`fgx-X.Y.Z.fs`, and `disk/fgxshows.fs`, the shows for the A2FPGA card (shows(5)),
+as `fgx-shows-X.Y.Z.fs`.  The version is in the file names, in the system's image as
+`/etc/version` and in the shows' as `/.fgxshows`.  The release's description is written by
 `tools/release_notes.sh vX.Y.Z` from that version's `CHANGELOG.md` section:
 the image's name, the summary, a link to the section, and where the licenses
 are listed.  A maintainer can also start the build by hand from the
 Actions tab.
 
-A push to `main` runs the same build and publishes its image on the
-rolling `main-latest` pre-release as `fgx-main-<commit>.fs`, moving the
-`main-latest` tag to that commit and deleting all but the newest three
-(`MAIN_KEEP` in the workflow).  Its description is written by
+A push to `main` runs the same build and publishes its images on the
+rolling `main-latest` pre-release as `fgx-main-<commit>.fs` and
+`fgx-shows-main-<commit>.fs`, moving the `main-latest` tag to that commit and
+deleting all but the newest three of each (`MAIN_KEEP` in the workflow).  Its description is written by
 `tools/release_notes.sh main`: the title of each pull request merged since
 the last version, a link to the comparison, and where the licenses are
 listed.  The merge of a release pull request (from a

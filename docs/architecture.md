@@ -190,7 +190,8 @@ shared libraries. `fas`, an in-house assembler that also runs on FGX, is not
 the build assembler. See [fcc-known-issues.md](fcc-known-issues.md).
 
 Ninja drives the whole build from `tools/ninja/gen.py`, with source-consistency
-checkers as build edges, and produces one bootable image, `disk/fgxroot.fs`.
+checkers as build edges, and produces one bootable image, `disk/fgxroot.fs`, and
+a second disk with the shows for the A2FPGA card, `disk/fgxshows.fs`.
 `tools/gate.sh` is the boot-test gate a release requires. See
 [BUILDING.md](BUILDING.md), [testing.md](testing.md) and
 [developing-userland.md](developing-userland.md).

@@ -2,6 +2,7 @@
  "name": "tinband",
  "description": "tinband(1), THE A2FPGA CARD'S WIRES FROM THE SOUND, TO MUSIC.  Runs for 20 seconds, says how many pictures it showed, and gives the console back.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
  "timeout_s": 110,
+ "extra_hards": ["disk/fgxshows.fs"],
  "command": "tinband -v -t 20; S=OK; echo TI $S",
  "console_cols": 160,
  "png_snaps": {

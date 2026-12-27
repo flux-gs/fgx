@@ -14,7 +14,9 @@
 
 > The button downloads this version's bootable 32 MB hard-disk image; every
 > tagged release carries its own as `fgx-<version>.fs`. GitHub Actions builds
-> it from the tag, with fcc's fixture suite. The `root` and `fgx` accounts
+> it from the tag, with fcc's fixture suite. The shows for the A2FPGA card have
+> a second disk, `fgx-shows-<version>.fs`, from the release after 2.5.0 on: see
+> [Configuring a machine](docs/CONFIGURING.md). The `root` and `fgx` accounts
 > both have the password `fgx`. The images of the three newest
 > commits on `main` are on the rolling `main-latest` pre-release, as
 > `fgx-main-<commit>.fs`: untested between releases. On first boot, choose a time zone
@@ -136,7 +138,7 @@ ninja                        # kernel + modules + userland -> disk/fgxroot.fs
 ./mame-hd.sh                 # boot disk/fgxroot.fs in the emulator
 ```
 
-Also: `ninja release` (just `disk/fgxroot.fs`, which is what CI publishes), `tools/gate.sh`
+Also: `ninja release` (`disk/fgxrelease.fs` and `disk/fgxshows.fs`, which is what CI publishes), `tools/gate.sh`
 (build + the gate's boot tests, which write the receipt `release.sh` requires),
 and `tools/cleanroom.sh` (build from a fresh clone).
 

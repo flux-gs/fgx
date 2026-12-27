@@ -21,6 +21,9 @@ GET is the whole volume, less the blocks that hold nothing.  Every number is a
 removes them from a machine that has them; -t sends them too.  The whole volume always has
 them.
 
+The shows' pictures and music are on a disk of their own.  To a machine that has them on
+its root, or by a link elsewhere, -u sends what is new in the fgxshows.fs beside the image.
+
 A block is left out only when it is on the free list AND all zero.  The free
 list is chained through some of the free blocks, and those have to arrive.
 
@@ -58,6 +61,7 @@ import fgxfs
 
 BLK, RUN = fgxfs.DEV_BSIZE, 16
 MANIFEST = "/etc/manifest"
+MARK = "/.fgxshows"             # what /etc/rc knows the shows' disk by
 EDITED = ("/etc/", "/root/", "/home/", "/var/", "/usr/adm/")
 SHOWS = "/usr/fgx/lib/shows"
 TESTS = ("/testbin", "/testdata")
@@ -143,7 +147,22 @@ def manifest(path, skip=()):
                    [boot] + [line for line, _ in names.values()])
 
 
-def changes(path, old, skip=()):
+def with_shows(names, was, path):
+    """The shows are not on the root image, but a machine may have them on its root, or
+    by a link on a disk of its own.  Its manifest says so.  Then they are part of
+    what it has: as the image of the shows' disk, path, has them, or without one
+    as they are."""
+    under = SHOWS + "/"
+    if not any(p.startswith(under) for p in was):
+        return
+    if path is None:
+        names.update((p, (line, None)) for p, line in was.items() if p.startswith(under))
+        return
+    for p, (line, what) in files(path, (MARK,))[0].items():
+        names[SHOWS + p] = line[:-len(p)] + SHOWS + p, what
+
+
+def changes(path, old, skip=(), shows_image=None):
     """The answer to a machine whose /etc/manifest is `old'."""
     names, boot = files(path, skip)
     was = {}
@@ -152,6 +171,7 @@ def changes(path, old, skip=()):
         if w[0] not in "Bfdhlcb" or len(w) < 3:
             return b"! /etc/manifest is not one this understands\n"
         was[w[-1]] = line
+    with_shows(names, was, shows_image)
 
     def crc(p):
         w = was.get(p, "").split(" ")
@@ -196,7 +216,8 @@ def changes(path, old, skip=()):
         if line[0] == "h" and p not in new and line.split(" ")[1] in new:
             rest.append(line + "\n")
     rest += [f"x {crc(p)} {p}\n" for p in gone]
-    text = manifest(path, skip).encode()
+    text = "".join(f"{line}\n" for line in
+                   [boot] + [line for line, _ in names.values()]).encode()
     body.append(f"f 644 0 0 0 {len(text)} {MANIFEST}\n".encode() + text)
     rest.append(f"m - {MANIFEST}\n")
     if any(p.startswith(RESTART) for p in new + gone):
@@ -208,7 +229,61 @@ def changes(path, old, skip=()):
                     [s.encode() for s in put + rest] + [b".\n"])
 
 
+def self_test():
+    """An update must not take a machine's shows away."""
+    import subprocess
+    import tempfile
+    tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fgxfs.py")
+
+    with tempfile.TemporaryDirectory() as td:
+        def volume(name, **what):
+            img, cmds = os.path.join(td, name), []
+            for k, data in what.items():
+                f = os.path.join(td, name + k)
+                with open(f, "w") as o:
+                    o.write(data)
+                cmds.append(f"put\t{f}\t/{k.replace('__', '.').replace('_', '/')}")
+            for a in (["mkfs", img, "--size", "200"], ["batch", img]):
+                subprocess.run([sys.executable, tool] + a, check=True, text=True,
+                               input="".join(f"mkdir\t{d}\n" for d in
+                                             ("/usr", "/usr/fgx", "/usr/fgx/lib", SHOWS))
+                               * (name == "root") + "\n".join(cmds) + "\n",
+                               stdout=subprocess.DEVNULL)
+            return img
+
+        root = volume("root", motd="new")
+        disk = volume("disk", a__dat="new a", b__dat="b", __fgxshows="1")
+        same = manifest(root)
+        shown = {p: line for p, (line, _) in files(disk)[0].items()}
+        line = shown["/b.dat"]
+        b = line[:-len("/b.dat")] + SHOWS + "/b.dat\n"
+        a = f"f 644 0 0 00000000 5 {SHOWS}/a.dat\n"
+
+        def answer(old, shows):
+            return changes(root, old, (), shows).decode()
+
+        cases = [
+            ("none here, none are sent", answer(same, disk) == "# it is the same already\n.\n"),
+            ("without their disk they stay", answer(same + a + b, None) ==
+             "# it is the same already\n.\n"),
+            ("a new one is sent", f" {SHOWS}/a.dat\nnew a" in answer(same + a + b, disk)),
+            ("one that is the same is not",
+             f"m - {SHOWS}/b.dat" not in answer(same + a + b, disk)),
+            ("none is removed", "\nx " not in answer(same + a + b, disk)),
+            ("and they stay in its manifest", b in answer(same + a + b, disk)),
+            ("one that is no more is removed", f"\nx - {SHOWS}/c.dat\n" in
+             answer(same + a + b + a.replace("a.dat", "c.dat"), disk)),
+            ("another file of the system's is", "\nx - /bin/old\n" in
+             answer(same + "f 755 0 0 00000000 5 /bin/old\n" + b, None)),
+        ]
+    for name, ok in cases:
+        print("  %s %s" % ("ok   " if ok else "WRONG", name))
+    sys.exit(0 if all(ok for _, ok in cases) else "reimage: SELF-TEST FAILED")
+
+
 def main():
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
     if len(sys.argv) == 3 and sys.argv[1] == "--manifest":
         sys.stdout.write(manifest(sys.argv[2]))
         return
@@ -221,6 +296,8 @@ def main():
     path = sys.argv[1]
     port = int(sys.argv[2]) if len(sys.argv) == 3 else 8000
     whole, used, n = pack(path)
+    shows = os.path.join(os.path.dirname(path), "fgxshows.fs")
+    shows = shows if os.path.exists(shows) and not os.path.samefile(shows, path) else None
 
     class Serve(http.server.BaseHTTPRequestHandler):
         def answer(self, data):
@@ -238,7 +315,7 @@ def main():
         def do_POST(self):
             size = int(self.headers.get("Content-Length", 0))
             data = changes(path, self.rfile.read(size).decode("ascii", "replace"),
-                           skip)
+                           skip, shows)
             print(f"{len(data)} bytes of changes", flush=True)
             self.answer(data)
 

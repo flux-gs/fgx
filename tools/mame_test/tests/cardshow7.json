@@ -2,6 +2,7 @@
  "name": "cardshow7",
  "description": "cardshow(1)'s LAST SCENE, the desktop the blitter draws.  It is still running when the dump is taken; cardpicture_check.py finds the desktop, its two windows with their text, and the whole of the window that moves, wherever it is, in card.png.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
  "timeout_s": 150,
+ "extra_hards": ["disk/fgxshows.fs"],
  "command": "sh",
  "console_cols": 160,
  "post_commands": [

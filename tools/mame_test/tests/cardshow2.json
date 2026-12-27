@@ -2,6 +2,7 @@
  "name": "cardshow2",
  "description": "cardshow(1)'s DESKTOPS: the one with fgxdash in a window.  A key that moves the pointer is pressed in the scene before, and must not stop the window.  It is still running when the dump is taken; cardpicture_check.py finds the window that moves whole, wherever it is, and the desktop's .pic file everywhere else.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
  "timeout_s": 300,
+ "extra_hards": ["disk/fgxshows.fs"],
  "command": "sh",
  "console_cols": 160,
  "post_commands": [

@@ -2,6 +2,7 @@
  "name": "cardshow1",
  "description": "cardshow(1)'s PICTURES: the first, 1280x720 in colors of its own.  It is still running when the dump is taken; cardpicture_check.py compares card.png with the .pic file, dot for dot but for the caption and the pointer, and finds the pointer's outline.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
  "timeout_s": 150,
+ "extra_hards": ["disk/fgxshows.fs"],
  "command": "sh",
  "console_cols": 160,
  "post_commands": [

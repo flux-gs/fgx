@@ -90,6 +90,22 @@ UFSPROBE=
 /sbin/mount_prodos -o write /dev/ram0 /ram5 >/dev/null 2>&1 &&
 	echo 'ram5: /dev/ram0 mounted on /ram5' >/dev/console 2>&1
 
+# the disk with the shows' pictures and music, when there is one: shows(5).  A link
+# is somebody's own place for them.
+if [ ! -h /usr/fgx/lib/shows ]
+then
+	for d in sd1 sd2 sd3 mmc0b mmc0c mmc0d
+	do
+		/sbin/mount -r /dev/$d /usr/fgx/lib/shows >/dev/null 2>&1 || continue
+		if [ -f /usr/fgx/lib/shows/.fgxshows ]
+		then
+			echo "shows: /dev/$d mounted on /usr/fgx/lib/shows" >/dev/console 2>&1
+			break
+		fi
+		/sbin/umount /usr/fgx/lib/shows
+	done
+fi
+
 # set hostname and INET, turn on network
 . /etc/netstart
 

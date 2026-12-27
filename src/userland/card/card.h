@@ -67,6 +67,7 @@ void card_reg(int index, int v);
 int  card_get(int index);
 void card_stream(long at, int n);	/* card_buf to the stream's target */
 int  card_load(int fd, long at, long n);	/* a file's bytes, ditto; 0 or -1 */
+int  card_show(char *file);		/* a show's file opened to read, or -1 with the reason said */
 void card_loaded(void);			/* its memory back */
 void card_even(int fd);			/* the file to a multiple of 1,024 */
 void card_target(int t);

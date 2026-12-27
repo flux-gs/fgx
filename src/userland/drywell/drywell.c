@@ -892,10 +892,8 @@ char **argv;
 		fprintf(stderr, "usage: drywell [-dlqv] [-t seconds]\n");
 		return (1);
 	}
-	if ((fd = open("/usr/fgx/lib/shows/drywell.dat", O_RDONLY)) < 0) {
-		perror("/usr/fgx/lib/shows/drywell.dat");
+	if ((fd = card_show("/usr/fgx/lib/shows/drywell.dat")) < 0)
 		return (1);
-	}
 	if ((song = (long)malloc(65536L)) == 0) {
 		fprintf(stderr, "drywell: not enough memory\n");
 		return (1);

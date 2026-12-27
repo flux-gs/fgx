@@ -94,7 +94,7 @@ output was, and treat "should pass" as "not run".
 ```bash
 ninja                              # assemble the kernel + compile userland -> disk/fgxroot.fs
                                    #   (also runs the source gates; see below)
-ninja release                      # just disk/fgxroot.fs, the image CI publishes
+ninja release                      # just disk/fgxrelease.fs and fgxshows.fs, which CI publishes
 ./mame-hd.sh                       # boot disk/fgxroot.fs interactively  (./mame-hd.sh -h for flags)
 
 tools/gate.sh                      # build + the gate's MAME tests; writes the receipt
@@ -202,10 +202,10 @@ tracker.
 3. A maintainer reviews the pull request on GitHub.
 
 Maintainers cut releases with `release.sh`; [RELEASING.md](/docs/RELEASING.md) has the
-procedure. Pushing a `vX.Y.Z` tag makes CI build the image and publish
-`fgx-X.Y.Z.fs` as the release's download; a push to `main`, other than the merge of a
-release, publishes `fgx-main-<commit>.fs` on the rolling `main-latest`
-pre-release.
+procedure. Pushing a `vX.Y.Z` tag makes CI build the images and publish
+`fgx-X.Y.Z.fs` and `fgx-shows-X.Y.Z.fs` as the release's downloads; a push to `main`,
+other than the merge of a release, publishes `fgx-main-<commit>.fs` and
+`fgx-shows-main-<commit>.fs` on the rolling `main-latest` pre-release.
 
 ## Where to read next
 

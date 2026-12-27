@@ -1815,10 +1815,8 @@ char **argv;
 		fprintf(stderr, "usage: cairn [-cdqv] [-t seconds]\n");
 		return (1);
 	}
-	if ((fd = open("/usr/fgx/lib/shows/cairn.dat", O_RDONLY)) < 0) {
-		perror("/usr/fgx/lib/shows/cairn.dat");
+	if ((fd = card_show("/usr/fgx/lib/shows/cairn.dat")) < 0)
 		return (1);
-	}
 	if ((song = (long)malloc(65536L)) == 0 || (home = (long)malloc(65536L)) == 0) {
 		fprintf(stderr, "cairn: not enough memory\n");
 		return (1);

@@ -555,10 +555,8 @@ char **argv;
 		fprintf(stderr, "usage: tumble [-bdqv] [-t seconds] [1-4]\n");
 		return (1);
 	}
-	if ((fd = open("/usr/fgx/lib/shows/tumble.dat", O_RDONLY)) < 0) {
-		perror("/usr/fgx/lib/shows/tumble.dat");
+	if ((fd = card_show("/usr/fgx/lib/shows/tumble.dat")) < 0)
 		return (1);
-	}
 	if ((mcu = open("/dev/crypto", O_RDWR)) < 0) {
 		perror("/dev/crypto");
 		return (1);

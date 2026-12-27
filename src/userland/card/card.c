@@ -115,6 +115,19 @@ static void pointer(long at)
 	card_wr(6, (int)(at >> 16) & 0x0F);
 }
 
+/* The shows' files are on a disk of their own, which is not always there. */
+int card_show(char *file)
+{
+	int fd;
+
+	if ((fd = open(file, O_RDONLY, 0)) < 0) {
+		perror(file);
+		if (errno == ENOENT)
+			fprintf(stderr, "The shows' pictures and music are on a disk of their own: see shows(5).\n");
+	}
+	return fd;
+}
+
 int card_load(int fd, long at, long n)
 {
 	struct fiocard fc;

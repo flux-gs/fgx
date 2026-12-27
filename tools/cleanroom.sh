@@ -74,10 +74,10 @@ for sh_bin in bin/sh.bin bin/elvis.bin bin/tcsh.bin; do
                      || bad "$(basename "$sh_bin") MISSING -- vendor/ should make this buildable"
 done
 
-# `ninja release` is what CI ACTUALLY RUNS (.github/workflows/build.yml).  It is
-# now the SAME target as the default build -- `release' names disk/fgxroot.fs,
-# there being one image -- but it is still run here, because what CI runs and
-# what this script proves buildable have to be the same command.  Two clean-tree
+# `ninja release` is what CI ACTUALLY RUNS (.github/workflows/build.yml): the
+# system's image without the tests' files, and the shows' disk.  It is run here
+# because what CI runs and what this script proves buildable have to be the same
+# command.  Two clean-tree
 # bugs shipped straight past this script when they were not: verify_disk
 # checking a hardcoded image `ninja release` never built, and make_floppy
 # requiring the deleted jsh.
@@ -87,7 +87,9 @@ if ! ninja release >>"$DEST/build.log" 2>&1; then
     exit 1
 fi
 ok "ninja release"
-[ -s disk/fgxroot.fs ] && ok "release image built" || bad "disk/fgxroot.fs missing"
+for img in disk/fgxrelease.fs disk/fgxshows.fs; do
+    [ -s "$img" ] && ok "$img built" || bad "$img missing"
+done
 # PARKED 2026-09-06 -- `ninja release' no longer builds the 800K floppy, so a
 # clean room has none to find.  Kept commented rather than deleted: if the image
 # comes back for a specific purpose, this check comes back with it.  The reason
