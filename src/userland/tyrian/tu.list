@@ -56,3 +56,5 @@ vendor/opentyrian/fgx/port/fgx_video.c
 vendor/opentyrian/fgx/port/fgx_trace.c
 vendor/opentyrian/fgx/port/fgx_math.c
 vendor/opentyrian/fgx/port/fgx_card.c
+vendor/opentyrian/fgx/port/fgx_net.c
+vendor/opentyrian/src/trace_pilot.c
