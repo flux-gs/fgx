@@ -36,3 +36,6 @@ Grep the vendored tree for "FGX" to find each one; keep this list in step.
    every other stak writer.  pushstak checks its room inline (stakroom) and
    each bounded copy reserves its length first (stakneed), so nothing the
    shell holds lies past the break.
+5. `defs.h`: execbrk is `INT` where upstream has `BOOL`, a char.  `continue`
+   stores -loopcnt in it, and the loops in xec.c ask `execbrk<0`: true of the
+   PDP-11's signed char, never of fcc's plain char, so `continue` was `break`.

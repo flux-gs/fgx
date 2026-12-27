@@ -255,7 +255,7 @@ MSG		readonly;
 
 /* execflgs */
 INT		exitval;
-BOOL		execbrk;
+INT		execbrk;	/* FGX: not BOOL, a char: continue makes it negative */
 INT		loopcnt;
 INT		breakcnt;
 
