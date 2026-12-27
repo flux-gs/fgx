@@ -29,6 +29,11 @@ DESCRIPTION
      r           this one again
      q           quit
 
+     A game controller (joy(4)) does it too.  The cross of buttons or the
+     left stick is the arrows, and what goes stops when it is let go;
+     cross is up; L1 and R1 are the scene before and the next;
+     triangle is r, and options is q.  The blows are felt in the hand.
+
      The options:
 
      -b          time the microcontroller: 600 steps of each scene, with
@@ -51,7 +56,7 @@ FILES
      /dev/crypto                   the microcontroller
 
 SEE ALSO
-     drywell(1), pinwheel(1), a2fcon(4)
+     drywell(1), joytest(1), pinwheel(1), a2fcon(4), joy(4)
 
 BUGS
      FGX: after a kill -9 the picture is the console's again but the
