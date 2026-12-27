@@ -22,8 +22,10 @@ extern "C" {
 #define CARDMCU_PHADD           0xa1
 #define CARDMCU_PHSTEP          0xa2
 
-/* Pointers are most of it, so that a 64-bit machine has room for the same worlds. */
-#define PHYS_STORE              (68 * 1024L * (long)(sizeof(void *) / 4))
+/* The fullest world of tumble(1) takes 87 KB of it on the BL616 (test/phys_on_elf.py).  One
+ * takes 1.24 to 1.36 times that on a 64-bit machine, which has a third more: what has
+ * room there has it on the card. */
+#define PHYS_STORE              (sizeof(void *) == 4 ? 96 * 1024L : 128 * 1024L)
 #define PHYS_BODIES             96
 #define PHYS_JOINTS             128
 #define PHYS_HITS               6

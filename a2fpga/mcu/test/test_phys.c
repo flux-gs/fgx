@@ -76,6 +76,60 @@ rnd(void)
         return seed >> 8;
 }
 
+/* The four worlds of tumble(1), the fullest there are, with its keys pressed at random:
+ * they must have room.  ../../src/userland/tumble/tumble.c says what is in the file. */
+static void
+tumble(void)
+{
+        static uint8_t head[10], b[8192];
+        FILE *f = fopen("../../src/userland/tumble/tumble.dat", "rb");
+        uint32_t x = 1;
+        int scene, k, t, went, len, keys[4], long_[4];
+
+        for (scene = 0; f != NULL && scene < 4 && fread(head, 1, 10, f) == 10; ) {
+                len = head[6] | head[7] << 8 | head[8] << 16;
+                if (head[1])
+                        fseek(f, (ftell(f) + 1023) & ~1023L, SEEK_SET);
+                if (head[0] != 50 + scene || len > (int)sizeof b) {
+                        fseek(f, len, SEEK_CUR);
+                        continue;
+                }
+                went = fread(b, 1, (size_t)len, f) == (size_t)len;
+#define W(i)    (b[2 * (i)] | b[2 * (i) + 1] << 8)
+                t = 2 * 17 + 2 * W(16);
+                memcpy(q, b + t, n = 8);
+                went = went && ask(CARDMCU_PHNEW) == CARDMCU_OK;
+                t += 8;
+                for (k = 0; k < W(16); k++) {
+                        memcpy(q, b + t, n = (size_t)W(17 + k));
+                        t += (int)n;
+                        went = went && ask(CARDMCU_PHADD) == CARDMCU_OK;
+                }
+                for (k = 0; k < 4; k++) {
+                        keys[k] = t;
+                        t += long_[k] = W(12 + k);
+                }
+                for (t = 0; t < 6000 && went; t++) {
+                        x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+                        q[n++] = (uint8_t)t;
+                        q[n++] = (uint8_t)W(0);
+                        if (x % 16 == 0) {
+                                memcpy(q + n, b + keys[x >> 8 & 3], (size_t)long_[x >> 8 & 3]);
+                                n += (size_t)long_[x >> 8 & 3];
+                        }
+                        went = ask(CARDMCU_PHSTEP) == CARDMCU_OK && o[1] == W(1);
+                }
+#undef W
+                printf("     %d frames, the store: %lu of %lu\n", t, (unsigned long)phys_used(),
+                    (unsigned long)PHYS_STORE);
+                is(went, "a world of tumble's has room");
+                scene++;
+        }
+        is(scene == 4, "all four of them");
+        if (f != NULL)
+                fclose(f);
+}
+
 int
 main(void)
 {
@@ -181,6 +235,7 @@ main(void)
                 }
         }
         is(fresh() == CARDMCU_OK, "60,000 requests of nonsense, and then a new world");
+        tumble();
         printf("the store: %lu of %lu\n", (unsigned long)phys_used(), (unsigned long)PHYS_STORE);
         return bad != 0;
 }
