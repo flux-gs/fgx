@@ -174,6 +174,32 @@ A blocked call sleeps in the stack (`sbwait`) on its own kernel stack slot.  The
 stack saves a process's `u` across the sleep, so any number of processes can
 block in socket calls at once.
 
+### SO_DIRECT
+
+A datagram's way through the stack is a dozen functions in five banks, and on a
+machine with an accelerator most of its price is that code's cache misses, and
+then the program's own.  A program that trades small datagrams many times a
+second can have **one connected UDP socket** of the machine's go past it:
+
+```
+int on = 1;
+setsockopt(s, SOL_SOCKET, SO_DIRECT, (char *)&on, sizeof on);
+```
+
+From then on `send(2)` and `recv(2)` on it are one short routine beside the
+driver (`net/if_w5d.c`, `machine/w5_asm.s` `w5_dio`): 0.3 ms to send 28 bytes
+where the stack takes 2.2, on a 16 MHz ZipGS under MAME.  They keep their
+meaning.  What is out of the ordinary goes the stack's way by itself, and so does
+every other call, `select(2)` included.  A non-blocking `recv(2)` is what it is
+for: one that waits does so in the stack, up to a quarter of a second longer.
+
+`setsockopt` answers `ENOTCONN` for a socket not connected, `EOPNOTSUPP` if the
+route is not by an Uthernet II, `EBUSY` if another socket has it, and `EAGAIN`
+until the peer's (or the router's) Ethernet address is known: send something and
+ask again.  The option ends with the socket's name, its connection or itself, and
+with a new address on the interface.  The peer's Ethernet address is not asked for
+again meanwhile.
+
 ### The bus lock
 
 Every foreground indirect-bus sequence is bracketed by a lock **on that card**:

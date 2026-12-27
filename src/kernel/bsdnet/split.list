@@ -23,6 +23,7 @@ net/af	2
 net/if	2
 net/if_loop	2
 net/if_w5	2
+net/if_w5d	2
 net/if_cs	0
 net/raw_cb	2
 net/raw_usrreq	2

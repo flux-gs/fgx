@@ -54,6 +54,50 @@ _Kso_Try        MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
+; _Kso_TryDir - _Kso_Try for send(2) and recv(2).  The socket with SO_DIRECT has
+; a way of its own past the stack (the network modules' machine/w5_asm.s w5_dio,
+; which the kernel's _sockDirFn names).  It answers C=1 + A = the bytes, C=0 +
+; A = the errno, or C=0 + A = $FFFF for a call that is the stack's after all.
+;------------------------------------------------------------------------------
+_Kso_TryDir     MX      %00
+                PHY
+                LDA     _Sys_SavedX
+                AND     #$00FF
+                JSL     SYS_NETKC_SOCKFDTODESC
+                BCC     @ktd_no                  ; not a socket: the op says so
+                LDA     _sockTmpSo
+                BEQ     @ktd_no
+                CMP     _sockDirSo
+                BNE     @ktd_so
+                LDY     _sockDirFn
+                LDA     1,S                     ; the op, for w5_dio's Y
+                TAX
+                PHK
+                PEA     @ktd_ret-1
+                SEP     #$20
+                MX      %10
+                LDA     _sockDirBank
+                PHA
+                REP     #$20
+                MX      %00
+                PHY
+                TXY
+                RTL                             ; -> w5_dio
+@ktd_ret        BCS     @ktd_done
+                CMP     #$FFFF
+                BEQ     @ktd_so
+                CLC
+@ktd_done       PLY
+                PLX                             ; the JSR's return: the op is done
+                RTL
+@ktd_so         PLY
+                PLX
+                JSR     _Kso_Do
+                RTL
+@ktd_no          PLY
+                RTS
+
+;------------------------------------------------------------------------------
 ; _Kso_TryOff - the same for an op whose fd the kernel already resolved with
 ; _Sock_FdToDesc (read, write, shutdown).  In: Y = the BNOP_*.
 ;------------------------------------------------------------------------------

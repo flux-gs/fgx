@@ -389,11 +389,19 @@ MANIFESTS = {
         ('_u2CardX', '_u2CardX', 0, 'lo16'),
         ('_u2Locked', '_u2Locked', 0, 'lo16'),
         ('_u2Imr', '_u2Imr', 0, 'lo16'),
+        ('_u2Quiet', '_u2Quiet', 0, 'lo16'),
         ('_w5SockInUse', '_w5SockInUse', 0, 'lo16'),
         # The boot scan's record of each slot, {flags, six firmware bytes}:
         # which slots the CS8900A's scan must leave alone (machine/cs_asm.s
         # cs_skip).
         ('_slotTab', '_slotTab', 0, 'lo16'),
+        # SO_DIRECT (machine/w5_asm.s): the call's registers, and where net.mod
+        # finds the socket.
+        ('_Sys_SavedA', '_Sys_SavedA', 0, 'lo16'),
+        ('_Sys_CallerBank', '_Sys_CallerBank', 0, 'lo16'),
+        ('_sockDirSo', '_sockDirSo', 0, 'lo16'),
+        ('_sockDirFn', '_sockDirFn', 0, 'lo16'),
+        ('_sockDirBank', '_sockDirBank', 0, 'lo16'),
     ],
     # net: the networking stack module (src/modules/net): the socket syscalls,
     # whose args come from the dispatcher's _Sys_Saved* slots.
@@ -412,6 +420,10 @@ MANIFESTS = {
         # dispatch).  Also read by the kept kernel transport cores.
         # The fd's kernel-stack socket, from _Sock_FdToDesc (net_kso.s).
         ('_sockTmpSo', '_sockTmpSo', 0, 'lo16'),
+        # The SO_DIRECT socket, and the network modules' routine for it.
+        ('_sockDirSo', '_sockDirSo', 0, 'lo16'),
+        ('_sockDirFn', '_sockDirFn', 0, 'lo16'),
+        ('_sockDirBank', '_sockDirBank', 0, 'lo16'),
         # RTL wrappers for the kernel routines net.mod still calls (Phase 3 moved
         # the transport in-module, so only the FCB layer remains kernel-side).
         # --- Phase 3 (transport + ring + _Sock_PollIntr move) ---
