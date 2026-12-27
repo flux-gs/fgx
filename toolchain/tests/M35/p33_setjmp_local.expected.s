@@ -11,12 +11,6 @@ deep            ENT
                 TSC
                 SEC
                 SBC     #deep_FRAMESIZE-2
-                DO      deep_STKGUARD
-                BCC     deep_stkovf
-                CMP     _fcc_stkfloor
-                BCS     deep_stkok
-deep_stkovf       JMP     _fcc_stkoflow
-                FIN
 deep_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -66,8 +60,7 @@ _p33_setjmp_local_L2
                 INC
                 INC
                 PHA
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -106,12 +99,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -139,7 +126,6 @@ main_stkok        TCS
                 FGX2_FARCALL deep
 _p33_setjmp_local_L4
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #314
                 BEQ     _p33_setjmp_local_L5
                 LDA     #1
@@ -158,7 +144,6 @@ _p33_setjmp_local_L5
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #314
                 BEQ     _p33_setjmp_local_L6
                 LDA     #2
@@ -173,7 +158,6 @@ _p33_setjmp_local_L5
                 RTL
 _p33_setjmp_local_L6
                 LDA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #1
                 BEQ     _p33_setjmp_local_L7
                 LDA     #3
@@ -188,7 +172,6 @@ _p33_setjmp_local_L6
                 RTL
 _p33_setjmp_local_L7
                 LDA     marker
-                TAX
                 CMP     #3
                 BEQ     _p33_setjmp_local_L8
                 LDA     #4
@@ -242,7 +225,6 @@ _p33_setjmp_local_L9
                 LDA     9,S   ; fccstk d=0 b=9
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #314
                 BEQ     _p33_setjmp_local_L11
                 LDA     #6

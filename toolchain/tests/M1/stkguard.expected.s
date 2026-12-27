@@ -10,12 +10,10 @@ recurse            ENT
                 TSC
                 SEC
                 SBC     #recurse_FRAMESIZE
-                DO      recurse_STKGUARD
                 BCC     recurse_stkovf
                 CMP     _fcc_stkfloor
                 BCS     recurse_stkok
 recurse_stkovf       JMP     _fcc_stkoflow
-                FIN
 recurse_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -31,16 +29,7 @@ recurse_stkok        TCS
                 PLA
                 TYA
                 PHA
-                DO      8+recurse_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+recurse_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+recurse_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 AND     #$00FF
                 TAY
                 LDA     1,S
@@ -72,17 +61,7 @@ recurse_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 STA     sink
-                DO      6+recurse_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+recurse_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+recurse_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
                 INC
                 PHA
                 FGX2_FARCALL recurse
@@ -117,25 +96,11 @@ recurse_FRAMESIZE   EQU     32
 recurse_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 PHA
                 FGX2_FARCALL recurse
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

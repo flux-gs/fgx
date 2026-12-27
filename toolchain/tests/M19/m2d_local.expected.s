@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -25,13 +19,8 @@ main_stkok        TCS
                 ADC     #0
                 PHA
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -56,13 +45,8 @@ main_stkok        TCS
                 ADC     #0
                 PHA
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -87,13 +71,8 @@ main_stkok        TCS
                 ADC     #0
                 PHA
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -117,13 +96,9 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -147,13 +122,9 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -177,13 +148,9 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -208,13 +175,8 @@ main_stkok        TCS
                 ADC     #0
                 PHA
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -231,40 +193,8 @@ main_stkok        TCS
                 ADC     #0
                 PHA
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                STA     1,S
-                PLA
-                CLC
-                ADC     1,S
-                STA     _fcc_ptr
-                PLA
-                LDA     [_fcc_ptr]
-                STA     _fcc_tmp_b
-                PLA
-                CLC
-                ADC     _fcc_tmp_b
-                PHA
-                STZ     _fcc_ptr+2
-                LDA     _fcc_fb
-                CLC
-                ADC     #0
-                PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 PHA
                 LDA     #2
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -283,14 +213,10 @@ main_stkok        TCS
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
                 PHA
                 LDA     #0
-                ASL
+                PHA
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -310,13 +236,9 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
-                LDA     #1
-                ASL
+                LDA     #0
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -336,13 +258,31 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
                 LDA     #2
-                ASL
+                CLC
+                ADC     1,S
+                STA     1,S
+                PLA
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                STA     _fcc_tmp_b
+                PLA
+                CLC
+                ADC     _fcc_tmp_b
+                PHA
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #0
+                PHA
+                LDA     #6
+                PHA
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S

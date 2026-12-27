@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -77,11 +71,9 @@ _statops_L3
                 STA     1,S   ; fccstk d=0 b=1
 _statops_L2
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #1
                 BNE     _statops_L4
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -107,7 +99,6 @@ _statops_L4
                 CMP     #$FFFF
                 BNE     _statops_L5
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -118,11 +109,9 @@ _statops_L5
                 PLY
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #78
                 BNE     _statops_L6
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1

@@ -2075,8 +2075,8 @@ ir_node_text(int j, const char *t)
  * reverse order, once the locals are freed.  FRAMESIZE counts the pushes, so
  * a parameter's `off+FRAMESIZE,S' still reaches it; the SBC and ADC that
  * allocate and free the locals leave them out.  With more than one return,
- * each frees its locals and branches to one copy of the pulls and the rest of
- * the epilogue, placed after the function's last line. */
+ * each branches to one copy of what frees the locals and pulls the band, and
+ * the rest of the epilogue, placed after the function's last line. */
 static void
 ir_band_frame(void)
 {
@@ -2105,22 +2105,28 @@ ir_band_frame(void)
             snprintf(buf, sizeof buf, "                SBC     #%s_FRAMESIZE-%d\n",
                      g_func_name, bytes);
         } else if (f & IRF_FRAME_ADC) {
-            snprintf(buf, sizeof buf, "                ADC     #%s_FRAMESIZE-%d\n",
-                     g_func_name, bytes);
+            if (rets > 1) {              /* TSC / CLC / ADC / TCS go to the tail */
+                ir_node_text(j - 2, "");
+                ir_node_text(j - 1, "");
+                buf[0] = '\0';
+            } else
+                snprintf(buf, sizeof buf, "                ADC     #%s_FRAMESIZE-%d\n",
+                         g_func_name, bytes);
         } else if (f & IRF_EPI_TCS) {
             if (rets > 1)
-                snprintf(buf, sizeof buf, "                TCS\n                BRL     %s_bandx\n",
-                         g_func_name);
+                snprintf(buf, sizeof buf, "                BRL     %s_bandx\n", g_func_name);
             else
                 snprintf(buf, sizeof buf, "                TCS\n%s", pulls);
         } else if (f & IRF_FRAMESIZE) {
             n = 0;
             if (rets > 1)
                 n = snprintf(buf, sizeof buf,
-                             "%s_bandx\n%s                PLA\n"
+                             "%s_bandx\n                TSC\n                CLC\n"
+                             "                ADC     #%s_FRAMESIZE-%d\n                TCS\n"
+                             "%s                PLA\n"
                              "                STA     _fcc_fb\n"
                              "                TYA\n                RTL\n",
-                             g_func_name, pulls);
+                             g_func_name, g_func_name, bytes, pulls);
             snprintf(buf + n, sizeof buf - (size_t)n, "%s_FRAMESIZE   EQU     %u\n",
                      g_func_name, g_ir[j].u0 + (unsigned)bytes);
         } else {

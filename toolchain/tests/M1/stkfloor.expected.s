@@ -10,12 +10,10 @@ rec            ENT
                 TSC
                 SEC
                 SBC     #rec_FRAMESIZE
-                DO      rec_STKGUARD
                 BCC     rec_stkovf
                 CMP     _fcc_stkfloor
                 BCS     rec_stkok
 rec_stkovf       JMP     _fcc_stkoflow
-                FIN
 rec_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -25,23 +23,13 @@ rec_stkok        TCS
                 ADC     #0
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 TAY
                 PLA
                 TYA
                 PHA
-                DO      8+rec_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+rec_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+rec_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
@@ -54,24 +42,14 @@ rec_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #7
-                ASL
+                LDA     #14
                 CLC
                 ADC     1,S
                 TAY
                 PLA
                 TYA
                 PHA
-                DO      8+rec_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+rec_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+rec_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
@@ -87,7 +65,6 @@ rec_stkok        TCS
                 ADC     #0
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -103,8 +80,7 @@ rec_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #7
-                ASL
+                LDA     #14
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -115,36 +91,16 @@ rec_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 STA     sink
-                DO      6+rec_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+rec_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+rec_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                LDX     #1
                 STA     _fcc_tmp_b
-                TXA
+                LDA     #1
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _stkfloor_L1
                 EOR     #$8000
 _stkfloor_L1
                 BPL     _stkfloor_L0
-                DO      6+rec_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+rec_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+rec_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
                 DEC
                 PHA
                 FGX2_FARCALL rec
@@ -163,26 +119,12 @@ rec_FRAMESIZE   EQU     16
 rec_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     depth
                 PHA
                 FGX2_FARCALL rec
                 PLY
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

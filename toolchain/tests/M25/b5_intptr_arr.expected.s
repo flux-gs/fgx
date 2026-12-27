@@ -6,20 +6,8 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 TAX
                 SEP     #$20
                 MX      %10
@@ -31,10 +19,6 @@ main_stkok
                 LDA:    arr,X
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

@@ -12,12 +12,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -51,7 +45,6 @@ main_stkok        TCS
                 ORA     _fcc_img16
                 BEQ     _stdioops_L0
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #5
                 STA     5,S   ; fccstk d=0 b=5
@@ -74,7 +67,6 @@ _stdioops_L0
                 CMP     #0
                 BMI     _stdioops_L1
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
@@ -88,11 +80,9 @@ _stdioops_L1
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #88
                 BNE     _stdioops_L2
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
@@ -188,7 +178,6 @@ _stdioops_L3
                 LDY     #14
                 LDA     [_fcc_img16],Y
                 AND     #$00FF
-                TAX
                 SEC
                 SBC     #3
                 BVC     _stdioops_L5
@@ -196,7 +185,6 @@ _stdioops_L3
 _stdioops_L5
                 BMI     _stdioops_L4
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
@@ -207,11 +195,9 @@ _stdioops_L4
                 FGX2_FARCALL fgetc
                 PLY
                 PLY
-                TAX
                 CMP     #88
                 BNE     _stdioops_L6
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
@@ -272,7 +258,6 @@ _stdioops_L7
                 FGX2_FARCALL fgetc
                 PLY
                 PLY
-                TAX
                 CMP     #101
                 BNE     _stdioops_L8
                 LDA     _fcc_img16
@@ -291,7 +276,6 @@ _stdioops_L7
                 CMP     _fcc_long_b_hi
                 BNE     _stdioops_L8
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
@@ -387,11 +371,9 @@ _stdioops_L8
                 TCS
                 TYA
                 STA     7,S   ; fccstk d=0 b=7
-                TAX
                 CMP     #2
                 BNE     _stdioops_L9
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
@@ -420,7 +402,6 @@ _stdioops_L9
                 ORA     _fcc_fpr0
                 BNE     _stdioops_L10
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5

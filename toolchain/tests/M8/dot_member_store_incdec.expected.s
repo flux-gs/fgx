@@ -6,25 +6,13 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+main_stkok
                 STZ     _fcc_img1
                 LDA     #rows
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -127,17 +115,12 @@ _dot_member_store_incdec_L2
                 ADC     #12
                 STA     _fcc_img1
 _dot_member_store_incdec_L4
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     #B+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #5
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 LDA     B+6
                 CMP     #5
                 BNE     _dot_member_store_incdec_L5
@@ -203,20 +186,13 @@ _dot_member_store_incdec_L6
                 CMP     _fcc_long_b_hi
                 BNE     _dot_member_store_incdec_L7
                 LDA     _fcc_img1
-                TAX
                 CLC
                 ADC     #14
                 STA     _fcc_img1
 _dot_member_store_incdec_L7
                 LDA     _fcc_img1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

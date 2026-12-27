@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #42
                 STA     storage+4
                 PHA
@@ -62,15 +53,9 @@ main_stkok        TCS
                 JSR     _fcc_eq16
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     np
-                TAX
                 ORA     #1
                 STA     np
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 STA     np
                 PHA
                 PHB
@@ -103,8 +88,6 @@ _knr_pun_dot_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     6

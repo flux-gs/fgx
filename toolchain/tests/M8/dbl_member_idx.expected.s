@@ -6,22 +6,13 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-6
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -317,7 +308,6 @@ _dbl_member_idx_L6
                 TYA
                 FGX2_FARCALL _fcc_dadd
                 FGX2_FARCALL _fcc_dtol
-                TAX
                 DEC
                 PHA
                 LDA     _fcc_img17
@@ -447,8 +437,6 @@ _dbl_member_idx_L6
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     12

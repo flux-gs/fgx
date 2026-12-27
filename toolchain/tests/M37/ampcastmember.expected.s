@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -88,12 +79,7 @@ main_stkok        TCS
                 STA     _fcc_img5
                 LDA     _fcc_fpr0
                 STA     _fcc_img4
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
-                TAX
+                LDA     [_fcc_img4]
                 CMP     #11
                 BEQ     _ampcastmember_L0
                 LDA     #1
@@ -102,18 +88,11 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ampcastmember_L0
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
-                TAX
+                LDA     [_fcc_img4],Y
                 CMP     #22
                 BEQ     _ampcastmember_L1
                 LDA     #2
@@ -122,20 +101,14 @@ _ampcastmember_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ampcastmember_L1
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0
                 LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img4],Y
                 STA     _fcc_long_hi
                 LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img4],Y
                 LDX     #5653
                 STX     _fcc_long_b_lo
                 LDX     #5
@@ -152,8 +125,6 @@ _ampcastmember_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ampcastmember_L2
@@ -173,19 +144,12 @@ _ampcastmember_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ampcastmember_L4
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_img2
-                TAX
                 CMP     #2
                 BEQ     _ampcastmember_L5
                 LDA     #5
@@ -194,19 +158,12 @@ _ampcastmember_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ampcastmember_L5
-                LDA     _fcc_img7
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img6
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_img2
-                TAX
                 CMP     #4
                 BEQ     _ampcastmember_L6
                 LDA     #6
@@ -215,8 +172,6 @@ _ampcastmember_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ampcastmember_L6
@@ -232,13 +187,8 @@ _ampcastmember_L6
                 STA     _fcc_img0
                 LDA     #99
                 STA     [_fcc_img0]
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
-                TAX
+                LDA     [_fcc_img4],Y
                 CMP     #99
                 BEQ     _ampcastmember_L7
                 LDA     #7
@@ -247,8 +197,6 @@ _ampcastmember_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ampcastmember_L7
@@ -257,7 +205,6 @@ _ampcastmember_L7
                 LDA     h+0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #11
                 BEQ     _ampcastmember_L8
                 LDA     #8
@@ -266,8 +213,6 @@ _ampcastmember_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ampcastmember_L8
@@ -277,9 +222,7 @@ _ampcastmember_L8
                 STA     buf+5
                 REP     #$20
                 MX      %00
-                LDA     #5
-                CLC
-                ADC     #buf
+                LDA     #buf+5
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -291,7 +234,6 @@ _ampcastmember_L8
                 STA     _fcc_img8
                 LDA     [_fcc_img8]
                 AND     #$00FF
-                TAX
                 CMP     #77
                 BEQ     _ampcastmember_L9
                 LDA     #9
@@ -300,8 +242,6 @@ _ampcastmember_L8
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ampcastmember_L9
@@ -311,8 +251,6 @@ _ampcastmember_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     20

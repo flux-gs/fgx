@@ -10,12 +10,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -34,7 +32,6 @@ main_stkok        TCS
                 CMP     #$FFD6
                 BNE     _miscops_L0
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
@@ -59,7 +56,6 @@ _miscops_L0
                 CMP     _fcc_long_b_hi
                 BNE     _miscops_L1
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
@@ -79,7 +75,6 @@ _miscops_L1
                 ORA     _fcc_fpr0
                 BNE     _miscops_L2
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
@@ -93,7 +88,6 @@ _miscops_L2
                 CMP     #$FFFF
                 BNE     _miscops_L3
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
@@ -116,7 +110,6 @@ _miscops_L3
                 CMP     #$FFFF
                 BNE     _miscops_L4
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
@@ -138,7 +131,6 @@ _miscops_L4
                 PLY
                 PLY
                 PLY
-                TAX
                 SEC
                 SBC     #1
                 BVC     _miscops_L6
@@ -146,7 +138,6 @@ _miscops_L4
 _miscops_L6
                 BMI     _miscops_L5
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
@@ -157,7 +148,6 @@ _miscops_L5
                 SBC     3,S   ; fccstk d=0 b=3
                 BMI     _miscops_L7
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7

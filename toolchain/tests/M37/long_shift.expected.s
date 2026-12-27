@@ -6,19 +6,7 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     a
@@ -50,10 +38,6 @@ main_stkok        TCS
                 BEQ     _long_shift_L0
 _long_shift_L1
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L0
                 STZ     _fcc_long_hi
@@ -115,10 +99,6 @@ _long_shift_L0
                 BEQ     _long_shift_L2
 _long_shift_L3
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L2
                 STZ     _fcc_long_hi
@@ -158,10 +138,6 @@ _long_shift_L2
                 BEQ     _long_shift_L4
 _long_shift_L5
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L4
                 STZ     _fcc_long_hi
@@ -195,10 +171,6 @@ _long_shift_L4
                 BEQ     _long_shift_L6
 _long_shift_L7
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L6
                 STZ     _fcc_long_hi
@@ -233,10 +205,6 @@ _long_shift_L6
                 BEQ     _long_shift_L8
 _long_shift_L9
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L8
                 STZ     _fcc_long_hi
@@ -268,10 +236,6 @@ _long_shift_L8
                 BEQ     _long_shift_L10
 _long_shift_L11
                 LDA     #6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L10
                 STZ     _fcc_long_hi
@@ -303,10 +267,6 @@ _long_shift_L10
                 BEQ     _long_shift_L12
 _long_shift_L13
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L12
                 STZ     _fcc_long_hi
@@ -339,10 +299,6 @@ _long_shift_L12
                 BEQ     _long_shift_L14
 _long_shift_L15
                 LDA     #8
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L14
                 STZ     _fcc_long_hi
@@ -389,10 +345,6 @@ _long_shift_L14
                 BEQ     _long_shift_L16
 _long_shift_L17
                 LDA     #9
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L16
                 LDA     #$0001
@@ -437,10 +389,6 @@ _long_shift_L16
                 BEQ     _long_shift_L18
 _long_shift_L19
                 LDA     #10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L18
                 LDA     #$0001
@@ -479,10 +427,6 @@ _long_shift_L18
                 BEQ     _long_shift_L20
 _long_shift_L21
                 LDA     #11
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L20
                 LDA     #$0003
@@ -521,10 +465,6 @@ _long_shift_L20
                 BEQ     _long_shift_L22
 _long_shift_L23
                 LDA     #12
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L22
                 LDA     #$FFFF
@@ -562,10 +502,6 @@ _long_shift_L22
                 BEQ     _long_shift_L24
 _long_shift_L25
                 LDA     #13
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L24
                 LDA     #$1234
@@ -599,10 +535,6 @@ _long_shift_L24
                 BEQ     _long_shift_L26
 _long_shift_L27
                 LDA     #14
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L26
                 LDA     #$1234
@@ -640,10 +572,6 @@ _long_shift_L26
                 BEQ     _long_shift_L28
 _long_shift_L29
                 LDA     #15
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L28
                 LDA     #$FFFF
@@ -692,10 +620,6 @@ _long_shift_L28
                 BEQ     _long_shift_L30
 _long_shift_L31
                 LDA     #16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L30
                 LDA     #$0001
@@ -745,10 +669,6 @@ _long_shift_L32
                 BEQ     _long_shift_L33
 _long_shift_L34
                 LDA     #17
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L33
                 LDA     #$1234
@@ -787,10 +707,6 @@ _long_shift_L35
                 BEQ     _long_shift_L36
 _long_shift_L37
                 LDA     #18
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L36
                 STZ     _fcc_long_hi
@@ -834,10 +750,6 @@ _long_shift_L38
                 BEQ     _long_shift_L39
 _long_shift_L40
                 LDA     #19
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L39
                 STZ     _fcc_long_hi
@@ -881,10 +793,6 @@ _long_shift_L41
                 BEQ     _long_shift_L42
 _long_shift_L43
                 LDA     #20
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L42
                 STZ     _fcc_long_hi
@@ -946,10 +854,6 @@ _long_shift_L44
                 BEQ     _long_shift_L45
 _long_shift_L46
                 LDA     #21
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L45
                 STZ     _fcc_long_hi
@@ -1011,10 +915,6 @@ _long_shift_L47
                 BEQ     _long_shift_L48
 _long_shift_L49
                 LDA     #22
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L48
                 LDA     #$0001
@@ -1054,10 +954,6 @@ _long_shift_L50
                 BEQ     _long_shift_L51
 _long_shift_L52
                 LDA     #23
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L51
                 LDA     #$0001
@@ -1097,10 +993,6 @@ _long_shift_L53
                 BEQ     _long_shift_L54
 _long_shift_L55
                 LDA     #24
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L54
                 LDA     #$8000
@@ -1139,10 +1031,6 @@ _long_shift_L54
                 BEQ     _long_shift_L56
 _long_shift_L57
                 LDA     #25
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L56
                 STZ     _fcc_long_hi
@@ -1180,10 +1068,6 @@ _long_shift_L56
                 BEQ     _long_shift_L58
 _long_shift_L59
                 LDA     #26
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L58
                 LDA     #$8000
@@ -1223,10 +1107,6 @@ _long_shift_L60
                 BEQ     _long_shift_L61
 _long_shift_L62
                 LDA     #27
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L61
                 STZ     _fcc_long_hi
@@ -1260,10 +1140,6 @@ _long_shift_L61
                 BEQ     _long_shift_L63
 _long_shift_L64
                 LDA     #28
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L63
                 STZ     _fcc_long_hi
@@ -1297,10 +1173,6 @@ _long_shift_L63
                 BEQ     _long_shift_L65
 _long_shift_L66
                 LDA     #29
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L65
                 STZ     _fcc_long_hi
@@ -1335,10 +1207,6 @@ _long_shift_L65
                 BEQ     _long_shift_L67
 _long_shift_L68
                 LDA     #30
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L67
                 STZ     _fcc_long_hi
@@ -1370,10 +1238,6 @@ _long_shift_L67
                 BEQ     _long_shift_L69
 _long_shift_L70
                 LDA     #31
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L69
                 STZ     _fcc_long_hi
@@ -1405,10 +1269,6 @@ _long_shift_L69
                 BEQ     _long_shift_L71
 _long_shift_L72
                 LDA     #32
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L71
                 STZ     _fcc_long_hi
@@ -1445,10 +1305,6 @@ _long_shift_L71
                 BEQ     _long_shift_L73
 _long_shift_L74
                 LDA     #33
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L73
                 LDA     #$1234
@@ -1481,10 +1337,6 @@ _long_shift_L73
                 BEQ     _long_shift_L75
 _long_shift_L76
                 LDA     #34
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L75
                 LDA     #$1234
@@ -1517,10 +1369,6 @@ _long_shift_L75
                 BEQ     _long_shift_L77
 _long_shift_L78
                 LDA     #35
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L77
                 STZ     _fcc_long_hi
@@ -1560,17 +1408,9 @@ _long_shift_L77
                 BEQ     _long_shift_L79
 _long_shift_L80
                 LDA     #36
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_shift_L79
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

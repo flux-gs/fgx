@@ -10,12 +10,6 @@ table            ENT
                 TSC
                 SEC
                 SBC     #table_FRAMESIZE
-                DO      table_STKGUARD
-                BCC     table_stkovf
-                CMP     _fcc_stkfloor
-                BCS     table_stkok
-table_stkovf       JMP     _fcc_stkoflow
-                FIN
 table_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -44,21 +38,11 @@ _local_aggr_init_L0
                 CLC
                 ADC     #0
                 PHA
-                DO      8+table_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+table_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+table_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 ASL
                 ASL
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -74,21 +58,11 @@ _local_aggr_init_L0
                 CLC
                 ADC     #0
                 PHA
-                DO      10+table_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+table_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+table_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                FIN
                 ASL
                 ASL
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -119,12 +93,6 @@ structs            ENT
                 TSC
                 SEC
                 SBC     #structs_FRAMESIZE
-                DO      structs_STKGUARD
-                BCC     structs_stkovf
-                CMP     _fcc_stkfloor
-                BCS     structs_stkok
-structs_stkovf       JMP     _fcc_stkoflow
-                FIN
 structs_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -153,16 +121,7 @@ _local_aggr_init_L1
                 CLC
                 ADC     #0
                 STA     _fcc_fpr0
-                DO      6+structs_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+structs_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+structs_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 ASL
                 ASL
                 CLC
@@ -188,12 +147,10 @@ fresh            ENT
                 TSC
                 SEC
                 SBC     #fresh_FRAMESIZE
-                DO      fresh_STKGUARD
                 BCC     fresh_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fresh_stkok
 fresh_stkovf       JMP     _fcc_stkoflow
-                FIN
 fresh_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -223,7 +180,6 @@ _local_aggr_init_L2
                 INC
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -235,8 +191,7 @@ _local_aggr_init_L2
                 INC
                 INC
                 PHA
-                LDA     #69
-                ASL
+                LDA     #138
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -253,7 +208,6 @@ _local_aggr_init_L2
                 INC
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -263,16 +217,7 @@ _local_aggr_init_L2
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
                 PHA
-                DO      10+fresh_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+fresh_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+fresh_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                FIN
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -289,8 +234,7 @@ _local_aggr_init_L2
                 INC
                 INC
                 PHA
-                LDA     #69
-                ASL
+                LDA     #138
                 CLC
                 ADC     1,S
                 TAY
@@ -323,12 +267,6 @@ pair            ENT
                 TSC
                 SEC
                 SBC     #pair_FRAMESIZE
-                DO      pair_STKGUARD
-                BCC     pair_stkovf
-                CMP     _fcc_stkfloor
-                BCS     pair_stkok
-pair_stkovf       JMP     _fcc_stkoflow
-                FIN
 pair_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -377,21 +315,11 @@ _local_aggr_init_L4
                 CLC
                 ADC     #0
                 PHA
-                DO      8+pair_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+pair_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+pair_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 ASL
                 ASL
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -407,21 +335,11 @@ _local_aggr_init_L4
                 CLC
                 ADC     #8
                 PHA
-                DO      10+pair_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+pair_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+pair_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                FIN
                 ASL
                 ASL
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -448,37 +366,23 @@ pair_FRAMESIZE   EQU     16
 pair_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #0
                 PHA
                 FGX2_FARCALL table
                 PLY
-                TAX
                 CMP     #151
                 BNE     _local_aggr_init_L5
                 LDA     #2
                 PHA
                 FGX2_FARCALL table
                 PLY
-                TAX
                 CMP     #202
                 BNE     _local_aggr_init_L5
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
@@ -487,18 +391,15 @@ _local_aggr_init_L5
                 PHA
                 FGX2_FARCALL structs
                 PLY
-                TAX
                 CMP     #12
                 BNE     _local_aggr_init_L6
                 LDA     #2
                 PHA
                 FGX2_FARCALL structs
                 PLY
-                TAX
                 CMP     #13
                 BNE     _local_aggr_init_L6
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
@@ -507,18 +408,15 @@ _local_aggr_init_L6
                 PHA
                 FGX2_FARCALL fresh
                 PLY
-                TAX
                 CMP     #5
                 BNE     _local_aggr_init_L7
                 LDA     #9
                 PHA
                 FGX2_FARCALL fresh
                 PLY
-                TAX
                 CMP     #5
                 BNE     _local_aggr_init_L7
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
@@ -527,31 +425,21 @@ _local_aggr_init_L7
                 PHA
                 FGX2_FARCALL pair
                 PLY
-                TAX
                 CMP     #7
                 BNE     _local_aggr_init_L8
                 LDA     #1
                 PHA
                 FGX2_FARCALL pair
                 PLY
-                TAX
                 CMP     #11
                 BNE     _local_aggr_init_L8
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #12
                 STA     1,S   ; fccstk d=0 b=1
 _local_aggr_init_L8
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

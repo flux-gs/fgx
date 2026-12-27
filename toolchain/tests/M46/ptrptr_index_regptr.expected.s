@@ -6,19 +6,7 @@
                 MX      %00
                 FGX2_EXPORT base
 base            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #base_FRAMESIZE
-                DO      base_STKGUARD
-                BCC     base_stkovf
-                CMP     _fcc_stkfloor
-                BCS     base_stkok
-base_stkovf       JMP     _fcc_stkoflow
-                FIN
-base_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+base_stkok
                 LDA     ofile+2
                 AND     #$00FF
                 ORA     ofile
@@ -26,42 +14,24 @@ base_stkok        TCS
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptrptr_index_regptr_L0
                 LDA     ofile+2
                 STA     _fcc_fpr0+2
                 LDA     ofile
                 STA     _fcc_fpr0
-                DO      6+base_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+base_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+base_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+base_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 ASL
                 ASL
                 ASL
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 base_FRAMESIZE   EQU     0
 base_STKGUARD    EQU     0
                 FGX2_EXPORT f
 f            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -70,73 +40,35 @@ f            ENT
                 TSC
                 SEC
                 SBC     #f_FRAMESIZE-10
-                DO      f_STKGUARD
-                BCC     f_stkovf
-                CMP     _fcc_stkfloor
-                BCS     f_stkok
-f_stkovf       JMP     _fcc_stkoflow
-                FIN
 f_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+f_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+f_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+f_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                LDA     6+f_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img16
-                DO      10+f_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+f_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+f_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     8+f_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img17
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _ptrptr_index_regptr_L3
-                EOR     #$8000
+                BMI     _ptrptr_index_regptr_L1
+                BEQ     _ptrptr_index_regptr_L1
 _ptrptr_index_regptr_L3
-                BPL     _ptrptr_index_regptr_L1
                 LDA     _fcc_img17
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                LDX     #4
                 STA     _fcc_tmp_b
-                TXA
+                LDA     #4
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _ptrptr_index_regptr_L4
@@ -151,14 +83,12 @@ _ptrptr_index_regptr_L4
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 DEC
                 STA     _fcc_tmp_b
                 ASL
@@ -185,7 +115,6 @@ _ptrptr_index_regptr_L2
                 LDA     _fcc_img16
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -194,16 +123,7 @@ _ptrptr_index_regptr_L2
                 BEQ     _ptrptr_index_regptr_L6
                 BRL     _ptrptr_index_regptr_L5
 _ptrptr_index_regptr_L6
-                DO      6+f_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+f_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+f_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+f_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 FGX2_FARCALL base
                 PLY
@@ -223,8 +143,7 @@ _ptrptr_index_regptr_L6
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -235,8 +154,7 @@ _ptrptr_index_regptr_L6
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -255,8 +173,7 @@ _ptrptr_index_regptr_L9
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -285,10 +202,6 @@ _ptrptr_index_regptr_L9
 _ptrptr_index_regptr_L8
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #f_FRAMESIZE-10
-                TCS
                 BRL     f_bandx
 _ptrptr_index_regptr_L7
                 LDA     #0
@@ -311,8 +224,7 @@ _ptrptr_index_regptr_L13
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -360,13 +272,8 @@ _ptrptr_index_regptr_L13
                 MX      %00
                 BNE     _ptrptr_index_regptr_L14
                 LDA     _fcc_img20
-                TAX
                 INC
                 TAY
-                TSC
-                CLC
-                ADC     #f_FRAMESIZE-10
-                TCS
                 BRA     f_bandx
 _ptrptr_index_regptr_L14
 _ptrptr_index_regptr_L11
@@ -375,10 +282,6 @@ _ptrptr_index_regptr_L11
 _ptrptr_index_regptr_L12
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #f_FRAMESIZE-10
-                TCS
                 BRA     f_bandx
 _ptrptr_index_regptr_L5
                 LDA     _fcc_img19
@@ -403,11 +306,11 @@ _ptrptr_index_regptr_L15
                 LDA     #1
 _ptrptr_index_regptr_L16
                 TAY
+f_bandx
                 TSC
                 CLC
                 ADC     #f_FRAMESIZE-10
                 TCS
-f_bandx
                 PLA
                 STA     _fcc_img20
                 PLA
@@ -418,8 +321,6 @@ f_bandx
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 f_FRAMESIZE   EQU     26
@@ -430,12 +331,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -504,7 +399,6 @@ main_stkok        TCS
                 ADC     #0
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -524,8 +418,7 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 TAY
@@ -552,7 +445,6 @@ main_stkok        TCS
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #3
                 BNE     _ptrptr_index_regptr_L17
                 LDA     #42

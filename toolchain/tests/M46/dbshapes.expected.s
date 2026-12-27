@@ -6,24 +6,12 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+main_stkok
                 LDA     there
                 STA     _fcc_img1
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -37,9 +25,7 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0]
                 CMP     #1
                 BNE     _dbshapes_L0
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 TAX
                 SEP     #$20
                 MX      %10
@@ -54,9 +40,7 @@ main_stkok        TCS
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _dbshapes_L0
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 TAX
                 SEP     #$20
                 MX      %10
@@ -70,9 +54,7 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0]
                 CMP     #2
                 BNE     _dbshapes_L0
-                LDA     #3
-                ASL
-                ASL
+                LDA     #12
                 TAX
                 SEP     #$20
                 MX      %10
@@ -96,8 +78,6 @@ main_stkok        TCS
                 STA     _fcc_img1
 _dbshapes_L0
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -258,28 +238,10 @@ _dbshapes_L3
                 INC     _fcc_img0
                 BRA     _dbshapes_L2
 _dbshapes_L4
-                LDA     #0
-                ASL
-                CLC
-                ADC     #room
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     room
                 CMP     #5
                 BNE     _dbshapes_L8
-                LDA     #2
-                ASL
-                CLC
-                ADC     #room
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     room+4
                 CMP     #7
                 BNE     _dbshapes_L8
                 LDA     _fcc_img1
@@ -325,24 +287,16 @@ _dbshapes_L9
                 INC
                 INC
                 INC
-                TAX
                 CMP     #9
                 BNE     _dbshapes_L10
                 LDA     _fcc_img1
-                TAX
                 CLC
                 ADC     #5
                 STA     _fcc_img1
 _dbshapes_L10
                 LDA     _fcc_img1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

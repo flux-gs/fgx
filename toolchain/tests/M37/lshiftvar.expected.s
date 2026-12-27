@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #9
                 STA     _fcc_img1
 _lshiftvar_L0
@@ -86,8 +77,6 @@ _lshiftvar_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _lshiftvar_L5
@@ -113,8 +102,6 @@ _lshiftvar_L8
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _lshiftvar_L7
@@ -140,8 +127,6 @@ _lshiftvar_L10
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _lshiftvar_L9
@@ -168,8 +153,6 @@ _lshiftvar_L12
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _lshiftvar_L11
@@ -275,12 +258,8 @@ _lshiftvar_L17
                 DEC
                 STA     _fcc_img2
                 LDA     _fcc_tmp_b
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
-                TXA
+                LDA     #0
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _lshiftvar_L19
@@ -324,16 +303,14 @@ _lshiftvar_L18
                 CMP     _fcc_long_b_hi
                 BEQ     _lshiftvar_L20
 _lshiftvar_L21
-                LDA     #10
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #10
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _lshiftvar_L20
@@ -453,16 +430,14 @@ _lshiftvar_L27
                 CMP     _fcc_long_b_hi
                 BEQ     _lshiftvar_L29
 _lshiftvar_L30
-                LDA     #20
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #20
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _lshiftvar_L29
@@ -476,8 +451,6 @@ _lshiftvar_L24
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     36

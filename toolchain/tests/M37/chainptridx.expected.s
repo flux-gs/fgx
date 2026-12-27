@@ -6,38 +6,10 @@
                 MX      %00
                 FGX2_EXPORT _chainptridx_fill
 _chainptridx_fill            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      _chainptridx_fill_STKGUARD
-                BCC     _chainptridx_fill_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _chainptridx_fill_stkok
-_chainptridx_fill_stkovf       JMP     _fcc_stkoflow
-                FIN
 _chainptridx_fill_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+_chainptridx_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_chainptridx_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      6+_chainptridx_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_chainptridx_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     4+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -48,16 +20,7 @@ _chainptridx_fill_stkok
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                DO      10+_chainptridx_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_chainptridx_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     8+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -67,27 +30,9 @@ _chainptridx_fill_stkok
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                DO      8+_chainptridx_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_chainptridx_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      6+_chainptridx_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_chainptridx_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     4+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -98,17 +43,7 @@ _chainptridx_fill_stkok
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                DO      10+_chainptridx_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_chainptridx_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                TAX
+                LDA     8+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 INC
                 CLC
                 ADC     _fcc_fpr0
@@ -119,20 +54,7 @@ _chainptridx_fill_stkok
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                DO      10+_chainptridx_fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_chainptridx_fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     8+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 RTL
 _chainptridx_fill_FRAMESIZE   EQU     0
 _chainptridx_fill_STKGUARD    EQU     0
@@ -144,12 +66,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -366,17 +282,14 @@ _chainptridx_L5
                 LDX     #5
                 LDA:    buf1,X
                 AND     #$00FF
-                TAX
                 CMP     #102
                 BNE     _chainptridx_L6
                 LDX     #3
                 LDA:    buf2,X
                 AND     #$00FF
-                TAX
                 CMP     #51
                 BNE     _chainptridx_L6
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CMP     #77
                 BNE     _chainptridx_L6
                 LDA     11,S   ; fccstk d=0 b=11
@@ -424,7 +337,6 @@ _chainptridx_L5
                 MX      %00
                 BNE     _chainptridx_L6
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1

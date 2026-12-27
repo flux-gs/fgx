@@ -6,291 +6,90 @@
                 MX      %00
                 FGX2_EXPORT icmp
 icmp            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      icmp_STKGUARD
-                BCC     icmp_stkovf
-                CMP     _fcc_stkfloor
-                BCS     icmp_stkok
-icmp_stkovf       JMP     _fcc_stkoflow
-                FIN
 icmp_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+icmp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+icmp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+icmp_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      6+icmp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+icmp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+icmp_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     4+icmp_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                DO      14+icmp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+icmp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+icmp_FRAMESIZE,S   ; fccstk d=2 b=12 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      12+icmp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+icmp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     12+icmp_FRAMESIZE,S   ; fccstk d=2 b=10 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     10+icmp_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA
                 SEC
                 SBC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 icmp_FRAMESIZE   EQU     0
 icmp_STKGUARD    EQU     0
                 FGX2_EXPORT rcmp
 rcmp            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      rcmp_STKGUARD
-                BCC     rcmp_stkovf
-                CMP     _fcc_stkfloor
-                BCS     rcmp_stkok
-rcmp_stkovf       JMP     _fcc_stkoflow
-                FIN
 rcmp_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      12+rcmp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+rcmp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+rcmp_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      10+rcmp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+rcmp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+rcmp_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     8+rcmp_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                DO      10+rcmp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+rcmp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+rcmp_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      8+rcmp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+rcmp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+rcmp_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     6+rcmp_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA
                 SEC
                 SBC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 rcmp_FRAMESIZE   EQU     0
 rcmp_STKGUARD    EQU     0
                 FGX2_EXPORT scmp
 scmp            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      scmp_STKGUARD
-                BCC     scmp_stkovf
-                CMP     _fcc_stkfloor
-                BCS     scmp_stkok
-scmp_stkovf       JMP     _fcc_stkoflow
-                FIN
 scmp_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+scmp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+scmp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+scmp_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      6+scmp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+scmp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+scmp_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     4+scmp_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                DO      14+scmp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+scmp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+scmp_FRAMESIZE,S   ; fccstk d=2 b=12 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      12+scmp_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+scmp_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     12+scmp_FRAMESIZE,S   ; fccstk d=2 b=10 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     10+scmp_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA
                 SEC
                 SBC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 scmp_FRAMESIZE   EQU     0
 scmp_STKGUARD    EQU     0
                 FGX2_EXPORT bcmp_
 bcmp_            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      bcmp__STKGUARD
-                BCC     bcmp__stkovf
-                CMP     _fcc_stkfloor
-                BCS     bcmp__stkok
-bcmp__stkovf       JMP     _fcc_stkoflow
-                FIN
 bcmp__stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+bcmp__FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+bcmp__FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+bcmp__FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      6+bcmp__FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+bcmp__FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+bcmp__FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     4+bcmp__FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                DO      14+bcmp__FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+bcmp__FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+bcmp__FRAMESIZE,S   ; fccstk d=2 b=12 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      12+bcmp__FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+bcmp__FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     12+bcmp__FRAMESIZE,S   ; fccstk d=2 b=10 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     10+bcmp__FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA
                 SEC
                 SBC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 bcmp__FRAMESIZE   EQU     0
 bcmp__STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -302,15 +101,7 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-16
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #9
@@ -358,7 +149,6 @@ _qsortops_L1
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #7
                 BVC     _qsortops_L4
@@ -395,85 +185,35 @@ _qsortops_L2
 _qsortops_L3
                 LDA     _fcc_img22
                 BEQ     _qsortops_L7
-                LDA     #0
-                ASL
-                TAX
+                LDX     #0
                 LDA:    iv,X
                 CMP     #0
                 BNE     _qsortops_L7
-                LDA     #6
-                ASL
-                TAX
+                LDX     #12
                 LDA:    iv,X
-                TAX
                 CMP     #9
                 BNE     _qsortops_L7
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
 _qsortops_L7
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #rv
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #3
-                STA     [_fcc_fpr0]
+                STA     rv
                 LDA     #30
-                LDY     #2
-                STA     [_fcc_fpr0],Y
+                STA     rv+2
                 LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #rv
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #1
-                STA     [_fcc_fpr0]
+                STA     rv+4
                 LDA     #10
-                LDY     #2
-                STA     [_fcc_fpr0],Y
+                STA     rv+6
                 LDA     #2
-                ASL
-                ASL
-                CLC
-                ADC     #rv
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #2
-                STA     [_fcc_fpr0]
+                STA     rv+8
                 LDA     #20
-                LDY     #2
-                STA     [_fcc_fpr0],Y
-                LDA     #3
-                ASL
-                ASL
-                CLC
-                ADC     #rv
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     rv+10
                 LDA     #0
-                STA     [_fcc_fpr0]
+                STA     rv+12
                 LDA     #0
-                LDY     #2
-                STA     [_fcc_fpr0],Y
+                STA     rv+14
                 LDA     _qsortops_FA8+2
                 STA     _fcc_fpr0+2
                 LDA     _qsortops_FA8
@@ -497,66 +237,18 @@ _qsortops_L7
                 CLC
                 ADC     #12
                 TCS
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #rv
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     rv+2
                 BNE     _qsortops_L9
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #rv
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
-                TAX
+                LDA     rv+6
                 CMP     #10
                 BNE     _qsortops_L9
-                LDA     #2
-                ASL
-                ASL
-                CLC
-                ADC     #rv
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
-                TAX
+                LDA     rv+10
                 CMP     #20
                 BNE     _qsortops_L9
-                LDA     #3
-                ASL
-                ASL
-                CLC
-                ADC     #rv
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
-                TAX
+                LDA     rv+14
                 CMP     #30
                 BNE     _qsortops_L9
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
@@ -584,16 +276,12 @@ _qsortops_L9
                 CLC
                 ADC     #12
                 TCS
-                LDA     #0
-                ASL
-                TAX
+                LDX     #0
                 LDA:    iv,X
                 TAX
                 CMP     #9
                 BNE     _qsortops_L11
-                LDA     #6
-                ASL
-                TAX
+                LDX     #12
                 LDA:    iv,X
                 CMP     #0
                 BNE     _qsortops_L11
@@ -626,7 +314,6 @@ _qsortops_L12
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #200
                 BVC     _qsortops_L15
@@ -837,7 +524,6 @@ _qsortops_L25
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #30
                 BVC     _qsortops_L28
@@ -1103,7 +789,6 @@ _qsortops_L45
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #200
                 BVC     _qsortops_L48
@@ -1192,7 +877,6 @@ _qsortops_L55
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #200
                 BVC     _qsortops_L58
@@ -1283,7 +967,6 @@ _qsortops_L65
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #200
                 BVC     _qsortops_L68
@@ -1341,7 +1024,6 @@ _qsortops_L70
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #200
                 BVC     _qsortops_L73
@@ -1365,7 +1047,6 @@ _qsortops_L72
                 LDA     _fcc_img22
                 BEQ     _qsortops_L75
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
@@ -1392,8 +1073,6 @@ _qsortops_L75
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     34

@@ -6,53 +6,21 @@
                 MX      %00
                 FGX2_EXPORT reconstitute
 reconstitute            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      reconstitute_STKGUARD
-                BCC     reconstitute_stkovf
-                CMP     _fcc_stkfloor
-                BCS     reconstitute_stkok
-reconstitute_stkovf       JMP     _fcc_stkoflow
-                FIN
 reconstitute_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+reconstitute_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+reconstitute_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+reconstitute_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+reconstitute_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_for_int
                 STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 reconstitute_FRAMESIZE   EQU     0
 reconstitute_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -81,8 +49,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     8

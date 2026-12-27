@@ -6,19 +6,9 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+main_stkok
                 LDA     ul+2
                 STA     _fcc_long_hi
                 LDA     ul
@@ -49,14 +39,8 @@ main_stkok        TCS
                 BEQ     _result_is_int_L0
 _result_is_int_L1
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _result_is_int_L0
                 LDX     u
@@ -86,14 +70,8 @@ _result_is_int_L0
                 BEQ     _result_is_int_L2
 _result_is_int_L3
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _result_is_int_L2
                 LDA     one
@@ -131,14 +109,8 @@ _result_is_int_L5
                 BEQ     _result_is_int_L6
 _result_is_int_L7
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _result_is_int_L6
                 LDA     u
@@ -176,14 +148,8 @@ _result_is_int_L9
                 BEQ     _result_is_int_L10
 _result_is_int_L11
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _result_is_int_L10
                 LDA     ul+2
@@ -225,14 +191,8 @@ _result_is_int_L10
                 BEQ     _result_is_int_L12
 _result_is_int_L13
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _result_is_int_L12
                 LDA     uc
@@ -259,14 +219,8 @@ _result_is_int_L12
                 BEQ     _result_is_int_L14
 _result_is_int_L15
                 LDA     #6
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _result_is_int_L14
                 LDA     uc
@@ -292,14 +246,8 @@ _result_is_int_L14
                 BEQ     _result_is_int_L16
 _result_is_int_L17
                 LDA     #7
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _result_is_int_L16
                 LDA     u
@@ -323,14 +271,8 @@ _result_is_int_L16
                 BEQ     _result_is_int_L18
 _result_is_int_L19
                 LDA     #8
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _result_is_int_L18
                 LDA     u
@@ -353,25 +295,13 @@ _result_is_int_L18
                 BEQ     _result_is_int_L20
 _result_is_int_L21
                 LDA     #9
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _result_is_int_L20
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

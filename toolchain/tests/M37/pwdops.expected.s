@@ -6,21 +6,12 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     #0
@@ -44,7 +35,6 @@ main_stkok        TCS
                 ORA     _fcc_img16
                 BEQ     _pwdops_L0
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -58,7 +48,6 @@ _pwdops_L0
                 CMP     #0
                 BNE     _pwdops_L1
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #6
                 STA     5,S   ; fccstk d=0 b=5
@@ -92,7 +81,6 @@ _pwdops_L1
                 CMP     #0
                 BNE     _pwdops_L2
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #6
                 STA     5,S   ; fccstk d=0 b=5
@@ -126,7 +114,6 @@ _pwdops_L2
                 CMP     #0
                 BNE     _pwdops_L3
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #6
                 STA     5,S   ; fccstk d=0 b=5
@@ -166,7 +153,6 @@ _pwdops_L3
                 CMP     #0
                 BNE     _pwdops_L4
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -186,7 +172,6 @@ _pwdops_L4
                 ORA     _fcc_fpr0
                 BNE     _pwdops_L5
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
@@ -209,11 +194,9 @@ _pwdops_L6
 _pwdops_L7
                 FGX2_FARCALL endpwent
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CMP     #1
                 BNE     _pwdops_L8
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
@@ -228,8 +211,6 @@ _pwdops_L8
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     12

@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -24,8 +18,6 @@ main_stkok        TCS
                 LDA     #argv_tab
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -57,9 +49,7 @@ main_stkok        TCS
                 PLA
                 LDA     #argv_tab
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -105,20 +95,11 @@ main_stkok        TCS
                 PLY
                 PLY
                 STA     1,S   ; fccstk d=0 b=1
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _spawnops_L1
-                EOR     #$8000
+                CMP     #0
+                BMI     _spawnops_L0
+                BEQ     _spawnops_L0
 _spawnops_L1
-                BPL     _spawnops_L0
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #10
                 STA     5,S   ; fccstk d=0 b=5
@@ -145,7 +126,6 @@ _spawnops_L0
                 CMP     _fcc_tmp_b
                 BNE     _spawnops_L2
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #10
                 STA     5,S   ; fccstk d=0 b=5
@@ -153,7 +133,6 @@ _spawnops_L2
                 LDA     3,S   ; fccstk d=0 b=3
                 BNE     _spawnops_L3
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #6
                 STA     5,S   ; fccstk d=0 b=5
@@ -183,7 +162,6 @@ _spawnops_L3
                 CMP     #$FFFF
                 BNE     _spawnops_L4
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -221,18 +199,9 @@ _spawnops_L4
                 TCS
                 TYA
                 STA     1,S   ; fccstk d=0 b=1
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _spawnops_L6
-                EOR     #$8000
+                BMI     _spawnops_L5
+                BEQ     _spawnops_L5
 _spawnops_L6
-                BPL     _spawnops_L5
                 LDA     #0
                 PHA
                 STZ     _fcc_fpr0+2
@@ -255,7 +224,6 @@ _spawnops_L6
                 CMP     _fcc_tmp_b
                 BNE     _spawnops_L5
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5

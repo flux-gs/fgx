@@ -6,62 +6,15 @@
                 MX      %00
                 FGX2_EXPORT sameis
 sameis            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #sameis_FRAMESIZE
-                DO      sameis_STKGUARD
-                BCC     sameis_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sameis_stkok
-sameis_stkovf       JMP     _fcc_stkoflow
-                FIN
-sameis_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+sameis_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+sameis_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+sameis_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                PHA
+sameis_stkok
+                LDA     4+sameis_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img1
-                DO      8+sameis_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+sameis_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+sameis_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                LDA     6+sameis_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img2
-                DO      10+sameis_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+sameis_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+sameis_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     8+sameis_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img3
-                DO      12+sameis_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+sameis_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+sameis_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
+                LDA     10+sameis_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_img4
                 LDA     #0
                 STA     _fcc_img0
@@ -137,51 +90,16 @@ _mkstemp_uniq_L1
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_eq16
-                TAY
-                TSC
-                CLC
-                ADC     #sameis_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 sameis_FRAMESIZE   EQU     2
 sameis_STKGUARD    EQU     0
                 FGX2_EXPORT hasx
 hasx            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      hasx_STKGUARD
-                BCC     hasx_stkovf
-                CMP     _fcc_stkfloor
-                BCS     hasx_stkok
-hasx_stkovf       JMP     _fcc_stkoflow
-                FIN
 hasx_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+hasx_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+hasx_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+hasx_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+hasx_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                DO      8+hasx_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+hasx_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+hasx_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                LDA     6+hasx_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
 _mkstemp_uniq_L2
                 LDAL    KFGX_YIELD_MIRROR
@@ -196,10 +114,6 @@ _mkstemp_uniq_L2
                 CMP     #88
                 BNE     _mkstemp_uniq_L4
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mkstemp_uniq_L4
                 LDA     _fcc_img1
@@ -211,10 +125,6 @@ _mkstemp_uniq_L4
                 BRA     _mkstemp_uniq_L2
 _mkstemp_uniq_L3
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 hasx_FRAMESIZE   EQU     0
 hasx_STKGUARD    EQU     0
@@ -224,12 +134,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -295,7 +199,6 @@ main_stkok        TCS
                 CMP     #0
                 BNE     _mkstemp_uniq_L5
                 LDA     13,S   ; fccstk d=0 b=13
-                TAX
                 CLC
                 ADC     #12
                 STA     13,S   ; fccstk d=0 b=13
@@ -319,7 +222,6 @@ _mkstemp_uniq_L5
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #4
                 BEQ     *+5
                 BRL     _mkstemp_uniq_L7
@@ -360,7 +262,6 @@ _mkstemp_uniq_L5
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #4
                 BNE     _mkstemp_uniq_L7
                 STZ     _fcc_ptr+2
@@ -375,7 +276,6 @@ _mkstemp_uniq_L5
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #110
                 BNE     _mkstemp_uniq_L7
                 STZ     _fcc_ptr+2
@@ -390,11 +290,9 @@ _mkstemp_uniq_L5
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #105
                 BNE     _mkstemp_uniq_L7
                 LDA     13,S   ; fccstk d=0 b=13
-                TAX
                 CLC
                 ADC     #10
                 STA     13,S   ; fccstk d=0 b=13
@@ -432,7 +330,6 @@ _mkstemp_uniq_L6
                 CMP     #0
                 BNE     _mkstemp_uniq_L8
                 LDA     13,S   ; fccstk d=0 b=13
-                TAX
                 CLC
                 ADC     #20
                 STA     13,S   ; fccstk d=0 b=13

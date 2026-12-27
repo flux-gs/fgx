@@ -6,50 +6,17 @@
                 MX      %00
                 FGX2_EXPORT peek
 peek            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      peek_STKGUARD
-                BCC     peek_stkovf
-                CMP     _fcc_stkfloor
-                BCS     peek_stkok
-peek_stkovf       JMP     _fcc_stkoflow
-                FIN
 peek_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+peek_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+peek_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+peek_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
-                DO      6+peek_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+peek_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+peek_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_ptr+2
+                LDA     4+peek_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 peek_FRAMESIZE   EQU     0
 peek_STKGUARD    EQU     0
@@ -59,12 +26,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb

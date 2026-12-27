@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -38,11 +32,9 @@ main_stkok        TCS
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #1
                 BNE     _tcops_L0
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #14
                 STA     9,S   ; fccstk d=0 b=9
@@ -57,11 +49,9 @@ _tcops_L0
                 FGX2_FARCALL tgetnum
                 PLY
                 PLY
-                TAX
                 CMP     #80
                 BNE     _tcops_L1
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #14
                 STA     9,S   ; fccstk d=0 b=9
@@ -107,11 +97,9 @@ _tcops_L1
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #27
                 BNE     _tcops_L2
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #7
                 STA     9,S   ; fccstk d=0 b=9
@@ -129,7 +117,6 @@ _tcops_L2
                 CMP     #0
                 BNE     _tcops_L3
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #7
                 STA     9,S   ; fccstk d=0 b=9

@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -94,9 +88,7 @@ _fconv_store_L0
                 TYA
                 STA:    $0000,X
                 PLA
-                LDA     #1
-                ASL
-                TAX
+                LDX     #2
                 LDA:    GA,X
                 TAX
                 CMP     #2
@@ -238,11 +230,9 @@ _fconv_store_L3
                 FGX2_FARCALL _fcc_dmul
                 FGX2_FARCALL _fcc_dtol
                 STA     GI
-                TAX
                 CMP     #4
                 BNE     _fconv_store_L4
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #16
                 STA     1,S   ; fccstk d=0 b=1
@@ -397,7 +387,6 @@ _fconv_store_L6
                 CMP     _fcc_long_b_hi
                 BNE     _fconv_store_L7
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #128
                 STA     1,S   ; fccstk d=0 b=1

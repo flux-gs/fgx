@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
 _arrptrarrread_L0
@@ -80,11 +71,7 @@ _arrptrarrread_L7
                 ASL
                 CLC
                 ADC     #one
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     _fcc_img0
                 ASL
                 CLC
@@ -95,12 +82,11 @@ _arrptrarrread_L7
                 PLA
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
-                STA     [_fcc_fpr0],Y
+                STA:    2,X
                 REP     #$20
                 MX      %00
                 LDA     _fcc_img0
@@ -108,11 +94,7 @@ _arrptrarrread_L7
                 ASL
                 CLC
                 ADC     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     _fcc_img0
                 ASL
                 CLC
@@ -123,12 +105,11 @@ _arrptrarrread_L7
                 PLA
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
-                STA     [_fcc_fpr0],Y
+                STA:    2,X
                 REP     #$20
                 MX      %00
                 LDA     _fcc_img0
@@ -136,11 +117,7 @@ _arrptrarrread_L7
                 ASL
                 CLC
                 ADC     #arr+48
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #3
                 SEC
                 SBC     _fcc_img0
@@ -153,12 +130,12 @@ _arrptrarrread_L7
                 PLA
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
                 LDY     #2
-                STA     [_fcc_fpr0],Y
+                STA:    2,X
                 REP     #$20
                 MX      %00
                 LDA     _fcc_img0
@@ -228,7 +205,6 @@ _arrptrarrread_L6
                 LDA     one
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #100
                 BEQ     _arrptrarrread_L8
                 LDA     #1
@@ -237,8 +213,6 @@ _arrptrarrread_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrptrarrread_L8
@@ -247,7 +221,6 @@ _arrptrarrread_L8
                 LDA     one+12
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #400
                 BEQ     _arrptrarrread_L9
                 LDA     #2
@@ -256,41 +229,16 @@ _arrptrarrread_L8
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrptrarrread_L9
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     arr
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+2
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #100
                 BEQ     _arrptrarrread_L10
                 LDA     #3
@@ -299,31 +247,18 @@ _arrptrarrread_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrptrarrread_L10
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #2
-                ASL
-                ASL
+                LDA     _fcc_fpr0
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -333,7 +268,6 @@ _arrptrarrread_L10
                 PLA
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #300
                 BEQ     _arrptrarrread_L11
                 LDA     #4
@@ -342,40 +276,16 @@ _arrptrarrread_L10
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrptrarrread_L11
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     arr+48
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+50
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #400
                 BEQ     _arrptrarrread_L12
                 LDA     #5
@@ -384,30 +294,18 @@ _arrptrarrread_L11
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrptrarrread_L12
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+48
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #3
-                ASL
-                ASL
+                LDA     _fcc_fpr0
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #12
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -417,7 +315,6 @@ _arrptrarrread_L12
                 PLA
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #100
                 BEQ     _arrptrarrread_L13
                 LDA     #6
@@ -426,31 +323,18 @@ _arrptrarrread_L12
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrptrarrread_L13
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #1
-                ASL
-                ASL
+                LDA     _fcc_fpr0
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -463,12 +347,7 @@ _arrptrarrread_L13
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
-                TAX
+                LDA     [_fcc_img1]
                 CMP     #200
                 BEQ     _arrptrarrread_L14
                 LDA     #7
@@ -477,30 +356,18 @@ _arrptrarrread_L13
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrptrarrread_L14
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+48
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #1
-                ASL
-                ASL
+                LDA     _fcc_fpr0
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -513,12 +380,7 @@ _arrptrarrread_L14
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
-                TAX
+                LDA     [_fcc_img1]
                 CMP     #300
                 BEQ     _arrptrarrread_L15
                 LDA     #8
@@ -527,21 +389,10 @@ _arrptrarrread_L14
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrptrarrread_L15
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -550,12 +401,6 @@ _arrptrarrread_L15
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #16
-                STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -577,21 +422,10 @@ _arrptrarrread_L17
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrptrarrread_L16
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -600,12 +434,8 @@ _arrptrarrread_L16
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #16
-                STA     _fcc_fpr0
-                LDA     #3
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #12
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -627,21 +457,10 @@ _arrptrarrread_L19
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrptrarrread_L18
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -659,9 +478,7 @@ _arrptrarrread_L18
                 STA     _fcc_ptr+2
                 LDA     _fcc_img3
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -691,21 +508,10 @@ _arrptrarrread_L21
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrptrarrread_L20
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -714,12 +520,8 @@ _arrptrarrread_L20
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #32
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -757,35 +559,13 @@ _arrptrarrread_L23
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrptrarrread_L22
-                LDA     #0
-                ASL
-                CLC
-                ADC     #nodes
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
-                TAX
+                LDA     nodes
                 CMP     #100
                 BNE     _arrptrarrread_L25
-                LDA     #3
-                ASL
-                CLC
-                ADC     #nodes
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
-                TAX
+                LDA     nodes+6
                 CMP     #400
                 BEQ     _arrptrarrread_L24
 _arrptrarrread_L25
@@ -795,8 +575,6 @@ _arrptrarrread_L25
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrptrarrread_L24
@@ -806,8 +584,6 @@ _arrptrarrread_L24
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     14

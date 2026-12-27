@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -67,13 +61,8 @@ _memchain2_L0
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                INC
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #6
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -87,13 +76,8 @@ _memchain2_L1
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                INC
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #6
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -101,14 +85,8 @@ _memchain2_L1
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                INC
-                INC
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #12
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
@@ -162,15 +140,12 @@ _memchain2_L2
                 PLA
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #3
                 BNE     _memchain2_L3
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CMP     #3
                 BNE     _memchain2_L3
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #12
                 STA     _fcc_img0

@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_long_hi
                 LDA     #$8589
                 STA     _fcc_img0
@@ -77,8 +68,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L0
@@ -111,8 +100,6 @@ _typedefunsigned_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L1
@@ -167,8 +154,6 @@ _typedefunsigned_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L3
@@ -201,8 +186,6 @@ _typedefunsigned_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L4
@@ -233,8 +216,6 @@ _typedefunsigned_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L6
@@ -250,8 +231,6 @@ _typedefunsigned_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L7
@@ -280,8 +259,6 @@ _typedefunsigned_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L8
@@ -289,7 +266,6 @@ _typedefunsigned_L8
                 LDX     #100
                 STX     _fcc_tmp_b
                 JSR     _fcc_divu16
-                TAX
                 CMP     #400
                 BEQ     _typedefunsigned_L9
                 LDA     #50
@@ -298,8 +274,6 @@ _typedefunsigned_L8
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L9
@@ -328,8 +302,6 @@ _typedefunsigned_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L10
@@ -338,7 +310,6 @@ _typedefunsigned_L10
                 LSR
                 LSR
                 LSR
-                TAX
                 CMP     #2048
                 BEQ     _typedefunsigned_L11
                 LDA     #52
@@ -347,8 +318,6 @@ _typedefunsigned_L10
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L11
@@ -374,8 +343,6 @@ _typedefunsigned_L11
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L12
@@ -413,8 +380,6 @@ _typedefunsigned_L14
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L13
@@ -437,8 +402,6 @@ _typedefunsigned_L16
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L15
@@ -461,14 +424,11 @@ _typedefunsigned_L15
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L17
                 LDA     _fcc_img3
                 AND     #$00FF
-                TAX
                 CMP     #200
                 BEQ     _typedefunsigned_L18
                 LDA     #57
@@ -477,8 +437,6 @@ _typedefunsigned_L17
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _typedefunsigned_L18
@@ -488,8 +446,6 @@ _typedefunsigned_L18
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     16

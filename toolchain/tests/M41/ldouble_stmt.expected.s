@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -14,15 +13,7 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-8
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #16376
                 STA     _fcc_q3
                 STZ     _fcc_q2
@@ -145,10 +136,6 @@ main_stkok        TCS
                 BEQ     _ldouble_stmt_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ldouble_stmt_L0
                 LDA     #2
@@ -221,17 +208,11 @@ _ldouble_stmt_L0
                 BEQ     _ldouble_stmt_L1
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ldouble_stmt_L1
                 LDA     #ga
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -348,10 +329,6 @@ _ldouble_stmt_L1
                 BEQ     _ldouble_stmt_L2
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ldouble_stmt_L2
                 LDA     #3
@@ -424,10 +401,6 @@ _ldouble_stmt_L2
                 BEQ     _ldouble_stmt_L3
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ldouble_stmt_L3
                 LDA     #1
@@ -534,10 +507,6 @@ _ldouble_stmt_L3
                 BEQ     _ldouble_stmt_L4
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ldouble_stmt_L4
                 LDA     #4
@@ -641,10 +610,6 @@ _ldouble_stmt_L4
                 BEQ     _ldouble_stmt_L5
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ldouble_stmt_L5
                 LDA     #7
@@ -687,15 +652,10 @@ _ldouble_stmt_L5
                 FGX2_FARCALL _fcc_dadd
                 FGX2_FARCALL _fcc_dtol
                 STA     33,S   ; fccstk d=0 b=33
-                TAX
                 CMP     #8
                 BEQ     _ldouble_stmt_L6
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ldouble_stmt_L6
                 LDA     #$0001
@@ -764,10 +724,6 @@ _ldouble_stmt_L6
 _ldouble_stmt_L8
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ldouble_stmt_L7
                 LDA     7,S   ; fccstk d=0 b=7
@@ -816,10 +772,6 @@ _ldouble_stmt_L7
                 BEQ     _ldouble_stmt_L9
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ldouble_stmt_L9
                 LDA     15,S   ; fccstk d=0 b=15
@@ -865,10 +817,6 @@ _ldouble_stmt_L9
                 BEQ     _ldouble_stmt_L10
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ldouble_stmt_L10
                 LDA     7,S   ; fccstk d=0 b=7
@@ -925,10 +873,6 @@ _ldouble_stmt_L10
                 BEQ     _ldouble_stmt_L11
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ldouble_stmt_L11
                 LDA     15,S   ; fccstk d=0 b=15
@@ -1001,10 +945,6 @@ _ldouble_stmt_L11
 _ldouble_stmt_L13
                 LDA     #12
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ldouble_stmt_L12
                 LDA     7,S   ; fccstk d=0 b=7
@@ -1074,10 +1014,6 @@ _ldouble_stmt_L12
 _ldouble_stmt_L15
                 LDA     #13
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRA     main_bandx
 _ldouble_stmt_L14
                 LDA     7,S   ; fccstk d=0 b=7
@@ -1122,11 +1058,11 @@ _ldouble_stmt_L14
                 FGX2_FARCALL _fcc_dadd
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-8
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img19
                 PLA
@@ -1135,8 +1071,6 @@ main_bandx
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     46

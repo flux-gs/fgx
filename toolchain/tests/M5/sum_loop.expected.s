@@ -6,51 +6,14 @@
                 MX      %00
                 FGX2_EXPORT sum
 sum            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #sum_FRAMESIZE
-                DO      sum_STKGUARD
-                BCC     sum_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sum_stkok
-sum_stkovf       JMP     _fcc_stkoflow
-                FIN
-sum_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      10+sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+sum_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_img2
-                DO      6+sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_img3
-                DO      8+sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                PHA
+                PHA
+sum_stkok
                 LDA     8+sum_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                STA     _fcc_img2
+                LDA     4+sum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                STA     _fcc_img3
+                LDA     6+sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img4
                 STZ     _fcc_img1
                 LDA     #0
@@ -59,12 +22,9 @@ _sum_loop_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img0
-                LDA     _fcc_img2
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img2
                 BVC     _sum_loop_L2
                 EOR     #$8000
 _sum_loop_L2
@@ -95,14 +55,8 @@ _sum_loop_L2
                 BRA     _sum_loop_L0
 _sum_loop_L1
                 LDA     _fcc_img1
-                TAY
-                TSC
-                CLC
-                ADC     #sum_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 sum_FRAMESIZE   EQU     4
 sum_STKGUARD    EQU     0
@@ -112,12 +66,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -127,7 +75,6 @@ main_stkok        TCS
                 ADC     #0
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -147,8 +94,7 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 TAY
@@ -168,8 +114,7 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -189,8 +134,7 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 TAY
@@ -210,8 +154,7 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #4
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY

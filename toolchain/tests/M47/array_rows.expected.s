@@ -6,38 +6,10 @@
                 MX      %00
                 FGX2_EXPORT third
 third            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      third_STKGUARD
-                BCC     third_stkovf
-                CMP     _fcc_stkfloor
-                BCS     third_stkok
-third_stkovf       JMP     _fcc_stkoflow
-                FIN
 third_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+third_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+third_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+third_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
-                DO      6+third_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+third_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+third_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_ptr+2
+                LDA     4+third_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #2
                 CLC
@@ -46,10 +18,6 @@ third_stkok
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 third_FRAMESIZE   EQU     0
 third_STKGUARD    EQU     0
@@ -64,12 +32,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-10
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -454,12 +416,7 @@ _array_rows_L18
                 STA     mp
                 LDA     _fcc_fpr0+2
                 STA     mp+2
-                LDA     #1
-                ASL
-                ASL
-                INC
-                CLC
-                ADC     #c
+                LDA     #c+5
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -479,13 +436,7 @@ _array_rows_L18
                 SBC     _fcc_fpr1
                 CMP     #5
                 BNE     _array_rows_L29
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #l
+                LDA     #l+16
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -505,14 +456,7 @@ _array_rows_L18
                 SBC     _fcc_fpr1
                 CMP     #16
                 BNE     _array_rows_L29
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #cube
+                LDA     #cube+24
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -535,12 +479,7 @@ _array_rows_L18
 _array_rows_L29
                 INC     fails
 _array_rows_L28
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
+                LDA     #24
                 STA     _fcc_tmp_b
                 SEP     #$20
                 MX      %10
@@ -553,13 +492,8 @@ _array_rows_L28
                 LDA     #cube
                 CLC
                 ADC     _fcc_tmp_b
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 PHA
                 PHB
@@ -574,17 +508,9 @@ _array_rows_L28
                 SBC     _fcc_fpr1
                 CMP     #32
                 BNE     _array_rows_L31
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
+                LDA     #24
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -596,12 +522,9 @@ _array_rows_L28
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     _fcc_fpr0
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 PHA
                 PHB
@@ -619,23 +542,15 @@ _array_rows_L28
 _array_rows_L31
                 INC     fails
 _array_rows_L30
-                LDA     #1
-                ASL
-                ASL
-                INC
-                CLC
-                ADC     #c
+                LDA     #c+5
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #1
-                ASL
-                ASL
-                INC
+                LDA     _fcc_fpr0
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #5
                 STA     _fcc_fpr0
                 PHA
                 PHB
@@ -656,22 +571,13 @@ _array_rows_L32
                 AND     #$00FF
                 CMP     #1
                 BNE     _array_rows_L34
-                LDA     #2
-                ASL
-                ASL
-                INC
-                INC
-                CLC
-                ADC     #c
+                LDA     #c+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
+                INC     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 CMP     #22
@@ -680,20 +586,10 @@ _array_rows_L32
                 LDA     _fcc_fb
                 CLC
                 ADC     #10
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
-                LDA     #3
-                ASL
-                ASL
+                ADC     #16
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #12
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -718,10 +614,6 @@ _array_rows_L33
                 ADC     #10
                 PHA
                 LDA     #0
-                ASL
-                ASL
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -735,11 +627,9 @@ _array_rows_L33
                 STZ     _fcc_fpr0+3
                 REP     #$20
                 MX      %00
-                LDA     #2
-                ASL
-                ASL
+                LDA     _fcc_fpr0
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -754,23 +644,15 @@ _array_rows_L33
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _array_rows_L37
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #l
+                LDA     #l+16
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #1
-                ASL
-                ASL
+                LDA     _fcc_fpr0
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -785,32 +667,13 @@ _array_rows_L33
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _array_rows_L37
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #cube
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
-                TAX
+                LDA     cube+24
                 CMP     #100
                 BEQ     _array_rows_L36
 _array_rows_L37
                 INC     fails
 _array_rows_L36
-                LDA     #1
-                ASL
-                ASL
-                INC
-                CLC
-                ADC     #c
+                LDA     #c+5
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -825,11 +688,7 @@ _array_rows_L36
                 TAX
                 CMP     #13
                 BNE     _array_rows_L39
-                LDA     #2
-                ASL
-                ASL
-                INC
-                INC
+                LDA     #10
                 STA     _fcc_tmp_b
                 SEP     #$20
                 MX      %10
@@ -843,9 +702,7 @@ _array_rows_L36
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL third
@@ -863,21 +720,13 @@ _array_rows_L38
                 STA     c
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
-                INC
-                CLC
-                ADC     #c
+                LDA     #c+5
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
+                INC     _fcc_fpr0
                 LDA     #71
                 SEP     #$20
                 MX      %10
@@ -888,18 +737,10 @@ _array_rows_L38
                 LDA     _fcc_fb
                 CLC
                 ADC     #10
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #16
                 STA     _fcc_fpr0
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -912,10 +753,6 @@ _array_rows_L38
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
                 PHA
                 LDA     #0
                 CLC
@@ -927,10 +764,7 @@ _array_rows_L38
                 AND     #$00FF
                 CMP     #70
                 BNE     _array_rows_L41
-                LDA     #1
-                ASL
-                ASL
-                INC
+                LDA     #5
                 PHA
                 LDA     #1
                 CLC
@@ -947,15 +781,9 @@ _array_rows_L38
                 CLC
                 ADC     #10
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1027,13 +855,7 @@ _array_rows_L45
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     #3
-                ASL
-                ASL
-                CLC
-                ADC     #3
-                CLC
-                ADC     #c
+                LDA     #c+15
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -1053,10 +875,8 @@ _array_rows_L45
                 LDA     cp+2
                 STA     _fcc_fpr0+2
                 LDA     cp
-                STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
@@ -1094,12 +914,7 @@ _array_rows_L47
                 BEQ     _array_rows_L48
                 INC     fails
 _array_rows_L48
-                LDA     #1
-                ASL
-                ASL
-                INC
-                CLC
-                ADC     #c
+                LDA     #c+5
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -1146,9 +961,7 @@ _array_rows_L48
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
                 PHA
-                LDA     #3
-                ASL
-                ASL
+                LDA     #12
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1178,10 +991,7 @@ _array_rows_L48
                 CLC
                 ADC     #5
                 STA     cp
-                LDA     #1
-                ASL
-                ASL
-                INC
+                LDA     #5
                 STA     _fcc_tmp_b
                 SEP     #$20
                 MX      %10
@@ -1219,13 +1029,8 @@ _array_rows_L49
                 LDA     mp
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                INC
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #5
                 STA     _fcc_fpr0
                 LDA     mp+2
                 STA     _fcc_fpr1+2
@@ -1238,11 +1043,7 @@ _array_rows_L49
                 SBC     _fcc_fpr1
                 CMP     #5
                 BNE     _array_rows_L52
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 CLC
                 ADC     #mv+18
                 STA     _fcc_fpr0
@@ -1282,27 +1083,16 @@ _array_rows_L51
                 LDA     mp
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
+                CLC
+                ADC     #5
                 INC
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 CMP     #13
                 BNE     _array_rows_L54
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 CLC
                 ADC     #mv+18
                 STA     _fcc_fpr0
@@ -1310,11 +1100,9 @@ _array_rows_L51
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #2
-                ASL
-                ASL
+                LDA     _fcc_fpr0
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -1331,14 +1119,9 @@ _array_rows_L51
                 BEQ     _array_rows_L53
 _array_rows_L55
 _array_rows_L54
-                LDA     fails
-                CLC
-                ADC     #1
-                STA     fails
+                INC     fails
 _array_rows_L53
-                LDA     #62
-                CLC
-                ADC     #ma
+                LDA     #ma+62
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -1361,9 +1144,7 @@ _array_rows_L53
                 SBC     _fcc_fpr1
                 CMP     #10
                 BNE     _array_rows_L57
-                LDA     #62
-                CLC
-                ADC     #ma
+                LDA     #ma+62
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -1396,13 +1177,8 @@ _array_rows_L56
                 INC
                 CLC
                 ADC     #5
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                INC
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #5
                 STA     _fcc_fpr0
                 LDA     mp+2
                 STA     _fcc_fpr1+2
@@ -1415,9 +1191,7 @@ _array_rows_L56
                 SBC     _fcc_fpr1
                 CMP     #10
                 BNE     _array_rows_L59
-                LDA     #62
-                CLC
-                ADC     #ma
+                LDA     #ma+62
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -1426,16 +1200,10 @@ _array_rows_L56
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #50
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
-                LDA     #62
-                CLC
-                ADC     #ma
+                LDA     #ma+62
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -1454,11 +1222,9 @@ _array_rows_L59
                 INC     fails
 _array_rows_L58
                 LDA     #5
-                TAX
                 CMP     #5
                 BNE     _array_rows_L61
                 LDA     #16
-                TAX
                 CMP     #16
                 BEQ     _array_rows_L60
 _array_rows_L61

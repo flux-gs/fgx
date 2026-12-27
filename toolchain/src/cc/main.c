@@ -738,6 +738,10 @@ main(int argc, char **argv)
              * Sint8) pays for those and not for every string byte. */
             g_signed_char = 1;
             g_explicit_schar = 1;
+        } else if (strcmp(argv[i], "--dp") == 0 && i + 1 < argc) {
+            const char *why = dp_list_load(argv[++i]);     /* peephole.h */
+            if (why) { fprintf(stderr, "fcc: --dp %s %s\n", argv[i], why); return 2; }
+            pp_dep_add(argv[i]);
         } else if (strcmp(argv[i], "--pile") == 0) {
             g_pile = 1;                /* T5-C C3: shared-libc pile TU */
         } else if (strcmp(argv[i], "--kernel-bank") == 0) {
@@ -1064,6 +1068,14 @@ main(int argc, char **argv)
                               ? strdup(asm_buf) : peephole_optimize(asm_buf);
         FILE *dst;
         if (!optimized) { fprintf(stderr, "fcc: peephole OOM\n"); free(asm_buf); return 1; }
+        {
+            char op[160];
+            if (dp_misuse(optimized, op, sizeof op)) {
+                fprintf(stderr, "%s: a direct-page global (--dp) has no such "
+                        "form: `%s'\n", g_input_path, op);
+                return 1;
+            }
+        }
         free(asm_buf);
         dst = out_path ? fopen(out_path, "w") : stdout;
         if (!dst) { perror(out_path ? out_path : "stdout"); free(optimized); return 1; }

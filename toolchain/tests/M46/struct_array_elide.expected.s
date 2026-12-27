@@ -6,19 +6,8 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 STZ     _fcc_img0
                 LDA     #3
                 CMP     #3
@@ -27,45 +16,17 @@ main_stkok        TCS
                 ORA     #1
                 STA     _fcc_img0
 _struct_array_elide_L0
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #a
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     a+6
                 CMP     #10
                 BNE     _struct_array_elide_L2
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #a
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     a+12
                 BNE     _struct_array_elide_L2
-                LDA     [_fcc_fpr0]
+                LDA     a+8
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     a+10
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
@@ -76,21 +37,9 @@ _struct_array_elide_L2
                 ORA     #2
                 STA     _fcc_img0
 _struct_array_elide_L1
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #a
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     a+16
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     a+18
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -98,44 +47,16 @@ _struct_array_elide_L1
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BEQ     _struct_array_elide_L4
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #a
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     a+16
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     a+18
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 BNE     _struct_array_elide_L4
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #a
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     a+20
                 BEQ     _struct_array_elide_L3
 _struct_array_elide_L4
                 LDA     _fcc_img0
@@ -149,49 +70,20 @@ _struct_array_elide_L3
                 ORA     #8
                 STA     _fcc_img0
 _struct_array_elide_L5
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #b
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     b+8
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     b+10
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 CMP     #121
                 BNE     _struct_array_elide_L7
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #b
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     b+12
                 CMP     #3
                 BNE     _struct_array_elide_L7
-                LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     b+14
                 CMP     #4
                 BEQ     _struct_array_elide_L6
 _struct_array_elide_L7
@@ -199,51 +91,21 @@ _struct_array_elide_L7
                 ORA     #16
                 STA     _fcc_img0
 _struct_array_elide_L6
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #b
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     b+16
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     b+18
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 CMP     #122
                 BNE     _struct_array_elide_L9
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #b
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #6
-                LDA     [_fcc_fpr0],Y
-                TAX
+                LDA     b+22
                 CMP     #6
                 BEQ     _struct_array_elide_L8
 _struct_array_elide_L9
                 LDA     _fcc_img0
-                TAX
                 ORA     #32
                 STA     _fcc_img0
 _struct_array_elide_L8
@@ -254,14 +116,7 @@ _struct_array_elide_L8
 _struct_array_elide_L10
                 LDA     #42
 _struct_array_elide_L11
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

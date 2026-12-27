@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -25,28 +19,6 @@ main_stkok        TCS
                 ADC     #0
                 PHA
                 LDA     #0
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #0
-                TAY
-                LDA     1,S
-                STA     _fcc_ptr
-                STZ     _fcc_ptr+2
-                TYA
-                STA     [_fcc_ptr]
-                PLA
-                STZ     _fcc_ptr+2
-                LDA     _fcc_fb
-                CLC
-                ADC     #0
-                PHA
-                LDA     #1
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -67,7 +39,26 @@ main_stkok        TCS
                 ADC     #0
                 PHA
                 LDA     #2
-                ASL
+                CLC
+                ADC     1,S
+                TAY
+                PLA
+                TYA
+                PHA
+                LDA     #0
+                TAY
+                LDA     1,S
+                STA     _fcc_ptr
+                STZ     _fcc_ptr+2
+                TYA
+                STA     [_fcc_ptr]
+                PLA
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #0
+                PHA
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -89,7 +80,6 @@ _compound_arr_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #3
                 BVC     _compound_arr_L3
@@ -134,7 +124,6 @@ _compound_arr_L2
                 ADC     #0
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -146,8 +135,7 @@ _compound_arr_L2
                 CLC
                 ADC     #0
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -163,8 +151,7 @@ _compound_arr_L2
                 CLC
                 ADC     #0
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr

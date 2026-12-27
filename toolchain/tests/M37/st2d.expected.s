@@ -6,25 +6,14 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_img0
                 LDA     #rows
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -56,9 +45,7 @@ main_stkok        TCS
                 PLA
                 LDA     #rows
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -130,8 +117,6 @@ main_stkok        TCS
                 STA     _fcc_img2
                 STZ     _fcc_img1
                 LDA     #0
-                ASL
-                ASL
                 STA     _fcc_tmp_b
                 LDA     gyy+2
                 STA     _fcc_ptr+2
@@ -160,8 +145,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA     #0
-                ASL
-                ASL
                 STA     _fcc_tmp_b
                 LDA     gyy+2
                 STA     _fcc_ptr+2
@@ -185,9 +168,7 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 STA     _fcc_tmp_b
                 LDA     gyy+2
                 STA     _fcc_ptr+2
@@ -200,10 +181,6 @@ main_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     #7
                 SEP     #$20
@@ -211,9 +188,7 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 STA     _fcc_tmp_b
                 LDA     gyy+2
                 STA     _fcc_ptr+2
@@ -226,10 +201,6 @@ main_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
@@ -240,9 +211,7 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 STA     _fcc_tmp_b
                 LDA     gyy+2
                 STA     _fcc_ptr+2
@@ -255,10 +224,7 @@ main_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     #5
                 SEP     #$20
@@ -266,9 +232,7 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 STA     _fcc_tmp_b
                 LDA     gyy+2
                 STA     _fcc_ptr+2
@@ -281,10 +245,7 @@ main_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
@@ -294,9 +255,7 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 STA     _fcc_tmp_b
                 LDA     gyy+2
                 STA     _fcc_ptr+2
@@ -309,10 +268,8 @@ main_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     #9
                 SEP     #$20
@@ -320,9 +277,7 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 STA     _fcc_tmp_b
                 LDA     gyy+2
                 STA     _fcc_ptr+2
@@ -335,10 +290,8 @@ main_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
@@ -365,8 +318,6 @@ main_stkok        TCS
                 LDA     _fcc_img4
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -376,10 +327,8 @@ main_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     #67
                 SEP     #$20
@@ -391,9 +340,7 @@ main_stkok        TCS
                 STA     _fcc_ptr+2
                 LDA     _fcc_img4
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -403,10 +350,8 @@ main_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
-                LDA     #3
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #3
                 STA     _fcc_fpr0
                 LDA     #4
                 SEP     #$20
@@ -418,9 +363,7 @@ main_stkok        TCS
                 STA     _fcc_ptr+2
                 LDA     _fcc_img4
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -430,10 +373,8 @@ main_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
-                LDA     #3
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #3
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
@@ -450,22 +391,14 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #3
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #3
                 STA     _fcc_fpr0
                 LDA     #68
                 SEP     #$20
@@ -479,12 +412,8 @@ main_stkok        TCS
                 LDA     [_fcc_img2],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -492,10 +421,6 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
@@ -512,12 +437,8 @@ main_stkok        TCS
                 LDA     [_fcc_img2],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -525,10 +446,7 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
@@ -564,35 +482,29 @@ main_stkok        TCS
                 STA     _fcc_img0
 _st2d_L0
                 LDA     _fcc_img1
-                TAX
                 CMP     #1
                 BNE     _st2d_L1
                 LDX     #0
                 LDA:    r1,X
                 AND     #$00FF
-                TAX
                 CMP     #8
                 BNE     _st2d_L1
                 LDX     #1
                 LDA:    r1,X
                 AND     #$00FF
-                TAX
                 CMP     #7
                 BNE     _st2d_L1
                 LDX     #2
                 LDA:    r1,X
                 AND     #$00FF
-                TAX
                 CMP     #8
                 BNE     _st2d_L1
                 LDX     #3
                 LDA:    r1,X
                 AND     #$00FF
-                TAX
                 CMP     #20
                 BNE     _st2d_L1
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #30
                 STA     _fcc_img0
@@ -603,8 +515,6 @@ _st2d_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     12

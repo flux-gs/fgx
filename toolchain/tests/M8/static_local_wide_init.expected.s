@@ -6,19 +6,7 @@
                 MX      %00
                 FGX2_EXPORT f
 f            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #f_FRAMESIZE
-                DO      f_STKGUARD
-                BCC     f_stkovf
-                CMP     _fcc_stkfloor
-                BCS     f_stkok
-f_stkovf       JMP     _fcc_stkoflow
-                FIN
-f_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+f_stkok
                 LDA     f_sl_d+6
                 STA     _fcc_q3
                 LDA     f_sl_d+4
@@ -160,10 +148,7 @@ f_stkok        TCS
                 FGX2_FARCALL _fcc_dadd
                 FGX2_FARCALL _fcc_dtol
                 PHA
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    f_sl_fl+2,X
                 STA     _fcc_long_hi
                 LDA:    f_sl_fl,X
@@ -208,10 +193,7 @@ f_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                TAX
+                LDX     #4
                 LDA:    f_sl_l+2,X
                 LDA:    f_sl_l,X
                 STA     _fcc_tmp_b
@@ -263,47 +245,23 @@ f_stkok        TCS
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
                 INC
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 f_FRAMESIZE   EQU     0
 f_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 FGX2_FARCALL f
                 STA     1,S   ; fccstk d=0 b=1
                 FGX2_FARCALL f
                 CLC
                 ADC     1,S   ; fccstk d=0 b=1
-                TAX
                 SEC
                 SBC     #19
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

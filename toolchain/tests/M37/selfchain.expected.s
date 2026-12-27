@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
 _selfchain_L0
@@ -47,9 +38,9 @@ _selfchain_L3
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #100
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #100
                 LDY     #8
                 STA     [_fcc_fpr0],Y
                 LDA     _fcc_fpr0
@@ -107,7 +98,6 @@ _selfchain_L4
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #4
                 BVC     _selfchain_L7
@@ -137,12 +127,6 @@ _selfchain_L7
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
                 LDY     #2
@@ -161,28 +145,21 @@ _selfchain_L7
                 MX      %00
                 BEQ     _selfchain_L8
 _selfchain_L9
-                LDA     #1
-                CLC
-                ADC     _fcc_img0
+                LDA     _fcc_img0
+                INC
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _selfchain_L8
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -202,16 +179,14 @@ _selfchain_L8
                 MX      %00
                 BEQ     _selfchain_L10
 _selfchain_L11
-                LDA     #5
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #5
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _selfchain_L10
@@ -222,23 +197,21 @@ _selfchain_L10
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 TAX
-                LDA     #100
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #100
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
                 BEQ     _selfchain_L12
-                LDA     #9
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #9
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _selfchain_L12
@@ -274,12 +247,6 @@ _selfchain_L6
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img3
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
                 LDY     #2
@@ -290,12 +257,6 @@ _selfchain_L6
                 LDA     _fcc_img6
                 STA     _fcc_fpr1+2
                 LDA     _fcc_img5
-                STA     _fcc_fpr1
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr1
                 STA     _fcc_fpr1
                 LDA     [_fcc_fpr1]
                 PHA
@@ -320,8 +281,6 @@ _selfchain_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _selfchain_L13
@@ -353,12 +312,6 @@ _selfchain_L13
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img3
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
                 LDY     #2
@@ -369,12 +322,6 @@ _selfchain_L13
                 LDA     _fcc_img6
                 STA     _fcc_fpr1+2
                 LDA     _fcc_img5
-                STA     _fcc_fpr1
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr1
                 STA     _fcc_fpr1
                 LDA     [_fcc_fpr1]
                 PHA
@@ -399,8 +346,6 @@ _selfchain_L13
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _selfchain_L14
@@ -410,8 +355,6 @@ _selfchain_L14
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     14

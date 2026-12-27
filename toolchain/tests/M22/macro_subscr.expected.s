@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
 _macro_subscr_L0
@@ -191,11 +182,9 @@ _macro_subscr_L4
                 LDX     #1
                 LDA:    dbuf,X
                 AND     #$00FF
-                TAX
                 CMP     #97
                 BNE     _macro_subscr_L5
                 LDA     _fcc_img1
-                TAX
                 CLC
                 ADC     #22
                 STA     _fcc_img1
@@ -206,8 +195,6 @@ _macro_subscr_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     12

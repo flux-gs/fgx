@@ -28,9 +28,10 @@ static void
 np7_jump(n)
 	int n;
 {
-	int mine;
+	int mine, here;
 
-	mine = np7_peek(&n);	/* a frame of its own in _fcc_fb */
+	here = n;
+	mine = np7_peek(&here);	/* a local's address: a frame of its own in _fcc_fb */
 	if (mine > 0) {
 		np7_depth++;
 		np7_jump(n - 1);

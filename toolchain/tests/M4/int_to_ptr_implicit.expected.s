@@ -6,29 +6,10 @@
                 MX      %00
                 FGX2_EXPORT pick
 pick            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #pick_FRAMESIZE
-                DO      pick_STKGUARD
-                BCC     pick_stkovf
-                CMP     _fcc_stkfloor
-                BCS     pick_stkok
-pick_stkovf       JMP     _fcc_stkoflow
-                FIN
-pick_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+pick_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                PHA
+                PHA
+pick_stkok
+                LDA     4+pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CMP     #0
                 BNE     _int_to_ptr_implicit_L0
                 LDA     cmdadr+2
@@ -52,42 +33,17 @@ _int_to_ptr_implicit_L1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                TAY
-                TSC
-                CLC
-                ADC     #pick_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 pick_FRAMESIZE   EQU     4
 pick_STKGUARD    EQU     0
                 FGX2_EXPORT bump
 bump            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #bump_FRAMESIZE
-                DO      bump_STKGUARD
-                BCC     bump_stkovf
-                CMP     _fcc_stkfloor
-                BCS     bump_stkok
-bump_stkovf       JMP     _fcc_stkoflow
-                FIN
-bump_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+bump_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+bump_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+bump_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                PHA
+                PHA
+bump_stkok
+                LDA     4+bump_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 TAX
                 STZ     _fcc_tmp_b
                 TXA
@@ -102,32 +58,17 @@ bump_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                TAY
-                TSC
-                CLC
-                ADC     #bump_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 bump_FRAMESIZE   EQU     4
 bump_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     guard
                 PHA
@@ -153,7 +94,6 @@ main_stkok        TCS
                 LDA     #42
                 STA     [_fcc_fpr0]
                 LDA     g
-                TAX
                 CMP     #42
                 BEQ     _int_to_ptr_implicit_L2
                 LDA     #1
@@ -162,8 +102,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _int_to_ptr_implicit_L2
@@ -185,8 +123,6 @@ _int_to_ptr_implicit_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _int_to_ptr_implicit_L3
@@ -206,8 +142,6 @@ _int_to_ptr_implicit_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _int_to_ptr_implicit_L4
@@ -232,8 +166,6 @@ _int_to_ptr_implicit_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _int_to_ptr_implicit_L5
@@ -258,7 +190,6 @@ _int_to_ptr_implicit_L5
                 LDA     #7
                 STA     [_fcc_fpr0]
                 LDA     guard
-                TAX
                 CMP     #7
                 BEQ     _int_to_ptr_implicit_L7
                 LDA     #5
@@ -267,8 +198,6 @@ _int_to_ptr_implicit_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _int_to_ptr_implicit_L7
@@ -278,8 +207,6 @@ _int_to_ptr_implicit_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     8

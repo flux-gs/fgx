@@ -6,19 +6,9 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+main_stkok
                 STZ     _fcc_img1
                 LDA     #0
                 STA     _fcc_img0
@@ -51,9 +41,9 @@ _addr_deep_chain_L3
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDA     #3
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #3
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -77,9 +67,9 @@ _addr_deep_chain_L3
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDA     #7
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #7
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -124,24 +114,9 @@ _addr_deep_chain_L1
                 INC     _fcc_img0
                 BRL     _addr_deep_chain_L0
 _addr_deep_chain_L2
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     player+12
                 PHA
-                INY
-                INY
-                LDA     [_fcc_fpr0],Y
+                LDA     player+14
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -154,24 +129,9 @@ _addr_deep_chain_L2
                 ADC     #10
                 STA     _fcc_img1
 _addr_deep_chain_L4
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     player+28
                 PHA
-                INY
-                INY
-                LDA     [_fcc_fpr0],Y
+                LDA     player+30
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -286,24 +246,9 @@ _addr_deep_chain_L6
                 ADC     #6
                 STA     _fcc_img1
 _addr_deep_chain_L7
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     player+28
                 PHA
-                INY
-                INY
-                LDA     [_fcc_fpr0],Y
+                LDA     player+30
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -313,13 +258,7 @@ _addr_deep_chain_L7
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
+                LDA     #player+16
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -333,24 +272,16 @@ _addr_deep_chain_L7
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #40
                 BNE     _addr_deep_chain_L8
                 LDA     _fcc_img1
-                TAX
                 CLC
                 ADC     #6
                 STA     _fcc_img1
 _addr_deep_chain_L8
                 LDA     _fcc_img1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

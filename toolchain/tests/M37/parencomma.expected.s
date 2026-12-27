@@ -6,33 +6,20 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #pc_v
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
                 PLA
                 TYA
                 PHA
-                LDA     #1
-                CLC
-                ADC     #pc_a
+                LDA     #pc_a+1
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -55,18 +42,14 @@ main_stkok        TCS
                 PLA
                 LDA     #pc_v
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
                 PLA
                 TYA
                 PHA
-                LDA     #1
-                CLC
-                ADC     #pc_b
+                LDA     #pc_b+1
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -87,11 +70,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #pc_v
+                LDA     #pc_v+4
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -117,9 +96,7 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #1
                 STA     pc_ready
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 TAX
                 SEP     #$20
                 MX      %10
@@ -206,8 +183,6 @@ _parencomma_L2
                 STA     pc_ready
 _parencomma_L3
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -237,7 +212,6 @@ _parencomma_L3
                 MX      %00
                 BNE     _parencomma_L4
                 LDA     pc_ready
-                TAX
                 CMP     #2
                 BNE     _parencomma_L4
                 LDA     1,S   ; fccstk d=0 b=1
@@ -263,11 +237,9 @@ _parencomma_L3
                 MX      %00
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #120
                 BNE     _parencomma_L4
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #10
                 STA     _fcc_img0
@@ -278,8 +250,6 @@ _parencomma_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     6

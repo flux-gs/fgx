@@ -10,12 +10,6 @@ _ftrunc_sizeof_path            ENT
                 TSC
                 SEC
                 SBC     #_ftrunc_sizeof_path_FRAMESIZE
-                DO      _ftrunc_sizeof_path_STKGUARD
-                BCC     _ftrunc_sizeof_path_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _ftrunc_sizeof_path_stkok
-_ftrunc_sizeof_path_stkovf       JMP     _fcc_stkoflow
-                FIN
 _ftrunc_sizeof_path_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -25,27 +19,9 @@ _ftrunc_sizeof_path_stkok        TCS
                 ADC     #0
                 PEI     _fcc_fpr0+2
                 PHA
-                DO      12+_ftrunc_sizeof_path_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_ftrunc_sizeof_path_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     12+_ftrunc_sizeof_path_FRAMESIZE,S   ; fccstk d=4 b=8 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      10+_ftrunc_sizeof_path_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_ftrunc_sizeof_path_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+_ftrunc_sizeof_path_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                FIN
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL stat
@@ -88,12 +64,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -102,7 +72,6 @@ main_stkok        TCS
                 PEA     420
                 LDA     #2
                 ORA     #512
-                TAX
                 ORA     #1024
                 PHA
                 PHB
@@ -147,7 +116,6 @@ _ftrunc_L1
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #10
                 BEQ     _ftrunc_L2
                 LDA     #2
@@ -174,7 +142,6 @@ _ftrunc_L2
                 CMP     #0
                 BNE     _ftrunc_L3
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -209,7 +176,6 @@ _ftrunc_L3
                 CMP     _fcc_long_b_hi
                 BNE     _ftrunc_L4
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -252,7 +218,6 @@ _ftrunc_L4
                 PLY
                 PLY
                 STA     3,S   ; fccstk d=0 b=3
-                TAX
                 CMP     #4
                 BNE     _ftrunc_L6
                 STZ     _fcc_ptr+2
@@ -267,7 +232,6 @@ _ftrunc_L4
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #97
                 BNE     _ftrunc_L6
                 STZ     _fcc_ptr+2
@@ -282,11 +246,9 @@ _ftrunc_L4
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #100
                 BNE     _ftrunc_L6
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #6
                 STA     5,S   ; fccstk d=0 b=5
@@ -316,7 +278,6 @@ _ftrunc_L5
                 CMP     _fcc_long_b_hi
                 BNE     _ftrunc_L7
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #6
                 STA     5,S   ; fccstk d=0 b=5
@@ -369,8 +330,7 @@ _ftrunc_L7
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BEQ     *+5
-                BRL     _ftrunc_L9
+                BNE     _ftrunc_L9
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _ftrunc_L9
@@ -389,7 +349,6 @@ _ftrunc_L7
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #9
                 BNE     _ftrunc_L9
                 STZ     _fcc_ptr+2
@@ -404,7 +363,6 @@ _ftrunc_L7
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #100
                 BNE     _ftrunc_L9
                 STZ     _fcc_ptr+2
@@ -434,7 +392,6 @@ _ftrunc_L7
                 AND     #$00FF
                 BNE     _ftrunc_L9
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -511,11 +468,9 @@ _ftrunc_L8
                 CMP     #0
                 BPL     _ftrunc_L12
                 LDA     errno
-                TAX
                 CMP     #22
                 BNE     _ftrunc_L12
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #6
                 STA     5,S   ; fccstk d=0 b=5

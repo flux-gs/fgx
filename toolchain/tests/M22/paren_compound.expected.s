@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -28,8 +22,7 @@ main_stkok        TCS
                 INC
                 INC
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 TAY
@@ -49,8 +42,7 @@ main_stkok        TCS
                 INC
                 INC
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 TAY
@@ -72,8 +64,7 @@ main_stkok        TCS
                 INC
                 INC
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -93,8 +84,7 @@ main_stkok        TCS
                 INC
                 INC
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -116,8 +106,7 @@ main_stkok        TCS
                 INC
                 INC
                 PHA
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 TAY
@@ -137,8 +126,7 @@ main_stkok        TCS
                 INC
                 INC
                 PHA
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 TAY
@@ -169,14 +157,12 @@ main_stkok        TCS
                 INC
                 INC
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #6
                 BEQ     _paren_compound_L0
                 LDA     #1
@@ -195,14 +181,12 @@ _paren_compound_L0
                 INC
                 INC
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #255
                 BEQ     _paren_compound_L1
                 LDA     #2
@@ -221,14 +205,12 @@ _paren_compound_L1
                 INC
                 INC
                 PHA
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #100
                 BEQ     _paren_compound_L2
                 LDA     #3
@@ -243,7 +225,6 @@ _paren_compound_L1
                 RTL
 _paren_compound_L2
                 LDA     gsv
-                TAX
                 CMP     #40
                 BEQ     _paren_compound_L3
                 LDA     #4

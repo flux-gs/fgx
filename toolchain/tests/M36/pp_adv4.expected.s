@@ -6,65 +6,20 @@
                 MX      %00
                 FGX2_EXPORT take2
 take2            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      take2_STKGUARD
-                BCC     take2_stkovf
-                CMP     _fcc_stkfloor
-                BCS     take2_stkok
-take2_stkovf       JMP     _fcc_stkoflow
-                FIN
 take2_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+take2_FRAMESIZE/256
-                TSC
+                LDA     4+take2_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
-                ADC     #6+take2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+take2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
-                DO      8+take2_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+take2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+take2_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
-                CLC
-                ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                ADC     6+take2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 RTL
 take2_FRAMESIZE   EQU     0
 take2_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-2
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 TAX
@@ -97,18 +52,9 @@ _pp_adv4_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _pp_adv4_L2
-                EOR     #$8000
+                BMI     _pp_adv4_L1
+                BEQ     _pp_adv4_L1
 _pp_adv4_L2
-                BPL     _pp_adv4_L1
                 LDA     _fcc_img16
                 TAX
                 SEC
@@ -183,7 +129,6 @@ _pp_adv4_L4
                 LDA     1,S   ; fccstk d=0 b=1
                 PHA
                 LDA     #2
-                TAX
                 CLC
                 ADC     #3
                 STA     _fcc_tmp_b
@@ -206,7 +151,6 @@ _pp_adv4_L4
                 INC
                 INC
                 STA     1,S   ; fccstk d=0 b=1
-                TAX
                 INC
                 INC
                 STA     1,S   ; fccstk d=0 b=1
@@ -217,8 +161,6 @@ _pp_adv4_L4
                 TCS
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     14

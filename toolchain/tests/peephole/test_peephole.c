@@ -444,6 +444,120 @@ int main(void)
 
     /* (option C pattern 3 redundant-restore was dropped: 0 corpus yield.) */
 
+    /* a frame base nothing reads goes, and the parameter is two bytes nearer */
+    check("frame_no_base",
+          "f              ENT\n                PEI     _fcc_fb\n                TSC\n"
+          "                SEC\n                SBC     #f_FRAMESIZE\n"
+          "f_stkok        TCS\n                STA     _fcc_fb\n                INC     _fcc_fb\n"
+          "                LDA     6+f_FRAMESIZE,S   ; fccstk d=0 b=6 fs\n"
+          "                STA     1,S\n"
+          "                TAY\n                TSC\n                CLC\n"
+          "                ADC     #f_FRAMESIZE\n                TCS\n"
+          "                PLA\n                STA     _fcc_fb\n                TYA\n                RTL\n"
+          "f_FRAMESIZE   EQU     2\nf_STKGUARD    EQU     0\n",
+          "f              ENT\n                PHA\nf_stkok\n"
+          "                LDA     4+f_FRAMESIZE,S   ; fccstk d=0 b=4 fs\n"
+          "                STA     1,S\n                PLX\n                RTL\n"
+          "f_FRAMESIZE   EQU     2\nf_STKGUARD    EQU     0\n");
+    /* one that is read stays, and so does everything about it */
+    {
+        const char *kept =
+          "f              ENT\n                PEI     _fcc_fb\n                TSC\n"
+          "                SEC\n                SBC     #f_FRAMESIZE\n"
+          "f_stkok        TCS\n                STA     _fcc_fb\n                INC     _fcc_fb\n"
+          "                LDA     _fcc_fb\n                STA     1,S\n"
+          "                TAY\n                TSC\n                CLC\n"
+          "                ADC     #f_FRAMESIZE\n                TCS\n"
+          "                PLA\n                STA     _fcc_fb\n                TYA\n                RTL\n"
+          "f_FRAMESIZE   EQU     2\nf_STKGUARD    EQU     0\n";
+        check("frame_base_read", kept, kept);
+    }
+    /* near or far is settled here */
+    check("frame_gate_near",
+          "                DO      6+f_FRAMESIZE/256\n                TSC\n                ELSE\n"
+          "                LDA     6+f_FRAMESIZE,S\n                FIN\n                RTL\nf_FRAMESIZE   EQU     8\n",
+          "                LDA     6+f_FRAMESIZE,S\n                RTL\nf_FRAMESIZE   EQU     8\n");
+    check("frame_gate_far",
+          "                DO      6+f_FRAMESIZE/256\n                TSC\n                ELSE\n"
+          "                LDA     6+f_FRAMESIZE,S\n                FIN\n                RTL\nf_FRAMESIZE   EQU     250\n",
+          "                TSC\n                RTL\nf_FRAMESIZE   EQU     250\n");
+    /* a constant through a stride: 7 * 42 */
+    check("const_chain",
+          "                MX      %00\n                LDA     #7\n                STA     _fcc_tmp_b\n"
+          "                ASL\n                ASL\n                CLC\n                ADC     _fcc_tmp_b\n"
+          "                ASL\n                ASL\n                CLC\n                ADC     _fcc_tmp_b\n"
+          "                ASL\n                CLC\n                ADC     _fcc_fpr0\n"
+          "                STA     _fcc_fpr0\n                CLC\n                RTL\n",
+          "                MX      %00\n                LDA     _fcc_fpr0\n                CLC\n"
+          "                ADC     #294\n                STA     _fcc_fpr0\n                CLC\n                RTL\n");
+    /* the operand in place of the scratch cell */
+    check("tmpb_operand",
+          "                MX      %00\n                TAX\n                LDA     n\n"
+          "                STA     _fcc_tmp_b\n                TXA\n                SEC\n"
+          "                SBC     _fcc_tmp_b\n                RTL\n",
+          "                MX      %00\n                SEC\n                SBC     n\n                RTL\n");
+    /* ... not when X is wanted after */
+    check("tmpb_operand_x_live",
+          "                MX      %00\n                TAX\n                LDA     n\n"
+          "                STA     _fcc_tmp_b\n                TXA\n                SEC\n"
+          "                SBC     _fcc_tmp_b\n                STX     m\n                RTL\n",
+          "                MX      %00\n                TAX\n                LDA     n\n"
+          "                STA     _fcc_tmp_b\n                TXA\n                SEC\n"
+          "                SBC     _fcc_tmp_b\n                STX     m\n                RTL\n");
+    /* x > 0 */
+    check("above_zero",
+          "                MX      %00\n                LDA     x\n                TAX\n"
+          "                STZ     _fcc_tmp_b\n                TXA\n                LDX     _fcc_tmp_b\n"
+          "                STA     _fcc_tmp_b\n                TXA\n                SEC\n"
+          "                SBC     _fcc_tmp_b\n                BVC     L1\n                EOR     #$8000\nL1\n"
+          "                BPL     L0\n                LDA     #1\n                CLC\n                RTL\n"
+          "L0\n                LDA     #2\n                CLC\n                RTL\n",
+          "                MX      %00\n                LDA     x\n                BMI     L0\n"
+          "                BEQ     L0\nL1\n                LDA     #1\n                CLC\n                RTL\n"
+          "L0\n                LDA     #2\n                CLC\n                RTL\n");
+
+    /* the frame of a function with no locals, its conditionals settled */
+    check("frame_no_locals",
+          "f              ENT\n                PEI     _fcc_fb\n                TSC\n"
+          "                SEC\n                SBC     #f_FRAMESIZE\n"
+          "                DO      f_STKGUARD\n                BCC     f_stkovf\n                FIN\n"
+          "f_stkok        TCS\n                STA     _fcc_fb\n                INC     _fcc_fb\n"
+          "                LDA     x\n"
+          "                TAY\n                TSC\n                CLC\n"
+          "                ADC     #f_FRAMESIZE\n                TCS\n"
+          "                PLA\n                STA     _fcc_fb\n                TYA\n                RTL\n"
+          "f_FRAMESIZE   EQU     0\nf_STKGUARD    EQU     0\n",
+          "f              ENT\nf_stkok\n                LDA     x\n                RTL\n"
+          "f_FRAMESIZE   EQU     0\nf_STKGUARD    EQU     0\n");
+    /* an object in the data bank: named, or by X */
+    check("data_ptr_const",
+          "                MX      %00\n                LDA     #p+214\n                STA     _fcc_fpr1\n"
+          "                PHB\n                PHB\n                PLA\n                STA     _fcc_fpr1+2\n"
+          "                LDY     #2\n                LDA     [_fcc_fpr1],Y\n;__FPRDEAD 1 1\n                RTL\n",
+          "                MX      %00\n                LDA     p+216\n                RTL\n");
+    check("data_ptr_index",
+          "                MX      %00\n                ADC     #p\n                STA     _fcc_fpr1\n"
+          "                PHB\n                PHB\n                PLA\n                STA     _fcc_fpr1+2\n"
+          "                LDY     #6\n                LDA     [_fcc_fpr1],Y\n                STA     m\n"
+          "                LDY     #4\n                LDA     [_fcc_fpr1],Y\n                RTL\n",
+          "                MX      %00\n                ADC     #p\n                TAX\n"
+          "                LDA:    6,X\n                STA     m\n                LDA:    4,X\n                RTL\n");
+    /* not when the pointer itself is wanted, nor in _fcc_fpr0 at a return */
+    {
+        const char *kept =
+          "                MX      %00\n                ADC     #p\n                STA     _fcc_fpr1\n"
+          "                PHB\n                PHB\n                PLA\n                STA     _fcc_fpr1+2\n"
+          "                LDY     #6\n                LDA     [_fcc_fpr1],Y\n                STA     m\n"
+          "                PEI     _fcc_fpr1\n                RTL\n";
+        const char *ret =
+          "                MX      %00\n                ADC     #p\n                STA     _fcc_fpr0\n"
+          "                PHB\n                PHB\n                PLA\n                STA     _fcc_fpr0+2\n"
+          "                LDY     #6\n                LDA     [_fcc_fpr0],Y\n                STA     m\n"
+          "                RTL\n";
+        check("data_ptr_pushed", kept, kept);
+        check("data_ptr_returned", ret, ret);
+    }
+
     printf("\n%d/%d passed\n", g_tests - g_fails, g_tests);
     return g_fails ? 1 : 0;
 }

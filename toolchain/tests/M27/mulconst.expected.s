@@ -6,42 +6,14 @@
                 MX      %00
                 FGX2_EXPORT _mulconst_times
 _mulconst_times            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      _mulconst_times_STKGUARD
-                BCC     _mulconst_times_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _mulconst_times_stkok
-_mulconst_times_stkovf       JMP     _fcc_stkoflow
-                FIN
 _mulconst_times_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+_mulconst_times_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_mulconst_times_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_mulconst_times_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+_mulconst_times_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 ASL
                 CLC
                 ADC     _fcc_tmp_b
                 TAX
-                DO      6+_mulconst_times_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_mulconst_times_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_mulconst_times_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+_mulconst_times_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 ASL
                 ASL
@@ -52,16 +24,7 @@ _mulconst_times_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 TAX
-                DO      6+_mulconst_times_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_mulconst_times_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_mulconst_times_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+_mulconst_times_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 ASL
                 CLC
@@ -71,30 +34,16 @@ _mulconst_times_stkok
                 TXA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mulconst_times_FRAMESIZE   EQU     0
 _mulconst_times_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+main_stkok
                 STZ     _fcc_img17
                 LDA     #0
                 STA     _fcc_img16
@@ -185,29 +134,16 @@ _mulconst_L6
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                PHA
-                LDA     #9
-                ASL
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                PLA
                 CLC
-                ADC     _fcc_tmp_b
-                TAX
-                AND     #255
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
-                PLA
+                ADC     #72
                 STA     _fcc_img17
-                PLA
-                STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
-                TYA
+                AND     #255
+                PLX
+                PLX
+                PLX
+                STX     _fcc_img17
+                PLX
+                STX     _fcc_img16
                 RTL
 main_FRAMESIZE   EQU     8
 main_STKGUARD    EQU     0

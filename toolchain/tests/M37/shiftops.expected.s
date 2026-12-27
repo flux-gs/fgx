@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img11
                 TAY
@@ -322,11 +313,8 @@ _shiftops_L14
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L15
                 INC     _fcc_img4
 _shiftops_L15
@@ -371,11 +359,8 @@ _shiftops_L15
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L16
                 INC     _fcc_img4
 _shiftops_L16
@@ -422,11 +407,8 @@ _shiftops_L16
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L17
                 INC     _fcc_img4
 _shiftops_L17
@@ -475,11 +457,8 @@ _shiftops_L17
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L18
                 INC     _fcc_img4
 _shiftops_L18
@@ -530,11 +509,8 @@ _shiftops_L18
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L19
                 INC     _fcc_img4
 _shiftops_L19
@@ -587,11 +563,8 @@ _shiftops_L19
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L20
                 INC     _fcc_img4
 _shiftops_L20
@@ -646,11 +619,8 @@ _shiftops_L20
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L21
                 INC     _fcc_img4
 _shiftops_L21
@@ -696,11 +666,8 @@ _shiftops_L21
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L22
                 INC     _fcc_img4
 _shiftops_L22
@@ -748,11 +715,8 @@ _shiftops_L22
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L23
                 INC     _fcc_img4
 _shiftops_L23
@@ -802,11 +766,8 @@ _shiftops_L23
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L24
                 INC     _fcc_img4
 _shiftops_L24
@@ -858,11 +819,8 @@ _shiftops_L24
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L25
                 INC     _fcc_img4
 _shiftops_L25
@@ -916,11 +874,8 @@ _shiftops_L25
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L26
                 INC     _fcc_img4
 _shiftops_L26
@@ -976,11 +931,8 @@ _shiftops_L26
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L27
                 INC     _fcc_img4
 _shiftops_L27
@@ -1038,11 +990,8 @@ _shiftops_L27
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L28
                 INC     _fcc_img4
 _shiftops_L28
@@ -1102,11 +1051,8 @@ _shiftops_L28
                 TXA
                 JSR     _fcc_shrs16
                 STA     _fcc_img3
-                LDX     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img0
+                CMP     _fcc_img3
                 BEQ     _shiftops_L29
                 INC     _fcc_img4
 _shiftops_L29
@@ -1154,7 +1100,6 @@ _shiftops_L13
                 CMP     _fcc_long_b_hi
                 BNE     _shiftops_L30
                 LDA     _fcc_img6
-                TAX
                 CLC
                 ADC     #8
                 STA     _fcc_img6
@@ -1162,7 +1107,6 @@ _shiftops_L30
                 LDA     _fcc_img4
                 BNE     _shiftops_L31
                 LDA     _fcc_img6
-                TAX
                 CLC
                 ADC     #6
                 STA     _fcc_img6
@@ -1298,7 +1242,6 @@ _shiftops_L33
                 CMP     _fcc_long_b_hi
                 BNE     _shiftops_L32
                 LDA     _fcc_img6
-                TAX
                 CLC
                 ADC     #4
                 STA     _fcc_img6
@@ -1309,8 +1252,6 @@ _shiftops_L32
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     38

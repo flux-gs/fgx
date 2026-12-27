@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT _bfold_gi_imgfold
 _bfold_gi_imgfold            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #_bfold_gi_imgfold_FRAMESIZE
-                DO      _bfold_gi_imgfold_STKGUARD
-                BCC     _bfold_gi_imgfold_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _bfold_gi_imgfold_stkok
-_bfold_gi_imgfold_stkovf       JMP     _fcc_stkoflow
-                FIN
 _bfold_gi_imgfold_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_img1
                 LDA     #7
                 STA     _fcc_img2
@@ -50,27 +41,14 @@ _bfold_gi_L2
                 CLC
                 ADC     #_bfold_gi_imgfold_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _bfold_gi_imgfold_FRAMESIZE   EQU     6
 _bfold_gi_imgfold_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #8
                 STA     1,S   ; fccstk d=0 b=1
                 CLC
@@ -91,14 +69,7 @@ main_stkok        TCS
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

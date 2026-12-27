@@ -10,36 +10,26 @@ rec            ENT
                 TSC
                 SEC
                 SBC     #rec_FRAMESIZE
-                DO      rec_STKGUARD
                 BCC     rec_stkovf
                 CMP     _fcc_stkfloor
                 BCS     rec_stkok
 rec_stkovf       JMP     _fcc_stkoflow
-                FIN
 rec_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+rec_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #6+rec_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     6+rec_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     1,S   ; fccstk d=0 b=1
-                DO      8+rec_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #8+rec_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     8+rec_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     #0
                 STA     5,S   ; fccstk d=0 b=5
@@ -89,24 +79,14 @@ _ss_recurse_L2
                 LDA     _fcc_img0
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _ss_recurse_L5
-                EOR     #$8000
+                BMI     _ss_recurse_L4
+                BEQ     _ss_recurse_L4
 _ss_recurse_L5
-                BPL     _ss_recurse_L4
                 LDA     3,S   ; fccstk d=0 b=3
                 AND     #$00FF
                 INC
                 PHA
                 LDA     3,S   ; fccstk d=2 b=1
-                TAX
                 DEC
                 PHA
                 FGX2_FARCALL rec
@@ -179,27 +159,13 @@ rec_FRAMESIZE   EQU     264
 rec_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PEA     9
                 LDA     #3
                 PHA
                 FGX2_FARCALL rec
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

@@ -6,23 +6,10 @@
                 MX      %00
                 FGX2_EXPORT lt
 lt            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      lt_STKGUARD
-                BCC     lt_stkovf
-                CMP     _fcc_stkfloor
-                BCS     lt_stkok
-lt_stkovf       JMP     _fcc_stkoflow
-                FIN
 lt_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDX     a
-                LDA     b
-                STA     _fcc_tmp_b
-                TXA
+                LDA     a
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     b
                 BVC     _cmp_branch_L2
                 EOR     #$8000
 _cmp_branch_L2
@@ -32,33 +19,15 @@ _cmp_branch_L2
 _cmp_branch_L0
                 LDA     #0
 _cmp_branch_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 lt_FRAMESIZE   EQU     0
 lt_STKGUARD    EQU     0
                 FGX2_EXPORT gt
 gt            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      gt_STKGUARD
-                BCC     gt_stkovf
-                CMP     _fcc_stkfloor
-                BCS     gt_stkok
-gt_stkovf       JMP     _fcc_stkoflow
-                FIN
 gt_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDX     a
+                LDA     a
+                STA     _fcc_tmp_b
                 LDA     b
-                STA     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _cmp_branch_L5
@@ -70,33 +39,15 @@ _cmp_branch_L5
 _cmp_branch_L3
                 LDA     #0
 _cmp_branch_L4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 gt_FRAMESIZE   EQU     0
 gt_STKGUARD    EQU     0
                 FGX2_EXPORT le
 le            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      le_STKGUARD
-                BCC     le_stkovf
-                CMP     _fcc_stkfloor
-                BCS     le_stkok
-le_stkovf       JMP     _fcc_stkoflow
-                FIN
 le_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDX     a
+                LDA     a
+                STA     _fcc_tmp_b
                 LDA     b
-                STA     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _cmp_branch_L8
@@ -108,32 +59,15 @@ _cmp_branch_L8
 _cmp_branch_L6
                 LDA     #0
 _cmp_branch_L7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 le_FRAMESIZE   EQU     0
 le_STKGUARD    EQU     0
                 FGX2_EXPORT ge
 ge            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      ge_STKGUARD
-                BCC     ge_stkovf
-                CMP     _fcc_stkfloor
-                BCS     ge_stkok
-ge_stkovf       JMP     _fcc_stkoflow
-                FIN
 ge_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDX     a
-                LDA     b
-                STA     _fcc_tmp_b
-                TXA
+                LDA     a
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     b
                 BVC     _cmp_branch_L11
                 EOR     #$8000
 _cmp_branch_L11
@@ -143,88 +77,40 @@ _cmp_branch_L11
 _cmp_branch_L9
                 LDA     #0
 _cmp_branch_L10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ge_FRAMESIZE   EQU     0
 ge_STKGUARD    EQU     0
                 FGX2_EXPORT eq
 eq            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      eq_STKGUARD
-                BCC     eq_stkovf
-                CMP     _fcc_stkfloor
-                BCS     eq_stkok
-eq_stkovf       JMP     _fcc_stkoflow
-                FIN
 eq_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDX     a
-                LDA     b
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     a
+                CMP     b
                 BNE     _cmp_branch_L12
                 LDA     #1
                 BRA     _cmp_branch_L13
 _cmp_branch_L12
                 LDA     #0
 _cmp_branch_L13
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 eq_FRAMESIZE   EQU     0
 eq_STKGUARD    EQU     0
                 FGX2_EXPORT ne
 ne            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      ne_STKGUARD
-                BCC     ne_stkovf
-                CMP     _fcc_stkfloor
-                BCS     ne_stkok
-ne_stkovf       JMP     _fcc_stkoflow
-                FIN
 ne_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDX     a
-                LDA     b
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     a
+                CMP     b
                 BEQ     _cmp_branch_L14
                 LDA     #1
                 BRA     _cmp_branch_L15
 _cmp_branch_L14
                 LDA     #0
 _cmp_branch_L15
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ne_FRAMESIZE   EQU     0
 ne_STKGUARD    EQU     0
                 FGX2_EXPORT ult
 ult            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      ult_STKGUARD
-                BCC     ult_stkovf
-                CMP     _fcc_stkfloor
-                BCS     ult_stkok
-ult_stkovf       JMP     _fcc_stkoflow
-                FIN
 ult_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDX     ua
                 LDA     ub
                 STA     _fcc_tmp_b
@@ -236,26 +122,12 @@ ult_stkok
 _cmp_branch_L16
                 LDA     #0
 _cmp_branch_L17
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ult_FRAMESIZE   EQU     0
 ult_STKGUARD    EQU     0
                 FGX2_EXPORT ugt
 ugt            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      ugt_STKGUARD
-                BCC     ugt_stkovf
-                CMP     _fcc_stkfloor
-                BCS     ugt_stkok
-ugt_stkovf       JMP     _fcc_stkoflow
-                FIN
 ugt_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDX     ua
                 LDA     ub
                 STA     _fcc_tmp_b
@@ -270,26 +142,12 @@ ugt_stkok
 _cmp_branch_L18
                 LDA     #0
 _cmp_branch_L19
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ugt_FRAMESIZE   EQU     0
 ugt_STKGUARD    EQU     0
                 FGX2_EXPORT ule
 ule            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      ule_STKGUARD
-                BCC     ule_stkovf
-                CMP     _fcc_stkfloor
-                BCS     ule_stkok
-ule_stkovf       JMP     _fcc_stkoflow
-                FIN
 ule_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDX     ua
                 LDA     ub
                 STA     _fcc_tmp_b
@@ -304,26 +162,12 @@ ule_stkok
 _cmp_branch_L20
                 LDA     #0
 _cmp_branch_L21
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ule_FRAMESIZE   EQU     0
 ule_STKGUARD    EQU     0
                 FGX2_EXPORT uge
 uge            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      uge_STKGUARD
-                BCC     uge_stkovf
-                CMP     _fcc_stkfloor
-                BCS     uge_stkok
-uge_stkovf       JMP     _fcc_stkoflow
-                FIN
 uge_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDX     ua
                 LDA     ub
                 STA     _fcc_tmp_b
@@ -335,28 +179,13 @@ uge_stkok
 _cmp_branch_L22
                 LDA     #0
 _cmp_branch_L23
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 uge_FRAMESIZE   EQU     0
 uge_STKGUARD    EQU     0
                 FGX2_EXPORT allrel
 allrel            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #allrel_FRAMESIZE
-                DO      allrel_STKGUARD
-                BCC     allrel_stkovf
-                CMP     _fcc_stkfloor
-                BCS     allrel_stkok
-allrel_stkovf       JMP     _fcc_stkoflow
-                FIN
-allrel_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+allrel_stkok
                 STZ     _fcc_img0
                 LDX     a
                 LDA     b
@@ -368,17 +197,11 @@ allrel_stkok        TCS
                 EOR     #$8000
 _cmp_branch_L25
                 BPL     _cmp_branch_L24
-                LDA     _fcc_img0
-                INC
-                STA     _fcc_img0
+                INC     _fcc_img0
 _cmp_branch_L24
-                LDX     a
+                LDA     a
+                STA     _fcc_tmp_b
                 LDA     b
-                STA     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _cmp_branch_L27
@@ -390,13 +213,9 @@ _cmp_branch_L27
                 INC
                 STA     _fcc_img0
 _cmp_branch_L26
-                LDX     a
+                LDA     a
+                STA     _fcc_tmp_b
                 LDA     b
-                STA     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _cmp_branch_L29
@@ -408,12 +227,9 @@ _cmp_branch_L29
                 ADC     #4
                 STA     _fcc_img0
 _cmp_branch_L28
-                LDX     a
-                LDA     b
-                STA     _fcc_tmp_b
-                TXA
+                LDA     a
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     b
                 BVC     _cmp_branch_L31
                 EOR     #$8000
 _cmp_branch_L31
@@ -423,56 +239,31 @@ _cmp_branch_L31
                 ADC     #8
                 STA     _fcc_img0
 _cmp_branch_L30
-                LDX     a
-                LDA     b
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     a
+                CMP     b
                 BNE     _cmp_branch_L32
                 LDA     _fcc_img0
                 CLC
                 ADC     #16
                 STA     _fcc_img0
 _cmp_branch_L32
-                LDX     a
-                LDA     b
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     a
+                CMP     b
                 BEQ     _cmp_branch_L33
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #32
                 STA     _fcc_img0
 _cmp_branch_L33
                 LDA     _fcc_img0
-                TAY
-                TSC
-                CLC
-                ADC     #allrel_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 allrel_FRAMESIZE   EQU     2
 allrel_STKGUARD    EQU     0
                 FGX2_EXPORT uallrel
 uallrel            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #uallrel_FRAMESIZE
-                DO      uallrel_STKGUARD
-                BCC     uallrel_stkovf
-                CMP     _fcc_stkfloor
-                BCS     uallrel_stkok
-uallrel_stkovf       JMP     _fcc_stkoflow
-                FIN
-uallrel_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+uallrel_stkok
                 STZ     _fcc_img0
                 LDX     ua
                 LDA     ub
@@ -480,9 +271,7 @@ uallrel_stkok        TCS
                 TXA
                 CMP     _fcc_tmp_b
                 BCS     _cmp_branch_L34
-                LDA     _fcc_img0
-                INC
-                STA     _fcc_img0
+                INC     _fcc_img0
 _cmp_branch_L34
                 LDX     ua
                 LDA     ub
@@ -519,39 +308,22 @@ _cmp_branch_L36
                 CMP     _fcc_tmp_b
                 BCC     _cmp_branch_L37
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #8
                 STA     _fcc_img0
 _cmp_branch_L37
                 LDA     _fcc_img0
-                TAY
-                TSC
-                CLC
-                ADC     #uallrel_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 uallrel_FRAMESIZE   EQU     2
 uallrel_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-2
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #3
@@ -563,7 +335,6 @@ main_stkok        TCS
                 LDA     #1
                 CLC
                 ADC     #4
-                TAX
                 CLC
                 ADC     #32
                 STA     _fcc_tmp_b
@@ -571,7 +342,6 @@ main_stkok        TCS
                 CMP     _fcc_tmp_b
                 BNE     _cmp_branch_L38
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 INC
                 STA     1,S   ; fccstk d=0 b=1
 _cmp_branch_L38
@@ -584,7 +354,6 @@ _cmp_branch_L38
                 LDA     #2
                 CLC
                 ADC     #8
-                TAX
                 CLC
                 ADC     #32
                 STA     _fcc_tmp_b
@@ -592,7 +361,6 @@ _cmp_branch_L38
                 CMP     _fcc_tmp_b
                 BNE     _cmp_branch_L39
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 INC
                 INC
                 STA     1,S   ; fccstk d=0 b=1
@@ -630,7 +398,6 @@ _cmp_branch_L40
                 LDA     #1
                 CLC
                 ADC     #4
-                TAX
                 CLC
                 ADC     #32
                 STA     _fcc_tmp_b
@@ -638,7 +405,6 @@ _cmp_branch_L40
                 CMP     _fcc_tmp_b
                 BNE     _cmp_branch_L41
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #8
                 STA     1,S   ; fccstk d=0 b=1
@@ -652,7 +418,6 @@ _cmp_branch_L41
                 LDA     #2
                 CLC
                 ADC     #8
-                TAX
                 CLC
                 ADC     #32
                 STA     _fcc_tmp_b
@@ -660,7 +425,6 @@ _cmp_branch_L41
                 CMP     _fcc_tmp_b
                 BNE     _cmp_branch_L42
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #16
                 STA     1,S   ; fccstk d=0 b=1
@@ -698,7 +462,6 @@ _cmp_branch_L43
                 LDA     #2
                 CLC
                 ADC     #8
-                TAX
                 CLC
                 ADC     #32
                 STA     _fcc_tmp_b
@@ -706,7 +469,6 @@ _cmp_branch_L43
                 CMP     _fcc_tmp_b
                 BNE     _cmp_branch_L44
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #64
                 STA     1,S   ; fccstk d=0 b=1
@@ -720,7 +482,6 @@ _cmp_branch_L44
                 LDA     #1
                 CLC
                 ADC     #4
-                TAX
                 CLC
                 ADC     #32
                 STA     _fcc_tmp_b
@@ -728,7 +489,6 @@ _cmp_branch_L44
                 CMP     _fcc_tmp_b
                 BNE     _cmp_branch_L45
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #128
                 STA     1,S   ; fccstk d=0 b=1
@@ -740,7 +500,6 @@ _cmp_branch_L45
                 FGX2_FARCALL uallrel
                 PHA
                 LDA     #2
-                TAX
                 CLC
                 ADC     #8
                 STA     _fcc_tmp_b
@@ -748,7 +507,6 @@ _cmp_branch_L45
                 CMP     _fcc_tmp_b
                 BNE     _cmp_branch_L46
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #256
                 STA     1,S   ; fccstk d=0 b=1
@@ -760,7 +518,6 @@ _cmp_branch_L46
                 FGX2_FARCALL uallrel
                 PHA
                 LDA     #1
-                TAX
                 CLC
                 ADC     #4
                 STA     _fcc_tmp_b
@@ -768,7 +525,6 @@ _cmp_branch_L46
                 CMP     _fcc_tmp_b
                 BNE     _cmp_branch_L47
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #512
                 STA     1,S   ; fccstk d=0 b=1
@@ -780,7 +536,6 @@ _cmp_branch_L47
                 FGX2_FARCALL uallrel
                 PHA
                 LDA     #4
-                TAX
                 CLC
                 ADC     #8
                 STA     _fcc_tmp_b
@@ -788,7 +543,6 @@ _cmp_branch_L47
                 CMP     _fcc_tmp_b
                 BNE     _cmp_branch_L48
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #1024
                 STA     1,S   ; fccstk d=0 b=1
@@ -816,7 +570,6 @@ _cmp_branch_L48
                 CMP     #0
                 BEQ     _cmp_branch_L49
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #2048
                 STA     1,S   ; fccstk d=0 b=1
@@ -847,23 +600,16 @@ _cmp_branch_L50
                 LDA     #2
                 STA     b
                 STZ     hits
-                LDX     a
-                LDA     b
-                STA     _fcc_tmp_b
-                TXA
+                LDA     a
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     b
                 BVC     _cmp_branch_L53
                 EOR     #$8000
 _cmp_branch_L53
                 BMI     _cmp_branch_L52
-                LDX     a
+                LDA     a
+                STA     _fcc_tmp_b
                 LDA     b
-                STA     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _cmp_branch_L54
@@ -871,16 +617,11 @@ _cmp_branch_L53
 _cmp_branch_L54
                 BPL     _cmp_branch_L51
 _cmp_branch_L52
-                LDA     hits
-                INC
-                STA     hits
+                INC     hits
 _cmp_branch_L51
-                LDX     a
-                LDA     b
-                STA     _fcc_tmp_b
-                TXA
+                LDA     a
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     b
                 BVC     _cmp_branch_L56
                 EOR     #$8000
 _cmp_branch_L56
@@ -897,13 +638,9 @@ _cmp_branch_L57
                 INC
                 STA     hits
 _cmp_branch_L55
-                LDX     a
+                LDA     a
+                STA     _fcc_tmp_b
                 LDA     b
-                STA     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _cmp_branch_L59
@@ -986,7 +723,6 @@ _cmp_branch_L68
                 STA     1,S   ; fccstk d=0 b=1
 _cmp_branch_L70
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #32767
                 BNE     _cmp_branch_L71
                 LDA     #42
@@ -1001,8 +737,6 @@ _cmp_branch_L72
                 TCS
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     8

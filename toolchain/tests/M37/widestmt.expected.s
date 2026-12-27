@@ -6,25 +6,14 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_img0
                 LDA     #ga
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -103,10 +92,7 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    ga+2,X
                 STA     _fcc_long_hi
                 LDA:    ga,X
@@ -127,8 +113,6 @@ _widestmt_L0
                 LDA     #gl
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -148,9 +132,7 @@ _widestmt_L0
                 PLA
                 LDA     #gl
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -204,10 +186,7 @@ _widestmt_L0
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    gl+2,X
                 STA     _fcc_long_hi
                 LDA:    gl,X
@@ -246,10 +225,7 @@ _widestmt_L1
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    gl+2,X
                 STA     _fcc_long_hi
                 LDA:    gl,X
@@ -391,10 +367,7 @@ _widestmt_L4
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #1
-                ASL
-                ASL
-                TAX
+                LDX     #4
                 LDA:    gl+2,X
                 STA     _fcc_long_hi
                 LDA:    gl,X
@@ -408,7 +381,6 @@ _widestmt_L4
                 CMP     _fcc_long_b_hi
                 BNE     _widestmt_L5
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #7
                 STA     _fcc_img0
@@ -419,8 +391,6 @@ _widestmt_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     18

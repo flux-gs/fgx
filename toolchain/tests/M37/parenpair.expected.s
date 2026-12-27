@@ -6,49 +6,17 @@
                 MX      %00
                 FGX2_EXPORT _parenpair_one
 _parenpair_one            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      _parenpair_one_STKGUARD
-                BCC     _parenpair_one_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _parenpair_one_stkok
-_parenpair_one_stkovf       JMP     _fcc_stkoflow
-                FIN
 _parenpair_one_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+_parenpair_one_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_parenpair_one_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_parenpair_one_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     4+_parenpair_one_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 _parenpair_one_FRAMESIZE   EQU     0
 _parenpair_one_STKGUARD    EQU     0
                 FGX2_EXPORT _parenpair_sum
 _parenpair_sum            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #_parenpair_sum_FRAMESIZE
-                DO      _parenpair_sum_STKGUARD
-                BCC     _parenpair_sum_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _parenpair_sum_stkok
-_parenpair_sum_stkovf       JMP     _fcc_stkoflow
-                FIN
 _parenpair_sum_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img2
                 TAY
@@ -59,7 +27,7 @@ _parenpair_sum_stkok        TCS
                 STZ     _fcc_ptr+2
                 TSC
                 CLC
-                ADC     #6+_parenpair_sum_FRAMESIZE
+                ADC     #4+_parenpair_sum_FRAMESIZE
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -70,12 +38,7 @@ _parenpair_sum_stkok        TCS
                 LDA     #2
                 TAX
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -87,43 +50,14 @@ _parenpair_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                DO      6+_parenpair_sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_parenpair_sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_parenpair_sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+_parenpair_sum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 DEC
-                DO      6+_parenpair_sum_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #8+_parenpair_sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
-                STA     6+_parenpair_sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     4+_parenpair_sum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 LDA     _fcc_tmp_b
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _parenpair_L2
-                EOR     #$8000
+                BMI     _parenpair_L1
+                BEQ     _parenpair_L1
 _parenpair_L2
-                BPL     _parenpair_L1
                 LDA     _fcc_img3
                 STA     _fcc_long_hi
                 LDA     _fcc_img2
@@ -138,12 +72,7 @@ _parenpair_L2
                 STA     _fcc_fpr0
                 LDA     #2
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -154,12 +83,7 @@ _parenpair_L2
                 LDA     #2
                 TAX
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 STA     _fcc_tmp_b
                 LDA     _fcc_fpr0
                 SEC
@@ -181,7 +105,7 @@ _parenpair_L2
                 LDA     _fcc_long_hi
                 STA     _fcc_img3
                 TYA
-                BRL     _parenpair_L0
+                BRA     _parenpair_L0
 _parenpair_L1
                 STZ     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -197,31 +121,20 @@ _parenpair_L1
                 CLC
                 ADC     #_parenpair_sum_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _parenpair_sum_FRAMESIZE   EQU     8
 _parenpair_sum_STKGUARD    EQU     0
                 FGX2_EXPORT _parenpair_mixed
 _parenpair_mixed            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #_parenpair_mixed_FRAMESIZE
-                DO      _parenpair_mixed_STKGUARD
-                BCC     _parenpair_mixed_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _parenpair_mixed_stkok
-_parenpair_mixed_stkovf       JMP     _fcc_stkoflow
-                FIN
 _parenpair_mixed_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_ptr+2
                 TSC
                 CLC
-                ADC     #6+_parenpair_mixed_FRAMESIZE
+                ADC     #4+_parenpair_mixed_FRAMESIZE
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -231,12 +144,7 @@ _parenpair_mixed_stkok        TCS
                 MX      %00
                 LDA     #2
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -250,12 +158,7 @@ _parenpair_mixed_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     #4
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -265,12 +168,7 @@ _parenpair_mixed_stkok        TCS
                 STA     _fcc_img0
                 LDA     #4
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 STA     _fcc_tmp_b
                 LDA     _fcc_fpr0
                 SEC
@@ -299,12 +197,7 @@ _parenpair_mixed_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     #2
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -315,12 +208,7 @@ _parenpair_mixed_stkok        TCS
                 LDA     #2
                 TAX
                 INC
-                PHA
-                LDA     #1
-                EOR     #$FFFF
-                STA     _fcc_tmp_b
-                PLA
-                AND     _fcc_tmp_b
+                AND     #65534
                 STA     _fcc_tmp_b
                 LDA     _fcc_fpr0
                 SEC
@@ -356,8 +244,6 @@ _parenpair_mixed_stkok        TCS
                 CLC
                 ADC     #_parenpair_mixed_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _parenpair_mixed_FRAMESIZE   EQU     8
@@ -368,12 +254,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -422,22 +302,19 @@ _parenpair_L4
                 DEC
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_tmp_b
-                TAX
                 CMP     #4
                 BNE     _parenpair_L5
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CMP     #3
                 BNE     _parenpair_L5
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _parenpair_L5
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr0
+                LDA     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     17,S   ; fccstk d=0 b=17
@@ -447,10 +324,8 @@ _parenpair_L5
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
-                STA     _fcc_fpr1
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr1
+                INC
+                INC
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
@@ -463,7 +338,6 @@ _parenpair_L5
                 MX      %00
                 BNE     _parenpair_L6
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -472,11 +346,9 @@ _parenpair_L6
                 PHA
                 FGX2_FARCALL _parenpair_one
                 PLY
-                TAX
                 CMP     #2
                 BNE     _parenpair_L7
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -501,7 +373,6 @@ _parenpair_L7
                 CMP     _fcc_long_b_hi
                 BNE     _parenpair_L8
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -529,7 +400,6 @@ _parenpair_L8
                 CMP     _fcc_long_b_hi
                 BNE     _parenpair_L9
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1

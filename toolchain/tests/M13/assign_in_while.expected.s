@@ -6,56 +6,26 @@
                 MX      %00
                 FGX2_EXPORT feed
 feed            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      feed_STKGUARD
-                BCC     feed_stkovf
-                CMP     _fcc_stkfloor
-                BCS     feed_stkok
-feed_stkovf       JMP     _fcc_stkoflow
-                FIN
 feed_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     g_n
-                TAX
                 DEC
                 STA     g_n
                 BPL     _assign_in_while_L0
                 LDA     #0
-                TAX
                 DEC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _assign_in_while_L0
                 LDA     g_n
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 feed_FRAMESIZE   EQU     0
 feed_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+main_stkok
                 LDA     #7
                 STA     g_n
                 LDA     #0
@@ -77,18 +47,12 @@ _assign_in_while_L2
                 LDA     _fcc_img16
                 CLC
                 ADC     _fcc_img16
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
-                PLA
-                STA     _fcc_img17
-                PLA
-                STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
+                PLX
+                STX     _fcc_img17
+                PLX
+                STX     _fcc_img16
                 RTL
 main_FRAMESIZE   EQU     8
 main_STKGUARD    EQU     0

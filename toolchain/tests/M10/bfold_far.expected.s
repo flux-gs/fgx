@@ -10,12 +10,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -80,8 +78,7 @@ _bfold_far_L2
                 CLC
                 ADC     #8
                 PHA
-                LDA     #125
-                ASL
+                LDA     #250
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr

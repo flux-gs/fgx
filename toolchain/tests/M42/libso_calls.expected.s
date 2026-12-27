@@ -6,51 +6,18 @@
                 MX      %00
                 FGX2_EXPORT _libso_calls_helper
 _libso_calls_helper            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      _libso_calls_helper_STKGUARD
-                BCC     _libso_calls_helper_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _libso_calls_helper_stkok
-_libso_calls_helper_stkovf       JMP     _fcc_stkoflow
-                FIN
 _libso_calls_helper_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+_libso_calls_helper_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_libso_calls_helper_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_libso_calls_helper_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
+                LDA     4+_libso_calls_helper_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _libso_calls_helper_FRAMESIZE   EQU     0
 _libso_calls_helper_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #3
                 JSR     _fcc_long_from_int
                 LDX     #0
@@ -103,8 +70,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _libso_calls_L0
@@ -167,7 +132,6 @@ _libso_calls_L0
                 PHA
                 FGX2_FARCALL _libso_calls_helper
                 PLY
-                TAX
                 CMP     #16
                 BNE     _libso_calls_L1
                 LDA     #42
@@ -180,30 +144,14 @@ _libso_calls_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     16
 main_STKGUARD    EQU     0
                 FGX2_EXPORT ext
 ext            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      ext_STKGUARD
-                BCC     ext_stkovf
-                CMP     _fcc_stkfloor
-                BCS     ext_stkok
-ext_stkovf       JMP     _fcc_stkoflow
-                FIN
 ext_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ext_FRAMESIZE   EQU     0
 ext_STKGUARD    EQU     0

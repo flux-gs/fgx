@@ -6,34 +6,16 @@
                 MX      %00
                 FGX2_EXPORT sum
 sum            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #sum_FRAMESIZE
-                DO      sum_STKGUARD
-                BCC     sum_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sum_stkok
-sum_stkovf       JMP     _fcc_stkoflow
-                FIN
 sum_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+sum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img1
                 STZ     _fcc_ptr+2
                 TSC
                 CLC
-                ADC     #8+sum_FRAMESIZE
+                ADC     #6+sum_FRAMESIZE
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -90,25 +72,13 @@ _varargs_lint_L1
                 CLC
                 ADC     #sum_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 sum_FRAMESIZE   EQU     6
 sum_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PEA     7
                 PEA     15
                 PEA     20
@@ -119,10 +89,6 @@ main_stkok
                 PLY
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

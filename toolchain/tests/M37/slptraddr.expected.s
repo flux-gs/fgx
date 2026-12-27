@@ -6,19 +6,8 @@
                 MX      %00
                 FGX2_EXPORT _slptraddr_next
 _slptraddr_next            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #_slptraddr_next_FRAMESIZE
-                DO      _slptraddr_next_STKGUARD
-                BCC     _slptraddr_next_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _slptraddr_next_stkok
-_slptraddr_next_stkovf       JMP     _fcc_stkoflow
-                FIN
-_slptraddr_next_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+_slptraddr_next_stkok
                 LDA     _slptraddr_next_sl_s+2
                 STA     _fcc_fpr0+2
                 LDA     _slptraddr_next_sl_s
@@ -45,40 +34,20 @@ _slptraddr_next_stkok        TCS
                 TYA
 _slptraddr_L0
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                TSC
-                CLC
-                ADC     #_slptraddr_next_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _slptraddr_next_FRAMESIZE   EQU     2
 _slptraddr_next_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 FGX2_FARCALL _slptraddr_next
-                TAX
                 CMP     #3
                 BNE     _slptraddr_L1
                 FGX2_FARCALL _slptraddr_next
-                TAX
                 CMP     #5
                 BNE     _slptraddr_L1
                 FGX2_FARCALL _slptraddr_next
@@ -170,24 +139,15 @@ _slptraddr_L6
                 LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_fpr1
-                TAX
                 CMP     #4
                 BNE     _slptraddr_L7
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _slptraddr_L7
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

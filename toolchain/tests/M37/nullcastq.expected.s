@@ -6,46 +6,17 @@
                 MX      %00
                 FGX2_EXPORT _nullcastq_count
 _nullcastq_count            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #_nullcastq_count_FRAMESIZE
-                DO      _nullcastq_count_STKGUARD
-                BCC     _nullcastq_count_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _nullcastq_count_stkok
-_nullcastq_count_stkovf       JMP     _fcc_stkoflow
-                FIN
-_nullcastq_count_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+_nullcastq_count_stkok
                 LDA     #0
                 STA     _fcc_img0
 _nullcastq_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                DO      8+_nullcastq_count_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_nullcastq_count_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_nullcastq_count_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
-                DO      6+_nullcastq_count_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_nullcastq_count_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_nullcastq_count_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_ptr+2
+                LDA     4+_nullcastq_count_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     _fcc_img0
                 ASL
@@ -68,32 +39,14 @@ _nullcastq_L0
                 BRA     _nullcastq_L0
 _nullcastq_L1
                 LDA     _fcc_img0
-                TAY
-                TSC
-                CLC
-                ADC     #_nullcastq_count_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _nullcastq_count_FRAMESIZE   EQU     2
 _nullcastq_count_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #12
@@ -104,9 +57,7 @@ main_stkok        TCS
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _nullcastq_L2
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 TAX
                 SEP     #$20
                 MX      %10
@@ -121,9 +72,7 @@ _nullcastq_L2
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _nullcastq_L3
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 TAX
                 SEP     #$20
                 MX      %10
@@ -133,18 +82,13 @@ _nullcastq_L2
                 REP     #$20
                 MX      %00
                 LDA:    _nullcastq_args,X
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #116
                 BNE     _nullcastq_L3
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -170,8 +114,6 @@ _nullcastq_L3
                 STA     1,S   ; fccstk d=0 b=1
 _nullcastq_L4
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -186,9 +128,7 @@ _nullcastq_L4
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _nullcastq_L5
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 TAX
                 SEP     #$20
                 MX      %10
@@ -203,9 +143,7 @@ _nullcastq_L4
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _nullcastq_L5
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 TAX
                 SEP     #$20
                 MX      %10
@@ -215,18 +153,12 @@ _nullcastq_L4
                 REP     #$20
                 MX      %00
                 LDA:    mixed,X
-                STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #121
                 BNE     _nullcastq_L5
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -245,11 +177,9 @@ _nullcastq_L5
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #120
                 BNE     _nullcastq_L6
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -274,9 +204,7 @@ _nullcastq_L6
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _nullcastq_L7
-                LDA     #3
-                ASL
-                ASL
+                LDA     #12
                 TAX
                 SEP     #$20
                 MX      %10
@@ -291,9 +219,7 @@ _nullcastq_L7
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _nullcastq_L8
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 TAX
                 SEP     #$20
                 MX      %10
@@ -304,30 +230,17 @@ _nullcastq_L7
                 MX      %00
                 LDA:    main_sl_local,X
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #99
                 BNE     _nullcastq_L8
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _nullcastq_L8
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

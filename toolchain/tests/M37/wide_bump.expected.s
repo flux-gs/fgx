@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -52,8 +46,6 @@ main_stkok        TCS
                 LDA     #1234
                 STA     _wide_bump_gobj+0
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     #_wide_bump_gobj+2
                 STA     _fcc_fpr0
@@ -69,9 +61,7 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     #_wide_bump_gobj+2
                 STA     _fcc_fpr0
@@ -228,46 +218,16 @@ _wide_bump_L0
 _wide_bump_L1
                 LDA     #1
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_wide_bump_gvs
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 STZ     _fcc_long_hi
                 LDA     #$FFFE
                 LDY     #10
-                STA     [_fcc_fpr0],Y
+                STA     _wide_bump_gvs+40
                 TAX
                 LDA     _fcc_long_hi
                 LDY     #12
-                STA     [_fcc_fpr0],Y
+                STA     _wide_bump_gvs+42
                 TXA
                 LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
                 CLC
                 ADC     #_wide_bump_gvs
                 STA     _fcc_fpr0
@@ -333,30 +293,9 @@ _wide_bump_L1
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_wide_bump_gvs
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+42
                 STA     _fcc_long_hi
-                LDY     #10
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+40
                 LDX     #3
                 STX     _fcc_long_b_lo
                 LDX     #1
@@ -366,30 +305,9 @@ _wide_bump_L1
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _wide_bump_L2
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_wide_bump_gvs
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+12
                 STA     _fcc_long_hi
-                LDY     #10
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+10
                 LDX     #3
                 STX     _fcc_long_b_lo
                 LDX     #0
@@ -481,30 +399,9 @@ _wide_bump_L2
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
                 JSR     _fcc_long_add
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_wide_bump_gvs
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+42
                 STA     _fcc_long_hi
-                LDY     #10
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+40
                 LDX     #0
                 STX     _fcc_long_b_lo
                 LDX     #1
@@ -659,11 +556,9 @@ _wide_bump_L4
                 CMP     _fcc_long_b_hi
                 BNE     _wide_bump_L5
                 LDA     _wide_bump_gobj+0
-                TAX
                 CMP     #1234
                 BNE     _wide_bump_L5
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #3
                 STA     3,S   ; fccstk d=0 b=3
@@ -863,14 +758,11 @@ _wide_bump_L13
                 CMP     #0
                 BEQ     _wide_bump_L9
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #3
                 STA     3,S   ; fccstk d=0 b=3
 _wide_bump_L9
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     #_wide_bump_gobj+18
                 STA     _fcc_fpr0
@@ -898,9 +790,7 @@ _wide_bump_L9
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     #_wide_bump_gobj+18
                 STA     _fcc_fpr0
@@ -1095,7 +985,6 @@ _wide_bump_L20
                 CMP     #0
                 BEQ     _wide_bump_L14
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #3
                 STA     3,S   ; fccstk d=0 b=3
@@ -1188,30 +1077,9 @@ _wide_bump_L14
                 TAY
                 PLA
                 TYA
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_wide_bump_gvs
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #16
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+46
                 STA     _fcc_long_hi
-                LDY     #14
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+44
                 FGX2_FARCALL _fcc_dfromf
                 TAY
                 LDA     _fcc_q3
@@ -1252,7 +1120,6 @@ _wide_bump_L23
                 CMP     #0
                 BEQ     _wide_bump_L21
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #3
                 STA     3,S   ; fccstk d=0 b=3
@@ -1399,7 +1266,6 @@ _wide_bump_L28
                 CMP     #0
                 BEQ     _wide_bump_L24
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #3
                 STA     3,S   ; fccstk d=0 b=3
@@ -1536,7 +1402,6 @@ _wide_bump_L33
                 CMP     #0
                 BEQ     _wide_bump_L29
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #3
                 STA     3,S   ; fccstk d=0 b=3
@@ -1744,30 +1609,9 @@ _wide_bump_L34
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_wide_bump_gvs
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #16
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+46
                 STA     _fcc_long_hi
-                LDY     #14
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+44
                 FGX2_FARCALL _fcc_dfromf
                 TAY
                 LDA     _fcc_q3
@@ -1808,7 +1652,6 @@ _wide_bump_L41
                 CMP     #0
                 BEQ     _wide_bump_L39
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #3
                 STA     3,S   ; fccstk d=0 b=3

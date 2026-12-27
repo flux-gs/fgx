@@ -6,42 +6,12 @@
                 MX      %00
                 FGX2_EXPORT _renameover_put
 _renameover_put            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #_renameover_put_FRAMESIZE
-                DO      _renameover_put_STKGUARD
-                BCC     _renameover_put_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _renameover_put_stkok
-_renameover_put_stkovf       JMP     _fcc_stkoflow
-                FIN
-_renameover_put_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     #420
                 PHA
-                DO      10+_renameover_put_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_renameover_put_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_renameover_put_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      8+_renameover_put_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_renameover_put_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+_renameover_put_stkok
+                PEA     420
                 LDA     8+_renameover_put_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     6+_renameover_put_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL creat
@@ -52,48 +22,14 @@ _renameover_put_stkok        TCS
                 CMP     #0
                 BPL     _renameover_L0
                 LDA     #$FFFF
-                TAY
-                TSC
-                CLC
-                ADC     #_renameover_put_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _renameover_L0
-                DO      14+_renameover_put_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+_renameover_put_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+_renameover_put_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                FIN
+                LDA     12+_renameover_put_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 PHA
-                DO      14+_renameover_put_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+_renameover_put_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+_renameover_put_FRAMESIZE,S   ; fccstk d=2 b=12 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      12+_renameover_put_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_renameover_put_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     12+_renameover_put_FRAMESIZE,S   ; fccstk d=2 b=10 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     10+_renameover_put_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     7,S   ; fccstk d=6 b=1
@@ -104,16 +40,7 @@ _renameover_L0
                 PLY
                 PLY
                 PHA
-                DO      16+_renameover_put_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+_renameover_put_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     16+_renameover_put_FRAMESIZE,S   ; fccstk d=2 b=14 fs
-                FIN
+                LDA     14+_renameover_put_FRAMESIZE,S   ; fccstk d=2 b=12 fs
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
@@ -123,14 +50,7 @@ _renameover_L0
                 FGX2_FARCALL close
                 PLY
                 LDA     #$FFFF
-                TAY
-                TSC
-                CLC
-                ADC     #_renameover_put_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _renameover_L1
                 LDA     1,S   ; fccstk d=0 b=1
@@ -138,14 +58,7 @@ _renameover_L1
                 FGX2_FARCALL close
                 PLY
                 LDA     #0
-                TAY
-                TSC
-                CLC
-                ADC     #_renameover_put_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _renameover_put_FRAMESIZE   EQU     2
 _renameover_put_STKGUARD    EQU     0
@@ -155,12 +68,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -258,7 +165,6 @@ _renameover_L3
                 CMP     #0
                 BNE     _renameover_L4
                 LDA     13,S   ; fccstk d=0 b=13
-                TAX
                 CLC
                 ADC     #12
                 STA     13,S   ; fccstk d=0 b=13
@@ -301,7 +207,6 @@ _renameover_L4
                 FGX2_FARCALL close
                 PLY
                 LDA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #3
                 BNE     _renameover_L6
                 STZ     _fcc_ptr+2
@@ -316,7 +221,6 @@ _renameover_L4
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #78
                 BNE     _renameover_L6
                 STZ     _fcc_ptr+2
@@ -331,7 +235,6 @@ _renameover_L4
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #69
                 BNE     _renameover_L6
                 STZ     _fcc_ptr+2
@@ -346,11 +249,9 @@ _renameover_L4
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #87
                 BNE     _renameover_L6
                 LDA     13,S   ; fccstk d=0 b=13
-                TAX
                 CLC
                 ADC     #12
                 STA     13,S   ; fccstk d=0 b=13
@@ -373,7 +274,6 @@ _renameover_L5
                 CMP     #0
                 BPL     _renameover_L7
                 LDA     13,S   ; fccstk d=0 b=13
-                TAX
                 CLC
                 ADC     #8
                 STA     13,S   ; fccstk d=0 b=13
@@ -430,7 +330,6 @@ _renameover_L8
                 CMP     #0
                 BNE     _renameover_L10
                 LDA     13,S   ; fccstk d=0 b=13
-                TAX
                 CLC
                 ADC     #10
                 STA     13,S   ; fccstk d=0 b=13

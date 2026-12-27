@@ -10,12 +10,6 @@ _struct_ret_chain_inner            ENT
                 TSC
                 SEC
                 SBC     #_struct_ret_chain_inner_FRAMESIZE
-                DO      _struct_ret_chain_inner_STKGUARD
-                BCC     _struct_ret_chain_inner_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _struct_ret_chain_inner_stkok
-_struct_ret_chain_inner_stkovf       JMP     _fcc_stkoflow
-                FIN
 _struct_ret_chain_inner_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -33,46 +27,6 @@ _struct_ret_chain_inner_stkok        TCS
                 STA     7,S   ; fccstk d=0 b=7
                 REP     #$20
                 MX      %00
-                DO      12+_struct_ret_chain_inner_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_struct_ret_chain_inner_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+_struct_ret_chain_inner_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
-                DO      10+_struct_ret_chain_inner_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_struct_ret_chain_inner_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_struct_ret_chain_inner_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                DO      16+_struct_ret_chain_inner_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+_struct_ret_chain_inner_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     16+_struct_ret_chain_inner_FRAMESIZE,S   ; fccstk d=0 b=16 fs
-                FIN
-                DO      14+_struct_ret_chain_inner_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+_struct_ret_chain_inner_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+_struct_ret_chain_inner_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                FIN
                 LDA     g_err
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     3,S   ; fccstk d=0 b=3
@@ -108,28 +62,9 @@ _struct_ret_chain_L1
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
-                DO      8+_struct_ret_chain_inner_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_struct_ret_chain_inner_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_struct_ret_chain_inner_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_fpr1+2
-                DO      6+_struct_ret_chain_inner_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_struct_ret_chain_inner_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_struct_ret_chain_inner_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_fpr1
                 LDY     #6
 _struct_ret_chain_L2
@@ -159,72 +94,19 @@ _struct_ret_chain_middle            ENT
                 TSC
                 SEC
                 SBC     #_struct_ret_chain_middle_FRAMESIZE
-                DO      _struct_ret_chain_middle_STKGUARD
-                BCC     _struct_ret_chain_middle_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _struct_ret_chain_middle_stkok
-_struct_ret_chain_middle_stkovf       JMP     _fcc_stkoflow
-                FIN
 _struct_ret_chain_middle_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      18+_struct_ret_chain_middle_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #18+_struct_ret_chain_middle_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     18+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=0 b=18 fs
-                FIN
-                CMP     #0
-                BNE     *+5
-                BRL     _struct_ret_chain_L3
-                DO      16+_struct_ret_chain_middle_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+_struct_ret_chain_middle_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                BEQ     _struct_ret_chain_L3
                 LDA     16+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=0 b=16 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      14+_struct_ret_chain_middle_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+_struct_ret_chain_middle_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     14+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                FIN
                 PEI     _fcc_fpr0+2
                 PHA
-                DO      16+_struct_ret_chain_middle_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+_struct_ret_chain_middle_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     16+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=4 b=12 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      14+_struct_ret_chain_middle_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+_struct_ret_chain_middle_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     14+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=4 b=10 fs
-                FIN
                 PEI     _fcc_fpr0+2
                 PHA
                 STZ     _fcc_fpr0+2
@@ -240,27 +122,9 @@ _struct_ret_chain_middle_stkok        TCS
                 ADC     #12
                 TCS
                 TYA
-                DO      8+_struct_ret_chain_middle_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_struct_ret_chain_middle_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_fpr1+2
-                DO      6+_struct_ret_chain_middle_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_struct_ret_chain_middle_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_fpr1
                 LDY     #6
 _struct_ret_chain_L4
@@ -289,50 +153,14 @@ _struct_ret_chain_L3
                 ADC     #8
                 PEI     _fcc_fpr0+2
                 PHA
-                DO      20+_struct_ret_chain_middle_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #20+_struct_ret_chain_middle_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     20+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=4 b=16 fs
-                FIN
                 STA     _fcc_fpr1+2
-                DO      18+_struct_ret_chain_middle_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #18+_struct_ret_chain_middle_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     18+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=4 b=14 fs
-                FIN
                 PEI     _fcc_fpr1+2
                 PHA
-                DO      20+_struct_ret_chain_middle_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #20+_struct_ret_chain_middle_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     20+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=8 b=12 fs
-                FIN
                 STA     _fcc_fpr1+2
-                DO      18+_struct_ret_chain_middle_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #18+_struct_ret_chain_middle_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     18+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=8 b=10 fs
-                FIN
                 PEI     _fcc_fpr1+2
                 PHA
                 STZ     _fcc_fpr1+2
@@ -376,28 +204,9 @@ _struct_ret_chain_L5
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
-                DO      8+_struct_ret_chain_middle_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_struct_ret_chain_middle_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_fpr1+2
-                DO      6+_struct_ret_chain_middle_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_struct_ret_chain_middle_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_fpr1
                 LDY     #6
 _struct_ret_chain_L6
@@ -428,12 +237,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-2
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -545,7 +348,6 @@ _struct_ret_chain_L8
                 AND     #$00FF
                 BEQ     _struct_ret_chain_L10
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CMP     #2
                 BNE     _struct_ret_chain_L10
                 LDA     3,S   ; fccstk d=0 b=3
@@ -559,10 +361,6 @@ _struct_ret_chain_L8
 _struct_ret_chain_L10
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _struct_ret_chain_L9
                 LDA     23,S   ; fccstk d=0 b=23
@@ -583,10 +381,6 @@ _struct_ret_chain_L9
 _struct_ret_chain_L12
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _struct_ret_chain_L11
                 STZ     _fcc_fpr0+2
@@ -613,7 +407,6 @@ _struct_ret_chain_L13
                 AND     #$00FF
                 BEQ     _struct_ret_chain_L15
                 LDA     37,S   ; fccstk d=0 b=37
-                TAX
                 CMP     #3
                 BNE     _struct_ret_chain_L15
                 LDA     35,S   ; fccstk d=0 b=35
@@ -627,10 +420,6 @@ _struct_ret_chain_L13
 _struct_ret_chain_L15
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _struct_ret_chain_L14
                 LDA     #0
@@ -690,7 +479,6 @@ _struct_ret_chain_L17
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #1
                 BVC     _struct_ret_chain_L20
@@ -715,10 +503,6 @@ _struct_ret_chain_L20
 _struct_ret_chain_L22
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRA     main_bandx
 _struct_ret_chain_L21
 _struct_ret_chain_L18
@@ -727,11 +511,11 @@ _struct_ret_chain_L18
 _struct_ret_chain_L19
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-2
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img16
                 PLA

@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -31,11 +22,7 @@ main_stkok        TCS
                 STA     _fcc_img1
                 LDA     _fcc_fpr0
                 STA     _fcc_img0
-                LDA     #3
-                ASL
-                ASL
-                CLC
-                ADC     #g4
+                LDA     #g4+12
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -57,13 +44,7 @@ main_stkok        TCS
                 STA     _fcc_img5
                 LDA     _fcc_fpr0
                 STA     _fcc_img4
-                LDA     #3
-                ASL
-                CLC
-                ADC     #3
-                ASL
-                CLC
-                ADC     #g6
+                LDA     #g6+18
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -85,10 +66,7 @@ main_stkok        TCS
                 STA     _fcc_img9
                 LDA     _fcc_fpr0
                 STA     _fcc_img8
-                LDA     #5
-                ASL
-                CLC
-                ADC     #gi
+                LDA     #gi+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -98,16 +76,11 @@ main_stkok        TCS
                 STA     _fcc_img11
                 LDA     _fcc_fpr0
                 STA     _fcc_img10
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_img0
                 LSR
                 LSR
-                TAX
                 CMP     #3
                 BEQ     _ptrdiff_L0
                 LDA     #1
@@ -116,22 +89,15 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrdiff_L0
-                LDA     _fcc_img7
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img6
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_img4
                 LDX     #6
                 STX     _fcc_tmp_b
                 JSR     _fcc_divs16
-                TAX
                 CMP     #3
                 BEQ     _ptrdiff_L1
                 LDA     #2
@@ -140,20 +106,13 @@ _ptrdiff_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrdiff_L1
-                LDA     _fcc_img11
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img10
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_img8
                 LSR
-                TAX
                 CMP     #5
                 BEQ     _ptrdiff_L2
                 LDA     #3
@@ -162,8 +121,6 @@ _ptrdiff_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrdiff_L2
@@ -173,8 +130,6 @@ _ptrdiff_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     24

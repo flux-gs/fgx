@@ -6,105 +6,30 @@
                 MX      %00
                 FGX2_EXPORT twice
 twice            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      twice_STKGUARD
-                BCC     twice_stkovf
-                CMP     _fcc_stkfloor
-                BCS     twice_stkok
-twice_stkovf       JMP     _fcc_stkoflow
-                FIN
 twice_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+twice_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+twice_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+twice_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 ASL
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 twice_FRAMESIZE   EQU     0
 twice_STKGUARD    EQU     0
                 FGX2_EXPORT thrice
 thrice            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      thrice_STKGUARD
-                BCC     thrice_stkovf
-                CMP     _fcc_stkfloor
-                BCS     thrice_stkok
-thrice_stkovf       JMP     _fcc_stkoflow
-                FIN
 thrice_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+thrice_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+thrice_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+thrice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+thrice_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 ASL
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 thrice_FRAMESIZE   EQU     0
 thrice_STKGUARD    EQU     0
                 FGX2_EXPORT copy
 copy            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #copy_FRAMESIZE
-                DO      copy_STKGUARD
-                BCC     copy_stkovf
-                CMP     _fcc_stkfloor
-                BCS     copy_stkok
-copy_stkovf       JMP     _fcc_stkoflow
-                FIN
-copy_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      10+copy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+copy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+copy_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                PHA
+copy_stkok
+                LDA     8+copy_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img1
-                DO      12+copy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+copy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+copy_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
+                LDA     10+copy_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_img2
                 LDA     #0
                 STA     _fcc_img0
@@ -112,41 +37,12 @@ _decl_shapes2_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                DO      8+copy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+copy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+copy_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      6+copy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+copy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+copy_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     4+copy_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 INC
-                DO      6+copy_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #8+copy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
-                STA     6+copy_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     4+copy_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 LDA     [_fcc_img1]
                 INC     _fcc_img1
                 AND     #$00FF
@@ -162,32 +58,20 @@ _decl_shapes2_L0
                 BRA     _decl_shapes2_L0
 _decl_shapes2_L1
                 LDA     _fcc_img0
-                TAY
-                TSC
-                CLC
-                ADC     #copy_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 copy_FRAMESIZE   EQU     2
 copy_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     _decl_shapes2_FA2+2
@@ -227,7 +111,6 @@ main_stkok        TCS
                 RTL
 _decl_shapes2_L5
                 PLY
-                TAX
                 CMP     #8
                 BNE     _decl_shapes2_L4
                 PEA     4
@@ -261,14 +144,9 @@ _decl_shapes2_L6
                 ADC     #8
                 STA     1,S   ; fccstk d=0 b=1
 _decl_shapes2_L4
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -283,24 +161,14 @@ _decl_shapes2_L4
                 MX      %00
                 LDA:    _decl_shapes2_bv,X
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #121
                 BEQ     *+5
                 BRL     _decl_shapes2_L7
                 LDA     #0
-                ASL
-                ASL
-                ASL
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -315,23 +183,13 @@ _decl_shapes2_L4
                 MX      %00
                 LDA:    _decl_shapes2_bv,X
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #48
                 BNE     _decl_shapes2_L7
-                LDA     #2
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -346,23 +204,13 @@ _decl_shapes2_L4
                 MX      %00
                 LDA:    _decl_shapes2_bv,X
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #120
                 BNE     _decl_shapes2_L7
-                LDA     #2
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -382,7 +230,6 @@ _decl_shapes2_L4
                 ORA     _fcc_fpr0
                 BNE     _decl_shapes2_L7
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #8
                 STA     1,S   ; fccstk d=0 b=1
@@ -394,18 +241,9 @@ _decl_shapes2_L7
                 LDA     #_decl_shapes2_S5
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                INC
-                INC
-                ASL
+                LDA     #36
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -432,18 +270,9 @@ _decl_shapes2_L7
                 CMP     #3
                 BEQ     *+5
                 BRL     _decl_shapes2_L8
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                INC
-                INC
-                ASL
+                LDA     #36
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -456,20 +285,10 @@ _decl_shapes2_L7
                 LDA:    mi,X
                 AND     #$00FF
                 CMP     #99
-                BEQ     *+5
-                BRL     _decl_shapes2_L8
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                INC
-                INC
-                ASL
+                BNE     _decl_shapes2_L8
+                LDA     #36
                 PHA
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -486,18 +305,8 @@ _decl_shapes2_L7
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 PHA
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -513,22 +322,11 @@ _decl_shapes2_L7
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                INC
-                INC
-                ASL
+                LDA     _fcc_fpr1
                 CLC
-                ADC     _fcc_fpr1
-                STA     _fcc_fpr1
-                LDA     #1
-                ASL
-                INC
-                ASL
+                ADC     #36
                 CLC
-                ADC     _fcc_fpr1
+                ADC     #6
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
@@ -545,19 +343,9 @@ _decl_shapes2_L7
                 ADC     #8
                 STA     1,S   ; fccstk d=0 b=1
 _decl_shapes2_L8
-                LDA     #3
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #3
-                ASL
+                LDA     #54
                 PHA
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -611,19 +399,9 @@ _decl_shapes2_L8
                 PLA
                 PLA
                 TYA
-                LDA     #3
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #3
-                ASL
+                LDA     #54
                 PHA
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -642,20 +420,9 @@ _decl_shapes2_L8
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _decl_shapes2_L9
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
+                LDA     #40
                 PHA
-                LDA     #2
-                ASL
-                ASL
-                INC
-                INC
-                ASL
+                LDA     #20
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -679,8 +446,7 @@ _decl_shapes2_L9
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     7,S   ; fccstk d=0 b=7
                 PHA
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 TAY
@@ -706,57 +472,32 @@ _decl_shapes2_L9
                 PLA
                 PLA
                 TYA
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
+                LDA     #40
                 PHA
-                LDA     #2
-                ASL
-                ASL
-                INC
-                INC
-                ASL
+                LDA     #20
                 CLC
                 ADC     1,S
                 STA     1,S
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    lc,X
-                TAX
                 CMP     #77
                 BNE     _decl_shapes2_L10
                 LDA     9,S   ; fccstk d=0 b=9
                 STA     _fcc_fpr0+2
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
+                LDA     #40
                 PHA
-                LDA     #2
-                ASL
-                ASL
-                INC
-                INC
-                ASL
+                LDA     #20
                 CLC
                 ADC     1,S
                 STA     1,S
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -779,19 +520,11 @@ _decl_shapes2_L9
                 MX      %00
                 BNE     _decl_shapes2_L10
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _decl_shapes2_L10
-                LDA     #2
-                ASL
-                ASL
-                INC
-                INC
-                ASL
-                ASL
-                ASL
+                LDA     #80
                 STA     _fcc_tmp_b
                 SEP     #$20
                 MX      %10
@@ -805,26 +538,13 @@ _decl_shapes2_L10
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
-                INC
-                INC
-                ASL
-                ASL
-                ASL
+                LDA     #80
                 PHA
                 LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -847,7 +567,6 @@ _decl_shapes2_L10
                 MX      %00
                 BNE     _decl_shapes2_L11
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -858,8 +577,6 @@ _decl_shapes2_L11
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     10

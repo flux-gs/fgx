@@ -13,12 +13,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-6
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -138,7 +132,6 @@ _wait3ops_L6
                 STA     9,S   ; fccstk d=0 b=9
                 BEQ     _wait3ops_L9
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -171,20 +164,11 @@ _wait3ops_L9
                 PLY
                 PLY
                 STA     3,S   ; fccstk d=0 b=3
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _wait3ops_L11
-                EOR     #$8000
+                CMP     #0
+                BMI     _wait3ops_L10
+                BEQ     _wait3ops_L10
 _wait3ops_L11
-                BPL     _wait3ops_L10
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -359,7 +343,6 @@ _wait3ops_L26
                 STA     11,S   ; fccstk d=0 b=11
                 BEQ     _wait3ops_L29
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #10
                 STA     5,S   ; fccstk d=0 b=5

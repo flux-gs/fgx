@@ -6,66 +6,14 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     args_argc
-                DO      6+main_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #8+main_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
-                STA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     4+main_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 LDA     args_argv+2
-                DO      10+main_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #12+main_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
-                STA     10+main_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                LDA     args_argv
-                DO      8+main_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #10+main_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
                 STA     8+main_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                DO      6+main_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+main_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     args_argv
+                STA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+main_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 ASL
                 ASL
@@ -76,10 +24,6 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 ASL
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

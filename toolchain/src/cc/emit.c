@@ -1,4 +1,5 @@
 #include "fcc.h"
+#include "peephole.h"
 #include <ctype.h>
 #include <stdarg.h>   /* P3-5 I4: emit_mac_export's printf-style label */
 
@@ -6270,6 +6271,15 @@ emit_one_global(Global *g)
     }
     /* multi-TU: extern declarations don't emit storage. */
     if (g->is_extern) return;
+    /* --dp: the direct page has it; fgx_dyn defines the name.  The page is
+     * zero when a program starts and nothing fills it, so no initialiser. */
+    if (dp_global(gname(g))) {
+        char msg[200];
+        if (!g->is_initialised && g->n_bytes == dp_global(gname(g))) return;
+        snprintf(msg, sizeof msg, "direct-page global '%s' %s", gname(g),
+                 g->is_initialised ? "has an initialiser" : "is not the size its --dp line says");
+        die(0, 0, msg);
+    }
     /* K&R A.10.2 tentative-def coalescing (--commons): a tentative def
      * (uninit, no `extern`) is NOT emitted as a per-TU `<name> DS` label --
      * it would collide across TUs when the data segments assemble together.

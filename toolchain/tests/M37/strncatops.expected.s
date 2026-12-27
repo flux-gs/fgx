@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 PHB
@@ -98,7 +89,6 @@ main_stkok        TCS
                 CMP     #0
                 BNE     _strncatops_L0
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #7
                 STA     1,S   ; fccstk d=0 b=1
@@ -126,7 +116,6 @@ _strncatops_L0
                 MX      %00
                 BNE     _strncatops_L1
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #7
                 STA     1,S   ; fccstk d=0 b=1
@@ -211,7 +200,6 @@ _strncatops_L2
                 AND     #$00FF
                 BNE     _strncatops_L3
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #7
                 STA     1,S   ; fccstk d=0 b=1
@@ -270,7 +258,6 @@ _strncatops_L3
                 CMP     #0
                 BNE     _strncatops_L4
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #7
                 STA     1,S   ; fccstk d=0 b=1
@@ -346,7 +333,6 @@ _strncatops_L4
                 CMP     #0
                 BNE     _strncatops_L5
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #7
                 STA     1,S   ; fccstk d=0 b=1
@@ -357,8 +343,6 @@ _strncatops_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     6

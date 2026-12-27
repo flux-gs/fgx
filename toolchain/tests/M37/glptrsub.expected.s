@@ -6,19 +6,8 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #0
                 STA     _fcc_img0
 _glptrsub_L0
@@ -72,9 +61,7 @@ _glptrsub_L2
                 STA     _fcc_ptr+2
                 LDA     lp
                 PHA
-                LDA     #3
-                ASL
-                ASL
+                LDA     #12
                 CLC
                 ADC     1,S
                 TAY
@@ -103,9 +90,7 @@ _glptrsub_L2
                 STA     _fcc_ptr+2
                 LDA     lp
                 PHA
-                LDA     #7
-                ASL
-                ASL
+                LDA     #28
                 CLC
                 ADC     1,S
                 TAY
@@ -130,10 +115,7 @@ _glptrsub_L2
                 STA     [_fcc_ptr],Y
                 PLA
                 PLA
-                LDA     #3
-                ASL
-                ASL
-                TAX
+                LDX     #12
                 LDA:    larr+2,X
                 STA     _fcc_long_hi
                 LDA:    larr,X
@@ -148,20 +130,10 @@ _glptrsub_L2
                 BEQ     _glptrsub_L4
 _glptrsub_L5
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _glptrsub_L4
-                LDA     #7
-                ASL
-                ASL
-                TAX
+                LDX     #28
                 LDA:    larr+2,X
                 STA     _fcc_long_hi
                 LDA:    larr,X
@@ -176,21 +148,12 @@ _glptrsub_L4
                 BEQ     _glptrsub_L6
 _glptrsub_L7
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _glptrsub_L6
                 LDA     #larr
                 PHA
-                LDA     #5
-                ASL
-                ASL
+                LDA     #20
                 CLC
                 ADC     1,S
                 TAY
@@ -207,9 +170,7 @@ _glptrsub_L6
                 LDA     _fcc_long_hi
                 STA:    $0002,X
                 PLA
-                LDA     #5
-                ASL
-                ASL
+                LDA     #20
                 STA     _fcc_tmp_b
                 LDA     lp+2
                 STA     _fcc_ptr+2
@@ -232,19 +193,10 @@ _glptrsub_L6
                 BEQ     _glptrsub_L8
 _glptrsub_L9
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _glptrsub_L8
-                LDA     #3
-                ASL
-                ASL
+                LDA     #12
                 STA     _fcc_tmp_b
                 LDA     lp+2
                 STA     _fcc_ptr+2
@@ -267,19 +219,10 @@ _glptrsub_L8
                 BEQ     _glptrsub_L10
 _glptrsub_L11
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _glptrsub_L10
-                LDA     #7
-                ASL
-                ASL
+                LDA     #28
                 STA     _fcc_tmp_b
                 LDA     lp+2
                 STA     _fcc_ptr+2
@@ -302,20 +245,10 @@ _glptrsub_L10
                 BEQ     _glptrsub_L12
 _glptrsub_L13
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _glptrsub_L12
-                LDA     #5
-                ASL
-                ASL
-                TAX
+                LDA     #20
                 STA     _fcc_tmp_b
                 LDA     lp+2
                 STA     _fcc_ptr+2
@@ -327,14 +260,7 @@ _glptrsub_L12
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

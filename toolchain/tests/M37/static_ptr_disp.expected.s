@@ -6,19 +6,8 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #0
                 STA     _fcc_img0
                 LDA     cp+2
@@ -55,21 +44,15 @@ _static_ptr_disp_L0
                 STA     _fcc_fpr0
                 LDA     #4660
                 STA     [_fcc_fpr0]
-                LDA     #2
-                ASL
-                TAX
+                LDX     #4
                 LDA:    iarr,X
                 CMP     #4660
                 BNE     _static_ptr_disp_L1
-                LDA     #1
-                ASL
-                TAX
+                LDX     #2
                 LDA:    iarr,X
                 CMP     #0
                 BNE     _static_ptr_disp_L1
-                LDA     #3
-                ASL
-                TAX
+                LDX     #6
                 LDA:    iarr,X
                 CMP     #0
                 BNE     _static_ptr_disp_L1
@@ -97,11 +80,9 @@ _static_ptr_disp_L1
                 LDA     #8738
                 STA     [_fcc_fpr0]
                 LDA     obj+0
-                TAX
                 CMP     #4369
                 BNE     _static_ptr_disp_L2
                 LDA     obj+2
-                TAX
                 CMP     #8738
                 BNE     _static_ptr_disp_L2
                 LDA     op
@@ -124,20 +105,12 @@ _static_ptr_disp_L1
                 MX      %00
                 BNE     _static_ptr_disp_L2
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #14
                 STA     _fcc_img0
 _static_ptr_disp_L2
                 LDA     _fcc_img0
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

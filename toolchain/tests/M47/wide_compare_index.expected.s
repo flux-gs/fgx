@@ -6,19 +6,9 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+main_stkok
                 LDA     #$FFFF
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #30
@@ -73,18 +63,11 @@ _wide_compare_index_L2
                 TAX
                 LDA:    ca,X
                 AND     #$00FF
-                TAX
                 CMP     #11
                 BEQ     _wide_compare_index_L0
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _wide_compare_index_L0
                 LDA     p+6
@@ -136,18 +119,11 @@ _wide_compare_index_L5
                 TAX
                 LDA:    ca,X
                 AND     #$00FF
-                TAX
                 CMP     #22
                 BEQ     _wide_compare_index_L3
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _wide_compare_index_L3
                 LDA     p+6
@@ -199,18 +175,11 @@ _wide_compare_index_L8
                 TAX
                 LDA:    ca,X
                 AND     #$00FF
-                TAX
                 CMP     #11
                 BEQ     _wide_compare_index_L6
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _wide_compare_index_L6
                 LDA     p+6
@@ -263,7 +232,6 @@ _wide_compare_index_L12
                 TAX
                 LDA:    ca,X
                 AND     #$00FF
-                TAX
                 CMP     #11
                 BEQ     *+5
                 BRL     _wide_compare_index_L10
@@ -317,19 +285,12 @@ _wide_compare_index_L14
                 TAX
                 LDA:    ca,X
                 AND     #$00FF
-                TAX
                 CMP     #22
                 BEQ     _wide_compare_index_L9
 _wide_compare_index_L10
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _wide_compare_index_L9
                 LDA     q+6
@@ -382,7 +343,6 @@ _wide_compare_index_L18
                 TAX
                 LDA:    ca,X
                 AND     #$00FF
-                TAX
                 CMP     #11
                 BEQ     *+5
                 BRL     _wide_compare_index_L16
@@ -436,19 +396,12 @@ _wide_compare_index_L20
                 TAX
                 LDA:    ca,X
                 AND     #$00FF
-                TAX
                 CMP     #22
                 BEQ     _wide_compare_index_L15
 _wide_compare_index_L16
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _wide_compare_index_L15
                 LDA     p+6
@@ -500,7 +453,6 @@ _wide_compare_index_L24
                 ASL
                 TAX
                 LDA:    ia,X
-                TAX
                 CMP     #100
                 BEQ     *+5
                 BRL     _wide_compare_index_L22
@@ -558,14 +510,8 @@ _wide_compare_index_L26
                 BEQ     _wide_compare_index_L21
 _wide_compare_index_L22
                 LDA     #6
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _wide_compare_index_L21
                 LDA     3,S   ; fccstk d=0 b=3
@@ -621,18 +567,11 @@ _wide_compare_index_L29
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
                 CMP     #30
                 BEQ     _wide_compare_index_L27
                 LDA     #7
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _wide_compare_index_L27
                 LDA     3,S   ; fccstk d=0 b=3
@@ -691,14 +630,8 @@ _wide_compare_index_L32
                 CMP     #31
                 BEQ     _wide_compare_index_L30
                 LDA     #8
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _wide_compare_index_L30
                 LDA     p+6
@@ -836,29 +769,10 @@ _wide_compare_index_L36
                 LDA     #4
                 LDY     #2
                 STA     [_fcc_fpr0],Y
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #sa
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
-                TAX
+                LDA     sa+2
                 CMP     #3
                 BNE     _wide_compare_index_L38
-                LDA     #1
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #sa
+                LDA     #sa+6
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -866,19 +780,12 @@ _wide_compare_index_L36
                 STA     _fcc_fpr0+2
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #4
                 BEQ     _wide_compare_index_L37
 _wide_compare_index_L38
                 LDA     #9
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _wide_compare_index_L37
                 LDA     x+6
@@ -931,7 +838,6 @@ _wide_compare_index_L42
                 TAX
                 LDA:    ca,X
                 AND     #$00FF
-                TAX
                 CMP     #11
                 BEQ     *+5
                 BRL     _wide_compare_index_L40
@@ -984,19 +890,12 @@ _wide_compare_index_L44
                 TAX
                 LDA:    ca,X
                 AND     #$00FF
-                TAX
                 CMP     #22
                 BEQ     _wide_compare_index_L39
 _wide_compare_index_L40
                 LDA     #10
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _wide_compare_index_L39
                 LDA     x+6
@@ -1049,7 +948,6 @@ _wide_compare_index_L48
                 ASL
                 TAX
                 LDA:    ia,X
-                TAX
                 CMP     #100
                 BEQ     *+5
                 BRL     _wide_compare_index_L46
@@ -1104,19 +1002,12 @@ _wide_compare_index_L50
                 ASL
                 TAX
                 LDA:    ia,X
-                TAX
                 CMP     #200
                 BEQ     _wide_compare_index_L45
 _wide_compare_index_L46
                 LDA     #11
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _wide_compare_index_L45
                 LDA     3,S   ; fccstk d=0 b=3
@@ -1171,7 +1062,6 @@ _wide_compare_index_L54
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
                 CMP     #30
                 BEQ     *+5
                 BRL     _wide_compare_index_L52
@@ -1227,30 +1117,17 @@ _wide_compare_index_L56
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
                 CMP     #31
                 BEQ     _wide_compare_index_L51
 _wide_compare_index_L52
                 LDA     #12
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _wide_compare_index_L51
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0
