@@ -209,6 +209,9 @@
    "name": "chown"
   },
   {
+   "name": "mknod"
+  },
+  {
    "name": "ln",
    "static": true
   },
@@ -431,6 +434,9 @@
   },
   {
    "name": "joyprobe"
+  },
+  {
+   "name": "mknodprobe"
   },
   {
    "name": "rndprobe"
@@ -1164,6 +1170,10 @@
   {
    "src": "bin/chown.bin",
    "dst": "disk_src/sbin/chown"
+  },
+  {
+   "src": "bin/mknod.bin",
+   "dst": "disk_src/sbin/mknod"
   },
   {
    "src": "bin/clear.bin",
@@ -2080,6 +2090,10 @@
   {
    "src": "bin/joyprobe.bin",
    "dst": "disk_src/testbin/joyprobe"
+  },
+  {
+   "src": "bin/mknodprobe.bin",
+   "dst": "disk_src/testbin/mknodprobe"
   },
   {
    "src": "bin/rndprobe.bin",

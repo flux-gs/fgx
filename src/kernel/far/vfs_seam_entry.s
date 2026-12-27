@@ -1776,13 +1776,11 @@ _VfsRootRmdirRet TAY
                 RTL
 
 _Vfs_RootMkdir  ENT
-                ; far slot 53 -- root_mkdir(pid, path, mode) -> 0 or errno.
-                ; EIGHT ARGUMENT BYTES, not six: the mode is an int and fcc
-                ; pushes right to left, so it went down FIRST and is the
-                ; DEEPEST word.  That makes the topmost source 13,S rather
-                ; than 11,S, and the drop 8 rather than 6 -- the two numbers
-                ; that have to move together and the reason this entry is
-                ; written out rather than sharing unlink's.
+                ; far slot 53 -- root_mkdir(pid, path, mode, dev) -> 0 or
+                ; errno.  TEN ARGUMENT BYTES: dev went down FIRST and is the
+                ; DEEPEST word.  That makes the source 15,S and the drop 10,
+                ; the two numbers that have to move together and the reason
+                ; this entry is written out rather than sharing unlink's.
                 MX      %00
                 PHB
                 PHD
@@ -1791,13 +1789,15 @@ _Vfs_RootMkdir  ENT
                 LDA     #FGX_DP_KERNELC
                 TCD
 
-                LDA     13,S
+                LDA     15,S
                 PHA
-                LDA     13,S
+                LDA     15,S
                 PHA
-                LDA     13,S
+                LDA     15,S
                 PHA
-                LDA     13,S
+                LDA     15,S
+                PHA
+                LDA     15,S
                 PHA
 
                 PHK
@@ -1808,7 +1808,7 @@ _Vfs_RootMkdir  ENT
 _VfsRootMkdirRet TAY
                 TSC
                 CLC
-                ADC     #8              ; four words, not three
+                ADC     #10
                 TCS
                 TYA
                 PLD

@@ -1,0 +1,27 @@
+MKNOD(8)            UNIX Programmer's Manual             MKNOD(8)
+
+
+
+NAME
+     mknod - build special file
+
+SYNOPSIS
+     /sbin/mknod name [ c ] [ b ] major minor
+
+DESCRIPTION
+     Mknod makes a special file.  The first argument is the name
+     of the entry.  The second is b if the special file is
+     block-type (disks) or c if it is character-type (other
+     devices).  The last two arguments are numbers specifying the
+     major device type and the minor device (e.g. unit, drive, or
+     line number), which are the two that ls -l shows.
+
+     The system's own special files are on its disk image, and
+     reimage(8) makes those that a newer one has.
+
+SEE ALSO
+     mknod(2), reimage(8)
+
+BUGS
+     FGX: a character device has its number in the minor one, and
+     the major is 0.  include/devnodes.s of the source tree has them.

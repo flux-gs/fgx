@@ -1,0 +1,20 @@
+{
+ "name": "mknod",
+ "description": "mknod(2) and mknod(8): 4.3BSD-Reno's order of what is refused, a device that opens, and mkdir(2), which goes the same way into the kernel.",
+ "timeout_s": 60,
+ "command": "/testbin/mknodprobe; mknod /tmp/q c 0 41; ls -l /tmp/q; mknod /tmp/q c 0 41; echo RC $?",
+ "expect": {
+  "screen_contains": [
+   "MKDONE 0 failed",
+   "crw-r--r--",
+   "0,  41",
+   "File exists",
+   "RC 1"
+  ],
+  "screen_lacks": [
+   "MK FAIL",
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

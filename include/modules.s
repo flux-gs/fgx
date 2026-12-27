@@ -1025,7 +1025,7 @@ VFSCORE_CdirExit        EQU     94          ; vfs_cdirexit(pid)
 ; used to own.  They are vfs.mod's because their walks are namei, ndslot, vput
 ; and vrele, and VOP_REMOVE/MKDIR/RMDIR are dispatched beside them.
 VFSCORE_Unlink          EQU     96          ; vfs_unlink(pid, dvp, path) -> errno
-VFSCORE_Mkdir           EQU     98          ; vfs_mkdir(pid, dvp, path, mode)
+VFSCORE_Mkdir           EQU     98          ; vfs_mkdir(pid, dvp, path, mode, dev)
 VFSCORE_Rmdir           EQU     100         ; vfs_rmdir(pid, dvp, path) -> errno
 ; APPENDED, never inserted: a slot number is ABI and the ten dead Spec slots
 ; above are dead precisely so nothing below them moved.  ufsdir.mod hands the

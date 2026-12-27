@@ -393,6 +393,7 @@ it.
 | 10 | `SYS_UNLINK` | unlink(path): A=path -> C=1 ok; C=0+A=errno |
 | 11 | `SYS_EXECVE` | execve(path,argv,envp): A=path X=argv Y=envp -> does not return on success |
 | 12 | `SYS_CHDIR` | chdir(path): A=path -> C=1 ok; C=0+A=errno |
+| 14 | `SYS_MKNOD` | mknod(path,mode,dev): A = path (caller bank), X = mode with its type, S_IFCHR or S_IFBLK, masked by the umask, Y = dev. Super-user only. Returns C=1 + A=0, or C=0 + A=errno (EPERM/EEXIST/EINVAL/ ENOSPC/ENOTDIR/ENOENT/EROFS/EIO). 2.11BSD's own number. |
 | 15 | `SYS_CHMOD` | chmod(path,mode): A=path X=mode. 2.11BSD's own number (init_sysent.c:125), which the table had kept as a stub |
 | 16 | `SYS_CHOWN` | chown(path,uid,gid): A=path X=uid Y=gid. THREE arguments, as 2.11BSD's own comment says: "16 = chown; now 3 args" |
 | 17 | `SYS_BRK` | brk(2), fork train Stage S. A=the NEW break offset (absolute, as BSD's syscall has always taken it -- libc does sbrk's addition), Y.lo=the sbrk bank. Returns C=1 + A=OLD break + Y=sbrk bank (the heap descriptor lives at dataBank:$FFFA/$FFFC/$FFFE; grown spans are NOT zero-filled, see #361). C=0 + A=errno: ENOMEM below HEAP_BASE (`end') or past HEAP_LIM, EINVAL for a bank that is not this task's. libc layers brk()/sbrk() on this. |
