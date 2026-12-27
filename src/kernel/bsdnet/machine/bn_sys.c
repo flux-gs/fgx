@@ -616,6 +616,8 @@ bn_call(cp, so)
 		u.u_r.r_val1 = (soo_select(so, FREAD) ? 1 : 0) |
 		    (soo_select(so, FWRITE) ? 2 : 0);
 		u.u_r.r_val2 = so->so_rcv.sb_cc;
+		if (so == w5_dso)	/* ask again: nobody says what is in the card */
+			(void) kc_selwaiting((int)so->so_rcv.sb_sel);
 		return;
 
 	case BNOP_CLOSE:
