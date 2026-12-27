@@ -136,10 +136,13 @@ class Pad(Dev):
         return Dev.own(s, rt, rq, val, idx, ln) if (rt, idx) != (0x21, 0) else None
     def out(s, ep, p): assert ep == 3 and p[0] == 2, 'told %d %s' % (ep, p.hex()); s.told = s.told + [p]; log('   pad is told ' + p.hex())
 sound = lambda n, ep: bytes([9, 4, n, 0, 0, 1, 2, 0, 0, 9, 4, n, 1, 1, 1, 2, 0, 0, 7, 5, ep, 9, 0xc4, 0, 4])
+# The real one's: left in the buffer that all share, it is an interface 51 to CherryUSB behind
+# the 32 or 34 bytes that the next device has to say.
+SPEAKER = bytes([10, 0x24, 1, 0, 1, 0x49, 0, 2, 1, 2, 12, 0x24, 2, 1, 1, 1, 6, 4, 0x33, 0, 0, 0])
 PADDED = bytes([1, 0, 255, 128, 128, 200, 0, 1, 0x28, 1, 0, 0]) + bytes(21) + b'\x80' + bytes(19) + b'\x07' + bytes(10)
 kids = [Dev('keyboard', 0, 0x046d, 0xc31c, 0, cfg([hid(1, 1, 0x81, 8, 10)]), 8, [bytes([0, 0, 4, 0, 0, 0, 0, 0]), bytes(8)]),
         Dev('mouse', 1, 0x046d, 0xc077, 0, cfg([hid(1, 2, 0x81, 4, 10)]), 8, [bytes([1, 5, 0xfb, 0])]),
-        Pad('pad', 2, 0x054c, 0x0ce6, 0, cfg([bytes([9, 4, 0, 0, 0, 1, 1, 0, 0]), sound(1, 1), sound(2, 0x82),
+        Pad('pad', 2, 0x054c, 0x0ce6, 0, cfg([bytes([9, 4, 0, 0, 0, 1, 1, 0, 0]) + SPEAKER, sound(1, 1), sound(2, 0x82),
             bytes([9, 4, 3, 0, 2, 3, 0, 0, 0, 9, 0x21, 0x11, 1, 0, 1, 0x22, 0x21, 1, 7, 5, 0x84, 3, 64, 0, 6, 7, 5, 3, 3, 64, 0, 6])], 0xc0, 500), 64, [PADDED])]
 class Reader(Dev):
     """Bulk-only storage: a slot with nothing in it, and one whose card takes a while.  Anything

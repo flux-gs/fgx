@@ -189,7 +189,22 @@ usb_osal_sem_reset(usb_osal_sem_t s)
 /* One thread keeps nobody out. */
 usb_osal_mutex_t usb_osal_mutex_create(void) { return stack; }
 void usb_osal_mutex_delete(usb_osal_mutex_t m) { (void)m; }
-int usb_osal_mutex_take(usb_osal_mutex_t m) { (void)m; return 0; }
+
+/* But this is where every question to a device begins, and what the last one said has to be
+ * gone by then: parse_config_descriptor() in usbh_core.c goes on for up to 9 bytes behind
+ * the end of what a device says of itself, and only a 0 there stops it.  What a DualSense
+ * leaves there has an interface 51 in it. */
+int
+usb_osal_mutex_take(usb_osal_mutex_t m)
+{
+        extern uint8_t ep0_request_buffer[][USB_ALIGN_UP(CONFIG_USBHOST_REQUEST_BUFFER_LEN,
+            CONFIG_USB_ALIGN_SIZE)];
+
+        (void)m;
+        memset(ep0_request_buffer[0], 0, sizeof ep0_request_buffer[0]);
+        return 0;
+}
+
 int usb_osal_mutex_give(usb_osal_mutex_t m) { (void)m; return 0; }
 
 usb_osal_mq_t
