@@ -8,7 +8,8 @@
 ;   Copyright (c) 1992, 1993 The Regents of the University of California.
 ;   All rights reserved.
 ;
-; mouse.mod - /dev/mouse, a stream of Firm_events from the IIgs's ADB mouse.
+; mouse.mod - /dev/mouse, a stream of Firm_events from the IIgs's ADB mouse, and
+; from the mice on the A2FPGA card's USB port.
 ;
 ; TWO HALVES, AS UPSTREAM'S.  ms_poll is ms_rint: at interrupt time it adds a
 ; sample to the softc and turns what changed into events.  ms_open, ms_read and
@@ -31,9 +32,16 @@
 ; 4.1.3).  A table of ceilings and factors, and each axis by itself, are its idea;
 ; none of its source is here.
 ;
-; ANOTHER MOUSE NEEDS ONLY ANOTHER ms_poll: what it does is set ms_mb (4 left,
-; 2 middle, 1 right, as a Mouse Systems mouse numbers them), add to ms_dx and
-; ms_dy, and call _Ms_Deliver.
+; THE CARD'S MICE COME AS EVENTS, which its microcontroller sends and the card keeps,
+; eight of them, until ms_card takes them (a2fpga/mcu/PROTOCOL.md, "The USB port").
+; Their movement is the ADB mouse's seven bits, so both go through _Ms_Add.  Each
+; mouse has its own word of buttons (4 left, 2 middle, 1 right, as a Mouse
+; Systems mouse numbers them), and ms_mb is what is down on either.
+;
+; WHILE NOBODY HAS THE DEVICE OPEN THE CONSOLE HAS THE EVENTS: conmouse.mod, if it is
+; loaded, which finds mouse_ops and puts its own entry into ms_console.  ms_soft
+; calls that in place of the wakeup, and ms_open calls it first, to put its pointer
+; away.
 ;==============================================================================
 
                 PUT     modplace.s
@@ -61,6 +69,23 @@ KMSTATUS        EQU     $E0C027         ; bit 7: a sample is waiting
 MOUSEDATA       EQU     $E0C024         ; X, then Y: bit 7 the button, 0 when
                                         ;   it is down; bits 0-6 the movement
 
+; The card.  Interrupt time leaves its register file's index alone: only mod_init
+; writes it.
+CARD_STATUS     EQU     $E0C0B5         ; reads: bit 3 an event waits, bit 0 is 1
+CARD_WAITS      EQU     $09             ;   with a mailbox.  Writes: drop it
+CARD_DROP       EQU     $04
+CARD_EVENT      EQU     $E0C0BF         ; its next byte: type, buttons, right, down
+CARD_INDEXLO    EQU     $E0C0B7
+CARD_INDEXHI    EQU     $E0C0BC
+CARD_REG        EQU     $E0C0BD
+CARD_FEATURES   EQU     $0011
+CARD_MAILBOX    EQU     $20
+EV_MOUSE        EQU     2
+EV_QUEUED       EQU     8
+USB_SLOWER      EQU     2               ; a USB mouse's speed is this much below the one
+                                        ;   that is set: at 5, where the machine
+                                        ;   starts, 3 is right for one (by hand)
+
 ; struct firm_event, toolchain/include/machine/vuid_event.h.
 FE_ID           EQU     0
 FE_PAD          EQU     2
@@ -78,6 +103,7 @@ VUID_FIRM_EVENT EQU     1
 
 EV_QSIZE        EQU     64              ; events; upstream's 256 "may need
 EV_QBYTES       EQU     EV_QSIZE*FE_SIZE ;   tuning".  Half a second of movement
+                ERR     EV_QBYTES-MSOPS_QBYTES
 
 mouse_bss       EQU     0
 
@@ -99,7 +125,17 @@ mouse_modname   ASC     'mouse'                         ; +16 module name
 mouse_text      EQU     *
 
 mouse_vtdir     ASC     'VTDR'
+                DA      VT_MOUSE
+                DA      mouse_ops-mouse_text
                 DA      $0000                           ; VT_END
+
+; What conmouse.mod uses, by offsets in this bank (include/modules.s, MSOPS_*).
+mouse_ops       DA      ms_console+1                    ; its entry goes here,
+                DA      ms_hasconsole                   ;   and then 1 here
+                DA      ev_q
+                DA      ev_get
+                DA      ev_put
+                DA      ms_due                          ; ticks until it is called
 
 ;==============================================================================
 ; mod_init - MX %00, DBR = kernel bank.  Register /dev/mouse, then give the
@@ -127,7 +163,24 @@ mod_init        MX      %00
                 BCC     @mi_spL
                 REP     #$30
                 MX      %00
-                LDA     #mouse_name
+                PHB                             ; is there a card with a mailbox?
+                JSR     _Ms_KBank
+                LDX     _kCardC0B0              ; a2fcon.mod has it, and it is open
+                PLB
+                CPX     #0
+                BEQ     @mi_nocard
+                SEP     #$20
+                MX      %10
+                LDA     #<CARD_FEATURES
+                STAL    CARD_INDEXLO
+                LDA     #>CARD_FEATURES
+                STAL    CARD_INDEXHI
+                LDAL    CARD_REG
+                AND     #CARD_MAILBOX
+                STA     ms_mail
+                REP     #$20
+                MX      %00
+@mi_nocard      LDA     #mouse_name
                 LDX     #ms_ops
                 LDY     #{{CDF_RECORD+CDF_FIXED+{DEVNODE_MOUSE*4}}*256}+0
                 JSL     MOD_REGISTERCHARDEV
@@ -191,9 +244,74 @@ ms_hbcnt        DA      1                       ; MODBANK-OK.  every tick
                 LDA     #1                      ; again at the next tick
                 STA     ms_hbcnt
                 JSR     ms_poll
-                PLB
+                JSR     ms_card
+                LDA     ms_due                  ; the console asked to be called
+                BEQ     @hb_done
+                DEC
+                STA     ms_due
+                BNE     @hb_done
+                JSR     _Ms_Wake
+@hb_done        PLB
                 PLP
                 RTL
+
+;------------------------------------------------------------------------------
+; ms_card - ms_rint for the mice on the card.  At interrupt time, DBR = our bank.
+; Everything that waits is taken, whether or not the device is open.
+;------------------------------------------------------------------------------
+ms_card         MX      %00
+                LDA     ms_mail
+                BEQ     @mc_out
+                PHB
+                JSR     _Ms_KBank
+                LDX     _kCardC0B0              ; its registers are open
+                PLB
+                CPX     #0
+                BEQ     @mc_out
+                LDY     #EV_QUEUED              ; no more, whatever a card says
+@mc_next        SEP     #$20
+                MX      %10
+                LDAL    CARD_STATUS
+                AND     #CARD_WAITS
+                CMP     #CARD_WAITS
+                BNE     @mc_done
+                LDX     #0
+@mc_byte        LDAL    CARD_EVENT
+                STA     ms_event,X
+                INX
+                CPX     #4
+                BCC     @mc_byte
+                LDA     #CARD_DROP
+                STAL    CARD_STATUS
+                LDA     ms_event
+                CMP     #EV_MOUSE
+                BNE     @mc_more
+                LDA     ms_event+2
+                STA     ms_xb
+                LDA     ms_event+3
+                STA     ms_yb
+                LDA     ms_event+1
+                REP     #$20
+                MX      %00
+                AND     #$0007
+                STA     ms_usb
+                PHY
+                JSR     ms_there
+                LDA     ms_ready
+                ORA     ms_hasconsole
+                BEQ     @mc_shut
+                LDA     #USB_SLOWER
+                STA     ms_slower
+                JSR     _Ms_Add
+                STZ     ms_slower
+@mc_shut        PLY
+@mc_more        REP     #$20
+                MX      %00
+                DEY
+                BNE     @mc_next
+@mc_done        REP     #$20
+                MX      %00
+@mc_out         RTS
 
 ;------------------------------------------------------------------------------
 ; ms_poll - ms_rint for the ADB mouse.  At interrupt time, DBR = our bank.
@@ -231,6 +349,7 @@ ms_poll         MX      %00
                 SEP     #$20
                 MX      %10
 @mp_still       LDA     ms_ready
+                ORA     ms_hasconsole
                 BNE     @mp_take
 @mp_none        REP     #$20
                 MX      %00
@@ -244,16 +363,33 @@ ms_poll         MX      %00
 @mp_b1          LDA     ms_xb
                 BMI     @mp_b2
                 INY                             ; right
-@mp_b2          STY     ms_mb
+@mp_b2          STY     ms_adb
                 REP     #$20
                 MX      %00
+                                                ; falls into _Ms_Add
+
+;------------------------------------------------------------------------------
+; _Ms_Add - a sample: ms_adb and ms_usb the buttons, ms_xb and ms_yb seven bits of
+; movement each.  At interrupt time, DBR = our bank, MX %00.
+;------------------------------------------------------------------------------
+_Ms_Add         MX      %00
+                LDA     ms_adb
+                ORA     ms_usb
+                STA     ms_mb
                 ; "We add, rather than replace, deltas, so that if the event
                 ; queue fills, we accumulate data for when it opens up again."
                 PHB
                 JSR     _Ms_KBank
                 LDA     _kMouseSpeed            ; 1 to 9
                 PLB
-                DEC
+                CMP     #3                      ; 1 and 2 are the counts, whoever's
+                BCC     @ma_speed
+                SEC
+                SBC     ms_slower
+                CMP     #2
+                BCS     @ma_speed
+                LDA     #2
+@ma_speed       DEC
                 ASL
                 ASL
                 ASL
@@ -263,9 +399,9 @@ ms_poll         MX      %00
                 JSR     _Ms_Delta
                 CLC
                 ADC     ms_dx
-                BVS     @mp_y                   ; full for seconds: stop there
+                BVS     @ma_y                   ; full for seconds: stop there
                 STA     ms_dx
-@mp_y           LDA     ms_yb                   ; the IIgs counts down, a
+@ma_y           LDA     ms_yb                   ; both count down, a
                 JSR     _Ms_Delta               ;   Firm_event up
                 EOR     #$FFFF
                 SEC
@@ -320,8 +456,12 @@ _Ms_Deliver     MX      %00
                 STZ     ms_dy
 @md_out         LDA     ms_any
                 BEQ     @md_none
-                ; EV_WAKEUP, marked: ms_soft does it at the next drain, and
-                ; the running task is asked to yield there, as a key asks it.
+                JSR     _Ms_Wake
+@md_none        RTS
+
+; _Ms_Wake - EV_WAKEUP, marked: ms_soft does it at the next drain, and the running task
+; is asked to yield there, as a key asks it.
+_Ms_Wake        LDA     #1
                 STA     ms_wake
                 PHB
                 JSR     _Ms_KBank
@@ -330,7 +470,12 @@ _Ms_Deliver     MX      %00
                 STA     _kYieldReq
                 STAL    KFGX_YIELD_MIRROR
                 PLB
-@md_none        RTS
+                RTS
+
+; ms_console - conmouse.mod's entry.  A = 0: there are events, or ms_due has run out;
+; A = 1: a program opens the mouse.  Any D; it keeps D and DBR.
+ms_console      JSL     $000000                 ; its operand is conmouse.mod's
+                RTS
 
 ;------------------------------------------------------------------------------
 ; ms_there - the screen stays on, or comes back (src/kernel/tty/scrblank.s).
@@ -349,7 +494,14 @@ ms_soft         MX      %00
                 LDA     ms_wake
                 BEQ     @mw_none                ; somebody else's drain
                 STZ     ms_wake
-                PHD
+                LDA     ms_ready
+                BNE     @mw_user
+                LDA     ms_hasconsole
+                BEQ     @mw_none
+                LDA     #0
+                JSR     ms_console
+                BRA     @mw_none
+@mw_user        PHD
                 LDAL    KFGX_CUR_KDP
                 TCD
                 LDA     ms_selpid               ; selwakeup
@@ -490,9 +642,15 @@ ms_open         MX      %00
                 PLB
                 LDA     ms_ready
                 BNE     @mo_busy
-                STZ     ev_get
-                STZ     ev_put
+                LDA     ms_hasconsole
+                BEQ     @mo_start
+                LDA     #1
+                JSR     ms_console
+@mo_start       PHP
+                SEI
+                JSR     _Ms_Empty
                 INC     ms_ready                ; "start accepting events"
+                PLP
                 PLB
                 SEC
                 RTL
@@ -509,10 +667,23 @@ ms_close        MX      %00
                 PHB
                 PHK
                 PLB
+                PHP
+                SEI
                 STZ     ms_ready
+                JSR     _Ms_Empty
+                PLP
                 PLB
                 SEC
                 RTL
+
+; _Ms_Empty - no events, and no movement left over.  With interrupts off.
+_Ms_Empty       MX      %00
+                STZ     ev_get
+                STZ     ev_put
+                STZ     ms_dx
+                STZ     ms_dy
+                STZ     ms_due
+                RTS
 
 ; The per-byte slots.  CDF_RECORD sends every read through d_read; a write is
 ; mswrite, which refuses it.
@@ -823,22 +994,18 @@ ms_select       MX      %00
 @ml_record      PHB
                 PHK
                 PLB
-                LDX     #KSVC_CURPID
-                JSL     SYS_KCALL
-                CMP     ms_selpid
-                BEQ     @ml_none                ; recorded already
-                PHA
                 LDA     ms_selpid
                 BEQ     @ml_take
                 LDX     #KSVC_SELWAITING
                 JSL     SYS_KCALL
                 CMP     #0
                 BEQ     @ml_take                ; it no longer waits
-                PLA
                 LDA     #1                      ; SI_COLL: two of them
                 STA     ms_selcoll
                 BRA     @ml_none
-@ml_take        PLA
+@ml_take        LDY     #1
+                LDX     #KSVC_SELRECORD
+                JSL     SYS_KCALL
                 STA     ms_selpid
 @ml_none        PLB
                 LDA     #POLLOUT
@@ -869,12 +1036,19 @@ hbfail_msg      ASC     'no heartbeat task: /dev/mouse will be silent',00
 ; ms_softc.
 ms_kbank        DS      2       ; MODBANK-OK.  the kernel's bank
 ms_ready        DS      2       ; MODBANK-OK.  open: "event queue is ready"
+ms_slower       DS      2               ; MODBANK-OK.  USB_SLOWER for a card's sample, or 0
+ms_hasconsole   DS      2               ; MODBANK-OK.  ms_console is there to call
+ms_due          DS      2               ; MODBANK-OK.  ticks until it wants to be, or 0
+ms_adb          DS      2               ; MODBANK-OK.  the ADB mouse's buttons
+ms_usb          DS      2               ; MODBANK-OK.  the card's mice's
+ms_mail         DS      2               ; MODBANK-OK.  the card has a mailbox, or 0
+ms_event        DS      4               ; MODBANK-OK.  the event being taken
 ms_mb           DS      2       ; MODBANK-OK.  mouse button state
 ms_ub           DS      2       ; MODBANK-OK.  user button state
 ms_dx           DS      2       ; MODBANK-OK.  movement not yet queued
 ms_dy           DS      2       ; MODBANK-OK
 ms_wake         DS      2       ; MODBANK-OK.  ms_soft has a wakeup to do
-ms_selpid       DS      2       ; MODBANK-OK.  si_pid: who selects on it, or 0
+ms_selpid       DS      2       ; MODBANK-OK.  si_pid: the note of who selects on it, or 0
 ms_selcoll      DS      2       ; MODBANK-OK.  SI_COLL: more than one does
 ; The interrupt half's.
 ms_xb           DS      1       ; MODBANK-OK.  the sample; the two are read as words

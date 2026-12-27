@@ -1,0 +1,28 @@
+{
+ "name": "usbmouse",
+ "description": "A USB mouse on the A2FPGA card, as /dev/mouse has it: the microcontroller's events, the card's queue of them, and mouse.mod's half at the heartbeat.  MAME's card has a mouse that moves 6 seconds after the port was asked for (a2fpga.cpp, MOUSE_DOES).  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 90,
+ "command": "cardusb -s; /testbin/mouseprobe",
+ "exit_on_prompt": false,
+ "console_cols": 160,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_contains": [
+   "MPREADY",
+   "MP x=40 y=-20 down=1 up=1 other=0",
+   "MPDONE 0 failed"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "MP FAIL"
+  ]
+ }
+}

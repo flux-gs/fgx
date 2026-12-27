@@ -32,6 +32,9 @@ DESCRIPTION
           8       1: 8       to 3: 20   to 5: 40   more: 64
           9       1: 10      to 3: 25   to 5: 50   more: 80
 
+     A USB mouse, whose counts are finer, goes by the row two above,
+     but not above that of 2.
+
 SEE ALSO
      cardshow(1), workspace(1), sysctl(3), mouse(4)
 

@@ -75,7 +75,7 @@
 struct servtab {
     char se_service[NAMELEN];   /* "telnet" */
     char se_proto[8];           /* "tcp" */
-    char se_server[PATHLEN];    /* "/testbin/telnetd" */
+    char se_server[PATHLEN];    /* "/usr/libexec/telnetd" */
     long se_addr;               /* bind address, network order */
     char se_args[ARGBUF];       /* argv0 then args, each NUL-terminated */
     int  se_nargv;              /* how many strings se_args holds */

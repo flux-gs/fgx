@@ -296,13 +296,13 @@ _HBTickCount    DW      1                       ; tickCount (fire every VBL)
                 INC    |_cp_time+2,X
 @hb_cpDone
                 ; The running process's u_ru, as kern_clock.c:78-90 charges it:
-                ; a user tick to ru_utime, a system tick to ru_stime, and an
-                ; idle tick (2.11BSD's `noproc') to nobody.  _kCurPid is the
-                ; kernel-bank copy of the running pid; this body cannot read
-                ; the DP _curTask.
-                LDA    |_kCpState
-                CMP     #CP_IDLE
-                BEQ     @hb_ruDone
+                ; a user tick to ru_utime, a system tick to ru_stime, and one
+                ; while nobody runs to nobody (`if (!noproc)'), idle or not: a
+                ; frame that comes to an idle machine is not the work of the
+                ; program that ran last.  _kCurPid is the kernel-bank copy of
+                ; the running pid; this body cannot read the DP _curTask.
+                LDA    |_kNoProc
+                BNE     @hb_ruDone
                 LDA    |_kCurPid
                 AND     #$00FF
                 BEQ     @hb_ruDone              ; pid 0: no process
@@ -316,7 +316,11 @@ _HBTickCount    DW      1                       ; tickCount (fire every VBL)
                 CLC
                 ADC     #FGX_TASK_TBL_OFF
                 TAX
-                LDA    |_kCpState
+                LDA:    TCB_Cpu,X               ; `if (++p->p_cpu == 0) p->p_cpu--'
+                CMP     #255                    ;   (kern_clock.c:103): what the
+                BCS     @hb_cpuFull             ;   scheduler goes by, _SetPri
+                INC:    TCB_Cpu,X
+@hb_cpuFull     LDA    |_kCpState
                 BNE     @hb_ruSys               ; CP_USER is 0
                 INC:    TCB_Utime,X
                 BNE     @hb_ruDone
@@ -449,9 +453,16 @@ _HBTickCount    DW      1                       ; tickCount (fire every VBL)
                 ; resched request.  Model A: this never preempts kernel code;
                 ; the dispatcher honors it between syscalls.
                 ;------------------------------------------------------------
-                DEC     _kQuantum
+                LDA     _nTimerSleepers         ; a sleep that is over ends the
+                BEQ     @hb_quantum             ;   quantum: swtch wakes it
+                LDA     _kSystemTicks
+                CMP     _kTimerNext
+                LDA     _kSystemTicks+2
+                SBC     _kTimerNext+2
+                BCS     @hb_yield
+@hb_quantum     DEC     _kQuantum
                 BNE     @hb_qOK
-                LDA     #QUANTUM_TICKS
+@hb_yield       LDA     #QUANTUM_TICKS
                 STA     _kQuantum
                 LDA     #1
                 STA     _kYieldReq
@@ -789,11 +800,13 @@ _ktp057         JSL     KTTY_KC_TTYINPUT        ; slot 38
                 ; unbound line and 0 is "nothing marked" -- arming the drain on
                 ; anything else would arm it forever on the first key typed
                 ; before the lines are bound.  Test, then set.
+                LDA     #1
                 CPX     #1
                 BNE     @tii_out
-                LDA     #1
                 STA     _kTtyOutAny             ; a soft site will restart the
-@tii_out        TXA
+@tii_out        STA     _kYieldReq              ; and whoever computes lets the
+                STAL    KFGX_YIELD_MIRROR       ;   line's reader run, as @hb_kbdRingPush
+                TXA
                 RTS
 
 

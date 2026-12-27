@@ -66,6 +66,8 @@ then
 fi
 
 rm -rf /var/run/*
+# a login that was open when the machine went down has left its line to its user
+chmod 666 /dev/tty[pqrs]*
 >/etc/utmp; chmod 644 /etc/utmp
 
 cat /etc/motd >/dev/console 2>&1
@@ -78,7 +80,11 @@ cat /etc/motd >/dev/console 2>&1
 # the network: without it the system runs with no sockets.
 UFSPROBE=
 [ -f /lib/modules/ufsprobe ] && UFSPROBE=ufsprobe
-/sbin/modload bsdnet ramdisk pty klog mem fpsim mouse random cardmcu $UFSPROBE >/dev/console 2>&1
+/sbin/modload bsdnet ramdisk pty klog mem fpsim mouse conmouse random cardmcu $UFSPROBE >/dev/console 2>&1
+
+# the A2FPGA card's USB port, for its mice; see cardusb(1).  Nobody waits for it,
+# and a machine without the card says nothing
+/usr/fgx/bin/cardusb -s >/dev/null 2>&1 &
 
 # the Control Panel's RAM disk, when there is one
 /sbin/mount_prodos -o write /dev/ram0 /ram5 >/dev/null 2>&1 &&

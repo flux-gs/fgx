@@ -1,0 +1,53 @@
+MP3PLAY(1)           UNIX Programmer's Manual           MP3PLAY(1)
+
+NAME
+     mp3play - play MP3 files
+
+SYNOPSIS
+     mp3play [ -be ] [ -l _l_o_u_d_n_e_s_s ] _f_i_l_e ...
+
+DESCRIPTION
+     _M_p_3_p_l_a_y plays each _f_i_l_e, an MP3, over HDMI.  The IIgs only reads
+     it: the A2FPGA card's microcontroller decodes it, 16 bits and
+     both channels, and the card adds that to the Ensoniq's sound on
+     its way to the display.  The IIgs's own speaker and sound jack
+     do not have it.  Other programs can run meanwhile, and make
+     sounds with the Ensoniq.  A _f_i_l_e of - is the standard input.
+
+     The card keeps some of the file ahead, for when other programs
+     are busy: 4 seconds of one with 320 kbit/s, and 10 with 128.
+     It is filled with them before the sound begins, some 2 seconds,
+     and a bar shows how far that is.
+
+     The options:
+
+     -l _l_o_u_d_n_e_s_s from 0 to 100; 60 without it
+     -e          through the Ensoniq in place of HDMI: one channel, 8
+                 bits, half the file's samples a second.  A fast
+                 machine does not quite keep up with it.
+     -s n        for a program that runs this: a byte of 1 goes to
+                 file descriptor n for each fortieth of the card that
+                 is filled, and a 0 when the music begins to be heard
+     -b          do not play: decode it as for -e, as fast as that
+                 goes, and say how long it took
+
+     The card's microcontroller must have version 0.9 of FGX's
+     program, or a later one, and its FPGA one with card_sound.
+
+FILES
+     /usr/fgx/lib/shows/moonmere.mp3  half a minute of moonmere(1)'s
+                                      music
+     /dev/crypto                   the microcontroller
+
+SEE ALSO
+     ensoniqplay(1), ntpplay(1), crypto(4)
+
+BUGS
+     FGX: the sound takes most of what the microcontroller's wire
+     carries.  Much encryption at the same time, as when ssh(1) copies
+     a large file, can make holes in it.
+
+     FGX: the card decodes one file at a time.  Two of these at once
+     would each get some of the other's.
+
+                                                        MP3PLAY(1)

@@ -424,8 +424,25 @@
                 JMP     Sound_TickExec          ; slot 97
                 DFB     0
 
-                ; --- slots 98.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
-                LUP     KFAR_SLOT_COUNT-98
+                ; --- slots 98-100: the console mouse (console_mark.s) ---
+                JMP     _Far_ConMark            ; slot 98
+                DFB     0
+                JMP     _Far_ConCell            ; slot 99
+                DFB     0
+                JMP     _Far_ConSize            ; slot 100
+                DFB     0
+
+                ; --- slot 101: the scheduler's work once a second ---
+                JMP     _Schedcpu               ; slot 101
+                DFB     0
+
+                JMP     _Gfx_Arm                ; slot 102
+                DFB     0
+                JMP     _GfxScanHnd             ; slot 103
+                DFB     0
+
+                ; --- slots 104.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
+                LUP     KFAR_SLOT_COUNT-104
                 JMP     _Far_StubHalt
                 DFB     0
                 --^
@@ -1424,7 +1441,6 @@ KMem_BootFont_end EQU   *
                 PUT     fcc_rt_far.s
                 PUT     fcc_ktrap.s
                 PUT     ../../../toolchain/lib/fcc_runtime_data.s
-                PUT     kc_probe.s
                 PUT     ../../modules/common/kc_bzero.s
                 ; THE INWARD SEAM -- UFS 1.7d.  Here rather than in the core
                 ; bank because the VFSCORE import shims must be entered from C
@@ -1440,16 +1456,12 @@ KMem_BootFont_end EQU   *
                 ; (UFS 1.7d I3), which calls ufs_mountfs directly as Reno's
                 ; ufs_mountroot does rather than going through vfssw[].
                 PUT     ufs_import.s
-                PUT     dev_mount.s
-                PUT     root_mount.s
                 PUT     dev_mount.data.s
                 PUT     root_mount.data.s
-                PUT     dev_nodes.s
                 PUT     dev_nodes.data.s
                 ; sysctl(2), apple/fgx#410.  Its one leaf is securelevel, whose
                 ; variable is vfs.mod's -- so this reaches it over vfs_import.s
                 ; like everything else here does.
-                PUT     root_sysctl.s
                 PUT     root_sysctl.data.s
                 PUT     vfs_seam_entry.s
                 ; THE DESCRIPTOR LAYER -- UFS 1.7d I2b, moved out of vfs.mod.
@@ -1460,16 +1472,16 @@ KMem_BootFont_end EQU   *
                 ;
                 ; AFTER vfs_import.s because vfs_syscalls.c's `vnops` names the
                 ; shims declared there.
-                PUT     ../../kernel/vfs/vfs_file.s
                 PUT     ../../kernel/vfs/vfs_file.data.s
-                PUT     ../../kernel/vfs/vfs_syscalls.s
                 PUT     ../../kernel/vfs/vfs_syscalls.data.s
-                PUT     vfs_seam.s
                 PUT     vfs_seam.data.s
                 ; ...and its DATA segment.  Empty today -- kc_probe declares no
                 ; globals -- but fcc emits one for every TU, and leaving it out
                 ; is how the FIRST kernel-C global would silently not exist.
                 PUT     kc_probe.data.s
+                ; The code of all the C of this bank, in the order the
+                ; accelerator's cache wants (tools/order_code.py).
+                PUT     far_c.s
                 ; The C-to-kernel direction: what kernel C calls when it has to
                 ; block, wake a waiter, or die.  Inside the gate with the rest
                 ; of the payload -- nothing but kernel C reaches these.
@@ -1573,9 +1585,161 @@ _Far_ConApplyGeom MX    %00
                 JSR     Con_ApplyGeometry
                 PLB
                 RTL
-_Far_ConCardVideo MX    %00                     ; slot 94: A = 0 the IIgs's
-                JSR     Con_CardVideo           ;   video, else the card's
-                RTL                             ;   console (long writes only)
+; Slots 98-100, for conmouse.mod: Con_Mark, Con_Cell, Con_Size (console_mark.s).
+_Far_ConMark    MX      %00
+                PHB
+                PHK
+                PLB
+                JSR     Con_Mark
+                PLB
+                RTL
+_Far_ConCell    MX      %00
+                PHB
+                PHK
+                PLB
+                JSR     Con_Cell
+                PLB
+                RTL
+_Far_ConSize    MX      %00
+                PHB
+                PHK
+                PLB
+                JSR     Con_Size
+                PLB
+                RTL
+;------------------------------------------------------------------------------
+; _Gfx_Arm - slot 102: the 3200-color mode starts.  Every 4th SHR line asks for an
+; interrupt, about 50 a frame.  At every 2nd, about 80 % of a 7 MHz machine, the
+; handler falls behind the beam, palettes land on the wrong lines and the program
+; gets no time.  Clobbers A, X.
+;------------------------------------------------------------------------------
+_Gfx_Arm        MX      %00
+                SEP     #$20
+                MX      %10
+                LDX     #0
+@ga_line        LDAL    $019D00,X               ; the line's SCB
+                ORA     #$40
+                STAL    $019D00,X
+                INX
+                INX
+                INX
+                INX
+                CPX     #200
+                BCC     @ga_line
+                LDA     #$02                    ; VGCINT: scanline enable (bit 1)
+                STAL    $E0C023
+                LDA     #0
+                STAL    $E0C032                 ; clear any pending
+                REP     #$20
+                MX      %00
+                RTL
+;------------------------------------------------------------------------------
+; _GfxScanHnd - slot 103: the VGC scanline interrupt's generic-source handler.
+; Reached via the SIM generic walk: MX %11, DBR=kernel-bank, DP=0. Claims with
+; CLC+RTL (serviced), declines with SEC+RTL. On each scanline int it reloads
+; hardware palette 0 ($019E00) from GFX_PALTAB[vertcount], acks SCANINT ($C032).
+; Sequence per Apple GSFirmware/Diagnostics/DIAG.TESTS.aii.
+;------------------------------------------------------------------------------
+_GfxScanHnd     MX      %11
+                LDA     |_gfxScanArmed          ; DBR is its bank
+                BEQ     @gh_no
+                LDAL    $E0C023                 ; VGCINT
+                AND     #$20                    ; bit 5 = scanline status
+                BEQ     @gh_no                  ; some other VGC int -> decline
+                PHB
+                REP     #$30
+                MX      %00
+                LDAL    $E0C02E                 ; vertical count (V1..V8 in low byte)
+                AND     #$00FF
+                ASL
+                ASL
+                ASL
+                ASL
+                ASL                             ; *32
+                CLC
+                ADC     #$A000                  ; src low16 = GFX_PALTAB + v*32 (bank $01)
+                TAX
+                LDY     #$9E00                  ; dst = $01:9E00 (hardware palette 0)
+                LDA     #31                     ; count-1 (32 bytes)
+                MVN     $010000,$010000         ; MVNDBR-OK: the PLB below
+                PLB
+                SEP     #$20
+                MX      %10
+                LDA     #0
+                STAL    $E0C032                 ; ack: STZ SCANINT
+                SEP     #$30
+                MX      %11
+                CLC                             ; claimed
+                RTL
+@gh_no          SEC
+                RTL
+                MX      %00
+;------------------------------------------------------------------------------
+; _Far_ConCardVideo - slot 94: the display changes hands (_Scr_To, ttyv.s).
+; A = 0 a program takes it, 1 it is the console's, 2 a program has it back whose
+; console is the loaded one again.
+;
+; On a card that is a matter of what HDMI shows, and the SHR is left alone.
+; Without one the console draws over a program's picture.  So the 32 KB from
+; $01:2000, the pixels, the SCBs and the palettes, are kept in the console's
+; bank, where the alternate screen has its place (CON_ALT_CBUF, CON_RELAY and
+; what follows them: exactly as much), if the console does not use that itself.
+; A word of the SCBs that no line has says that they are there.
+;------------------------------------------------------------------------------
+SHR_KEPT        EQU     $4B50
+SHR_KEPT_AT     EQU     $9DFE-$2000+CON_ALT_CBUF
+_Far_ConCardVideo MX    %00
+                PHB
+                PHK
+                PLB
+                PHA
+                AND     #1
+                JSR     Con_CardVideo
+                PLX
+_cfp1164        LDAL    _kCardC0B0
+                BNE     @ch_out
+_cfp1165        LDAL    _gfxScanArmed           ; the scanline engine rests
+                AND     #1                      ;   while the console is shown
+                CPX     #1
+                BNE     @ch_scan
+                LDA     #0
+@ch_scan        ASL
+                SEP     #$20
+                STAL    $E0C023
+_cfp1166        LDAL    _kConsoleBank
+                STA     |_shrKeep+1             ; MVN's destination
+                STA     |_shrBack+2             ;   and its source
+                PHA                             ; for the word
+                REP     #$20
+                CPX     #1
+                BEQ     @ch_keep
+                PLB
+                BCC     @ch_out                 ; 0: it has not drawn yet
+                LDA     #SHR_KEPT
+                CMP     |SHR_KEPT_AT
+                BNE     @ch_out
+                STZ     |SHR_KEPT_AT
+                LDX     #CON_ALT_CBUF
+                LDY     #$2000
+                LDA     #$7FFF
+_shrBack        MVN     $000000,$010000
+@ch_out         PLB
+                RTL
+@ch_keep        LDA     |CON_ALT_SAVE+0
+                BNE     @ch_draw                ; vi(1)'s screen is there
+                LDX     #$2000
+                LDY     #CON_ALT_CBUF
+                LDA     #$7FFF
+_shrKeep        MVN     $010000,$000000
+                LDA     #SHR_KEPT
+                STA     |SHR_KEPT_AT            ; MVNDBR-OK: in the console's bank
+@ch_draw        PLB                             ; the byte pushed for the word
+                PHK
+                PLB
+                JSR     _Con_InitSCBs
+                JSR     _Con_InstallPalettes
+                PLB
+                RTL
 
 ;==============================================================================
 ; Far_LogState - report that the far bank is up, FROM the far bank.
@@ -1628,6 +1792,7 @@ Far_BootChime   MX      %00
                 PUT     clock.s
                 PUT     sigmask.s
                 PUT     itimer.s
+                PUT     schedcpu.s
                 PUT     kcdp.s
                 PUT     exarea.s
 
@@ -1640,6 +1805,7 @@ Far_BootChime   MX      %00
                 PUT     console/console_char.s
                 PUT     console/console_render.s
                 PUT     console/console_backend.s
+                PUT     console/console_mark.s
                 PUT     console/console_scroll.s
                 PUT     console/console_color.s
                 PUT     console/console_altscreen.s

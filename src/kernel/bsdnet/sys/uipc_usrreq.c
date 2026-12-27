@@ -499,6 +499,7 @@ unp_drop(unp, errno)
 
 	so->so_error = errno;
 	unp_disconnect(unp);
+	sorwakeup(so);		/* FGX: a datagram socket's select has to ask again */
 	if (so->so_head) {
 		so->so_pcb = (caddr_t) 0;
 		m_freem(unp->unp_addr);

@@ -51,9 +51,8 @@ instead of writing?").
   interrupted libc function's state is live. A handler that only sets a flag is
   always safe; anything more is safe only if the interrupted code cannot be
   inside libc. The contract is [userland-abi.md section 6A](userland-abi.md).
-- **Argument and environment limits.** A process sees at most 16 argv entries
-  and 16 environment entries (`LSARGV_MAX`, `src/kernel/far/loader.s`;
-  userland-abi.md section 5.2).
+- **Argument and environment limits.** Both together may take `NCARGS` = 5,120
+  bytes, four a pointer included (userland-abi.md section 4.4).
 - **Struct return by value** is not supported; nor are multi-dimensional arrays
   of structs (fcc-known-issues.md).
 - **Undeclared functions.** fcc follows K&R: an undeclared function returns

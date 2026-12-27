@@ -5125,6 +5125,115 @@ static Global *parse_fnptr_global_array(const char *name_ptr, int name_len,
                                         int is_static, int is_extern,
                                         int static_local);
 
+/* The address of a static object, plus or minus a constant, as a pointer's
+ * initializer: g_cur is at the `&' or the name.  `groups' parentheses that
+ * peel_ptr_init_prefix went into are closed after it.  At file scope and in a
+ * function alike: K&R A.7.19 speaks of "a previously declared external or
+ * static object", and A.8.7 of a "static object" wherever it is declared. */
+static void
+ptr_addr_init(Global *g, int groups)
+{
+    /* `T *p = global;` or `T *p = &global;` — a static pointer
+     * initialised to another global's address (2.11BSD sed's
+     * `struct label *labtab = ltab;`).  Record the target global;
+     * emit_globals_section emits a relocated 4-byte long pointer
+     * (multi-bank: FGX2_LONG_PTR to the target's exported label,
+     * loader-patched bank; single-bank: baked DA/DFB ^own-bank).
+     * Accepts bare array-name decay and the &-of forms. */
+    if (g_cur.kind == TOK_AMP) {
+        next_tok();
+        if (g_cur.kind != TOK_IDENT)
+            die(g_cur.line, g_cur.col,
+                "expected global name after '&' in initializer");
+    }
+    Global *tg = globals_lookup(g_cur.id_ptr, g_cur.id_len);
+    if (tg == NULL)
+        die(g_cur.line, g_cur.col,
+            "pointer initializer must name a prior global");
+    g->is_initialised  = 1;
+    g->init_global_idx = (int)(tg - g_globals);
+    tg->is_reloc_target = 1;
+    next_tok();
+    /* A CONSTANT DISPLACEMENT ON THAT ADDRESS -- `&arr[k]',
+     * `&obj.member', `arr + k' (apple/fgx#282; 2.11BSD fsck
+     * dir.c:19, `char *endpathname = &pathname[MAXPATHLEN - 2]').
+     * Only a bare `&object' or a decayed array name was accepted
+     * before, so all three died "expected ';'".
+     *
+     * K&R A.8.7 sends the question to A.7.19 -- "All the
+     * expressions in the initializer for a static object or array
+     * must be constant expressions as described in Par.A.7.19" --
+     * and A.7.19 grants exactly these: "the unary & operator may
+     * be applied to external or static objects, and to external
+     * and static arrays subscripted with a constant expression",
+     * closing with the general rule "Initializers must evaluate
+     * either to a constant or to the address of a previously
+     * declared external or static object plus or minus a
+     * constant."  A displacement is that constant.
+     *
+     * It costs nothing at run time: the target is already a
+     * relocation, and a relocation carries an addend -- the
+     * emitter writes `label+off' and the assembler folds it.  The
+     * struct-field initialiser path has packed a member offset
+     * into its relocation since telnet's `&nttyb.sg_erase'; this
+     * is the same idea for a scalar pointer, plus subscripts. */
+    {
+        int off = 0, cur_sid = tg->struct_id;
+        LocalType cur_ty = tg->type;
+        for (;;) {
+            if (g_cur.kind == TOK_DOT) {
+                next_tok();
+                if (g_cur.kind != TOK_IDENT)
+                    die(g_cur.line, g_cur.col,
+                        "pointer initializer: field name after '.'");
+                if (cur_sid < 0)
+                    die(g_cur.line, g_cur.col,
+                        "pointer initializer: '.' on a non-struct");
+                Field *mf = field_lookup_dot(cur_sid, g_cur.id_ptr,
+                                             g_cur.id_len);
+                if (mf == NULL)
+                    die(g_cur.line, g_cur.col,
+                        "pointer initializer: no such field");
+                off    += mf->byte_offset;
+                cur_ty  = mf->type;
+                cur_sid = mf->struct_id;
+                next_tok();
+                continue;
+            }
+            if (g_cur.kind == TOK_LBRACKET) {
+                int es = elem_size_for(cur_ty, cur_sid);
+                if (es == 0)
+                    die(g_cur.line, g_cur.col,
+                        "pointer initializer: subscripted operand "
+                        "is not an array or pointer");
+                next_tok();
+                off += (int)(parse_const_bin(0) * es);
+                expect(TOK_RBRACKET, "']'");
+                cur_ty = DECREF(cur_ty);
+                continue;
+            }
+            if (g_cur.kind == TOK_PLUS || g_cur.kind == TOK_MINUS) {
+                /* `g + k' is POINTER arithmetic (A.7.7): the
+                 * constant scales by the pointee, exactly as the
+                 * subscript above does -- A.7.3.1 defines E1[E2]
+                 * as *(E1+E2), so the two spellings must agree. */
+                int neg = (g_cur.kind == TOK_MINUS);
+                int es  = elem_size_for(cur_ty, cur_sid);
+                if (es == 0)
+                    break;          /* not pointer arithmetic */
+                next_tok();
+                long k = parse_const_bin(0);
+                off += (int)((neg ? -k : k) * es);
+                continue;
+            }
+            break;
+        }
+        g->init_global_off = off;
+    }
+    while (groups-- > 0)   /* close BLK()/grouping wraps */
+        expect(TOK_RPAREN, "')'");
+}
+
 void
 parse_static_local(TypeSpec t)              /* `static <type>' already consumed */
 {
@@ -5374,6 +5483,26 @@ parse_static_local(TypeSpec t)              /* `static <type>' already consumed 
         int braced = (g_cur.kind == TOK_LBRACE);
         if (braced)
             next_tok();
+        /* `static struct step *s = steps;', `static char *e = &buf[8];': an
+         * address, as at file scope.  Not an automatic variable's, which has
+         * none that is constant, and which hides a global of its name. */
+        if (ISPTR(ty)) {
+            LexPeek apk;
+            lex_peek_save(&apk);
+            int groups = peel_ptr_init_prefix();
+            int amp = g_cur.kind == TOK_AMP;
+            if (amp)
+                next_tok();
+            int found = g_cur.kind == TOK_IDENT &&
+                locals_lookup(g_cur.id_ptr, g_cur.id_len) == NULL &&
+                globals_lookup(g_cur.id_ptr, g_cur.id_len) != NULL;
+            lex_peek_restore(&apk);
+            if (found) {
+                (void)peel_ptr_init_prefix();
+                ptr_addr_init(g, groups);
+                goto scalar_done;
+            }
+        }
         int neg = 0;
         if (g_cur.kind == TOK_MINUS) { neg = 1; next_tok(); }
         if (ty == LT_DOUBLE) {
@@ -5438,9 +5567,10 @@ parse_static_local(TypeSpec t)              /* `static <type>' already consumed 
         } else {
             die(g_cur.line, g_cur.col,
                 "static-local initializer must be a constant (int/char "
-                "literal or, for char*, a string literal, or a null "
-                "pointer constant)");
+                "literal, a static object's address or a null pointer "
+                "constant for a pointer, or a string literal for char*)");
         }
+scalar_done:
         if (braced) {
             if (g_cur.kind == TOK_COMMA)
                 next_tok();
@@ -9517,7 +9647,7 @@ parse_func_decl_with_spec(TypeSpec ret_t)
             die(g_cur.line, g_cur.col, "void param must be 'void *p'");
         }
         /* B-3: `char **argv` etc. parse to a real depth-2 pointer type.
-         * main()'s argv is bound in the prologue to &args_argv[0] (a real
+         * main()'s argv is bound in the prologue to args_argv (a real
          * 4-byte char**), so argv[i] resolves via ordinary depth-2 indexing. */
         LocalType ptype = type_for_decl(pt, stars, 0);
         if (ptype == LT_STRUCT &&
@@ -9890,7 +10020,7 @@ parse_func_decl_with_spec(TypeSpec ret_t)
     /* main(int argc, char **argv) binding.  When the function being
      * compiled is named "main" and has at least one int param, bind:
      *   - first int param  -> args_argc  (init at prologue from the global)
-     *   - second ptr param -> argv       (bound to &args_argv[0] at prologue)
+     *   - second ptr param -> argv       (from args_argv, likewise)
      *   - third ptr param  -> envp       (the value of environ at prologue)
      * Outside main, all stay NULL so the bindings are no-ops. */
     g_main_argc_local = NULL;
@@ -9905,7 +10035,7 @@ parse_func_decl_with_spec(TypeSpec ret_t)
                 continue;
             }
             /* argv is a real depth-2 `char **`; recognize the second magic
-             * param so emit_func_prologue can bind it to &args_argv[0]. */
+             * param so emit_func_prologue can bind it to args_argv. */
             if (g_main_argv_local == NULL && ISPTR(p->type)) {
                 g_main_argv_local = p;
                 continue;
@@ -10077,22 +10207,14 @@ parse_func_decl_with_spec(TypeSpec ret_t)
         emit_slot_sta16(g_main_argc_local, 0);
     }
 
-    /* main(int argc, char **argv) binding: bind argv = &args_argv[0], a real
-     * 4-byte char** in the param's stack slot.  Mirrors emit_addr_of_global
-     * (A=offset, bank=PHB/PHK) but stores straight into the slot since
-     * args_argv is an asm symbol, not a Global.  argv[i] then resolves via
-     * normal B-3 char** indexing; the c_argv_get shim is gone.
-     * queue 8 (G53b): the bank rides a 16-BIT word ({0,bank} — pad byte
-     * now deterministically 0) so both halves go through the far/near-
-     * gated emit_slot_sta16 with no M8 window. */
+    /* main(int argc, char **argv) binding: argv = args_argv, a char ** that
+     * start-up has pointed at the kernel's vector on the bank-0 stack.  An asm
+     * symbol, not a Global.  argv[i] then resolves via normal B-3 char**
+     * indexing. */
     if (g_main_argv_local != NULL) {
-        ir_emitf("                LDA     #0\n");
-        emit_m8();
-        ir_emitf("                PHB\n");
-        ir_record_raw(IR_POP_A, 0, 0, NULL);
-        emit_m16();
+        ir_emitf("                LDA     args_argv+2\n");
         emit_slot_sta16(g_main_argv_local, 2);
-        ir_emitf("                LDA     #args_argv\n");
+        ir_emitf("                LDA     args_argv\n");
         emit_slot_sta16(g_main_argv_local, 0);
     }
 
@@ -11069,105 +11191,7 @@ strlit_array_done: ;
                        (g_cur.kind == TOK_AMP ||
                         (g_cur.kind == TOK_IDENT &&
                          globals_lookup(g_cur.id_ptr, g_cur.id_len) != NULL))) {
-                /* `T *p = global;` or `T *p = &global;` — a static pointer
-                 * initialised to another global's address (2.11BSD sed's
-                 * `struct label *labtab = ltab;`).  Record the target global;
-                 * emit_globals_section emits a relocated 4-byte long pointer
-                 * (multi-bank: FGX2_LONG_PTR to the target's exported label,
-                 * loader-patched bank; single-bank: baked DA/DFB ^own-bank).
-                 * Accepts bare array-name decay and the &-of forms. */
-                if (g_cur.kind == TOK_AMP) {
-                    next_tok();
-                    if (g_cur.kind != TOK_IDENT)
-                        die(g_cur.line, g_cur.col,
-                            "expected global name after '&' in initializer");
-                }
-                Global *tg = globals_lookup(g_cur.id_ptr, g_cur.id_len);
-                if (tg == NULL)
-                    die(g_cur.line, g_cur.col,
-                        "pointer initializer must name a prior global");
-                g->is_initialised  = 1;
-                g->init_global_idx = (int)(tg - g_globals);
-                tg->is_reloc_target = 1;
-                next_tok();
-                /* A CONSTANT DISPLACEMENT ON THAT ADDRESS -- `&arr[k]',
-                 * `&obj.member', `arr + k' (apple/fgx#282; 2.11BSD fsck
-                 * dir.c:19, `char *endpathname = &pathname[MAXPATHLEN - 2]').
-                 * Only a bare `&object' or a decayed array name was accepted
-                 * before, so all three died "expected ';'".
-                 *
-                 * K&R A.8.7 sends the question to A.7.19 -- "All the
-                 * expressions in the initializer for a static object or array
-                 * must be constant expressions as described in Par.A.7.19" --
-                 * and A.7.19 grants exactly these: "the unary & operator may
-                 * be applied to external or static objects, and to external
-                 * and static arrays subscripted with a constant expression",
-                 * closing with the general rule "Initializers must evaluate
-                 * either to a constant or to the address of a previously
-                 * declared external or static object plus or minus a
-                 * constant."  A displacement is that constant.
-                 *
-                 * It costs nothing at run time: the target is already a
-                 * relocation, and a relocation carries an addend -- the
-                 * emitter writes `label+off' and the assembler folds it.  The
-                 * struct-field initialiser path has packed a member offset
-                 * into its relocation since telnet's `&nttyb.sg_erase'; this
-                 * is the same idea for a scalar pointer, plus subscripts. */
-                {
-                    int off = 0, cur_sid = tg->struct_id;
-                    LocalType cur_ty = tg->type;
-                    for (;;) {
-                        if (g_cur.kind == TOK_DOT) {
-                            next_tok();
-                            if (g_cur.kind != TOK_IDENT)
-                                die(g_cur.line, g_cur.col,
-                                    "pointer initializer: field name after '.'");
-                            if (cur_sid < 0)
-                                die(g_cur.line, g_cur.col,
-                                    "pointer initializer: '.' on a non-struct");
-                            Field *mf = field_lookup_dot(cur_sid, g_cur.id_ptr,
-                                                         g_cur.id_len);
-                            if (mf == NULL)
-                                die(g_cur.line, g_cur.col,
-                                    "pointer initializer: no such field");
-                            off    += mf->byte_offset;
-                            cur_ty  = mf->type;
-                            cur_sid = mf->struct_id;
-                            next_tok();
-                            continue;
-                        }
-                        if (g_cur.kind == TOK_LBRACKET) {
-                            int es = elem_size_for(cur_ty, cur_sid);
-                            if (es == 0)
-                                die(g_cur.line, g_cur.col,
-                                    "pointer initializer: subscripted operand "
-                                    "is not an array or pointer");
-                            next_tok();
-                            off += (int)(parse_const_bin(0) * es);
-                            expect(TOK_RBRACKET, "']'");
-                            cur_ty = DECREF(cur_ty);
-                            continue;
-                        }
-                        if (g_cur.kind == TOK_PLUS || g_cur.kind == TOK_MINUS) {
-                            /* `g + k' is POINTER arithmetic (A.7.7): the
-                             * constant scales by the pointee, exactly as the
-                             * subscript above does -- A.7.3.1 defines E1[E2]
-                             * as *(E1+E2), so the two spellings must agree. */
-                            int neg = (g_cur.kind == TOK_MINUS);
-                            int es  = elem_size_for(cur_ty, cur_sid);
-                            if (es == 0)
-                                break;          /* not pointer arithmetic */
-                            next_tok();
-                            long k = parse_const_bin(0);
-                            off += (int)((neg ? -k : k) * es);
-                            continue;
-                        }
-                        break;
-                    }
-                    g->init_global_off = off;
-                }
-                while (ptr_init_groups-- > 0)   /* close BLK()/grouping wraps */
-                    expect(TOK_RPAREN, "')'");
+                ptr_addr_init(g, ptr_init_groups);
             } else if (decl_type == LT_FLOAT) {
                 unsigned int bits = parse_float_init_bits();
                 g->is_initialised = 1;

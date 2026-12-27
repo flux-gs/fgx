@@ -35,7 +35,7 @@ DESCRIPTION
      at all, means every address.  Upstream has no host part and
      always binds the wildcard, and so does the shipped file:
 
-           telnet  stream tcp nowait root /testbin/telnetd telnetd -i
+           telnet  stream tcp nowait root /usr/libexec/telnetd telnetd -i
 
      That one line answers the network when an Ethernet card is
      fitted and `telnet localhost' whether or not one is.  A host is

@@ -99,6 +99,7 @@ int   alarm(int sec);
  * control landed; only the prototype was missing, so every caller reached it
  * through K&R's implicit int and no header ever said it existed. */
 int   setpgid(int pid, int pgid);
+int   setpgrp(int pid, int pgrp);       /* 2.11BSD's; a pgrp of 0 is no group */
 int   fork(void);
 int   vfork(void);
 int   execload(void);                      /* FGX: the next exec only loads */

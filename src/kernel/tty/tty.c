@@ -87,7 +87,7 @@ extern int kc_sleepi();
 
 /* selwakeup and gsignal, as this bank reaches them.  kc_sys.s. */
 extern void kc_selwakeup();
-extern int kc_selwaiting(), kc_curpid();
+extern int kc_selwaiting(), kc_selrecord();
 extern void kc_gsignal();
 
 /* kc_wakeup and ttyoutput are used before their definition/declaration would
@@ -702,8 +702,9 @@ ttyunblock(tp)
  * no FGX ioctl route sets -- and is carried so the increment that adds it finds
  * the wiring here.
  *
- * t_rsel AND t_wsel HOLD A PID where upstream holds a `struct proc *': the
- * selector ttyselect recorded, which kc_selwakeup names to the core.
+ * t_rsel AND t_wsel HOLD A NOTE where upstream holds a `struct proc *': whose
+ * select asked, and for which descriptor, as ttyselect got it from
+ * kc_selrecord.  kc_selwakeup hands it to the core.
  */
 void
 ttwakeup(tp)
@@ -1257,18 +1258,10 @@ ttnread(tp)
  * ttyowake wakes on, so a writer is admitted while the line is still draining
  * and the device keeps feeding instead of stalling between writes.
  *
- * FGX DIVERGENCE: THERE IS NO REGISTRATION.  Upstream's two arms record the
- * selecting proc in `t_rsel'/`t_wsel' and mark TS_RCOLL/TS_WCOLL when one is
- * already recorded (tty.c:619-620 and :628-629).  FGX's select(2) registers on
- * nothing, so there is no proc to name and nothing to collide; the arms are
- * dropped rather than written as stores nobody reads.
- *
- * THAT COSTS NOTHING BUT A TARGETED WAKE, because the registration never
- * carried readiness in the first place: BSD's select is a poll-and-retry loop
- * (`select1', sys_generic.c:323) that calls this routine again after every
- * wake, so the answer always comes from the tests above and never from a
- * recorded proc.  See the note in ttwakeup, and docs/history/plans/tty-kernel-bank.md, for
- * why the wake side is unconditional to match.
+ * WHAT IS RECORDED CARRIES THE ANSWER "NOTHING TO READ", where upstream's only
+ * says whom to wake: while t_rsel holds its note a select does not ask here again
+ * (sched.s _Sel_Record).  So whatever makes a line readable has to end in
+ * ttwakeup, and a change of modes does (ttioctl, TIOCSETN).
  */
 int
 ttyselect(tp, rw)
@@ -1288,7 +1281,7 @@ ttyselect(tp, rw)
         if (kc_selwaiting((int)tp->t_rsel))
             tp->t_state |= TS_RCOLL;
         else
-            tp->t_rsel = (struct proc *)kc_curpid();
+            tp->t_rsel = (struct proc *)kc_selrecord(1);
         break;
 
     case FWRITE:
@@ -1297,7 +1290,7 @@ ttyselect(tp, rw)
         if (kc_selwaiting((int)tp->t_wsel))
             tp->t_state |= TS_WCOLL;
         else
-            tp->t_wsel = (struct proc *)kc_curpid();
+            tp->t_wsel = (struct proc *)kc_selrecord(0);
         break;
     }
     splx(s);
@@ -1617,8 +1610,10 @@ ttioctl(tp, com, data, flag)
             } else {
                 tp->t_flags |= PENDIN;
                 newflags |= PENDIN;
-                ttwakeup(tp);
             }
+            /* FGX: upstream's only after `else'.  Without it a select goes on
+             * passing over a line whose unfinished input can be read now. */
+            ttwakeup(tp);
         }
         tp->t_flags = newflags;
         if (tp->t_flags&RAW) {

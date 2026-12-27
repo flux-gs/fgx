@@ -9,10 +9,13 @@
  * and while this runs it is not one.
  *
  * UART1 at 2,000,000 8N1: GPIO11 out to FPGA pin 70, GPIO13 in from pin 69.
- * No operating system: the UART's interrupt fills a ring, the main loop takes
- * frames out of it and answers, and a timer says "I am here".  When a new program
+ * No operating system: the UART's interrupt fills a ring and empties another, the
+ * main loop takes frames out of the one and puts answers in the other, and a timer
+ * says "I am here".  Sound for HDMI goes from the interrupt that asks for it into
+ * the wire, whatever the main loop is at.  When a new program
  * for the card is ordered, core/update.c has the main loop for a minute or two.
  */
+#include "bflb_core.h"
 #include "bflb_gpio.h"
 #include "bflb_irq.h"
 #include "bflb_mtimer.h"
@@ -23,6 +26,22 @@
 
 #include "cardlink.h"
 #include "cardmcu.h"
+#ifdef CARDMCU_RADIO            /* the radio in place of things and of MP3 */
+#include "radio_io.h"
+#define NAME            "BL616 cardmcu 0.13 radio"
+#define MP3_BLOCK       256
+#define mp3_block(to)   ((void)(to), 0)
+#define mp3_begins()    0
+#define mp3_heard(how)  ((void)(how))
+#define idle()          radio_work()
+#else
+#include "phys.h"
+#include "mp3.h"
+#include "usb.h"
+#include "usb_io.h"
+#define NAME            "BL616 cardmcu 0.22"
+#define idle()          (void)(phys_work(), mp3_work(), usb_io_work(), tell())
+#endif
 #include "update_io.h"
 
 /*
@@ -43,39 +62,151 @@ static struct bflb_device_s *uart, *timer;
 static volatile uint8_t ring[RING];
 static volatile uint32_t ring_in, ring_out;
 
-/* The answer and the event must not be mixed on the wire. */
-static volatile bool answering, event_due;
+/* What goes out: only whole answers, events and blocks are put in. */
+#define SENDING         8192            /* a power of 2 */
+static uint8_t sending[SENDING];
+static volatile uint32_t sending_in, sending_out;
+
+/* Blocks of sound the card has asked for; when it last did, or was sent one unasked. */
+static volatile uint32_t wanted, wanted_ms;
+static uint32_t unasked;
 static uint8_t here[CARDLINK_EVENT];
 
 static struct cardmcu mcu;
 static struct update up;
 static struct cardlink_rx rx;
+static uint8_t block[1 + MP3_BLOCK] = { CARDLINK_SOUND };
 static uint8_t resp[CARDMCU_MAXPAYLOAD], out[CARDLINK_MAXFRAME];
 
+/* All of it or, if there is no room, nothing and 0.  With interrupts off. */
+ATTR_TCM_SECTION static int
+queue(const uint8_t *p, size_t n)
+{
+        uint32_t at = sending_in;
+
+        if (SENDING - (at - sending_out) < n)
+                return 0;
+        for (; n > 0; n--)
+                sending[at++ % SENDING] = *p++;
+        sending_in = at;
+        bflb_uart_txint_mask(uart, false);
+        return 1;
+}
+
 static void
+send(const uint8_t *p, size_t n)
+{
+        uintptr_t flags;
+        int done;
+
+        do {
+                flags = bflb_irq_save();
+                done = queue(p, n);
+                bflb_irq_restore(flags);
+        } while (!done);
+}
+
+/* With interrupts off: one of the blocks asked for.  No more at once, for they take
+ * time, and the line fills the 32 bytes that the UART has for it in 0.16 ms.  Once it is
+ * on its way the sender's interrupt comes for the next. */
+ATTR_TCM_SECTION static void
+sound(void)
+{
+        if (wanted > 0 && SENDING - (sending_in - sending_out) >= sizeof block &&
+            mp3_block(block + 1)) {
+                queue(block, sizeof block);
+                wanted--;
+        }
+}
+
+/* What the card sends: 1 if it is for the main loop.  There are never more than 15
+ * blocks to come. */
+ATTR_TCM_SECTION static int
+taken(uint8_t c, uint32_t now)
+{
+        static struct cardlink_sift sift;
+
+        if (cardlink_sift(&sift, c, now))
+                return 1;
+        if (wanted < 15)
+                wanted++;
+        wanted_ms = now;
+        unasked = 0;
+        mp3_heard(1);
+        return 0;
+}
+
+/*
+ * The first block goes unasked, and then the card asks.  If it never does, its FPGA
+ * has no program for sound.
+ *
+ * The card counts what it has asked for and not got, and asks for no more than it has room
+ * for with those.  Whenever a byte of its asking is lost, it waits for that block for as
+ * long as others come, and asks for one less at a time from then on; after nine or ten
+ * it runs dry with every request, and most of the sound is silence.  It asks every 1.5 ms,
+ * and only a request can keep it from that, 9 ms, in which it uses up six blocks.  So when
+ * it has not asked for LOST milliseconds it gets one all the same, which it takes for one
+ * of those that it waits for.
+ *
+ * And what is wanted waits here when there was no sound at the time: then nobody's
+ * interrupt comes to send it.
+ */
+#define LOST            4
+
+ATTR_TCM_SECTION static void
+begin_sound(void)
+{
+        static uint32_t given_ms;
+        uint32_t now;
+        /* The clock too: an interrupt after it was read would be later than now. */
+        uintptr_t flags = bflb_irq_save();
+
+        now = (uint32_t)bflb_mtimer_get_time_ms();
+        if (now - wanted_ms >= 100) {
+                if (mp3_begins()) {
+                        wanted = 1;             /* the card has forgotten the others */
+                        wanted_ms = now;
+                        if (++unasked > 5)
+                                mp3_heard(2);
+                        sound();
+                }
+        } else if (sending_out == sending_in) {
+                if (wanted == 0 && now - wanted_ms >= LOST && now - given_ms >= LOST) {
+                        wanted = 1;
+                        given_ms = now;
+                }
+                sound();
+        }
+        bflb_irq_restore(flags);
+}
+
+ATTR_TCM_SECTION static void
 uart_isr(int irq, void *arg)
 {
         uint32_t why = bflb_uart_get_intstatus(uart);
+        uint32_t now = (uint32_t)bflb_mtimer_get_time_ms();
         int c;
 
         (void)irq;
         (void)arg;
         while (bflb_uart_rxavailable(uart)) {
                 c = bflb_uart_getchar(uart);
-                if (c >= 0 && ring_in - ring_out < RING) {
+                if (c >= 0 && taken((uint8_t)c, now) && ring_in - ring_out < RING) {
                         ring[ring_in % RING] = (uint8_t)c;
                         ring_in++;
                 }
         }
         if (why & UART_INTSTS_RTO)
                 bflb_uart_int_clear(uart, UART_INTCLR_RTO);
+        sound();
+        while (sending_out != sending_in && bflb_uart_txready(uart))
+                bflb_uart_putchar(uart, sending[sending_out++ % SENDING]);
+        if (sending_out == sending_in)
+                bflb_uart_txint_mask(uart, true);
 }
 
-/*
- * From the interrupt, so that the card sees us through a long PBKDF2.  Ten
- * bytes fit the transmitter's FIFO, which is empty unless we are answering.
- */
-static void
+/* From the interrupt, so that the card sees us through a long PBKDF2. */
+ATTR_TCM_SECTION static void
 timer_isr(int irq, void *arg)
 {
         (void)irq;
@@ -83,10 +214,7 @@ timer_isr(int irq, void *arg)
         if (!bflb_timer_get_compint_status(timer, TIMER_COMP_ID_0))
                 return;
         bflb_timer_compint_clear(timer, TIMER_COMP_ID_0);
-        if (answering)
-                event_due = true;
-        else
-                bflb_uart_put(uart, here, sizeof here);
+        queue(here, sizeof here);
 }
 
 static int
@@ -142,6 +270,20 @@ timer_start(void)
         bflb_timer_start(timer);
 }
 
+#ifndef CARDMCU_RADIO
+/* What the mice do goes to the card by itself. */
+static void
+tell(void)
+{
+        uint8_t what[7], ev[CARDLINK_EVENT];
+
+        if (usb_event(what, (uint32_t)bflb_mtimer_get_time_ms())) {
+                cardlink_event(ev, CARDLINK_EV_MOUSE, what);
+                send(ev, sizeof ev);
+        }
+}
+#endif
+
 static void
 serve(const uint8_t *req, size_t len)
 {
@@ -150,13 +292,7 @@ serve(const uint8_t *req, size_t len)
         if (n == 0)
                 return;
         n = cardlink_frame(out, sizeof out, resp, n);
-        answering = true;
-        bflb_uart_put(uart, out, n);
-        if (event_due) {
-                event_due = false;
-                bflb_uart_put(uart, here, sizeof here);
-        }
-        answering = false;
+        send(out, n);
 }
 
 int
@@ -168,17 +304,32 @@ main(void)
         int got;
 
         board_init();
-        cardmcu_init(&mcu, "BL616 cardmcu 0.5", trng, NULL, MAX_ROUNDS);
+        cardmcu_init(&mcu, NAME, trng, NULL, MAX_ROUNDS);
         update_io_start();
         update_init(&up, &update_io);
         mcu.up = &up;
+#ifdef CARDMCU_RADIO
+        radio_init(&radio_io);
+        mcu.radio = radio_request;
+#else
+        mcu.phys = phys_request;
+        mcu.mp3 = mp3_request;
+        usb_init(usb_io_start);
+        mcu.usb = usb_request;
+#endif
         cardlink_rx_init(&rx, 0);
         cardlink_event(here, CARDLINK_EV_HERE, none);
         uart_start();
         timer_start();
 
         for (;;) {
-                if (update_run(&up)) {  /* what the dead FPGA sent was noise */
+#ifdef CARDMCU_RADIO
+                if (up.waiting)          /* it is about to begin */
+                        radio_io.set(RADIO_OFF);
+#endif
+                /* An update can stop the interrupts: not before all has gone. */
+                if (sending_out == sending_in && update_run(&up)) {
+                        /* what the dead FPGA sent was noise */
                         ring_out = ring_in;
                         cardlink_rx_init(&rx, 0);
                 }
@@ -194,5 +345,8 @@ main(void)
                         for (got = cardlink_rx_idle(&rx); got;
                             got = cardlink_rx_next(&rx))
                                 serve(rx.data, rx.len);
+                else if (rx.n == 0)
+                        idle();                 /* the answer has gone */
+                begin_sound();
         }
 }

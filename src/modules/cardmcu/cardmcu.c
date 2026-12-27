@@ -27,6 +27,7 @@
 #include <crypto/cryptodev.h>
 
 /* The mailbox's status, $C0B5, and what is written there. */
+#define CM_ANSWER	0x80		/* a byte of the answer is there */
 #define CM_HERE		0x40		/* the far end says it is there */
 #define CM_WORKING	0x20		/* a request is out */
 #define CM_ERROR	0x10		/* and will not be answered */
@@ -55,6 +56,7 @@
 
 #define CM_SMALL	256		/* worth looking out for, not a switch */
 #define CM_LOOKS	200
+#define CM_WIRE		800		/* some 10 ms: a whole request on the wire */
 #define CM_TRIES	8
 #define CM_WAIT		24		/* ticks: 0.3 s, the wire and a tick */
 #define CM_QUIET	25		/* a late answer comes to nothing in this */
@@ -66,6 +68,7 @@ extern int	cm_stat();		/* cardmcu.s */
 extern void	cm_cmd();
 extern void	cm_out();
 extern int	cm_in();
+extern int	cm_getc();
 extern void	cm_copy();
 extern long	cm_now();
 extern void	cm_yield();
@@ -84,11 +87,21 @@ static int	cm_away;		/* it is not there */
 static long	cm_since;		/*   since when */
 static int	cm_n;			/* bytes of data at cm_buf + 2 */
 
+/*
+ * A request that was sent for later (CO_LATER) stays in cm_buf until its answer has come,
+ * for it may have to go again.  Whoever locks the card next takes the answer in first.
+ */
+static int	cm_ln;			/* its length, or 0 */
+static u_char	cm_late[36];		/* the last such answer: its number, status, data */
+static int	cm_lan, cm_le;		/*   how much data, and the errno */
+
 static u_char	cm_hdr[26];		/* a request's first bytes, its number first */
 static int	cm_hn;
 static caddr_t	cm_segp[6];		/* and the rest, wherever they are */
 static u_int	cm_segn[6];
 static int	cm_ns;
+
+static void	cm_settle();
 
 static int
 cm_lock(quiet)
@@ -103,6 +116,8 @@ int quiet;
 	}
 	cm_busy = 1;
 	cm_ns = 0;
+	if (cm_ln)
+		cm_settle();
 	return 0;
 }
 
@@ -127,21 +142,25 @@ u_int n;
 	cm_segn[cm_ns++] = n;
 }
 
-/*
- * Send the n bytes in cm_buf with their check, and read the answer over them.
- * Its length, or 0 if there was none.
- */
-static int
-cm_talk(n)
+/* Send the n bytes in cm_buf with their check. */
+static void
+cm_send(n)
 int n;
 {
-	long t;
-	int s, looks;
-
-	looks = n < CM_SMALL ? CM_LOOKS : 0;
 	cm_cmd(CM_DROP);
 	cm_out(n);
 	cm_cmd(CM_SEND);
+}
+
+/* 1 when there is an answer.  It is looked out for so many times before anybody else
+ * has a turn. */
+static int
+cm_wait(looks)
+int looks;
+{
+	long t;
+	int s;
+
 	while (looks-- > 0 && cm_stat() & CM_WORKING)
 		;
 	t = cm_now();
@@ -150,7 +169,7 @@ int n;
 			return 0;
 		cm_yield();
 	}
-	return s & CM_ERROR ? 0 : cm_in();
+	return !(s & CM_ERROR);
 }
 
 /*
@@ -199,7 +218,8 @@ int quiet;
 			cm_copy((caddr_t)&cm_buf[n], cm_segp[i], cm_segn[i]);
 			n += cm_segn[i];
 		}
-		n = cm_talk(n);
+		cm_send(n);
+		n = cm_wait(n < CM_SMALL ? CM_LOOKS : 0) ? cm_in() : 0;
 		if (n >= 4 && cm_crc == 0 && cm_buf[0] == cm_hdr[0]) {
 			cm_deaf = 0;
 			cm_n = n - 4;
@@ -214,10 +234,58 @@ int quiet;
 			cm_deaf = 1;
 			return ENXIO;
 		}
-		t = cm_now();			/* cm_talk drops it, if it comes */
+		t = cm_now();			/* cm_send drops it, if it comes */
 		while (cm_now() - t < CM_QUIET)
 			cm_yield();
 	}
+}
+
+/* An answer to cm_late, if it is good, and not to cm_buf, where the request is.  They are
+ * a dozen bytes, so the check goes a bit at a time. */
+static int
+cm_short()
+{
+	u_int crc;
+	int n, i;
+
+	crc = cm_crc;
+	for (n = 0; n < sizeof cm_late && cm_stat() & CM_ANSWER; n++) {
+		crc ^= cm_late[n] = cm_getc();
+		for (i = 0; i < 8; i++)
+			crc = crc & 1 ? crc >> 1 ^ 0xA001 : crc >> 1;
+	}
+	return n >= 4 && crc == 0 && cm_late[0] == cm_buf[0] ? n : 0;
+}
+
+/*
+ * Take in the answer to what was sent for later, with the card ours; or send it again.
+ * There is little left to wait for, and a turn that is given away then is a long one.
+ */
+static void
+cm_settle()
+{
+	int n, tries;
+	long t;
+
+	n = cm_wait(CM_WIRE) ? cm_short() : 0;
+	cm_lan = 0;
+	for (tries = CM_TRIES; n == 0; ) {
+		cm_le = ENXIO;
+		if (--tries == 0)
+			break;
+		t = cm_now();
+		while (cm_now() - t < CM_QUIET)
+			cm_yield();
+		if (cm_here(1) != 0)
+			break;
+		cm_send(cm_ln);
+		n = cm_wait(0) ? cm_short() : 0;
+	}
+	if (n) {
+		cm_le = cm_late[1] == 0 ? 0 : EINVAL;
+		cm_lan = cm_le == 0 ? n - 4 : 0;
+	}
+	cm_ln = 0;
 }
 
 /* CIOCCRYPT: cryptodev_op. */
@@ -446,16 +514,39 @@ static int
 cm_card(c)
 struct card_op *c;
 {
-	int e;
+	int e, op, n;
 
-	if (kc_curuid() != 0)
+	op = c->co_op & ~CO_LATER;
+	/* The world of things, MP3 and the radio ($A0 to $BF) harm nobody but who else uses
+	 * them. */
+	if (op != CO_ABOUT && (op & ~0x1F) != CO_WORLD && kc_curuid() != 0)
 		return EPERM;
-	if ((c->co_op != CO_ABOUT && (c->co_op & ~0x0F) != CO_INFO) ||
-	    c->co_len > CM_MAX - 4)
+	if ((op != CO_ABOUT && (op & ~0x0F) != CO_INFO && (op & ~0x1F) != CO_WORLD) ||
+	    (op != c->co_op && op != CO_MP3MORE) || c->co_len > CM_MAX - 4)
 		return EINVAL;
 	if ((e = cm_lock(0)) != 0)
 		return e;
-	cm_hdr[1] = c->co_op;
+	e = cm_le;
+	n = cm_lan;
+	cm_le = cm_lan = 0;
+	if (op != c->co_op) {			/* the last one's answer, and this one goes */
+		if (e == 0 && n > c->co_max)
+			e = EINVAL;
+		if (e == 0)
+			e = cm_here(0);
+		if (e == 0) {
+			cm_copy(c->co_ans, (caddr_t)&cm_late[2], n);
+			c->co_max = n;
+			cm_buf[0] = ++cm_hdr[0];
+			cm_buf[1] = op;
+			cm_copy((caddr_t)&cm_buf[2], c->co_arg, c->co_len);
+			cm_ln = c->co_len + 2;
+			cm_send(cm_ln);
+		}
+		cm_unlock();
+		return e;
+	}
+	cm_hdr[1] = op;
 	cm_hn = 2;
 	cm_seg(c->co_arg, c->co_len);
 	if ((e = cm_ask(0)) == 0 && cm_n > c->co_max)

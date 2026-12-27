@@ -472,6 +472,17 @@ member_stem(const char *path)
     return lex_intern_ident(b, n);
 }
 
+/* K&R A.11.1: "objects, functions, typedef names, and enum constants" are one
+ * name space, so within one scope a name is an object or a function. */
+static void
+die_object_and_function(const char *name, int name_len, int line, int col)
+{
+    char msg[120];
+    snprintf(msg, sizeof msg, "'%.*s' is declared as an object and as a function",
+             name_len, name);
+    die(line, col, msg);
+}
+
 Global *
 globals_declare(const char *name, int name_len, LocalType type,
                 int n_elems, int line, int col, int is_extern_decl)
@@ -509,6 +520,10 @@ globals_declare(const char *name, int name_len, LocalType type,
         if (is_extern_decl && !g->is_extern)
             return g;     /* extern re-decl after definition: keep storage */
     } else {
+        /* A function known from the --sigs sidecar alone is another file's. */
+        int fi = funcs_lookup(name, name_len);
+        if (fi >= 0 && !g_funcs[fi].is_from_sigs)
+            die_object_and_function(name, name_len, line, col);
         FCC_GROW(g_globals, g_n_globals, g_globals_cap, Global);
         g = &g_globals[g_n_globals++];
         g->name = lex_intern_ident(name, name_len);
@@ -681,6 +696,8 @@ funcs_declare(const char *name, int name_len, int n_params,
             return i;
         }
     }
+    if (globals_lookup(name, name_len) != NULL)
+        die_object_and_function(name, name_len, line, col);
     FCC_GROW(g_funcs, g_n_funcs, g_funcs_cap, Func);
     g_funcs[g_n_funcs].name = lex_intern_ident(name, name_len);
     g_funcs[g_n_funcs].n_params = n_params;

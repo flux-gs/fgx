@@ -1,0 +1,32 @@
+{
+ "name": "diskfull",
+ "description": "A WRITE THAT FILLS THE DISK SAYS SO, also when the first part of it still fitted: write(2) fails with ENOSPC, as 2.11BSD's and Reno's do, so that cp(1) does not print the errno of something before it.  The disk is good afterwards.",
+ "timeout_s": 90,
+ "command": "sh",
+ "extra_hards": [
+  "disk/ufsscratch.fs"
+ ],
+ "expect": {
+  "screen_contains": [
+   "/mnt/a: No space left on device",
+   "RC=1",
+   "DONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "No such file",
+   "UNREF",
+   "BAD",
+   "DUP",
+   "INCONSISTENCY",
+   "MISSING"
+  ]
+ },
+ "post_commands": [
+  "mkfs -s 100 /dev/sd1 && mount /dev/sd1 /mnt; cp /bin/tcsh /mnt/a; echo RC=$?",
+  "umount /mnt; fsck -f -n /dev/rsd1; echo DO''NE"
+ ],
+ "post_gap_frames": 900,
+ "exit_on_prompt": false
+}

@@ -1,0 +1,30 @@
+{
+ "name": "tumble",
+ "description": "tumble(1), THE CARD'S MICROCONTROLLER WORKS OUT WHAT FALLS: A CRANE, A TOWER OF CRATES AND A BRIDGE.  Runs for 22 seconds, says how many pictures it showed, and gives the console back.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 110,
+ "command": "tumble -d -v -t 22; S=OK; echo TU $S",
+ "console_cols": 160,
+ "png_snaps": {
+  "early": 1900,
+  "late": 2700
+ },
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "no A2FPGA",
+   "too old",
+   "is not what",
+   "microcontroller"
+  ],
+  "card_screen_min": 1
+ }
+}

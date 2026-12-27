@@ -51,7 +51,7 @@ CRT0_DYN = os.path.join(LIB, "crt0_dyn.s")
 # Every file link_once and Merlin32 write in a link directory -- any segment
 # number, since a link that packs more segments than fgx_ld accepts writes them
 # before the refusal, and the rerun has to clear them.
-OUTPUT = re.compile(r"^(?:(?:seg\d+|seg\d+_rt|rt|inits|dyn\.data|prog\.data|imports_layout|"
+OUTPUT = re.compile(r"^(?:(?:seg\d+|seg\d+_rt|rt|inits|dyn\.data|prog\.data|zero\.data|imports_layout|"
                     r"dataptr_mac|seg1_layout|pack_rt|repack|repack_rt|rt_data|m\d+|\w+_reach)(?:\.s|\.link\.s|_Output\.txt)?|"
                     r"dyn\.json|shift|move|prog\.bin|error_output\.txt|_FileInformation\.txt)$")
 
@@ -227,6 +227,26 @@ def read(p):
     return open(p, errors="replace").read().split("\n")
 
 
+DS_ROW = re.compile(r"^(\w+)\s+DS\s+(\d+)\s*$")
+
+
+def split_zero(rows, least=32):
+    """(rows, zero rows): the arrays of `least' bytes or more that a program starts
+    with empty, taken out to stand last in the data segment, where fgx_ld turns
+    them into bss: bytes the loader clears and the file does not have.  A row
+    right after a bare label stays, since the label may be its name too."""
+    keep, zero = [], []
+    for r in rows:
+        m = DS_ROW.match(r)
+        prev = keep[-1].split(";")[0].rstrip() if keep else ""
+        if (m and int(m[2]) >= least
+                and not re.match(r"^[\w:\]@]+$", prev)):
+            zero.append(r)
+        else:
+            keep.append(r)
+    return keep, zero
+
+
 def link_data(d, data_rows, libs, shift, shadowed, gen):
     """Segment 1 in d with the libraries' data EQUs `shift' below their
     prebound addresses, and the layout files every code segment PUTs.
@@ -243,8 +263,11 @@ def link_data(d, data_rows, libs, shift, shadowed, gen):
         for n, (a, _sz) in sorted(libs.data.items()):
             if n not in shadowed:
                 f.write("%-18s EQU    $%04X\n" % (n, a - shift))
+    data_rows, zero = split_zero(data_rows)
     with open(os.path.join(d, "prog.data.s"), "w") as f:
         f.write("\n".join(data_rows) + "\n")
+    with open(os.path.join(d, "zero.data.s"), "w") as f:
+        f.write("\n".join(zero) + "\n")
     # The 256-byte pad keeps every data label at $0100 or above, as every
     # program's data segment does, so no data operand is direct-page.
     seg1 = fgx_libso.run_merlin(d, fgx_libso.write_link(
@@ -252,7 +275,7 @@ def link_data(d, data_rows, libs, shift, shadowed, gen):
         [fgx_libso.MACROS, "dataptr_mac.s", "imports_layout.s",
          fgx_libso.runtime_data(d, set(libs.data)),
          os.path.join(LIB, "crt0_lib_data.s"),
-         "prog.data.s", "dyn.data.s"],
+         "prog.data.s", "dyn.data.s", "zero.data.s"],
         pad=256))
     if seg1 is None:
         die("the data segment is over 64 KB")
@@ -523,7 +546,7 @@ def link_code(d, code, libs, frames=None, extra=(), stack_pad=None, offsets=True
                             "kind": "CODE", "bss": 0},
                            **({} if offs0 is None else {"offsets": offs0})),
                       {"bin": "seg1", "listing": "seg1_Output.txt",
-                       "kind": "DATA", "bss": 0}] + extra_segs}
+                       "kind": "DATA", "bss": "tail"}] + extra_segs}
     if frames:
         m["stack_frames"] = [os.path.relpath(os.path.realpath(f), os.path.realpath(d))
                              for f in frames]
@@ -836,6 +859,12 @@ def self_test():
     assert fit_error("t", 0xF6A3 - 296, 0xF6A3, 0, 0xF6A3, 294) is None
     assert fit_error("t", 0xF000, 0xF6A3, 0x700, 0xF6A3, 294) is not None
     assert ld_work_size() == 294, ld_work_size()
+    # Empty arrays go last; a small one, one with a second name and one with bytes stay.
+    keep, zero = split_zero(["a               DS      2", "big             DS      64",
+                             "name", "named           DS      64", "s               HEX     00",
+                             "                FGX2_EXPORT x", "x               DS      32"])
+    assert zero == ["big             DS      64", "x               DS      32"], zero
+    assert len(keep) == 5 and keep[2] == "named           DS      64", keep
     print("fgx_dyn: self-test OK")
 
 

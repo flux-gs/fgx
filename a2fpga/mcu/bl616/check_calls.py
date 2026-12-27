@@ -53,6 +53,29 @@ def check(dis):
                     bad.append(f"{f} uses {n}")
                 if BELOW.match(n) and not SDK.match(f):
                     bad.append(f"{f} uses {n}")
+        # The eFuses' controller is at 0x20056800, the copy of them before it.  Nobody is to
+        # have an address of the first, and nobody stores to the second.
+        upper = {}
+        for _, line in code:
+            m = re.match(r"lui (\w+),0x2005([67])\b", line)
+            if m:
+                upper[m.group(1)] = 0x20050000 + (int(m.group(2)) << 12)
+                if m.group(2) == "7":
+                    bad.append(f"{f} has the eFuses' controller: {line}")
+                continue
+            m = re.match(r"(s[bhw]|c\.sw) \w+,(-?\d+)\((\w+)\)", line)
+            if m and m.group(3) in upper:
+                bad.append(f"{f} stores to the eFuses' copy: {line}")
+            m = re.match(r"(addi|ori) (\w+),(\w+),(-?\d+)", line)
+            if m and m.group(3) in upper:
+                at = upper[m.group(3)] + int(m.group(4))
+                upper[m.group(2)] = upper[m.group(3)]
+                if at >= 0x20056200:
+                    bad.append(f"{f} has the eFuses' controller: {line}")
+                continue
+            m = re.match(r"\w[\w.]* (\w+),", line)
+            if m and not re.match(r"(s[bhw]|c\.sw|b\w+) ", line):
+                upper.pop(m.group(1), None)
     for n in WRITERS:
         if n not in functions:
             bad.append(f"no {n}: is this our program?")
@@ -101,6 +124,8 @@ def main():
     spoiled = (
         re.sub(r"(<main>:\n[^\n]*\n)", r"\1a0000000:\t0000\tjal\t62fc0000 <bflb_flash_erase>\n", dis, count=1),
         re.sub(r"(<replace>:\n[^\n]*\n)", r"\g<1>62fc0000:\t0000\tjal\ta0001234 <main>\n", dis, count=1),
+        re.sub(r"(<main>:\n[^\n]*\n)", r"\1a0000000:\t0000\tlui\ta4,0x20057\n", dis, count=1),
+        re.sub(r"(<main>:\n[^\n]*\n)", r"\1a0000000:\t0000\tlui\ta4,0x20056\na0000004:\t0000\tsw\ta5,24(a4)\n", dis, count=1),
         re.sub(r"(<bflb_sflash_erase>:\n[^\n]*\n)", r"\g<1>62fc0000:\t0000\tlui\ta5,0xa0012\n", dis, count=1),
     )
     for s in spoiled:
@@ -108,7 +133,7 @@ def main():
             sys.exit("REFUSED: check_calls.py does not see what it should")
     if bad:
         sys.exit("REFUSED:\n  " + "\n  ".join(sorted(set(bad))))
-    print(f"replace() and the {len(seen) - 1} functions under it are in RAM; nobody else writes the flash, or sets up a pin")
+    print(f"replace() and the {len(seen) - 1} functions under it are in RAM; nobody else writes the flash, or sets up a pin, or has the eFuses' controller")
 
 
 main()

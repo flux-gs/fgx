@@ -189,10 +189,22 @@ netintr_enter   MX      %00
                 RTL
 
 ;------------------------------------------------------------------------------
-; kc_selwakeup(pid, coll) - selwakeup(p, coll), the kernel's.  kc_selwaiting(pid)
-; -> 1 when that process sleeps in select.  The bracket is common/kc_sys.s's
-; ENTERK: the kernel's routines want the task's own page in D.
+; kc_selrecord(rd) -> what a socket buffer notes for the select that asks now, rd =
+; 1 for reading.  kc_selwakeup(note, coll) - selwakeup(p, coll), the kernel's.
+; kc_selwaiting(note) -> 1 when its process sleeps in select.  The bracket is
+; common/kc_sys.s's ENTERK: the kernel's routines want the task's own page in D.
 ;------------------------------------------------------------------------------
+kc_selrecord    MX      %00
+                PHD
+                LDAL    KFGX_CUR_KDP
+                TCD
+                LDA     6,S                     ; rd
+                TAY
+                LDX     #KSVC_SELRECORD
+                JSL     SYS_KCALL
+                PLD
+                RTL
+
 kc_selwakeup    MX      %00
                 PHD
                 LDAL    KFGX_CUR_KDP

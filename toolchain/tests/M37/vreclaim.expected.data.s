@@ -17,6 +17,7 @@ _vreclaim_bufbankp DS      192
 _vreclaim_bufbankuse DS      96
 _vreclaim_bufclock DS      2
 _vreclaim_bufnogrow DS      1
+_vreclaim_ndelwri DS      2
 nbufbank        DS      2
 buf             DS      2200
 bufshrink_sl_skip DS      48

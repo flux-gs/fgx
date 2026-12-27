@@ -200,6 +200,10 @@ cardmcu_check(uint16_t crc, const uint8_t *p, size_t n)
 /* What run2() can do besides hashing and encrypting, a bit each. */
 #define ABLE            0x001f  /* DH, EDPUB, EDSIGN, EDCHECK, STRETCH */
 #define ABLE_UPDATE     0x0020  /* with c->up */
+#define ABLE_PHYS       0x0040  /* with c->phys */
+#define ABLE_MP3        0x0080  /* with c->mp3 */
+#define ABLE2_RADIO     1       /* of the second byte */
+#define ABLE2_USB       2       /* with c->usb */
 
 /* As run(), for protocol 2.  Nothing here may take a quarter of a second. */
 static int
@@ -227,8 +231,11 @@ run2(struct cardmcu *c, int op, const uint8_t *p, size_t n, uint8_t *out,
                 if (k + 3 > max)
                         return CARDMCU_EFAIL;
                 out[0] = CARDMCU_PROTOCOL;
-                out[1] = ABLE | (c->up != NULL ? ABLE_UPDATE : 0);
-                out[2] = 0;
+                out[1] = ABLE | (c->up != NULL ? ABLE_UPDATE : 0) |
+                    (c->phys != NULL ? ABLE_PHYS : 0) |
+                    (c->mp3 != NULL ? ABLE_MP3 : 0);
+                out[2] = (c->radio != NULL ? ABLE2_RADIO : 0) |
+                    (c->usb != NULL ? ABLE2_USB : 0);
                 memcpy(out + 3, c->name, k);
                 *len = k + 3;
                 return CARDMCU_OK;
@@ -333,6 +340,14 @@ run2(struct cardmcu *c, int op, const uint8_t *p, size_t n, uint8_t *out,
                 return crypto_ed25519_check(p + 32, p, p + 96, n - 96) == 0 ?
                     CARDMCU_OK : CARDMCU_EMAC;
         }
+        if (c->phys != NULL && op >= 0xa0 && op <= 0xaf)
+                return c->phys(op, p, n, out, max, len);
+        if (c->usb != NULL && op >= 0xbc && op <= 0xbf)
+                return c->usb(op, p, n, out, max, len);
+        if (c->radio != NULL && op >= 0xb8 && op <= 0xbf)
+                return c->radio(op, p, n, out, max, len);
+        if (c->mp3 != NULL && op >= 0xb0 && op <= 0xbf)
+                return c->mp3(op, p, n, out, max, len);
         if (c->up != NULL && op >= CARDMCU_UPINFO)
                 return update_request(c->up, op, p, n, out, max, len);
         return CARDMCU_EOP;

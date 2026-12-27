@@ -30,13 +30,7 @@ main_stkok
                 ELSE
                 STA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDA     #0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                REP     #$20
-                MX      %00
+                LDA     args_argv+2
                 DO      10+main_FRAMESIZE/256
                 PHA
                 TSC
@@ -49,7 +43,7 @@ main_stkok
                 ELSE
                 STA     10+main_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
-                LDA     #args_argv
+                LDA     args_argv
                 DO      8+main_FRAMESIZE/256
                 PHA
                 TSC

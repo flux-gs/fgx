@@ -1,0 +1,3 @@
+# cairn's translation units after cairn.c.
+src/userland/card/card.c
+src/userland/cardplay/tune.c

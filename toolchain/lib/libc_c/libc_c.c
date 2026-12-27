@@ -98,9 +98,6 @@ extern int   __asm_w0;
 extern int   __asm_w1;
 extern int   __asm_w2;
 
-/* The env block crt0 captured (args_data.s): packed "NAME=VAL\0...\0\0". */
-extern char args_env[];
-
 /* Data-bank staging for the syscalls that take a path or a pair of time_t:
  * the kernel reads them through _Sys_CallerBank (libc_data.s). */
 extern char _libc_lstrBufA[];

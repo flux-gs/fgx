@@ -1,0 +1,27 @@
+{
+ "name": "nohup",
+ "description": "nohup(1) and nice(1): a command under nohup survives the hangup signal that ends the same one without it, takes an argument with blanks as one, and leaves its output in nohup.out.  Not a gate test.",
+ "command": "sh /etc/nohup.sh",
+ "timeout_s": 25,
+ "exit_on_prompt": false,
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/nohup.sh",
+   "prodos_dir": "/FGX/etc",
+   "name": "nohup.sh"
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "Sending output to 'nohup.out'",
+   "NOHUP it went on .",
+   "usage: nice",
+   "NICE 0"
+  ],
+  "screen_lacks": [
+   "it did not",
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

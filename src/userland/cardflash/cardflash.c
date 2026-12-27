@@ -462,7 +462,8 @@ char **argv;
 	kill(-1, SIGTERM);
 	sleep(3);
 	sync();
-	screen_ctl(1);				/* the console keeps off the card */
+	screen_ctl(1);				/* the console keeps off the card, */
+	screen_ctl(6);				/* and no other one is shown */
 	if (!go(order)) {
 		screen_ctl(0);
 		printf("cardflash: the card did not take the order; nothing is changed, and\nthe machine restarts\n");

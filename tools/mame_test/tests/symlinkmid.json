@@ -1,0 +1,15 @@
+{
+ "name": "symlinkmid",
+ "description": "A SYMBOLIC LINK IN THE MIDDLE OF A PATH, after a longer path through the same link: the shell opens both itself, so that both use one process's buffers, and what the first left there must not end up behind the second name (vfs_lookup.c, nexpand).",
+ "timeout_s": 40,
+ "command": "mkdir /tmp/k; ln -s /tmp/k /tmp/c; echo 1 > /tmp/c/abcdefgh; echo 2 > /tmp/c/xy; echo 3 > /tmp//c//z; echo `ls /tmp/k` `ls -d /tmp/c/` ==",
+ "expect": {
+  "screen_contains": [
+   "abcdefgh xy z /tmp/c/ =="
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

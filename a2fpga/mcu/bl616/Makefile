@@ -29,3 +29,13 @@ flash ram efuse whole:
 firmware:
 	@$(MAKE)
 	@sh check_firmware.sh $(CROSS_COMPILE) build/build_out/cardmcu_bl616
+
+# The same with the radio in place of MP3 and of the world of things, as
+# cardmcu_bl616-radio.bin.  CMake looks at CARDMCU_RADIO once for a build directory, so
+# neither program is ever built in the other's.
+.PHONY: radio
+radio:
+	@rm -rf build
+	@CARDMCU_RADIO=1 $(MAKE) firmware
+	@cp build/build_out/cardmcu_bl616.bin cardmcu_bl616-radio.bin
+	@rm -rf build
