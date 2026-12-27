@@ -328,8 +328,33 @@ on ttyv1-3.
   `_kVcSwitchReq` (`toolbox.s`). The switch repatches bank operands, so it is
   drained at a safe point (`_Vc_DrainSwitch`, `ttyv.s`). The drain calls
   `Con_SwitchVC`: save the outgoing state, repatch to the incoming bank, load
-  its state, repaint. A switch is refused while a task owns the SHR screen
-  (`_screenOwner`).
+  its state, repaint.
+- **Programs that have the whole screen.** A program takes the screen with
+  `screen_ctl(2)` (`_screenOwner`), and the keys work nevertheless, as on
+  FreeBSD (vt(4)). What becomes of it is `src/kernel/tty/screen.s`:
+
+  | The program | When another console is chosen | When its own is chosen again |
+  |---|---|---|
+  | knows nothing of consoles | sleeps from the end of its next system call | goes on; on the card it finds another mode set (`card_lost()`) and draws anew |
+  | asked to be told, `screen_ctl(4)` | gets SIGUSR1, stops drawing, says so with `screen_ctl(5)`, and runs on | gets SIGUSR1 again and draws |
+  | asked, and does not answer for 2 seconds | sleeps like the first | goes on |
+  | cannot be left, `screen_ctl(6)` | keeps the screen; the key is dropped | |
+
+  Only `cardflash` is of the last kind. `windowserver` is of the second, so
+  what runs in the windows goes on, a network connection too, and is on the
+  screen when the workspace is. `screen_ctl(5)` answers 0 when nobody wants
+  another console any more. Each console may have a program of its own; two
+  that use the card cannot run at once (`/tmp/LCK..card`).
+
+  On an A2FPGA card pictures and text lie in different memory, so a picture
+  stays as it was, and the console sets its own mode and colors
+  (`_A2_Take`). Without a card the console draws over the picture: the 32 KB of
+  the SHR are kept in the console's bank, in the place of the alternate screen
+  (`_Far_ConCardVideo`, `far.s`), and copied back.
+
+  The switch is made at the end of a system call or at a safepoint of compiled
+  code. Machine code that runs in a circle without either stops it, as it stops
+  every other process.
 - **Border.** The SHR border shows which console has the keyboard: blue,
   dark green, purple, orange for VC 0-3 (`_vcBorderTbl`, `ttyv.s`).
 - **The Second Sight card.** `/etc/rc` loads `sscon`

@@ -62,7 +62,10 @@ has data.
 - alg: 1 SHA-1, 2 SHA-256, 3 SHA-512.  flags: 1 FIRST, 2 LAST; other bits are
   bad arguments.
 - abilities: bit 0 `DH`, 1 `EDPUB`, 2 `EDSIGN`, 3 `EDCHECK`, 4 `STRETCH`: `$001F`; and 5,
-  `$90` and on, which only the BL616 and MAME's model of it have.
+  `$90` and on, which only the BL616 and MAME's model of it have; and 6, `$A0` and on,
+  which the BL616 has from program 0.6 and MAME's model has too; and 7, `$B0` and on,
+  from 0.8.  The second byte's bit 0: `$B8` and on, in the BL616's radio program; 1: `$BC`
+  and on, from 0.16.
 - `$01`, the old `info`, is how a program finds out what it is talking to.  It is
   `seq, 1` and the answer `seq, 0, 2, name`, neither with a check; the 2 is the
   protocol.  The other ops under `$80` are protocol 1's, without checks, and will
@@ -133,6 +136,153 @@ has data.
   that comes back is no use for going on from the middle of it.
 - cipher 2: 16 bytes alone are plain CBC with the iv.  MIT's krb5 takes no iv and
   gives none back there: send 0.
+
+## A world of things
+
+Ability bit 6: boxes, balls and other solid shapes that fall, push, roll, hang
+from each other and break apart, worked out by Chipmunk2D.  A dot is the unit of
+length and a frame that of time; y goes down.  There is one world, for whoever asked
+last.  Two-byte numbers are signed, low byte first.
+
+| Op | Data | Answer |
+|---|---|---|
+| `$A0` a new world | gravity across (2) and down (2), 1/1024 dot a frame a frame; rounds of the solver; how much speed is kept in a frame, 1/65536 less one (2); frames at rest before a thing sleeps, 0 never | |
+| `$A1` add to it | a number of its own, then things | how many bodies there are, and joints |
+| `$A2` a step | a number of its own; bits 3:0 the parts a frame is worked out in, 1 to 8, 6:4 frames less one, 7 the answer first; commands of 6 bytes | below |
+
+A request whose number is the one before's was done already: `$A1` adds nothing, and
+`$A2` gives the same answer again.  So both can be sent again when an answer is
+lost.  Status 3: there is no world.  Status 4: it is full (some 90 bodies), and gone.
+
+**Things.**  Bodies are numbered from 0 as they come, and so are joints.
+
+| Byte 0 | A body: then flags, group, mass (2, 1/16), bounce and friction (1/64), x and y (2 each, 1/16 dot), angle (256 to a turn), a zero, and |
+|---|---|
+| 1 a box | width and height (2 each, 1/16) |
+| 2 a ball | radius (2, 1/16) |
+| 3 a shape | in place of the zero, how many corners, 3 to 8; then x and y of each (1 and 1, dots), clockwise on the screen |
+
+Flags: 1 it is told of in each answer, 2 only commands move it, 4 it does not turn.
+Bodies of one group, but 0, go through each other.
+
+`4`, a line of ground: group, bounce, friction, half its thickness, two ends (x and y,
+2 each, dots).
+
+A joint: its kind, two bodies (`$FF` the ground), what it bears (2, 1/16; 0
+anything), a place on each (x and y, 2 each, dots from the body's middle, or for the
+ground in the world), and two numbers (2 each):
+
+| Kind | | Numbers |
+|---|---|---|
+| 16 | a pivot | |
+| 17 | a rod | |
+| 18 | a rope | its length, dots |
+| 19 | a spring, as long as it is now | stiffness, damping, 1/256 |
+| 20 | a groove down the first body, from its place | its length, dots |
+| 21 | a motor | turns a frame, 1/65536; force |
+| 22 | a limit to how far one turns from the other | least and most, 1/65536 turn |
+| 23 | a spring that turns | stiffness, damping |
+
+**Commands:** what, which, two numbers (2 each).  1 a body's speed (1/256 dot a
+frame), 2 a push (1/16), 3 a motor's turns and force, 4 cut a joint, 5 put a body
+somewhere (1/16 dot), 6 its spin (1/65536 turn a frame).
+
+**The answer first.**  With bit 7 set the answer is how things were before the step,
+and comes at once; the step is worked out while whoever asked shows that.
+
+**A step's answer:** its number; how many bodies it tells of, and for each x and y (2
+each, 1/16 dot) and the angle; how many blows, the six hardest at most, and for each
+how hard (2, 1/16), x and y (2 each, dots) and the two bodies, from 1, 0 the ground;
+how many joints broke, and which.
+
+## MP3
+
+Ability bit 7: an MP3 goes in a piece at a time and comes out as samples, decoded by
+minimp3.  There is one, for whoever asked last.
+
+| Op | Data | Answer |
+|---|---|---|
+| `$B0` a new one | form: bit 0 both channels, or the mean of them; 1 16 bits, signed, low byte first, or 8, 128 for silence; 2 half the samples a second, 3 a quarter; or 16, for HDMI, and how loud, 0 to 255 | for HDMI, from 0.13: how many KB of MP3 it holds (2) |
+| `$B1` more | a number of its own; bit 0 with the last piece, and bit 1 not to begin yet, for HDMI (from 0.13: when `$B0` has told a size); how many bytes of samples are wanted (2), 2,036 at most; a piece of the MP3 | the number; channels; samples a second (2); how many bytes of MP3 there is room for (2); how many of samples are left (2); samples |
+
+Room is told up to 32,767 bytes, though there may be more.  A request with the number of the one before gets the same answer again.  A piece that
+there is no room for is a bad argument, and nothing of it is taken.  Samples come once
+4 KB of the MP3 are there, or its end.  After the last piece, an answer without samples
+is the end.
+
+A sound that is held back begins when the store is full, with the last piece, or with a
+piece without the bit.
+
+**For HDMI** (from 0.9) no samples come back, and none may be asked for: they go to the
+card as below, both channels, 16 bits, 44,100 a second whatever the MP3 has.  The
+answer has, in place of the channels, 0, 1 once the card has asked for sound, or 2 if
+it was sent some and never asked, as one does whose FPGA has no `card_sound`; and how
+many bytes of samples have not gone yet, at least 1 while there is some of the MP3.  It is over when the last piece has gone and
+that is 0.
+
+## The radio
+
+The second ability byte's bit 0: the BL616's own radio listens to Bluetooth LE's
+advertising.  Only the program from `make radio` in `bl616/` has it, and that has neither
+MP3 nor the world of things.  The radio is off until it is asked for, and goes off when
+`$B9` has not come for a minute.
+
+| Op | Data | Answer |
+|---|---|---|
+| `$B8` `RADIO` | 0 off; 1 listen, and send nothing; 2 ask those who offer it for more, as their names | |
+| `$B9` `HEARD` | which is the first wanted, from 0 | 16 bytes, and 36 for each, as many as fit |
+
+`$B8` with 1 or 2 begins a new list and is answered before the radio is up: that shows in
+`$B9`'s answer.  Status 4 if the radio could not be started before.
+
+- **The 16 bytes:** 0 off, 1 being set up, 2 listening, 3 broken; how far the setting up
+  came; what went wrong; how many are in the list, 48 at most; reports (4); those that
+  came spoiled (4); how often the radio has
+  interrupted, modulo 65,536 (2); how far the receiver's samples have spread since the last
+  `$B9`, 20 to 30 for noise alone (2).
+  Or first 4: the radio is off, and the last time it stopped the BL616's program, which
+  looks after itself and has started again; then how far it had come, the exception or
+  `$F0` for none, 0 in the list, and three addresses in the program that say where (12).
+- **Each:** the address (6, low byte first); 0 if it is public, 1 if random; the last
+  report's kind, as HCI has it; the best and the last strength, dBm, signed; how often
+  (2); the maker's number, or `$FFFF` (2); tenths of a second since it was heard (2); the
+  name, zeros after it (20).  The name is what the sender says, any bytes at all.
+
+## The USB port
+
+The second ability byte's bit 1: the BL616's USB port is a host for keyboards, mice and
+pads, straight or behind a hub.  It is off until it is asked for, and from then on it is a
+host until the card loses its power, or a new program for the card is begun.
+
+| Op | Data | Answer |
+|---|---|---|
+| `$BC` `USB` | none | none; status 4 if it is a host no more |
+| `$BD` `USBSAID` | from which byte (4) | where the next will be (4), text |
+| `$BE` `USBREPORT` | which input, 0 to 7 | 12 bytes and its last report, 64 bytes at most |
+
+- **`USBSAID`:** what the port has to say of what is plugged in and of what goes wrong, in
+  lines.  The last 2,048 bytes are kept; from an older place the answer begins with the
+  oldest that is left.
+  Of a disk, and of every card in a reader, it says how big it is and
+  what its first block shows; from program 0.19.
+  Nothing writes to one.
+- **The 12 bytes:** 0 nothing there, 1 a keyboard, 2 a mouse, 3 another; 1 low speed, 2
+  full, 3 high; who made it (2); what it is (2); the report's length; 0; how many have come
+  (4).  The report is as the device sends it, by its own report descriptor.
+
+- **Mice** speak up by themselves, from program 0.21: event type 2, no more than one in 15 ms,
+  whenever something moves or a button changes, for all mice together.  Its bytes: what is
+  held (4 left, 2 middle, 1 right); how far to the right and how far down, -63 to 63, in
+  the counts of the IIgs's own mouse, four of the USB mouse's to one; four of 0.  After
+  a change of the buttons it is said once more, 0.1 s later, for the card drops an event
+  that it has no room for.
+
+## Sound on the wire
+
+Between frames and events, `$C3` and 256 bytes: 64 samples, left then right, 16 bits
+each, low byte first, with no check.  The card asks for each with the one byte `$C3`
+between its own frames, as many ahead as it has room for of its 1,024 samples.  The
+first is sent unasked.  This is 178 KB of the 200 a second that the wire carries.
 
 ## New programs for the card
 

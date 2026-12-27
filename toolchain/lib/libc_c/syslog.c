@@ -95,8 +95,8 @@ tbuf_past(p, n)
  * unixprobe.c builds it the same way. */
 static  char    SyslogAddr[SUN_LEN];    /* AF_UNIX address of local logger */
 
-/* args_argv is crt0's, and holds four bytes per entry. */
-extern  char    *args_argv[];
+/* args_argv is crt0's: main's argv. */
+extern  char    **args_argv;
 
 /* Declared before its first caller: an implicit declaration is assumed
  * int-returning, which would drop the bank off the far pointer it answers. */

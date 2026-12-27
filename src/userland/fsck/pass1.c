@@ -41,7 +41,9 @@ pass1()
 	idesc.id_type = ADDR;
 	idesc.id_func = pass1check;
 	n_files = n_blks = n_free = 0;
-	for (inumber = ROOTINO; inumber < imax; inumber++) {
+	/* FGX: imax is an inode like the others, as passes 3 and 4 and the kernel
+	 * have it; upstream stops one before it here, and in three more places. */
+	for (inumber = ROOTINO; inumber <= imax; inumber++) {
 		dp = ginode(inumber);
 		if (!ALLOC(dp)) {
 			if (bcmp((char *)dp->di_addr, (char *)zino.di_addr,

@@ -1,0 +1,47 @@
+PINWHEEL(1)          UNIX Programmer's Manual          PINWHEEL(1)
+
+NAME
+     pinwheel - sprites that turn, on the A2FPGA card
+
+SYNOPSIS
+     pinwheel [ -qv ] [ -m _m_p_3 ] [ -t _s_e_c_o_n_d_s ]
+
+DESCRIPTION
+     _P_i_n_w_h_e_e_l shows sprites that turn and grow, to music, and
+     begins again after 51 seconds.
+
+     The A2FPGA card does not turn a sprite.  Every angle and every
+     size is a picture drawn beforehand, and the program says which
+     of them is shown.  First the same ship is drawn at 8, 16, 32 and
+     64 angles, side by side.  Then ships fly where they point; wheels
+     and pinions turn from an eighth and a quarter of a turn; a rock
+     comes near in 80 steps; and coins spin.
+
+     The options:
+
+     -m _m_p_3      play this one over HDMI besides, with mp3play(1)
+     -q          no sound
+     -t _s_e_c_o_n_d_s  end by itself
+     -v          say how many pictures there were, and how much of the
+                 time was to spare
+
+     q or ESC quits.  The card must be the console (a2fcon(4)), and
+     its firmware must have layers of cells.  However the program
+     ends, the console comes back as it was.
+
+FILES
+     /usr/fgx/lib/shows/pinwheel.dat  the pictures, the motion and the
+                                      music, made by tools/mkpinwheel.py
+
+SEE ALSO
+     starfall(1), moonmere(1), genesis(1), tinband(1), cardtiles(1),
+     a2fcon(4)
+
+BUGS
+     FGX: after a kill -9 the picture is the console's again but the
+     keyboard is not: type stty -cbreak echo.  Its colors are the
+     show's until a show or cardtiles(1) has ended by itself.
+
+     FGX: it takes some 15 seconds to load.
+
+                                                       PINWHEEL(1)

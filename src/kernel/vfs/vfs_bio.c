@@ -111,6 +111,7 @@ static char *bufbankp[MAXBUFBANK];          /* a bank's start; null = free slot 
 static unsigned short bufbankuse[MAXBUFBANK];
 static unsigned short bufclock;
 static char bufnogrow;                      /* a grant was refused; see buftick */
+static int ndelwri;             /* buffers with B_DELWRI: bflush */
 int nbufbank;
 
 /* The kernel's: a whole bank that nothing else is using and that leaves the
@@ -720,6 +721,8 @@ brelse(bp)
          * unmount -- so writing them out afterwards would resurrect data the
          * caller just discarded, and getnewbuf would flush it on the way to
          * reusing the buffer.  Reno clears it in the same arm. */
+        if (bp->b_flags & B_DELWRI)
+            ndelwri--;
         bp->b_flags &= ~B_DELWRI;
     }
 
@@ -840,6 +843,8 @@ bwrite(bp)
 
     async = bp->b_flags & B_ASYNC;
     delayed = bp->b_flags & B_DELWRI;
+    if (delayed)
+        ndelwri--;
     /* B_DONE must go: this buffer is about to be in flight again, and leaving
      * it set would make biowait return before the transfer happened. */
     bp->b_flags &= ~(B_READ | B_DONE | B_ERROR | B_DELWRI);
@@ -881,6 +886,7 @@ bdwrite(bp)
      * flag is there to record. */
     if ((bp->b_flags & B_DELWRI) == 0) {
         bp->b_flags |= B_DELWRI;
+        ndelwri++;
         reassignbuf(bp, bp->b_vp);
     }
     bp->b_flags |= B_DONE;
@@ -1105,6 +1111,10 @@ bflush(dev)
     register struct buf *flist;
 
 loop:
+    /* Mostly there is none, or none any more, and the lists can hold some
+     * thousands. */
+    if (ndelwri == 0)
+        return;
     for (flist = bfreelist; flist < &bfreelist[BQ_COUNT]; flist++) {
         for (bp = flist->av_forw; bp != flist; bp = bp->av_forw) {
             if ((bp->b_flags & B_DELWRI) == 0)

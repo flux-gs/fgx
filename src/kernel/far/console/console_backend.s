@@ -76,6 +76,8 @@ Con_SetBackend  MX      %00
 ;                then the line-drawing set's 31 -- and X unused.
 ;   +21  columns (byte)   +22  rows (byte)   +23  cell height (byte): 16
 ;                for a display that takes 16-row fonts
+;   +24  Take    the display is the console's again: its mode and its colors,
+;                whatever a program had made of them
 ;
 ; Refused while any module already displays a console, and for a size the
 ; console core cannot draw: 80 or 160 columns, 25 to 45 rows.  On success every
@@ -115,6 +117,12 @@ Con_SetPrimary  MX      %00
                 LDA     [_libcTmp2],Y           ; cell height
                 AND     #$00FF
                 STA    |_conPrimCellH
+                INY
+                LDA     [_libcTmp2],Y
+                STA    |_Con_HkTake+1           ; lo, hi
+                INY
+                LDA     [_libcTmp2],Y
+                STA    |_Con_HkTake+2           ; hi, bank
                 PHX                             ; columns
                 LDA     _libcTmp2+2
                 AND     #$00FF
@@ -385,10 +393,11 @@ _Con_HkFont     JSL     $000000                 ; operand written by Con_SetPrim
 
 ;------------------------------------------------------------------------------
 ; Con_CardVideo - A = 0: HDMI shows the IIgs's own video, for a task that
-; draws on the SHR; otherwise the card's console again.  Only while a card is
-; the primary display: _kCardC0B0 holds its console mode's $C0B0 value, which
-; its module sets.  One register write, so it may run at any time.  MX %00;
-; clobbers A, Y.  Called with A = 0 it returns Z=1 when no card is.
+; draws on the SHR; otherwise the card's console again, its colors with it.
+; Only while a card is the primary display: _kCardC0B0 holds its console mode's
+; $C0B0 value, which its module sets.  With A = 0 it is one register write, so
+; it may run at any time, and returns Z=1 when no card is.  MX %00; clobbers A,
+; X, Y.
 ;------------------------------------------------------------------------------
 Con_CardVideo   MX      %00
                 TAY
@@ -396,12 +405,15 @@ _cfp1134        LDAL    _kCardC0B0              ; core-bank static
                 AND     #$00FF
                 BEQ     @cv_done                ; no card console
                 CPY     #0
-                BNE     @cv_set
+                BNE     @cv_take
                 LDA     #A2F_PASSTHRU
-@cv_set         SEP     #$20
+                SEP     #$20
                 STAL    A2F_CTL
                 REP     #$20
 @cv_done        RTS
+@cv_take
+_Con_HkTake     JSL     $000000                 ; operand written by Con_SetPrimary
+                RTS
 
 ;------------------------------------------------------------------------------
 ; The operand addresses, in the table's order: the five drawing sites, then

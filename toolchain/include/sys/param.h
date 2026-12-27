@@ -30,7 +30,9 @@
                                    FS_MAX_FDS (include/fs.s), 2.11BSD's 30 */
 #endif
 #ifndef NCARGS
-#define NCARGS      768         /* = the libc exec-staging arena (E2BIG gate) */
+#define NCARGS      5120        /* bytes in an exec's arguments and environment,
+                                   four a pointer included (LSARG_MAX,
+                                   src/kernel/far/loader.s) */
 #endif
 #ifndef MAXHOSTNAMELEN
 #define MAXHOSTNAMELEN 64

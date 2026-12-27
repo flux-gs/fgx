@@ -133,6 +133,21 @@ KTTY_TOUCH          EQU     KTTY_SLOT0+4*71
 ; (tty/mmc_io.s), entered as a C function: (unit, blkhi, blklo, addr, isread,
 ; nblk).
 KTTY_MMC_IO         EQU     KTTY_SLOT0+4*72
+; Slot 73: _KTty_Screen -- programs that have the whole screen, by console
+; (tty/screen.s).  X = SCR_*, A = its argument.  Clobbers A, X, Y.
+KTTY_SCREEN         EQU     KTTY_SLOT0+4*73
+SCR_LEAVE           EQU     0               ; a program is to be left: C=1 go
+SCR_SHOWN           EQU     2               ; console A is shown: A = its program
+SCR_CTL             EQU     4               ; screen_ctl(2), A = SCRC_*
+SCR_MINE            EQU     6               ; C=1: the running task is to wait
+SCR_EXIT            EQU     8               ; the running task ends
+SCRC_GIVE           EQU     0               ; screen_ctl(2): the console's again
+SCRC_TAKE           EQU     1               ;   the caller's
+SCRC_ARM            EQU     2               ;   and with a palette for each line
+SCRC_DISARM         EQU     3               ;   the end of that, and GIVE
+SCRC_TELL           EQU     4               ;   SIGUSR1 when it is to leave
+SCRC_LEFT           EQU     5               ;   it has left
+SCRC_NEVER          EQU     6               ;   it cannot be left
 PIPEOP_SYS          EQU     0               ; _Sys_Pipe
 PIPEOP_READ         EQU     2               ; _Pipe_Read, fd in _pipeThunkFd
 PIPEOP_WRITE        EQU     4               ; _Pipe_Write, fd in _pipeThunkFd

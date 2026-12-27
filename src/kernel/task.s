@@ -132,14 +132,15 @@ Task_Alloc      ENT
                                                 ; (== TASK_MAX_SLOTS wraps at
                                                 ; the next scan's CPY)
                 STA:     TCB_TaskID,X
-                ; The scheduling level is the maker's, whichever way the new
-                ; process is made: 2.11BSD's newproc copies p_nice
-                ; (usr/sys/sys/kern_fork.c).  With no maker, at boot, the
-                ; lookup leaves X and the slot keeps its own, 0.
+                ; The nice value is the maker's, whichever way the new process is
+                ; made, and nothing is charged to it yet: 2.11BSD's newproc,
+                ; `rpp->p_nice = rip->p_nice' and `rpp->p_cpu = 0'
+                ; (usr/sys/sys/kern_fork.c).  With no maker, at boot, the lookup
+                ; leaves X and the slot keeps its own, 0.
                 PHX
                 LDA     _curTask
                 JSR     Task_Lookup             ; Y kept
-                LDA:    TCB_Priority,X          ; + BasePriority (byte pair)
+                LDA:    TCB_Priority,X          ; + Nice (byte pair)
                 PLX
                 STA:    TCB_Priority,X
                 ; Phase 2 slice 2.1: zero TCB_BankList so a recycled slot
@@ -153,6 +154,7 @@ Task_Alloc      ENT
                 STA:     TCB_BankList+6,X
                 ; A new process starts with no CPU time charged, as 2.11BSD's
                 ; fork clears the child's u_ru.
+                STA:     TCB_Cpu,X
                 STA:     TCB_Utime,X
                 STA:     TCB_Utime+2,X
                 STA:     TCB_Stime,X
@@ -600,9 +602,9 @@ Task_SetName    ENT
 ;             Task_Alloc'd).
 ;         A.lo = pages requested (0 -> default 1; clamp to [1, MAX]).
 ; Output: C=1, TCB_StackBase,X = page address (bank-0 offset),
-;         TCB_StackSize,X = pages * 256, TCB_DirectPage,X = StackBase - 256,
-;         TCB_StackHandle,X = 0 (no MM handle; Task_FreeStack frees by arena
-;         bounds, not by handle).  The task is RESIDENT: its bytes are at
+;         TCB_StackSize,X = pages * 256, TCB_DirectPage,X = StackBase - 256.
+;         Task_FreeStack frees by arena
+;         bounds.  The task is RESIDENT: its bytes are at
 ;         their own addresses.
 ;         C=0 + A = ENOMEM if no run is free and none can be taken over (the
 ;         tier-2 arm below, _Uimg_Overlap).
@@ -794,8 +796,6 @@ Task_AllocStack ENT
                 XBA                             ; N << 8 = bytes
                 STA:    TCB_StackSize,X
                 LDA     #0
-                STA:    TCB_StackHandle,X       ; arena-managed: no MM handle
-                STA:    TCB_StackHandle+2,X
                 STA:    TCB_StackBank,X         ; stack lives in bank 0
                 ; Where the image is built: bank 0, or -- for a range placed
                 ; while somebody pinned still holds it -- the task's home.
@@ -934,8 +934,6 @@ Task_FreeStack  ENT
                 LDA     #0
                 STA:    TCB_StackBase,X
                 STA:    TCB_StackSize,X
-                STA:    TCB_StackHandle,X
-                STA:    TCB_StackHandle+2,X
 @tfs_done       PLP
                 RTS
 
@@ -2189,6 +2187,7 @@ _tas_rpages     DS      2                       ; arena alloc: the range's pages
                                                 ;   the stack and its direct page
 _tas_firstpage  DS      2                       ; arena alloc: first page of the run
 _tas_stkEnd     DS      2                       ; hwm: one past the top of the region
+_tas_stkGrd     DS      2                       ; hwm: the last word of its guard page
 _tas_hwm        DS      2                       ; hwm: scratch, then the answer
 _tas_sampled    DS      2                       ; hwm: 1 = the sampled mark, not
                                                 ; a scan (Task_StkHwm)
@@ -2283,20 +2282,49 @@ STK_PAINT       EQU     $A5A5           ; never-written fill word.  A value in
 ;------------------------------------------------------------------------------
 _Tas_PaintStack MX      %00
                 PHX                             ; save TCB offset
+                JSR     _Tas_Region
+@tps_L          LDA     #STK_PAINT
+_tas_paintStal  STAL    $000000,X
+                JSR     _Tas_NextWord
+                BCC     @tps_L
+                PLX                             ; restore TCB offset
+                RTS
+
+;------------------------------------------------------------------------------
+; _Tas_Region, _Tas_NextWord - the words of a region that are painted and
+; scanned: every one of the guard page, where one touched word matters, and one
+; in 32 bytes above it, so a mark there may be up to 30 bytes short.  A region
+; is whole pages, on a page boundary.
+; _Tas_Region:   X = TCB offset -> X = the first; _tas_stkEnd, _tas_stkGrd set.
+; _Tas_NextWord: X -> the next; C=1: X = the region's end.
+; MX %00.  Clobber A.
+;------------------------------------------------------------------------------
+_Tas_Region     MX      %00
                 LDA:    TCB_StackBase,X
-                PHA                             ; base -> becomes the cursor
+                PHA
                 CLC
                 ADC:    TCB_StackSize,X
                 STA     _tas_stkEnd
-                PLX                             ; X = cursor (bank-0 offset)
-                LDA     #STK_PAINT
-@tps_L
-_tas_paintStal  STAL    $000000,X               ; region is page-aligned and a
-                INX                             ; whole number of pages, so the
-                INX                             ; 16-bit stride never straddles
-                CPX     _tas_stkEnd             ; the end
-                BCC     @tps_L
-                PLX                             ; restore TCB offset
+                PLA
+                TAX
+                CLC
+                ADC     #256-2
+                STA     _tas_stkGrd             ; the guard page's last word
+                RTS
+_Tas_NextWord   MX      %00
+                CPX     _tas_stkGrd
+                BCS     @tnw_far
+                INX
+                INX
+                RTS                             ; C=0 from the CPX
+@tnw_far        BNE     @tnw_32
+                TXA                             ; from the last word of the guard
+                ADC     #1                      ;   page (C=1) to the next page's
+                BRA     @tnw_set                ;   first
+@tnw_32         TXA
+                ADC     #31                     ; C=1
+@tnw_set        TAX
+                CPX     _tas_stkEnd
                 RTS
 
 ;------------------------------------------------------------------------------
@@ -2443,19 +2471,13 @@ Task_StkHwm     ENT
                 PLX
                 LDA     _tas_hwm
                 RTS
-@tsh_scan       LDA:    TCB_StackBase,X
-                PHA                             ; base -> becomes the cursor
-                CLC
-                ADC:    TCB_StackSize,X
-                STA     _tas_stkEnd
-                PLX                             ; X = cursor
+@tsh_scan       JSR     _Tas_Region             ; X = cursor
 @tsh_L          LDAL    $000000,X
                 CMP     #STK_PAINT
                 BNE     @tsh_found
-                INX
-                INX
-                CPX     _tas_stkEnd
+                JSR     _Tas_NextWord
                 BCC     @tsh_L
+                LDA     #STK_PAINT
                                                 ; untouched: X = end, hwm = 0
                                                 ; A = the word that stopped the
                                                 ; scan, or STK_PAINT if it ran
@@ -2814,8 +2836,9 @@ _ui_self        DS      2               ; its TCB, skipped by the walk (0 = none
 _ui_lo          DS      2               ; the range under examination...
 _ui_hi          DS      2               ;   ...and one past its end
 _ui_mode        DS      2               ; UI_*
-_ui_pass        DS      2               ; UI_RANK: 1 sleepers only, 2 READY
-                                        ;   too, 3 anybody (parked at its pick)
+_ui_pass        DS      2               ; UI_RANK: 0 old sleepers only, 1 all
+                                        ;   sleepers, 2 READY too, 3 anybody
+                                        ;   (parked at its pick)
 _ui_slo         DS      2               ; staging base: bytes 0-1...
 _ui_sbank       DS      2               ;   ...and byte 2
 _ui_hits        DS      2               ; walk: intersecting tasks seen
@@ -2978,7 +3001,7 @@ _Uimg_Range     MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
-; Uimg_Evictable - may pid A be parked right now?
+; Uimg_Evictable - may pid A, _ui_vpid, be parked right now, for _ui_self?
 ;
 ; Out: C=1 yes (or no such task), C=0 pinned.  Clobbers A/X/Y.
 ;
@@ -2995,7 +3018,10 @@ _Uimg_Range     MX      %00
 ;   - SEF_SNAPCHILD     a snapshot child is pinned until it RELEASES its
 ;     without FORKREL   parent (SEF_FORKREL): the parent waits parked until
 ;                       then, and the shell's fork-then-exec never swaps.
-;   - READY: its dwell  TASK_STK_HOLD_TICKS since it became resident.
+;   - READY: its dwell  TASK_STK_HOLD_TICKS since it became resident, against
+;                       another that computes.  One that was just woken (PWAKE)
+;                       does not wait for it: a key on its way through a window
+;                       would, at every program that lies where one computes.
 ; A merely-READY task IS parkable after its dwell: address-preserving copies
 ; make that safe, and 2.11BSD's own fallback tier does the same.  The flags
 ; are absolute vetoes and are tested before policy.
@@ -3007,8 +3033,7 @@ Uimg_Evictable  ENT
                 LDA:    TCB_Status,X
                 CMP     #TASK_RUNNING
                 BEQ     @ue_no
-                LDA:    TCB_TaskID,X
-                AND     #$00FF
+                LDA    |_ui_vpid
                 CMP    |_docOwner
                 BNE     @ue_flags
                 JSR     Img_Copied              ; C=1: its bank could be
@@ -3024,8 +3049,7 @@ Uimg_Evictable  ENT
                 LDA:    TCB_Status,X
                 CMP     #TASK_READY
                 BNE     @ue_yes                 ; blocked/stopped: freely
-                LDA:    TCB_TaskID,X
-                AND     #$00FF
+                LDA    |_ui_vpid
                 DEC
                 ASL
                 TAY
@@ -3033,7 +3057,12 @@ Uimg_Evictable  ENT
                 SEC                             ; (the difference is what counts)
                 SBC    |_uiAcqTick,Y
                 CMP     #TASK_STK_HOLD_TICKS
-                BCC     @ue_no                  ; still within its dwell
+                BCS     @ue_yes
+                LDX    |_ui_self                ; still within its dwell
+                LDA:    TCB_Priority,X
+                AND     #$00FF
+                CMP     #PWAKE+1
+                BCS     @ue_no
 @ue_yes         SEC
                 RTS
 @ue_no          CLC
@@ -3132,13 +3161,20 @@ _Uimg_Walk      MX      %00
                 CMP     #SEF_SNAPCHILD
                 BEQ     @uw_fail
                 LDA    |_ui_pass
-                CMP     #1
-                BEQ     @uw_rankR
-                JMP     @uw_skip
+                CMP     #2
+                BCC     @uw_rankR
+@uw_rankOK      JMP     @uw_skip
 @uw_rankR       LDA:    TCB_Status,X
                 CMP     #TASK_READY
                 BEQ     @uw_fail
-                JMP     @uw_skip
+                LDA    |_ui_pass
+                BNE     @uw_rankOK
+                LDA     _kSystemTicks           ; pass 0: and not lately
+                SEC
+                SBC:    TCB_RanTick,X
+                CMP     #TASK_STK_IDLE_TICKS
+                BCS     @uw_rankOK
+                BRA     @uw_fail
 @uw_commit      LDA    |_ui_vpid
                 CMP    |_ui_pid
                 BNE     @uw_commitV
@@ -3188,10 +3224,15 @@ _Uimg_VRes      MX      %00
 ;      Clobbers A/X/Y.
 ;
 ; Candidates are tried in the order the free-run scan would have placed the
-; range -- big from the top, small from the bottom -- and three times over.
-; Pass 1 accepts only sleepers (BLOCKED, STOPPED) as victims and pass 2 READY
-; tasks too, which is 2.11BSD's "an interruptible sleeper, else the oldest
-; runnable"; both park the victims here and now, and neither takes a RUNNING,
+; range -- big from the top, small from the bottom -- and four times over.
+; Pass 0 accepts only sleepers (BLOCKED, STOPPED) that have not run for
+; TASK_STK_IDLE_TICKS, pass 1 every sleeper and pass 2 READY tasks too, which is
+; 2.11BSD's sched() (sys/vm_sched.c): "1) kick out dead wood (processes asleep
+; longer than maxslp+10); or 2) select out of the processes sleeping
+; interruptibly the process with maximum f(size, slptime); or 3) if none, select
+; the oldest."  Two programs that take turns in one range copy stacks at every
+; turn, so a range over the window server costs at every key.  These three park
+; the victims here and now, and none takes a RUNNING,
 ; locked or borrowed task, so the placer's own live range -- on exec, the
 ; stack it is standing on -- is never taken.  Pass 3 accepts anybody: a
 ; session shell spawning a session shell has no range to offer but its own,
@@ -3203,9 +3244,8 @@ _Uimg_VRes      MX      %00
 ; wait(), the fork parent handed its stack back.  That is the lane's spawn
 ; hand-off, for any range.
 ;
-; ponytail: no slptime scoring among candidates; the first range that
-; qualifies in a pass wins.  Score by a last-run tick when a workload shows the
-; wrong sleeper being parked.
+; ponytail: no scoring among candidates; the first range that qualifies in a
+; pass wins.
 ;------------------------------------------------------------------------------
 _Uimg_Overlap   MX      %00
                 LDA:    TCB_TaskID,X
@@ -3220,8 +3260,7 @@ _Uimg_Overlap   MX      %00
                 BCC     @uo_eligible
 @uo_no          CLC
                 RTS
-@uo_eligible    LDA     #1
-                STA    |_ui_pass                ; pass 1: sleepers only
+@uo_eligible    STZ    |_ui_pass                ; pass 0: old sleepers only
 @uo_pass        LDA    |_tas_npages
                 CMP     #TASK_STACK_BIG_PAGES
                 BCS     @uo_down

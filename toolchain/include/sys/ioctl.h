@@ -32,6 +32,13 @@ struct winsize {
 #ifndef FIONBIO
 #define FIONBIO    0x667e       /* set/clear non-blocking I/O (BSD low 16) */
 #endif
+/* FGX: read whole kilobytes of a file on the SD card straight into the A2FPGA card's
+ * memory, mmc(4). */
+#define FIOCARD    0x6640       /* *arg = struct fiocard ('f'<<8|64) */
+struct fiocard {
+    long fc_off;                /* from here, a multiple of 1,024 */
+    long fc_len;                /* so many, ditto; both move on as it goes */
+};
 #ifndef FIONREAD
 #define FIONREAD   0x667f       /* bytes available to read (BSD low 16) */
 #endif

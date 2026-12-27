@@ -362,7 +362,7 @@ _Sys_KCallImpl      MX  %00
 
                 ; One entry a service, in KSVC_ order (include/modules.s).  A
                 ; number with no arm answers ENOSYS.
-                ERR     KSVC_COUNT-66
+                ERR     KSVC_COUNT-67
 @kc_tab
                 DA      @kc_malloc              ; 0
                 DA      @kc_free                ; 1
@@ -430,6 +430,7 @@ _Sys_KCallImpl      MX  %00
                 DA      @kc_selwaiting          ; 63
                 DA      @kc_cachegrant          ; 64
                 DA      @kc_conprimary          ; 65
+                DA      @kc_selrecord           ; 66
 
                 ; --- KSVC_KMALLOC: A = bytes, Y = M_* type ---
 @kc_malloc      CPY     #M_LAST
@@ -750,11 +751,15 @@ _kfp1110        JSL     KFAR_CON_RENDERALL
                 PLB
                 SEC
                 RTL
-@kc_selwakeup   JSR     _Sel_Wakeup             ; A = pid, Y = coll
+@kc_selrecord   JSR     _Sel_Record             ; Y = 1 for reading -> A
                 PLB
                 SEC
                 RTL
-@kc_selwaiting  JSR     _Sel_Waiting            ; A = pid -> C
+@kc_selwakeup   JSR     _Sel_Wakeup             ; A = note, Y = coll
+                PLB
+                SEC
+                RTL
+@kc_selwaiting  JSR     _Sel_Waiting            ; A = note -> C
                 LDA     #0
                 ROL
                 PLB

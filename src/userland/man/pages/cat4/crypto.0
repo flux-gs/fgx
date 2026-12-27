@@ -109,11 +109,19 @@ DESCRIPTION
      each: CRF_X25519 and so on.  That it answers at all says that
      the card is there and working.
 
-     CIOCCARD is for cardflash(8), and only the super-user's: one
-     request to the microcontroller as it is, co_len bytes at co_arg,
-     and its answer, at most co_max bytes, at co_ans.  co_max becomes
-     the answer's size.  a2fpga/mcu/PROTOCOL.md in FGX's source tree
-     has the requests; CO_ABOUT and those from $90 to $9F pass.
+     CIOCCARD is one request to the microcontroller as it is, co_len
+     bytes at co_arg, and its answer, at most co_max bytes, at co_ans.
+     co_max becomes the answer's size.  a2fpga/mcu/PROTOCOL.md in
+     FGX's source tree has the requests.  CO_ABOUT passes, and those
+     from $A0 to $BF, for things that move and collide, and for MP3;
+     the card has one world and one song for all who ask.  Those from $90 to
+     $9F are for cardflash(8), and only the super-user's.
+
+     With CO_LATER in co_op as well, which is for CO_MP3MORE alone, it
+     does not wait: the request goes, and the answer is that of the
+     last one that went so, or none, and co_max is 0.  If that one
+     came to nothing, the error is its, and this one has not gone.
+     Any other CIOCCARD forgets such an answer.
 
      select(2) always reports the device ready.  read(2) and write(2)
      fail.

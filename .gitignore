@@ -348,6 +348,10 @@ src/modules/cardmcu/kernel_exports.s
 src/modules/cardmcu/cardmcu_c.s
 src/modules/cardmcu/fcc_rt_mod.s
 src/modules/cardmcu/cardmcu_c.data.s
+src/modules/conmouse/kernel_exports.s
+src/modules/conmouse/conmouse_c.s
+src/modules/conmouse/conmouse_c.data.s
+src/modules/conmouse/fcc_rt_mod.s
 src/modules/cardmcu/test/host
 src/kernel/far/kernel_exports.s
 src/kernel/tty/kernel_exports.s
@@ -484,8 +488,10 @@ src/kernel/far/root_sysctl.s
 src/kernel/far/root_sysctl.data.s
 src/kernel/far/vfs_seam.s
 src/kernel/far/vfs_seam.data.s
+src/kernel/far/far_c.s
 src/kernel/tty/tty.s
 src/kernel/tty/tty.data.s
+src/kernel/tty/tty_c.s
 
 # Scratch notes at the root, swept into commits by accident once.
 /bootlog.txt

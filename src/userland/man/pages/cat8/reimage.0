@@ -31,7 +31,9 @@ DESCRIPTION
      Files that are not the system's are left alone.  One in /etc,
      /root, /home, /var or /usr/adm that has been edited here is
      kept, and when the image has a new one too it is left as
-     name.new for you to look at.
+     name.new for you to look at.  /usr/fgx/lib/shows may be a
+     symbolic link to another disk, see mkfs(8): what is new for it
+     goes there.
 
      Without -u it writes the whole image over /dev/rsd0, less the
      blocks that hold nothing.  A system that runs from another

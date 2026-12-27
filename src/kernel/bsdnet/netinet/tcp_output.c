@@ -167,7 +167,7 @@ again:
 	 * Compare available window to amount of window
 	 * known to peer (as advertised window less
 	 * next expected input).  If the difference is at least two
-	 * max size segments or at least 35% of the maximum possible
+	 * max size segments or at least 50% of the maximum possible
 	 * window, then want to send a window update to peer.
 	 */
 	if (win > 0) {
@@ -175,7 +175,9 @@ again:
 
 		if (so->so_rcv.sb_cc == 0 && adv >= 2 * tp->t_maxseg)
 			goto send;
-		if (100 * adv / so->so_rcv.sb_hiwat >= 35)
+		/* 4.3BSD-Reno's test.  2.11BSD has 100 * adv / sb_hiwat >= 35,
+		 * which is out of an int's range before it is true. */
+		if (2 * adv >= so->so_rcv.sb_hiwat)
 			goto send;
 	}
 

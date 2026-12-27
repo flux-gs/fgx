@@ -12,6 +12,7 @@
 #include <sgtty.h>
 #include <signal.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -21,11 +22,13 @@
 
 unsigned char card_buf[4096];
 int card_a, card_v, card_n, card_i, card_o;
+int card_off;
 
 #define LOCK	"/tmp/LCK..card"
 
 static int mode, cursor, live, painted;
 static struct sgttyb saved;
+static int colors[256];			/* the program's own, for card_lost() */
 
 int card_rd(int port)
 {
@@ -38,6 +41,8 @@ int card_rd(int port)
 
 void card_wr(int port, int v)
 {
+	if (card_off)
+		return;
 	card_a = port;
 	card_v = v;
 	__asm("LDX card_a", "SEP #$20", "LDA card_v", "STAL $E0C0B0,X",
@@ -49,7 +54,7 @@ void card_regs(int index, int n)
 {
 	card_o = 0;
 	card_i = index;
-	while (n > 0) {
+	while (n > 0 && !card_off) {
 		card_n = card_o + (n > 32 ? 32 : n);
 		__asm("PHP", "SEI", "SEP #$20",
 		    "LDA card_i", "STAL $E0C0B7", "LDA card_i+1",
@@ -80,6 +85,8 @@ int card_get(int index)
 
 void card_stream(long at, int n)
 {
+	if (card_off)
+		return;
 	card_wr(3, (int)at & 0xFF);
 	card_wr(4, (int)(at >> 8) & 0xFF);
 	card_wr(6, (int)(at >> 16) & 0x0F);
@@ -87,6 +94,88 @@ void card_stream(long at, int n)
 	__asm("SEP #$20", "LDX #0",
 	    "@card_s", "LDA card_buf,X", "STAL $E0C0B2", "INX",
 	    "CPX card_n", "BCC @card_s", "REP #$20");
+}
+
+/*
+ * n bytes of a file, from where it is, to the stream's target.  The whole kilobytes of a
+ * file on the card's own SD card go there without the IIgs, if they begin at a multiple of
+ * 1,024 of the file (FIOCARD, mmc(4)).  The rest comes through a bank of ours, in pieces as
+ * large as an int allows: an SD card that is asked for a little at a time, with something
+ * else in between, takes its time for each.
+ */
+#define PIECE	31744			/* a multiple of 1,024 */
+static unsigned long ld_bank;
+static int ld_not;			/* there is no such way */
+int ld_n, ld_b;				/* not static, for the asm */
+
+static void pointer(long at)
+{
+	card_wr(3, (int)at & 0xFF);
+	card_wr(4, (int)(at >> 8) & 0xFF);
+	card_wr(6, (int)(at >> 16) & 0x0F);
+}
+
+int card_load(int fd, long at, long n)
+{
+	struct fiocard fc;
+	long here;
+	int k, m;
+
+	here = lseek(fd, 0L, 1);
+	if (!ld_not && n >= 1024 && ((int)here & 1023) == 0 && ((int)at & 3) == 0) {
+		fc.fc_off = here;
+		fc.fc_len = n & ~1023L;
+		pointer(at);
+		if (ioctl(fd, FIOCARD, (char *)&fc) < 0 && errno != EIO)
+			ld_not = 1;
+		n -= fc.fc_off - here;
+		at += fc.fc_off - here;
+		if (lseek(fd, fc.fc_off, 0) < 0)
+			return -1;
+	}
+	for (; n > 0; n -= k, at += k) {
+		if (n <= sizeof card_buf || (ld_bank == 0 && (ld_bank = (unsigned long)malloc(65536L)) == 0)) {
+			k = n > sizeof card_buf ? sizeof card_buf : (int)n;
+			if ((k = read(fd, card_buf, k)) <= 0)
+				return -1;
+			card_stream(at, k);
+			continue;
+		}
+		if ((k = read(fd, (char *)ld_bank, n > PIECE ? PIECE : (int)n)) <= 0)
+			return -1;
+		pointer(at);
+		ld_n = k & ~15;
+		ld_b = (int)(ld_bank >> 16);
+		if (ld_n)
+			__asm("PHB", "LDY ld_n", "SEP #$20", "MX %10", "LDA ld_b", "PHA", "PLB", "LDX #0",
+			    "@l_l", "LDA |0,X", "STAL $E0C0B2", "LDA |1,X", "STAL $E0C0B2",
+			    "LDA |2,X", "STAL $E0C0B2", "LDA |3,X", "STAL $E0C0B2",
+			    "LDA |4,X", "STAL $E0C0B2", "LDA |5,X", "STAL $E0C0B2",
+			    "LDA |6,X", "STAL $E0C0B2", "LDA |7,X", "STAL $E0C0B2",
+			    "LDA |8,X", "STAL $E0C0B2", "LDA |9,X", "STAL $E0C0B2",
+			    "LDA |10,X", "STAL $E0C0B2", "LDA |11,X", "STAL $E0C0B2",
+			    "LDA |12,X", "STAL $E0C0B2", "LDA |13,X", "STAL $E0C0B2",
+			    "LDA |14,X", "STAL $E0C0B2", "LDA |15,X", "STAL $E0C0B2",
+			    "REP #$20", "MX %00", "TXA", "CLC", "ADC #16", "TAX", "TYA", "SEC", "SBC #16",
+			    "TAY", "SEP #$20", "MX %10", "BEQ @l_z", "BRL @l_l", "@l_z", "PLB",
+			    "REP #$20", "MX %00");
+		for (m = ld_n; m < k; m++)
+			card_wr(2, ((unsigned char *)ld_bank)[m]);
+	}
+	return 0;
+}
+
+void card_loaded(void)
+{
+	if (ld_bank)
+		free((char *)ld_bank);
+	ld_bank = 0;
+}
+
+/* On to the file's next multiple of 1,024. */
+void card_even(int fd)
+{
+	lseek(fd, (lseek(fd, 0L, 1) + 1023) & ~1023L, 0);
 }
 
 void card_target(int t)
@@ -119,6 +208,8 @@ void card_palette(int own)
 				c = gray[n - 232] * 0x111;
 			p[n] = c;
 		}
+	else
+		memcpy((char *)colors, (char *)card_buf, 512);
 	painted = own;
 	card_regs(CR_PALETTE, 512);
 }
@@ -137,10 +228,47 @@ void card_vblank(void)
 		;
 }
 
+/* One of them can be there twice.  The index goes on by itself, 32 pairs at a time with
+ * interrupts off. */
+int card_hits(void)
+{
+	int n, k;
+
+	n = card_get(CR_HITS);
+	if (n > 128)
+		n = 128;
+	for (k = 0; k < n; k += 32) {
+		card_o = k * 2;
+		card_i = CR_PAIRS + card_o;
+		card_n = (n - k > 32 ? k + 32 : n) * 2;
+		__asm("PHP", "SEI", "SEP #$20",
+		    "LDA card_i", "STAL $E0C0B7", "LDA card_i+1", "STAL $E0C0BC", "LDX card_o",
+		    "@card_h", "LDAL $E0C0BD", "STA card_buf,X", "INX", "CPX card_n", "BCC @card_h",
+		    "PLP", "MX %00");
+	}
+	return n;
+}
+
+/* The next blank has begun, for a program that has drawn its picture and has nothing
+ * to do until then: whoever else is ready gets the processor first.  How often it
+ * asked after that says how long there was. */
+unsigned card_blank(void)
+{
+	while (card_rd(14) & 0x04)
+		;
+	yield();
+	__asm("SEP #$20", "MX %10", "LDX #0",
+	    "@cd_vb", "INX", "LDAL $E0C0BE", "AND #$04", "BEQ @cd_vb",
+	    "STX card_n", "REP #$20", "MX %00");
+	return card_n;
+}
+
 void card_blit(int op, int dx, int dy, int w, int h, int sx, int sy, int c)
 {
 	int *p = (int *)card_buf;
 
+	if (card_off)
+		return;
 	while (card_rd(14) & 0x20)
 		;
 	p[0] = dx;
@@ -163,7 +291,7 @@ int card_lx, card_ly, card_lh, card_ls, card_lc, card_lo;
 
 void card_letters(int op, int x, int y, int h, int sy, int c, unsigned char *s, int n)
 {
-	if (n <= 0)
+	if (n <= 0 || card_off)
 		return;
 	memcpy((char *)card_buf, (char *)s, n);
 	card_lo = op;
@@ -215,6 +343,28 @@ void card_text(int col, int row, int fg, int bg, int flags, char *s)
 		card_regs(CR_CELL + 2, n);
 		col += n >> 2;
 	}
+}
+
+/* How much of something slow is done: a bar in the middle of a row of the text,
+ * from done 0 on, and taken away with a total of 0. */
+void card_bar(int row, int fg, int bg, long done, long total)
+{
+	static int was;
+	char s[41];
+	int n;
+
+	n = total ? (int)((done >> 6) * 40 / ((total >> 6) + 1)) : 0;
+	if (n > 40)
+		n = 40;
+	memset(s, ' ', 40);
+	s[40] = 0;
+	if (done == 0 || total == 0)
+		card_text(60, row, bg, bg, total ? CF_PLAIN : CF_CLEAR, s);
+	else if (n > was) {
+		s[n - was] = 0;
+		card_text(60 + was, row, fg, fg, CF_PLAIN, s);
+	}
+	was = n;
 }
 
 void card_textover(void)
@@ -348,19 +498,32 @@ void card_mode(int m)
 
 int card_lost(void)
 {
-	return card_rd(0) != mode;
+	if (card_rd(0) == mode)
+		return 0;
+	card_reg(CR_CURSORCTL, 0);
+	if (painted) {
+		memcpy((char *)card_buf, (char *)colors, 512);
+		card_regs(CR_PALETTE, 512);
+	}
+	return 1;
 }
 
 void card_close(void)
 {
+	long since;
+
 	if (!live)
 		return;
 	live = 0;
 	card_wait();
-	if (painted)
-		card_palette(0);
 	card_reg(CR_CURSORCTL, cursor);
 	screen_ctl(0);
+	/* The console is back a little later, and until then the picture would have
+	 * its colors. */
+	for (since = ticks(); painted && card_rd(0) == mode && ticks() - since < 30;)
+		yield();
+	if (painted)
+		card_palette(0);
 	ioctl(0, TIOCSETN, &saved);
 	card_unlock(LOCK);
 }

@@ -443,15 +443,11 @@ _Sys_JslEntry  ENT
                 ; during any Y-returning syscall).  PHY/PLY closes it.  X needs
                 ; no save: the exit clobbers X unconditionally (LDX _Sys_UserSP).
                 ; The per-switch kbd wake (sched.s) then runs the blocked fg
-                ; shell.  Flag cleared BEFORE the yield (one yield per burst;
-                ; _Sys_Yield's own boundary can't re-fire).
+                ; shell.  swtch clears the flag.
                 PHP
                 PHA
                 LDA     _kYieldReq
                 BEQ     @je_noYield
-                LDA     #0
-                STA     _kYieldReq
-                STAL    KFGX_YIELD_MIRROR       ; P2': clear the userland mirror too
                 PHY                             ; Y = handler's 2nd return word
                 JSR     _Sys_Yield
                 PLY
@@ -990,7 +986,8 @@ _Sys_BlkTmp     DS 2                    ; _Sys_PathBlkArg: the offset it returns
 ; output masks + loop-locals below it are rebuilt each scan (not saved).
 _selArgOff     DS  2                    ; argblk offset in caller bank
 _selCallerBk   DS  2                    ; caller bank (low byte)
-_selNfds       DS  2                    ; fd scan limit = min(nfds, 24)
+; From here to _selExIn as in the argblk, and so the three results.
+_selNfds       DS  2                    ; fd scan limit = min(nfds, NOFILE)
 _selPresent    DS  2                    ; present bits: b0=rd b1=wr b2=ex b3=timeout
 _selRdIn       DS  4                    ; input readfds  (32-bit fd_set word)
 _selWrIn       DS  4                    ; input writefds
@@ -1003,6 +1000,7 @@ _selExOut      DS  4                    ; result exceptfds
 _selNcoll      DS  2                    ; select1's `ncoll'
 _selCount      DS  2                    ; ready (fd,set) membership count
 _selFd         DS  2                    ; scan cursor
+_selRow        DS  2                    ; the caller's first mark (_Sel_Row)
 _selBit        DS  4                    ; 32-bit rotating bit (1<<fd)
 _selWanted     DS  2                    ; per-fd requested bits (b0 rd,b1 wr,b2 ex)
 _selReady      DS  2                    ; per-fd readiness bits from _Sel_Classify
@@ -1168,54 +1166,44 @@ _Syscall_Table  DA      _Sys_Stub               ; 0:  unused
                 DA      _Sys_SoundTick          ; 137: SYS_SOUND_TICK
 
 ;------------------------------------------------------------------------------
-; _Sys_ScreenCtl (SYS_SCREEN_CTL = 101) - console screen claim.  A = 1 claims
-; the screen (suspends the console flush so a userland task owns SHR directly),
-; A = 0 releases it (repaints the console).  Mirrors SYS_SOUND_CLAIM: the owner
-; pid is recorded in _screenOwner and _Exit_Core auto-releases on task death.
-; Rendering is gated on VT_RENDER_STATE: value 3 = suspended (Con_RenderRow /
-; _Con_RenderCell skip when state >= 2).  MX %00.  Out: C=1, A=0.
+; _Sys_ScreenCtl (SYS_SCREEN_CTL = 101) - screen_ctl(2): A = SCRC_*
+; (include/ktty.s).  SCRC_TAKE suspends the console's drawing so that the task
+; has the display to itself, SCRC_GIVE has it drawn again.  Mirrors
+; SYS_SOUND_CLAIM: the pid is recorded in _screenOwner, and _Exit_Core gives
+; the screen back for a task that dies.  Which console it is and what happens
+; when another is wanted: tty/screen.s.  Rendering is gated on
+; VT_RENDER_STATE: 3 = suspended (Con_RenderRow / _Con_RenderCell skip when
+; state >= 2).  MX %00.  Out: C=1, A=0, or nonzero: the caller has left.
 ;------------------------------------------------------------------------------
 GFX_PALTAB      EQU     $01A000                 ; 256 per-line palettes x 32 B, bank $01
                                                 ; (above the SHR shadow $2000-$9FFF).
 _Sys_ScreenCtl  ENT
                 MX      %00
-                CMP     #2
+                CMP     #SCRC_ARM
                 BEQ     @sc_arm
-                CMP     #3
-                BNE     @sc_not3
-                BRL     @sc_disarm
-@sc_not3        CMP     #1
-                BEQ     @sc_claim
-                ; release (A=0): restore the console's video state (the gfx tool
-                ; left SHR in 320 mode with palette 0 overwritten), then repaint.
-@sc_release     SEP     #$20
-                LDA     #0
-_kfp351         STAL    KFAR_VT_STATE+VT_RENDER_STATE
-                REP     #$20
-                STZ     _screenOwner
-_kfp111         JSL     KFAR_CON_INITSCBS       ; SCBs back to the mode's 640 template
-_kfp112         JSL     KFAR_CON_INSTALLPALETTES ; restore console palettes
-_kfp113         JSL     KFAR_CON_RENDERALL      ; repaint text
-                BRL     @sc_ok
-@sc_claim       LDA     _curTask
-                STA     _screenOwner
-                SEP     #$20
-                LDA     #3                      ; suspended
-_kfp352         STAL    KFAR_VT_STATE+VT_RENDER_STATE
-                REP     #$20
-                LDA     #0                      ; a card console: HDMI to the
-_kfp1111        JSL     KFAR_CON_CARDVIDEO      ;   IIgs's video for the task
+                CMP     #SCRC_DISARM
+                BEQ     @sc_give
+                TAX                             ; SCRC_GIVE is 0
+                BEQ     @sc_give
+                LDX     #SCR_CTL
+_ktp134         JSL     KTTY_SCREEN             ; A = 1 + _Scr_To's, 0 or 4
+                PHA
+                DEC
+                CMP     #2
+                BCS     @sc_gave
+                JSR     _Scr_To
+@sc_gave        PLA
+                LSR                             ; SCRC_LEFT: nonzero, it has
+                SEC
+                RTS
+@sc_give        JSR     _Scr_Give
                 BRL     @sc_ok
 
                 ; --- arm (A=2): claim + start the 3200 scanline-palette engine ---
 @sc_arm         LDA     _curTask
                 STA     _screenOwner
-                SEP     #$20
-                LDA     #3
-_kfp353         STAL    KFAR_VT_STATE+VT_RENDER_STATE   ; suspend console
-                REP     #$20
                 LDA     #0
-_kfp1112        JSL     KFAR_CON_CARDVIDEO      ; HDMI to the IIgs's video
+                JSR     _Scr_To
                 ; install the generic scanline handler ONCE (not idempotent).
                 LDA     _gfxScanInstalled
                 BNE     @sc_arm_en
@@ -1226,113 +1214,18 @@ _kfp1112        JSL     KFAR_CON_CARDVIDEO      ; HDMI to the IIgs's video
                 REP     #$20
                 MX      %00
                 AND     #$00FF
+                INC                             ; the far bank is the next
                 TAY                             ; Y.lo = handler bank
-                LDA     #_GfxScanHnd            ; 16-bit offset
+                LDA     #KFAR_GFXSCAN           ; 16-bit offset
                 JSR     _Sim_InstallGeneric
                 LDA     #1
                 STA     _gfxScanInstalled
-@sc_arm_en      ; Set the scanline-interrupt bit ($40) on every 4TH SHR line
-                ; (~50 ints/frame). Every-2nd (~100/frame, ~80% CPU at 7 MHz)
-                ; SATURATES a 7 MHz machine live: the handler falls behind the
-                ; beam, palettes land on wrong lines (whole-frame flashing) and
-                ; the foreground starves (keys dead). Every-4th costs half the
-                ; load for a 4-line palette granularity -- stable at 7 MHz.
-                SEP     #$20
-                MX      %10
-                LDX     #0
-@sc_scb_on      LDA     #$40
-                ORA     >$019D00,X
-                STAL    $019D00,X
-                INX
-                INX
-                INX
-                INX
-                CPX     #200
-                BCC     @sc_scb_on
-                LDA     #$02                    ; VGCINT: scanline enable (bit 1)
-                STAL    $E0C023
-                LDA     #0
-                STAL    $E0C032                 ; clear any pending
-                REP     #$20
-                MX      %00
-                LDA     #1
+@sc_arm_en      LDA     #1
                 STA     _gfxScanArmed
-                BRL     @sc_ok
-
-                ; --- disarm (A=3): stop the engine + release the screen ---
-@sc_disarm      STZ     _gfxScanArmed
-                SEP     #$20
-                MX      %10
-                LDX     #0
-@sc_scb_off     LDA     #$BF                    ; clear SCB bit 6
-                AND     >$019D00,X
-                STAL    $019D00,X
-                INX
-                CPX     #200
-                BCC     @sc_scb_off
-                LDA     #0
-                STAL    $E0C023                 ; VGCINT off
-                STAL    $E0C032                 ; clear pending
-                REP     #$20
-                MX      %00
-                BRL     @sc_release             ; state=0, owner=0, repaint
-
+_kfp1192        JSL     KFAR_GFXARM
 @sc_ok          LDA     #0
                 SEC
                 RTS
-
-;------------------------------------------------------------------------------
-; _GfxScanHnd - VGC scanline-interrupt generic-source handler (3200-color).
-; Reached via the SIM generic walk: MX %11, DBR=kernel-bank, DP=0. Claims with
-; CLC+RTL (serviced), declines with SEC+RTL. On each scanline int it reloads
-; hardware palette 0 ($019E00) from GFX_PALTAB[vertcount], acks SCANINT ($C032).
-; Sequence per Apple GSFirmware/Diagnostics/DIAG.TESTS.aii.
-;------------------------------------------------------------------------------
-_GfxScanHnd     ENT
-                ; DIAG: count every entry (32-bit, DBR=kernel). 0 after a run =>
-                ; handler never wired; astronomically large => ack storm.
-                REP     #$20
-                MX      %01
-                INC     _gfxScanCount
-                BNE     @gh_nc
-                INC     _gfxScanCount+2
-@gh_nc          SEP     #$20
-                MX      %11
-                LDA     _gfxScanArmed           ; 8-bit (MX %11), DBR=kernel
-                BNE     @gh_on
-                SEC
-                RTL
-@gh_on          LDAL    $E0C023                 ; VGCINT
-                AND     #$20                    ; bit 5 = scanline status
-                BNE     @gh_scan
-                SEC                             ; some other VGC int -> decline
-                RTL
-@gh_scan        REP     #$30
-                MX      %00
-                LDAL    $E0C02E                 ; vertical count (V1..V8 in low byte)
-                AND     #$00FF
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL                             ; *32
-                CLC
-                ADC     #$A000                  ; src low16 = GFX_PALTAB + v*32 (bank $01)
-                TAX
-                LDY     #$9E00                  ; dst = $01:9E00 (hardware palette 0)
-                LDA     #31                     ; count-1 (32 bytes)
-                MVN     $01,$01                  ; block-move 32 B, bank $01 -> bank $01
-                PHK
-                PLB                             ; MVN left DBR=$01; restore kernel bank
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STAL    $E0C032                 ; ack: STZ SCANINT
-                REP     #$30
-                SEP     #$30
-                MX      %11
-                CLC                             ; claimed
-                RTL
 
 ;------------------------------------------------------------------------------
 ; _Sys_Fsync (#97) - fsync(fd): force this file's data + metadata to disk.
@@ -1530,54 +1423,27 @@ _Sel_SetPtr     MX      %00
                 RTS
 _Sel_ReadArgblk MX      %00
                 JSR     _Sel_SetPtr
-                LDY     #0
-                LDA     [_libcTmp2],Y
-                CMP     #25
-                BCC     @sra_ok
-                LDA     #24
-@sra_ok         STA     _selNfds
-                LDY     #2
-                LDA     [_libcTmp2],Y
-                STA     _selPresent
-                LDY     #4
-                LDA     [_libcTmp2],Y
-                STA     _selRdIn
-                LDY     #6
-                LDA     [_libcTmp2],Y
-                STA     _selRdIn+2
-                LDY     #8
-                LDA     [_libcTmp2],Y
-                STA     _selWrIn
-                LDY     #10
-                LDA     [_libcTmp2],Y
-                STA     _selWrIn+2
-                LDY     #12
-                LDA     [_libcTmp2],Y
-                STA     _selExIn
                 LDY     #14
-                LDA     [_libcTmp2],Y
-                STA     _selExIn+2
-                RTS
+@sra_l          LDA     [_libcTmp2],Y
+                STA     |_selNfds,Y
+                DEY
+                DEY
+                BPL     @sra_l
+                LDA     _selNfds                ; `if (uap->nd > NOFILE)
+                CMP     #FS_MAX_FDS+1           ;    uap->nd = NOFILE;'
+                BCC     @sra_ok
+                LDA     #FS_MAX_FDS
+                STA     _selNfds
+@sra_ok         RTS
 _Sel_WriteArgblk MX     %00
                 JSR     _Sel_SetPtr
-                LDY     #4
-                LDA     _selRdOut
-                STA     [_libcTmp2],Y
-                LDY     #6
-                LDA     _selRdOut+2
-                STA     [_libcTmp2],Y
-                LDY     #8
-                LDA     _selWrOut
-                STA     [_libcTmp2],Y
-                LDY     #10
-                LDA     _selWrOut+2
-                STA     [_libcTmp2],Y
-                LDY     #12
-                LDA     _selExOut
-                STA     [_libcTmp2],Y
                 LDY     #14
-                LDA     _selExOut+2
+@swa_l          LDA     |_selRdOut-4,Y
                 STA     [_libcTmp2],Y
+                DEY
+                DEY
+                CPY     #4
+                BCS     @swa_l
                 RTS
 _Sel_Expired    MX      %00                     ; C=1 iff _kSystemTicks >= deadline(@+16)
                 JSR     _Sel_SetPtr
@@ -1661,8 +1527,9 @@ _Sel_SigPending MX      %00                     ; C=1 iff a signal is pending (E
                 RTS
 
 ;------------------------------------------------------------------------------
-; _Sel_Scan - one non-blocking pass over fd 0..min(nfds,24)-1: classify each
-; requested fd, gather readiness, build _selRdOut/_selWrOut/_selExOut +
+; _Sel_Scan - one non-blocking pass over fd 0..min(nfds,NOFILE)-1: classify each
+; requested fd but those with a mark (sched.s _Sel_Record), which have nothing
+; to read, gather readiness, build _selRdOut/_selWrOut/_selExOut +
 ; _selCount.  Uses a 32-bit rotating bit (_selBit) so word boundaries need no
 ; special case (a bit lands in exactly one of the two 16-bit halves).  In:
 ; _selNfds/_selPresent/_selRdIn/WrIn/ExIn.  Out: masks+count; C=1 / C=0+A=EBADF.
@@ -1676,6 +1543,10 @@ _Sel_Scan       MX      %00
                 STZ     _selExOut+2
                 STZ     _selCount
                 STZ     _selFd
+                LDA     _curTask
+                AND     #$00FF
+                JSR     _Sel_Row
+                STA     _selRow
                 LDA     #1
                 STA     _selBit
                 STZ     _selBit+2
@@ -1758,7 +1629,16 @@ _Sel_Scan       MX      %00
                 STA     _selWanted
 @sscan_have        LDA     _selWanted
                 BEQ     @sscan_next                ; fd not in any requested set
-                JSR     _Sel_Classify           ; A = ready bits / C=0 EBADF
+                DEC
+                BNE     @sscan_ask              ; more than reading
+                LDA     _selRow
+                CLC
+                ADC     _selFd
+                TAY
+                LDA     [_schedTblPtr],Y
+                AND     #$00FF
+                BNE     @sscan_next             ; its mark: nothing to read
+@sscan_ask      JSR     _Sel_Classify           ; A = ready bits / C=0 EBADF
                 BCS     @sscan_cok
                 MX      %00                     ; EBADF: bail the scan (A already set)
                 CLC
@@ -1895,10 +1775,12 @@ _SelOp_Default  MX      %00
 ; soreadable/sowriteable).  Readable: bytes resident, or every writer gone (a
 ; read answers EOF).  Writable: room in the ring -- which grows to
 ; PIPE_MAX_BUFSZ before a writer waits -- or every reader gone (a write
-; answers EPIPE).  The pipe ops in net.mod wake WCHAN_SELECT when they move
-; bytes or close an end (net/pipe.s _Pipe_Wake).
+; answers EPIPE).  The pipe ops wake a select when they move bytes or close
+; an end, if _selPipe says that one has looked (tty/pipe.s _Pipe_Wake).
 _SelOp_Pipe     REP     #$30
                 MX      %00
+                LDA     #1
+                STA     _selPipe
                 SEP     #$20
                 MX      %10
                 LDA     _selFd
@@ -1953,6 +1835,7 @@ _SelOp_Pipe     REP     #$30
                 SEC
                 RTS
 _selPipeRec     DS      2
+_selPipe        DS      2                       ; a select has looked at a pipe
 
 _SelOp_Socket   REP     #$30
                 MX      %00
@@ -4512,8 +4395,8 @@ _kfp917         JSL     KFAR_VFS_DEVRW          ; bank byte patched by Far_Init
                 RTS
                 ; NEGATIVE MEANS -errno, and the two cannot collide: no errno
                 ; is zero and no count is negative.  dev_rw returns the COUNT
-                ; in preference to the errno when a transfer moved bytes and
-                ; then failed, so reaching here means nothing moved.
+                ; in preference to EINTR when a transfer moved bytes, so EINTR
+                ; here means nothing moved.
 @dv_err         EOR     #$FFFF
                 INC                             ; A = errno
                 SEP     #$20
@@ -4948,9 +4831,9 @@ _Sys_RdUio      MX      %00                     ; readv(2) joins here
                 BCS     @rd_devRet
                 ; EINTR IS A RESTART, 2.11BSD rwuio (sys_generic.c:152-162):
                 ; a sleep interrupted with `uio_resid == count' returns and the
-                ; call is re-entered.  An error here already means nothing
-                ; moved -- dev_rw answers the count in preference once any
-                ; byte has -- which is _Sys_MarkRestart's precondition.
+                ; call is re-entered.  EINTR here already means nothing
+                ; moved -- dev_rw answers the count in preference to it once
+                ; any byte has -- which is _Sys_MarkRestart's precondition.
                 CMP     #EINTR
                 BNE     @rd_devErr
                 JSR     _Sys_MarkRestart
@@ -5962,8 +5845,7 @@ _sp_emitTcb     MX      %00
 @prc_haveHeap   LDY     #PI_HeapHwm
                 STA     [_libcTmp2],Y
                 ; --- priority, CPU time, and the owner from the u-area ---
-                LDA:    TCB_Priority,X
-                AND     #$00FF
+                LDA:    TCB_Priority,X          ; and TCB_Nice above it
                 LDY     #PI_Pri
                 STA     [_libcTmp2],Y
                 LDA:    TCB_Utime,X
@@ -8041,7 +7923,18 @@ _Sys_Realloc    MX      %00
 ;           C=0 + A = ENOMEM.  (Offset in Y not X — dispatcher exit clobbers
 ;           handler-return X; feedback_syscall_dispatcher_x_clobber_at_exit.)
 ;------------------------------------------------------------------------------
+; Refused, it asks the buffer cache for a bank and tries again until the cache
+; has none to give, as Bank_Alloc and _Kmalloc_Big do: 2.11BSD's
+; malloc(coremap) (sys/subr_rmap.c), short of core, does xuncore(size) and
+; `goto again'.  The cache fills all but three of the Memory Manager's banks
+; when files are read, so a program that reads a few and then allocates is
+; refused without it.
+;------------------------------------------------------------------------------
 _Sys_MmAlloc    MX      %00
+                STA     _mmaSize                ; the request, across a reclaim
+                STX     _mmaSize+2
+@mma_try        LDA     _mmaSize
+                LDX     _mmaSize+2
                 ; --- _NewHandle Pascal frame.  Result space pushed first; size
                 ;     is taken from the live A (lo) / X (hi) before they change. ---
                 PEA     $0000                   ; +2 result handle lo placeholder
@@ -8072,9 +7965,13 @@ _Sys_MmAlloc    MX      %00
 @mma_fail       ; _NewHandle left the (null) result space on the stack; pop it.
                 PLX
                 PLX
+_kfp1190        JSL     KFAR_BUFRECLAIM         ; slot 85; bank byte patched
+                CMP     #0
+                BNE     @mma_try
                 LDA     #ENOMEM
                 CLC
                 RTS
+_mmaSize        DS      4
 
 ;==============================================================================
 ; _Sys_MmFree (#69) - SYS_MM_FREE: release a SYS_MM_ALLOC block.

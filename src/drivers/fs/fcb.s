@@ -350,6 +350,10 @@ _Fcb_Free       MX      %10
                                                 ;   arguments right to left
                 JSR     _Fcb_OwnerPid
                 PHA                             ; pid -- nearest the return
+                JSR     _Sel_Row                ; and select's mark goes: the
+                CLC                             ;   number may be another
+                ADC     _fcbFreeFd              ;   file's next
+                JSR     _Sel_Forget
 _kfp911         JSL     KFAR_VFS_DESCFREE       ; bank byte patched by Far_Init
                 TSC
                 CLC

@@ -490,7 +490,12 @@ _Uthernet2_ISR  MX      %11
                 FIN
 @u2i_out        LDA    |_u2SltSave              ; restore slot routing before chaining
                 STAL    SLTROMSEL
-                LDA     #$00
+                LDA     |_u2IsrHit
+                BEQ     @u2i_none
+                STA     |_kYieldReq             ; a program that computes comes to a
+                STAL    KFGX_YIELD_MIRROR       ;   soft site at once (8-bit: the high
+                                                ;   bytes are 0)
+@u2i_none       LDA     #$00
                 CMP     |_u2IsrHit              ; C=0 (claimed) if any card interrupted,
                 RTL                             ;   C=1 if none did: not ours
 

@@ -12,15 +12,9 @@ main            ENT
 main_stkok        TCS
                 LDA     args_argc
                 STA     4+main_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                LDA     #0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                REP     #$20
-                MX      %00
+                LDA     args_argv+2
                 STA     8+main_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                LDA     #args_argv
+                LDA     args_argv
                 STA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 LDA     8+main_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr0+2

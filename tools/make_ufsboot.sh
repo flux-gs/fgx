@@ -25,10 +25,10 @@ for f in build/loader_padded.bin disk_src/boot bin/fgxunix \
     [ -f "$f" ] || { echo "make_ufsboot: missing $f -- run ninja first" >&2; exit 2; }
 done
 
-_put() {   # _put <src> <path-on-volume>
-    $FGXFS put "$IMG" "$1" "$2" >/dev/null \
-        || { echo "make_ufsboot: put $1 -> $2 failed" >&2; exit 2; }
-}
+# What goes on the volume is collected as fgxfs commands and done in one go.
+CMDS=$(mktemp) && trap 'rm -f "$CMDS"' EXIT
+_fs() { local IFS=$'\t'; printf '%s\n' "$*" >> "$CMDS"; }
+_put() { _fs put "$1" "$2"; }           # _put <src> <path-on-volume>
 
 rm -f "$IMG"
 $FGXFS mkfs "$IMG" --size "$BLOCKS" >/dev/null \
@@ -88,8 +88,7 @@ if [ -d disk_src ]; then
                 DOT.?*) base=".$(printf '%s' "${base#DOT.}" | tr 'A-Z' 'a-z')" ;;
             esac
             if [ -d "$entry" ]; then
-                $FGXFS mkdir "$IMG" "$pro/$base" >/dev/null \
-                    || { echo "make_ufsboot: mkdir $pro/$base failed" >&2; exit 2; }
+                _fs mkdir "$pro/$base"
                 _populate "$entry" "$pro/$base"
             elif [ -f "$entry" ]; then
                 # /boot is already down, first, on purpose.
@@ -159,21 +158,16 @@ DEVLIST=build/dev_nodes.list
 while read -r kind path dev mode; do
     case "$kind" in
         ''|'#'*) continue ;;
-        d) $FGXFS mkdir "$IMG" "$path" >/dev/null \
-               || { echo "make_ufsboot: mkdir $path failed" >&2; exit 2; } ;;
-        c|b) $FGXFS mknod "$IMG" "$path" "$kind" "$dev" "$mode" >/dev/null \
-               || { echo "make_ufsboot: mknod $path failed" >&2; exit 2; } ;;
-        l) $FGXFS symlink "$IMG" "$dev" "$path" >/dev/null \
-               || { echo "make_ufsboot: symlink $path failed" >&2; exit 2; } ;;
-        h) $FGXFS link "$IMG" "$dev" "$path" >/dev/null \
-               || { echo "make_ufsboot: link $path failed" >&2; exit 2; } ;;
+        d) _fs mkdir "$path" ;;
+        c|b) _fs mknod "$path" "$kind" "$dev" "$mode" ;;
+        l) _fs symlink "$dev" "$path" ;;
+        h) _fs link "$dev" "$path" ;;
         # `o' IS A chown: the dev column is the uid and the mode column the
         # gid.  Nothing else on this volume needs one -- every other inode
         # belongs to root and should -- but a home directory its user cannot
         # write in is not a home, and there is no chown(8) to call at this
         # point: the machine has never booted.
-        o) $FGXFS chown "$IMG" "$path" "$dev" "$mode" >/dev/null \
-               || { echo "make_ufsboot: chown $path failed" >&2; exit 2; } ;;
+        o) _fs chown "$path" "$dev" "$mode" ;;
         *) echo "make_ufsboot: $DEVLIST: bad type '$kind'" >&2; exit 2 ;;
     esac
 done < "$DEVLIST"
@@ -191,8 +185,10 @@ done < "$DEVLIST"
 # guest time (bigread greps 48 KB in 127), and the subject here is the TRUNCATE
 # and not the write.  The content is a function of the logical block number, so
 # a reader that returns the right bytes from the wrong block is still caught.
-$FGXFS mkfile "$IMG" /root/big300 --blocks 300 >/dev/null \
-    || { echo "make_ufsboot: mkfile /root/big300 failed" >&2; exit 2; }
+_fs mkfile /root/big300 --blocks 300
+
+$FGXFS batch "$IMG" < "$CMDS" > /dev/null \
+    || { echo "make_ufsboot: the volume was not filled" >&2; exit 2; }
 
 # Sector 0 is stage 1; sector 1 is the disklabel's and is left alone.
 dd if=build/loader_padded.bin of="$IMG" bs=512 count=1 seek=0 conv=notrunc 2>/dev/null
@@ -204,7 +200,8 @@ $BAKE --ufs --verify disk_src/boot "$IMG" /boot || exit 2
 # it covers all the rest.
 python3 tools/reimage.py --manifest "$IMG" > build/manifest \
     || { echo "make_ufsboot: no manifest" >&2; exit 2; }
-_put build/manifest /etc/manifest
+$FGXFS put "$IMG" build/manifest /etc/manifest \
+    || { echo "make_ufsboot: no room for /etc/manifest" >&2; exit 2; }
 
 # The oracle judges the volume this script wrote, not the script's own account
 # of it.  A boot image that does not fsck clean is not one worth booting.

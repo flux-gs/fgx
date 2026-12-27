@@ -97,6 +97,7 @@ New files:
 - `boards/a2n20v2-GS/tests/sdram_burst_tb.sv`
 - `boards/a2n20v2-GS/tests/sdram_model.sv`
 - `hdl/mcu/card_mailbox.sv`
+- `hdl/mcu/card_sound.sv`
 - `hdl/mcu/card_uart.sv`
 - `hdl/sd/sd_card.sv`
 - `hdl/sd/sd_spi.sv`

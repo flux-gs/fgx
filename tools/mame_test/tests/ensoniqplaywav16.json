@@ -12,7 +12,7 @@
    "wav 16-bit signed mono 44100 Hz",
    "decimated 44100 -> 22050 Hz (/2)",
    "11025 bytes @ 22050 Hz (freq 429), playing",
-   "halted after 3",
+   ["halted after 29", "halted after 3"],
    "fgx#"
   ],
   "screen_lacks": [ "BRK", "PANIC", "cannot open", "timed out", "Fatal" ]

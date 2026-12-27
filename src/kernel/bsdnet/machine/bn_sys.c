@@ -353,15 +353,15 @@ uiomove(cp, n, uio)
 	return (0);
 }
 
-/* 2.11BSD's selwakeup (sys/sys_generic.c) is the kernel's _Sel_Wakeup.  A
- * selector is u.u_procp, which is its process's entry in bn_proc, so the entry's
- * index is the pid the kernel knows it by. */
+/* 2.11BSD's selwakeup (sys/sys_generic.c) is the kernel's _Sel_Wakeup.  What
+ * sb_sel holds for a `struct proc *' is the note kc_selrecord gave sbselqueue:
+ * whose select asked, and for which descriptor. */
 void
 selwakeup(p, coll)
 	struct proc *p;
 	long coll;
 {
-	kc_selwakeup(p ? (int)(p - bn_proc) : 0, coll != 0);
+	kc_selwakeup((int)p, coll != 0);
 }
 
 /* sbselqueue's `p->p_wchan == (caddr_t)&selwait': p sleeps in select. */
@@ -369,7 +369,7 @@ int
 selwaiting(p)
 	struct proc *p;
 {
-	return (kc_selwaiting((int)(p - bn_proc)));
+	return (kc_selwaiting((int)p));
 }
 
 /* sosend's SIGPIPE: always the calling process here. */

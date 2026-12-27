@@ -11,7 +11,8 @@ SYNOPSIS
      fd = open("/dev/mouse", O_RDONLY);
 
 DESCRIPTION
-     /dev/mouse reports the ADB mouse.  Each read returns as many
+     /dev/mouse reports the ADB mouse, and the mice on the A2FPGA
+     card's USB port as one with it.  Each read returns as many
      whole events as have arrived and fit, at least one, and waits
      when there are none.  An event is
 
@@ -31,10 +32,14 @@ DESCRIPTION
      tick.
 
      The button of an Apple mouse is MS_LEFT.  An ADB mouse that
-     reports a second button has it as MS_RIGHT.
+     reports a second button has it as MS_RIGHT.  A USB mouse has all
+     three.  Four of its counts are one here, and from speed 3 up it
+     goes as an Apple mouse does two speeds lower, which makes the
+     two about as quick.
 
      One program has the mouse at a time: a second open is refused
-     EBUSY.  Movement while nobody has it open is dropped.  When a
+     EBUSY.  While nobody has it open the console does, if
+     conmouse(4) is loaded, and else movement is dropped.  When a
      program does not read for a while the queue, of 63 events,
      fills; movement then adds up, and is reported when there is
      room.
@@ -68,7 +73,7 @@ FILES
      /dev/mouse
 
 SEE ALSO
-     cardshow(1), mousespeed(1), ioctl(2), select(2), modload.conf(5)
+     cardshow(1), cardusb(1), mousespeed(1), conmouse(4), ioctl(2), select(2), modload.conf(5)
 
 BUGS
      FGX: the mouse is looked at sixty times a second, with the

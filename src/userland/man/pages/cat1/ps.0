@@ -1,86 +1,80 @@
-
-
-PS(1)               UNIX Programmer's Manual                  PS(1)
-
-
+PS(1)                    FGX Programmer's Manual                     PS(1)
 
 NAME
      ps - process status
 
 SYNOPSIS
-     ps
+     ps [ -acgluvwx ] [ -t tty ] [ # ]
 
 DESCRIPTION
-     _P_s prints one line per process, a synthetic line for the
-     kernel itself (pid 0), and a summary of the bank-0 stack
-     arena.  It takes no options: FGX has no /dev/kmem and no
-     proc filesystem, so the kernel hands the whole table over
-     through one system call and _p_s formats it.
+     Ps prints a line for each of your processes that has a terminal: its
+     number, the terminal, the processor time it has used and its command.
+     "ps ax" shows every process, "ps aux" with more about each.  A hyphen
+     may precede the options with no effect.
 
-     The columns are:
+     a      Processes of all users, not only your own.
 
-     PID    process id.
+     c, w   Accepted; the command is always the short name.
 
-     PPID   parent process id.
+     g      Also the processes init started itself: the console's shell
+            and the gettys.
 
-     ST     state.  R runnable or running, S sleeping, T
-            stopped, Z zombie (exited, not yet reaped).
+     l      A long listing.
 
-     STK    pages of bank-0 stack RESERVED for this process,
-            guard page included.  This is what consumes the
-            arena: a process gets what its binary's header asks
-            for, plus a page for the argv/envp frame, plus the
-            guard.
+     t tty  Only processes with this terminal, as ps prints it: "ps tco",
+            "ps -t v1".  "ps t?" shows those without one.
 
-     HWM    bytes of that reservation the process has actually
-            TOUCHED at its deepest so far.  This is a
-            measurement, not an estimate: the kernel fills every
-            stack it carves with a known word, and _p_s asks it
-            for the lowest address where that word is gone.  A
-            dash means the region lies outside the arena and was
-            never filled.
+     u      A listing for users: who owns it, its size and state.
 
-     HEAP   bytes of C heap this process had left at its
-            TIGHTEST -- again a measurement, not an estimate.
-            The heap is the tail of the process's 64 KB data
-            bank, grown by sbrk(2), and the kernel keeps a
-            high-water mark of the break alongside the break
-            itself.  The peak rather than the current figure,
-            because a process that peaks while it starts up and
-            then frees reads as idle afterwards.  A dash means
-            the process has no data bank of its own.
+     v      A memory listing.
 
-     CMD    command name.
+     x      Also processes without a terminal, and those g shows.
 
-     The last line reports the stack arena as a whole, counted
-     from the allocator's own page bitmap rather than summed
-     from the rows above it:
+     #      Only the process with this number.  t and # come last.
 
-           stack arena: 25/147 pages used
+     The lines are in the order of the terminals, then of the numbers.
 
-     Bank-0 stack is the scarcest thing on the machine -- every
-     task's stack must live in bank 0 because the 65816 stack
-     pointer is 16 bits -- so STK and HWM are the columns to
-     read when a spawn fails for want of room.  HEAP is the
-     other end of the same trade: moving a large local off the
-     stack puts it in the data bank, where it comes out of this
-     number.
+     S      R runnable or running, S sleeping, T stopped, Z exited and not
+            yet waited for, I being made.
+     UID, USER
+            the owner.
+     PPID, PGRP
+            the parent and the process group.
+     PRI, NICE
+            the scheduling priority, of which the lowest runs first, and
+            the nice value.  26 is a process that was just woken; 50 and
+            the nice value is one that has not computed lately, and up to
+            15 more one that has.
+     SZ     kilobytes of data, heap and stack.
+     TTY    the terminal's last two letters: co the console, v1 /dev/ttyv1,
+            p0 /dev/ttyp0, ? none.
+     TIME   processor time, user and system, in minutes and seconds.
+
+     With v:
+
+     STK    pages of bank 0 reserved for the stack, its guard page
+            included.  Every process's stack is in bank 0, which has room
+            for the number of pages in the last line.
+     HWM    bytes of the stack touched so far, measured: the kernel fills a
+            stack with a known word before use.  A dash: not measured.
+     HEAP   bytes the C heap had left when it was fullest.  A dash: the
+            process has no data bank.
 
 DIAGNOSTICS
-     A process whose HWM approaches its reservation is close to
-     its guard page; entering the guard page is logged by the
-     kernel and can be read with dmesg(1) ("GUARD stkhwm").  A
-     process whose reservation is many times its HWM is holding
-     arena that nothing else can use.
+     Ps exits with 1 if it found no process to print.
+
+     A process whose HWM is close to its STK is close to its guard page;
+     the kernel logs one that enters it ("GUARD stkhwm", see dmesg(1)).
 
 BUGS
-     Every process is listed; there is no way to select, sort or
-     widen the output.
+     The arguments of a command are not shown.  2.11BSD's l also has the
+     flags, recent processor use, address and wait channel, and its options
+     k, n, r and U are not here.
 
-     The high-water mark understates by however much a program
-     happens to write the fill word into its own deepest frame.
+     HWM understates if a program writes the kernel's fill word at its
+     deepest point.
 
 SEE ALSO
-     dmesg(1), kill(1), vmstat(1)
+     dmesg(1), kill(1), top(1), vmstat(1), w(1)
 
-FGX                          FGX-native                          1
+FGX                                                                  1

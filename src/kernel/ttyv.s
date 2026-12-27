@@ -2016,13 +2016,10 @@ _kfp366         JSL     KFAR_CON_RENDERALL      ; every row from the CharBuf
 ; console -- the wrong-bank smear of #20/!58.  This is the same shape as
 ; _kTtySigPend, drained a few lines away in _Sys_CheckSignal.
 ;
-; REFUSES while a task owns the physical screen.  SYS_SCREEN_CTL lets a task
-; claim SHR directly (_screenOwner, syscall.s:696-745); such a task's pixels are
-; in no CharBuf, so switching away and back could not restore them, and
-; _conRenderState 3 means SUSPENDED rather than a pending scroll.  The request
-; is DROPPED rather than deferred: holding it would fire the switch at an
-; arbitrary later moment the user no longer associates with their keystroke.
-; _Exit_Core auto-releases the claim (process.s:1371,2319), so this cannot wedge.
+; A TASK MAY HAVE THE PHYSICAL SCREEN (SYS_SCREEN_CTL).  Its pixels are in no
+; CharBuf, but on an A2FPGA card they lie apart from the console's text and stay.
+; tty/screen.s (_KTty_Screen) says whether it can be left now; while it is asked
+; first, the request stands, and this comes by again.
 ;------------------------------------------------------------------------------
 _Vc_DrainSwitch ENT
                 MX      %00
@@ -2039,11 +2036,7 @@ _Vc_DrainSwitch ENT
                 ; "nothing pending" exit above touches A alone.
 @vds_have       PHX
                 PHY
-                STZ     _kVcSwitchReq           ; consume it either way
-                LDX     _screenOwner
-                BEQ     @vds_go
-                BRA     @vds_refuse             ; a task owns SHR -> drop it
-@vds_go         DEC                             ; stored as index+1 so 0 = none
+                DEC                             ; stored as index+1 so 0 = none
                 AND     #$00FF
                 PHA                             ; incoming VC
                 ; ONLY SWITCH TO A CONSOLE THAT EXISTS.  This used to call
@@ -2070,6 +2063,7 @@ _Vc_DrainSwitch ENT
                 TAX                             ; X = incoming bank
                 BRA     @vds_haveBank
 @vds_dropRefuse PLA                             ; drop the saved VC
+                STZ     _kVcSwitchReq
                 BRA     @vds_refuse
 @vds_haveBank
                 PLA                             ; A = incoming VC
@@ -2088,22 +2082,86 @@ _Vc_DrainSwitch ENT
                 PLA
                 STA     _kVcFocus               ; the keys, and nothing else
                 BRA     @vds_logged
-@vds_shr        LDY     _kVcActive              ; Y = outgoing VC
+@vds_shr        LDY     _screenOwner
+                BEQ     @vds_free
+                CMP     _kVcActive              ; a program has it, on this console
+                BEQ     @vds_dropRefuse
+                PHX
+                LDX     #SCR_LEAVE
+_ktp136         JSL     KTTY_SCREEN
+                BCC     @vds_wait
+                LDA     #1
+                JSR     _Scr_To
+                PLX
+                LDA     1,S
+@vds_free       LDY     _kVcActive              ; Y = outgoing VC
 _kfp335         JSL     KFAR_CON_SWITCHVC
                 PLA
                 STA     _kVcActive              ; only after it succeeded
                 STA     _kVcFocus               ; the SHR's console has the keys
-@vds_logged
+                LDX     #SCR_SHOWN              ; and its program the screen
+_ktp137         JSL     KTTY_SCREEN
+                TAX
+                BEQ     @vds_logged
+                PHP                             ; C=1: it is told
+                PHX
+                LDA     #2
+                JSR     _Scr_To
+                PLX
+                PLP
+                BCS     @vds_tell
+                LDA     #_scrHeldN              ; _Scr_Hold's channel
+                JSR     _wakeup
+                BRA     @vds_logged
+@vds_tell       LDA     #SIGUSR1
+                JSR     _Sig_Post
+@vds_logged     STZ     _kVcSwitchReq
                 JSR     _Vc_FocusBorder         ; the border names the console
                                                 ;   that has the keys now
                 PLY
                 PLX
                 SEC
                 RTS
+@vds_wait       PLY                             ; the bank and
+                PLY                             ;   the saved VC
+                TAX                             ; whom to tell; 0 is nobody
+                LDA     #SIGUSR1
+                JSR     _Sig_Post
 @vds_refuse     PLY
                 PLX
                 CLC
                 RTS
+
+;------------------------------------------------------------------------------
+; _Scr_To - the display to the program that takes it (A = 0: on a card, HDMI to
+; the IIgs's video, till the program sets a mode), to the console (1), which is
+; drawn by whoever calls, or back to the program (2).  MX %00, clobbers A, X, Y.
+;------------------------------------------------------------------------------
+_Scr_To         MX      %00
+                PHA
+                EOR     #1
+                BEQ     @st_state
+                LDA     #3                      ; suspended
+@st_state       SEP     #$20
+_kfp351         STAL    KFAR_VT_STATE+VT_RENDER_STATE
+                REP     #$20
+                PLA
+_kfp1111        JSL     KFAR_CON_CARDVIDEO
+                RTS
+
+;------------------------------------------------------------------------------
+; _Scr_Hold - the running task sleeps while it has the screen of a console that
+; is not shown.  From _Sys_CheckSignal, at the end of a system call, so nothing
+; of the program runs between leaving and coming back but a signal's handler.
+;------------------------------------------------------------------------------
+_Scr_Hold       MX      %00
+                LDX     #SCR_MINE
+_ktp138         JSL     KTTY_SCREEN
+                BCC     @sh_done
+                LDA     #_scrHeldN
+                JSR     _sleep                  ; C=1: a signal is waiting
+                BCC     _Scr_Hold
+@sh_done        RTS
 
 ;------------------------------------------------------------------------------
 ; _Tty_DrainOutPend - restart output the interrupt-time discipline deferred.
@@ -2155,8 +2213,15 @@ _Tty_DrainOutPend MX    %00
                 LDA     _kTtyReady              ; no bank, nothing to drain
                 BNE     @tdop_call
                 RTS
-@tdop_call      KTTY_KC_ENTER                   ; the ORDINARY bracket: this is
+@tdop_call      LDA     _kNoProc                ; swtch picks right after
+                BNE     @tdop_c
+                STZ     _kCpState               ; CP_USER: what an interrupt left to
+                                                ;   do, so whom it wakes runs at
+                                                ;   once (_SetRun)
+@tdop_c         KTTY_KC_ENTER                   ; the ORDINARY bracket: this is
                                                 ;   task context, not the ISR
 _ktp054         JSL     KTTY_KC_TTDRAIN         ; slot 39; A = lines restarted
                 KTTY_KC_LEAVE
+                LDX     #CP_SYS
+                STX     _kCpState
                 RTS

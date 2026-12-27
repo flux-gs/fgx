@@ -22,6 +22,7 @@
 
 #include "gowin.h"
 #include "update_io.h"
+#include "usb_io.h"
 
 /* ---- the flash ---- */
 
@@ -141,6 +142,9 @@ become(void *ctx, uint32_t size)
         if (size == 0 || size > UPDATE_OWNMAX ||
             (where != UPDATE_OWN && where != 0))
                 return -1;
+#ifndef CARDMCU_RADIO
+        usb_io_stop();                  /* the port writes to memory by itself */
+#endif
         replace(where, size);
 }
 

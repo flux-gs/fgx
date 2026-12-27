@@ -45,7 +45,7 @@
  * '../../toolchain/lib/args_data.s'".  The two cannot coexist, so there is no
  * C object of that name at all.
  *
- * args_argv IS four bytes per entry (`args_argv DS 4*ARGS_MAX' -- the same
+ * args_argv IS four bytes per entry (the kernel's frame -- the same
  * far-pointer width fcc uses), so the name is derived from args_argv[0]
  * instead, which is the string crt0's own basename walk started from.  Same
  * answer, reached through the one cell whose width already matches, cached in
@@ -55,7 +55,7 @@
  * `__progname' to change what err(3) prints, and none here can.  Nothing in
  * this tree does, and the alternative is renaming the assembler's cell --
  * which crt0 writes and every binary links.  Stated rather than papered. */
-extern char *args_argv[];
+extern char **args_argv;
 
 static	void	putprog(), putcolsp();
 

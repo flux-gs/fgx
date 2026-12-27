@@ -52,7 +52,16 @@ int wait3(int *status, int options, struct rusage *rusage)
     return pid;
 }
 
+/* POSIX's: a pgid of 0 is the process's own number, where the system call, which is
+ * 2.11BSD's setpgrp(), puts it in no group.  setpgrp(pid, 0) is that one. */
 int setpgid(int pid, int pgid)            /* SYS_SETPGID=80 */
+{
+    if (pgid == 0)
+        pgid = pid ? pid : getpid();
+    return setpgrp(pid, pgid);
+}
+
+int setpgrp(int pid, int pgid)
 {
     int r = (int)__syscall(80, pid, pgid, 0);
     if (__syscall_c() == 0) { errno = r; return -1; }

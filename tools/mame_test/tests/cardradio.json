@@ -1,0 +1,34 @@
+{
+ "name": "cardradio",
+ "description": "cardradio(1): the list of who is heard, from the three that MAME's card makes up: strongest first, a maker's name and number, and a name with an escape in it, which must not come through.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 60,
+ "command": "cardradio -t 3; S=OK; echo CR $S",
+ "console_cols": 160,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "microcontroller",
+   "not found",
+   "no program",
+   "did not start"
+  ],
+  "screen_contains": [
+   "06:05:04:03:02:01  public    -60",
+   "Thermometer",
+   "56:15:14:13:12:11  changing  -80",
+   "Apple",
+   "e6:25:24:23:22:21  fixed     -90",
+   "cafe      a.[7",
+   "CR OK"
+  ]
+ }
+}

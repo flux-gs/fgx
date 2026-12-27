@@ -46,7 +46,7 @@ BLK = re.compile(r"^_libc_blk_(\w+)$")
 OUTPUT = re.compile(r"^(?:(?:seg\d+|inits|bank\d+|m\d+|ovn|lits|rt_head|seg1_layout|end|"
                     r"libc|libc\.data|libs|libs\.data)(?:\.s|\.link\.s|_Output\.txt)?|static\.json|move|"
                     r"error_output\.txt|_FileInformation\.txt)$")
-SEG0_EQUS = fgx_libso.CODE_EQUS + [("ARGS_MAX", "16"), ("ARGS_INPUT_MAX", "128")]
+SEG0_EQUS = fgx_libso.CODE_EQUS
 # ffltpr (toolchain/lib/ffltpr.c), compiled as program source by ninja.
 FFLTPR = tuple(os.path.join(os.path.dirname(TC), "build", "static_libs", f)
                for f in ("ffltpr.s", "ffltpr.data.s"))

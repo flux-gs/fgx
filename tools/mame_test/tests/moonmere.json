@@ -1,0 +1,29 @@
+{
+ "name": "moonmere",
+ "description": "moonmere(1), THE A2FPGA CARD'S ROWS' EFFECTS, TO MUSIC.  Runs for 20 seconds, says how many pictures it showed, and gives the console back.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 110,
+ "command": "moonmere -v -t 20; S=OK; echo MM $S",
+ "console_cols": 160,
+ "png_snaps": {
+  "title": 1900,
+  "dragon": 2400
+ },
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "no A2FPGA",
+   "too old",
+   "is not what"
+  ],
+  "card_screen_min": 1
+ }
+}

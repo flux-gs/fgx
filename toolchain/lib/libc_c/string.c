@@ -1,4 +1,7 @@
 /* ---- str* family (C4 batch 3) — __asm loops over the staged cells ------- */
+/* Those that look for a NUL end with INY and BNE, not BRA: the index is back at 0
+ * after a whole bank, which no string is longer than.  A loop here cannot be
+ * preempted, so one that a bad pointer kept going would stop the machine. */
 
 int strlen(char *s)
 {
@@ -15,7 +18,7 @@ int strlen(char *s)
         "LDA [c_strcmp_a],Y",
         "BEQ @lccsln_done",
         "INY",
-        "BRA @lccsln_lp",
+        "BNE @lccsln_lp",
         "@lccsln_done",
         "REP #$20",
         "MX %00",
@@ -48,7 +51,7 @@ int strcmp(char *a, char *b)
         "CMP #0",
         "BEQ @lccscm_eq",
         "INY",
-        "BRA @lccscm_lp",
+        "BNE @lccscm_lp",
         "@lccscm_diff",
         "REP #$20",
         "MX %00",
@@ -183,7 +186,7 @@ char *strcpy(char *d, char *s)
         "STA [c_strcmp_a],Y",
         "BEQ @lccscp_done",
         "INY",
-        "BRA @lccscp_lp",
+        "BNE @lccscp_lp",
         "@lccscp_done",
         "REP #$20",
         "MX %00"
@@ -267,7 +270,7 @@ char *strcat(char *d, char *s)
         "LDA [c_strcmp_a],Y",
         "BEQ @lccsct_at",
         "INY",
-        "BRA @lccsct_endl",
+        "BNE @lccsct_endl",
         "@lccsct_at",
         "REP #$20",
         "MX %00",
@@ -283,7 +286,7 @@ char *strcat(char *d, char *s)
         "STA [c_strcmp_a],Y",
         "BEQ @lccsct_done",
         "INY",
-        "BRA @lccsct_cp",
+        "BNE @lccsct_cp",
         "@lccsct_done",
         "REP #$20",
         "MX %00"
@@ -311,7 +314,7 @@ char *strchr(char *s, int c)
         "CMP #0",
         "BEQ @lccsch_none",
         "INY",
-        "BRA @lccsch_lp",
+        "BNE @lccsch_lp",
         "@lccsch_found",
         "REP #$20",
         "MX %00",
@@ -354,7 +357,7 @@ char *strrchr(char *s, int c)
         "CMP #0",
         "BEQ @lccsrr_done",
         "INY",
-        "BRA @lccsrr_lp",
+        "BNE @lccsrr_lp",
         "@lccsrr_done",
         "REP #$20",
         "MX %00",

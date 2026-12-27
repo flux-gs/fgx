@@ -277,7 +277,8 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card, 7 cells |
 | `$00E0-$00EF` | R | The DOC copy's counters, low byte first (below; zero under MAME) |
 | `$00F0` | R/W | Bit 0: the DOC copy is split from the native GLU (below) |
-| `$0012-$0017` | R | Reserved, `$00` |
+| `$0012` | R | Third feature byte: 0 the rows' effects and maps of 32 columns, 1 the wires from the sound, 2 the living layer, 3 the page's place and sprites at 1280x720, 4 the blitter's table, 5 the SD card's sectors straight to the card's memory, 6 the movable page, 7 which sprites meet |
+| `$0013-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |
 | `$0100` | R/W | `CURSOR_COL`, screen column |
@@ -292,15 +293,37 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$010C` | R/W | `CELL_FILL` bits 15:8; writing it starts a fill (below) |
 | `$010D` | R/W | `TEXT_OVER`, in the pixel formats: bit 0 shows the text page over the picture, bit 1 is the text page shown, bit 2 the one drawn on |
 | `$0120-$0124` | W | Pointer: x low, x high, y low, y high, then `POINTER_CTL` (R/W): bit 0 show, bit 1 shape. Writing the last takes all five |
-| `$0130` | R/W | `STREAM_TARGET`, what `$C0B2` writes in the pixel formats: 0 the draw page, 1 the tiles, 2 layer A's map, 3 layer B's map, 4 the cell layers' maps, 5 the cells, 6 tiles 2,048 to 4,095 |
+| `$0130` | R/W | `STREAM_TARGET`, what `$C0B2` writes in the pixel formats: 0 the draw page, 1 the tiles, 2 layer A's map, 3 layer B's map, 4 the cell layers' maps, 5 the cells, 6 tiles 2,048 to 4,095, 7 the living layer, 8 the movable page |
+| `$0131` | R/W | Where the movable page begins for the blitter's reads, in steps of 32 KB (below) |
+| `$0132` | R/W | Where it begins for what the blitter and `$C0B2` write |
+| `$0134-$0137` | W | The probe: across and down in 1280x720 pixels, each low byte then high. Writing the last takes all four, for the next frame |
+| `$0138` | R | How many pairs of sprites met in the frame that was shown last; 255 is that many or more |
+| `$0139-$013A` | R | The sprite that was at the probe in it, and that one's group; group 0: none |
 | `$0140-$0147` | W | Layer B's scroll x and y, then layer A's, each low byte then high; `$0148` takes them |
-| `$0148` | R/W | `LAYERS`: bit 0 bitmap, 1 layer B, 2 layer A, 3 sprites, 4 layer C (with cells) |
+| `$0148` | R/W | `LAYERS`: bit 0 bitmap, 1 layer B, 2 layer A, 3 sprites, 4 layer C (with cells), 5 the living layer in layer A's place |
 | `$0149` | W | Any value shows the sprite table as it now is |
 | `$0150-$0157` | W | The cells' window: left, right, top, bottom, each low byte then high; right and bottom are the first pixel outside |
 | `$0158-$0163` | W | Where layers B, A and C start, 4 bytes each (below) |
-| `$0164` | R/W | `CELLS`: bit 0 layers of 24x28 cells, 1 layer A averages. Writing it takes `$0150-$0163` |
+| `$0164` | R/W | `CELLS`: bit 0 layers of 24x28 cells, 1 layer A averages, 2 maps of 32 columns. Writing it takes `$0150-$0163` |
+| `$0168-$016B` | W | The rows' effects: pan, low byte then high; the sine's phase; its step from a row to the next |
+| `$016C` | R/W | `LINES`: bit 0 each row moved by its table, 1 each row's own color for index 0, 2 the sound's picture in place of the sine, 3 no waves but what the wires make. Writing it takes `$0168-$016B` |
+| `$0170` | R/W | `LIVE`: bit 0, the living layer lives |
+| `$0171` | W | What is beyond the living layer's edges, a cell |
+| `$0172` | R/W | `WIRES`: bit 0, the wires from the sound are on |
+| `$0173` | W | The sound's picture: bits 2:0 how large, 7:4 how many turns of the oscillators to a sample, less one |
+| `$0174-$0177` | W | The oscillators in it, a bit each, low byte first |
+| `$0178-$017D` | W | The page's place: across, down, and the first row below, each low byte then high |
+| `$017E` | R/W | `PAGE_AT`: bit 0 the page is shown from that place, 1 the page shown below, 2 no sprites there, 7:4 the margins in 8 pixels. Writing it takes `$0178-$017D` |
+| `$0600-$06FF` | W | The blitter's table: entry b is what byte b becomes |
+| `$0180-$01FF` | W | The living layer's materials, 8 bytes each (below) |
 | `$0800-$0FFF` | W | The pointer's two shapes: `shape*1024 + row*32 + column` |
 | `$3000-$37FF` | W | The sprite table, 8 bytes a sprite |
+| `$3800-$39FF` | R | The pairs of sprites that met, 2 bytes each: the one in front, the one behind |
+| `$8000-$8B3F` | W | The rows' table, 8 bytes a row (below) |
+| `$8C00-$8ECF` | W | The rows' colors, 2 bytes a row: `GB`, then `R`, which stores both |
+| `$9000-$90FF` | W | What the materials make of each other (below) |
+| `$9100-$917F` | W | The living layer's 16 sources, 8 bytes each (below) |
+| `$9200-$92FF` | W | The 32 wires, 8 bytes each; bytes 3 and 7 store the four up to them (below) |
 | `$0200+2n` | W | Palette entry n, packed RGB444 bits 7:0 (`GB`) |
 | `$0400+n` | R/W | Row map entry n, bits 5:0: the memory row ring row n shows (n < 64) |
 | `$0201+2n` | W | Palette entry n, bits 11:8 (`R`) in bits 3:0; commits the entry |
@@ -370,6 +393,13 @@ Word addresses in the card's SDRAM, two of everything that has two pages:
 | `$0E2000` | The cell layers' maps, B, A and C, 8,192 words each |
 | `$100000` | 1,024 cells of 256 words |
 | `$140000` | Tiles 2,048 to 4,095, for sprites |
+| `$160000` | The living layer, 14,400 words |
+
+These stretches nothing uses, in any mode: `$01A000-$03FFFF` (608 KB),
+`$0E8000-$0FFFFF` (384 KB), `$164000-$19FFFF` (960 KB), `$1BE100-$1CFFFF` (287 KB)
+and `$1D6000-$1FFFFF` (672 KB). At 1280x720 the cells, their maps, the living layer
+and the 640x360 pages are not shown either, so that all from `$0E8000` to `$1CFFFF`
+is free but for the sprites' high tiles, 3.6 MB. The movable page reaches them.
 
 ### 640x360 indexed mode
 
@@ -389,8 +419,47 @@ with `$A8`.
 
 Write `$09` to `$010A`, then `$8F` to `$C0B0` (`$AF` shows page 1, `$9F` draws on
 it). A pixel is one byte, at `y*1280+x`, so the pointer runs from 0 through
-921,599. The tile layers and sprites are not shown over it; text and the pointer
-can be.
+921,599. The layers are not shown over it; sprites, text and the pointer can be.
+
+**Sprites at 1280x720** (`$0012` bit 3). With `LAYERS` bit 3 set the sprite table
+is shown over the page, its places in 1280x720 pixels, with every mode. A line
+shows 40 tile rows of them, 640 pixels, not 64; past that the highest numbers
+are left out. All are in front, whatever their depth. The page is shown whether
+or not `LAYERS` bit 0 is set.
+
+### The page's place
+
+With `PAGE_AT` bit 0 set (`$0012` bit 3), in either pixel format, the picture page
+is shown from the pixel (across, down) on, and past its right and lower edges it
+goes on from its left and upper ones. A program that scrolls draws only what
+comes into view, over what has gone out of it. Across must be less than the
+page's width and down less than its height.
+
+The rows from "the first row below" on are not part of that: they show the page
+that bit 1 names, row by row as it lies, which is a place for a panel; with bit 2 set no sprite is
+shown there. Above them,
+bits 7:4 leave so many times 8 pixels dark at each side, over the layers and the
+sprites as well, and what is being drawn there is not seen. The place changes at
+vertical blank.
+
+### The movable page
+
+With `$0012` bit 6 the card has one more page, which is never shown and lies
+anywhere in its memory: `$0131` says where it begins for what is read, `$0132` for
+what is written, each in steps of 32 KB (8,192 words), 0 to 255. Its rows are as
+long as the format's, 1,280 or 640 bytes, and there are 819 of them, or 1,024.
+
+- **The blitter** takes it in place of page 0 or 1 where bit 15 of the packet's y
+  is set: in the destination's y the page at `$0132`, in the source's the one at
+  `$0131`. The command's bit for that page is not looked at then. A move within it
+  has `memmove` semantics if both registers are the same.
+- **`$C0B2`**, and the SD card's sectors, go there with `STREAM_TARGET` 8, at the
+  picture's pointer, 0 through 1,048,575.
+
+A step of 32 KB is not a whole number of rows; five are 128 rows of 1280. The two
+registers go back to 0 with a change of format. A command takes them as it starts,
+so they may be written for the next one while it works; what goes through `$C0B2`
+has to be out of the queue first.
 
 ### Text and the pointer over a picture
 
@@ -405,7 +474,7 @@ either format, signed, so it can be part off an edge. It is also shown over the
 text format.
 
 **A change of format puts all of this away**: `$010D`, `POINTER_CTL`, `$0130` and
-`$0140-$0164` go back to their power-on values when a write to `$C0B0` changes
+`$0140-$0177` go back to their power-on values when a write to `$C0B0` changes
 its bits 7 or 2-0, or between the two extended formats. Set them after it. The
 pointer's shapes, the sprite table, the tiles and the maps are kept.
 
@@ -439,7 +508,7 @@ A sprite is 1 to 4 tiles each way, the tiles one after another in rows:
 | 2-3 | y, signed |
 | 4 | First tile, bits 7:0 |
 | 5 | Bits 2:0 first tile bits 10:8; 3 behind layer C, with cells; 4 behind layer A; 3 and 4 both behind layer B; 5 flip down; 6 flip across; 7 show |
-| 6 | Bits 1:0 width less one, 3:2 height less one, in tiles; 4 first tile bit 11 |
+| 6 | Bits 1:0 width less one, 3:2 height less one, in tiles; 4 first tile bit 11; 6:5 its group, for which sprites meet (below) |
 | 7 | Mode: bits 1:0 how its pixels are put down (below); for mode 3, bits 7:4 a hue, and bits 3 and 2 what to OR into the shade (8 and 1) |
 
 Where two meet the lower number is in front.
@@ -470,6 +539,30 @@ Only sprites can use tiles 2,048 to 4,095, which are at stream address
 from tile 2,047 to 2,048. Every tile a sprite uses must have been written,
 if only with zeros: tile 2,048 is not empty of itself, as tile 0 is.
 
+### Which sprites meet
+
+With `$0012` bit 7 the card says which sprites lie over each other, by the pixels that
+can be seen of them. A sprite is of group 1, 2 or 3 (bits 6:5 of its byte 6), or of
+none, 0, as in a table that knows nothing of this: then it is not there for it, which is
+for shadows and lights. Two meet if a pixel of the one covers a pixel of the other and
+their groups differ. It works with every mode, in 640x360 and in 1280x720.
+
+The pairs of a frame are ready a few microseconds after its vertical blank begins, and
+stay until the next one does: `$0138` says how many, and pair n is at `$3800 + 2n`, the
+sprite in front (the lower number) and then the one behind. A program reads them at the
+blank, before it changes the table, whose numbers they are.
+
+- Of several sprites under a pixel only the nearest is known.
+- A pair can be in the list more than once.
+- Where many lie in one heap, a pair that shares only a few pixels in the whole frame
+  can be missing. In the test with 40 sprites on 70x50 pixels none with more than 6 was.
+- What a layer covers, what is off the screen or in the margins, and what is left out of
+  a line that has too many sprites does not meet anything.
+
+**The probe** is one place of the screen. `$0139` says which sprite was the front one
+there, of those that have a group: what the mouse points at, or whether a shot is in
+something.
+
 ### Layers of cells
 
 With `CELLS` bit 0 set the layers are made of 24x28 cells in place of tiles, and
@@ -490,15 +583,140 @@ whole level fits, so that to scroll is to say where the window starts:
 | Byte | |
 |---:|---|
 | 0 | Pixel across in the first cell, 0-23 |
-| 1 | The first cell's column |
+| 1 | The first cell's column, 0-15, or 0-31 with maps of 32 |
 | 2 | The first cell's row, bits 7:0 |
 | 3 | Bits 1:0 the row's bits 9:8; bits 7:3 the pixel down in the first cell, 0-27 |
 
 `CELLS` bit 1 makes layer A average with what is under it, as a sprite of mode 2
 does.
 
+`CELLS` bit 2 makes the maps 512 rows of 32 entries, 768 pixels across, for a
+picture that moves sideways: entry `(column,row)` is then at
+`32768*k + 64*row + 2*column`.
+
+### The rows' effects
+
+With `LINES` bit 0 set each of the picture's 360 rows has the cell layers
+somewhere of its own. A program writes a table once and then sends pan and phase,
+three bytes, a frame. For row r, a layer is moved by
+
+    wave   = (amplitude * sine(phase + step*r)) >> 10      sine: -127 to 127, 256 steps round
+    across = ((rate * pan) >> 6) + wave                    pan: 0 to 65,535
+    down   = the row's down, and half of wave if flags bit 7 is set
+
+in pixels: what it shows at x is what would have been at x + across. Each `>>`
+rounds down. The row's 8 bytes at `$8000 + 8*r`:
+
+| Byte | |
+|---:|---|
+| 0, 1, 2 | The rate of layer B, of A and of C, signed |
+| 3 | Down, bits 7:0 |
+| 4 | Flags: bit 0 down's sign; 1, 2, 3 layer B, A, C takes down; 4, 5, 6 layer B, A, C takes the wave; 7 the wave moves it down too |
+| 5 | The amplitude, 0 to 255. Writing it stores the row |
+| 6, 7 | Not used |
+
+Rates that grow from row to row make a floor in perspective; a down of minus twice
+the distance from a shore makes a reflection, and a wave on it, water. The table
+and the colors are used as they are written, and a frame may show some of a
+change; pan, phase and `LINES` change at vertical blank. A change of format keeps
+the table and the colors, but puts `LINES` away.
+
+With `LINES` bit 1 set a pixel of index 0 shows its row's color, from `$8C00 + 2*r`,
+in place of palette entry 0: a sky of up to 360 colors that uses none of the
+palette's. That is any pixel, text's background too.
+
 These are OpenTyrian's backgrounds, and a line has the clocks for all three with
 64 tile rows of sprites over them.
+
+### The living layer
+
+With `LAYERS` bit 5 set, 320x180 cells are shown in layer A's place, each as two
+pixels by two. A cell is a byte and a palette index: its high nibble says which
+of 16 materials it is, and so its hue, and its low nibble is its shade. Index 0
+is see-through. The layer does not scroll; the window, `CELLS` bit 1 and the
+sprites' depths treat it as they do layer A. It is written through `$C0B2` with
+`STREAM_TARGET` 7, a row after another, while `LIVE` is 0.
+
+While `LIVE` is 1 the card works out four steps of the cells' lives every frame,
+with nothing sent. In each, the layer is taken as blocks of two by two, and each
+block is worked out from its own four cells:
+
+1. Of two cells one above the other, the heavier goes down. If neither can, one
+   may slide down slantwise into a lighter one's place; if nothing falls, a
+   material that flows may change places with nothing beside it.
+2. Two cells of the block that touch are looked at, and each may become
+   something else for having touched the other.
+3. One cell of the four grows older.
+
+The next step's blocks lie one cell off, so what falls freely falls four cells a
+frame. Material 0 is nothing: it has a weight too, and what is lighter rises.
+
+A material's 8 bytes at `$0180 + 8*m`:
+
+| Byte | Meaning |
+|---:|---|
+| 0 | Bits 3:0 its weight; 4 it moves; 5 it slides; 6 it flows |
+| 1 | Bits 3:0 how readily it moves: n + 1 times in 16 |
+| 2 | A new cell's shade: bits 3:0 the least, 7:4 which bits of a random number are added |
+| 3 | How fast it ages: so many times in 256, each frame, its shade is one less |
+| 4 | Bits 3:0 the material it becomes after shade 0 |
+| 5-7 | Not used |
+
+What material `a` becomes where it touches `b` is at `$9000 + 16*a + b`: the new
+material in the high nibble, and in the low one n, for one time in 2 to the
+(15 - n); 0 is never. `b`'s side of it is at `$9000 + 16*b + a`.
+
+A source puts cells in, at the beginning of every frame. Its 8 bytes at
+`$9100 + 8*n`:
+
+| Byte | Meaning |
+|---:|---|
+| 0-1 | Its left column, low byte first |
+| 2 | Its top row |
+| 3-4 | Its width and height |
+| 5 | The cell it puts |
+| 6 | How often: so many times in 256 for each place, each frame |
+| 7 | Bit 0: over anything, not only over material 0. Bit 1: with a new cell's shade |
+
+A frame's work takes the card at most half of the frame, at the lowest priority
+for its memory, so it delays no line. A program cannot read the cells back.
+
+### Wires from the sound
+
+The card has its own copy of the Ensoniq, and can move the picture by it. For
+each of the 32 oscillators it keeps a level from 0 to 255: the loudest that
+sample times volume has been, falling away in some 40 ms. With `WIRES` bit 0 set
+each of 32 wires works out a number from them in every vertical blank, and adds
+it to something. Its 8 bytes at `$9200 + 8*n`:
+
+| Byte | Meaning |
+|---:|---|
+| 0-3 | Which oscillators it hears, a bit each, low byte first: the loudest of them counts |
+| 4 | What it moves (below) |
+| 5 | By how much, signed: 64 is the level itself |
+| 6 | Only what the level is above this |
+| 7 | Bits 2:0 how slowly it falls again: 0 at once, else by 1/2 to the n of it a frame. Bit 7: it does not fall, but adds a 16th of itself every frame |
+
+| Byte 4 | What it moves |
+|---|---|
+| `$10-$1F` | A hue's brightness: 64 doubles it, -64 makes it black. The rows' colors stay |
+| `$20`, `$21` | `$0168`'s pan and the sine's phase |
+| `$22` | The size of the rows' waves: 64 more doubles them. With `LINES` bit 3 set they have no size of their own |
+| `$24-$29` | Layers B, A and C of cells: across and down each |
+| `$30-$3F` | How often a source of the living layer gives |
+| `$40-$4F` | Sprites 16n to 16n + 15, across |
+| `$50-$5F` | The same, down |
+| `$60-$6F` | The same: which picture, counted in pictures of the sprite's own size |
+
+Wires that move the same thing add up. Everything is as the program set it plus
+what the wires say, so with `WIRES` 0 all of it goes back.
+
+With `LINES` bit 2 set the rows' waves are not a sine but the sound itself: 256
+samples of the oscillators in `$0174-$0177`, taken every frame from where their
+sum rises through 0. The step of `$016B` is then in 1/64 of a sample a row.
+
+The palette is made anew from what was written, with the hues' brightness, in
+every vertical blank; a color written shows from the next frame.
 
 #### Card-side indexed blitter
 
@@ -518,9 +736,9 @@ names both pages explicitly:
 |---|---|
 | 7 | Blitter command page |
 | 6 | Start the loaded command |
-| 5 | Destination page |
-| 4 | Source page; ignored by fill |
-| 3:0 | `1` fill, `2` copy, `3` transparent-key copy |
+| 5 | Destination page, unless bit 15 of its y names the movable page |
+| 4 | Source page, likewise; ignored by fill |
+| 3:0 | `1` fill, `2` copy, `3` transparent-key copy, `4` copy through the table |
 
 First write `$80` to `$C0B6`. This enters blitter packet mode and resets the
 packet byte index to zero. The next 13 writes to `$C0B2` have this layout:
@@ -528,11 +746,11 @@ packet byte index to zero. The next 13 writes to `$C0B2` have this layout:
 | Packet bytes | Little-endian field |
 |---:|---|
 | 0-1 | Destination x |
-| 2-3 | Destination y |
+| 2-3 | Destination y; bit 15 the movable page |
 | 4-5 | Width |
 | 6-7 | Height |
 | 8-9 | Source x; ignored by fill |
-| 10-11 | Source y; ignored by fill |
+| 10-11 | Source y; bit 15 the movable page; ignored by fill |
 | 12 | Fill palette index or transparent palette-index key |
 
 While packet mode is active, `$C0B2` does not write framebuffer memory or
@@ -550,6 +768,13 @@ Start values are:
 | Copy from page 1 | `$D2` | `$F2` |
 | Transparent copy from page 0 | `$C3` | `$E3` |
 | Transparent copy from page 1 | `$D3` | `$F3` |
+| Through the table from page 0 | `$C4` | `$E4` |
+| Through the table from page 1 | `$D4` | `$F4` |
+
+A copy through the table (`$0012` bit 4) makes each byte b into entry b of
+`$0600-$06FF`. Copied so onto itself, a rectangle is darkened, tinted or put in
+other colors; it takes about four times as long as a plain copy. Do not write the
+table while one is under way.
 
 Width and height must be nonzero, and the complete source and destination
 rectangles must fit within the page. The blitter rejects rather than clips an
@@ -659,6 +884,12 @@ These registers need no index, so they can be used between a driver's own
 sequences, but with 8-bit accesses only: a 16-bit access to `$C0B0` or `$C0BE`
 touches them too. They answer only while the window is open.
 
+The far end can also send sound: 16 bits, two channels, 44,100 samples a second. The
+card keeps 1,024 samples, asks for more as they are played, and adds them to the
+Ensoniq's after its filter (`hdl/mcu/card_sound.sv`). It goes to HDMI alone. No
+register has anything to do with it; Apple reset stops it. `mcu/PROTOCOL.md` has
+what goes over the wire.
+
 ## The SD card
 
 The Tang Nano 20K's SD card slot, as a disk. The card sends and checks the
@@ -671,9 +902,10 @@ program does that, with raw bytes. `hdl/sd/sd_card.sv` has it, and
 | `$0500` | As written | Bit 0 select the SD card, 2-1 clock (0: 422 kHz, 1: 13.5 MHz, 2: 27 MHz), 3 it is addressed by bytes, 4 it is set up |
 | `$0501` | The byte that came back | A byte to the SD card |
 | `$0502-$0505` | | The sector, low byte first |
-| `$0506` | | `$01` read it, `$02` write it, `$04` finish everything |
+| `$0506` | | `$01` read it, `$02` write it, `$04` finish everything, `$08` read `$0509`'s number of sectors to the card's memory |
 | `$0507` | Bit 7 wait, 6 error, 3 a raw byte is on its way, 2 sectors or the card's own work not finished. The index stays here | |
 | `$0508` | What the error was: 1 no answer, 2 refused, 3 no data in time, 4 an error instead of data, 5 checksum, 6 a write refused, 7 busy too long | |
+| `$0509` | How many sectors are left | How many command `$08` is for, 0 for 256 |
 
 **A sector.** Write the index `$0502`, the sector's four bytes and the command:
 six writes, and the index is at the status. Read that until bit 7 is clear. If
@@ -691,6 +923,16 @@ queue of two and to the SD card in one stream while the sectors follow one anoth
 and are finished 20 ms after the last one, or by command `$04`. So the error of a
 write shows at a later command's wait. The card gives up by itself after half a
 second at most.
+
+**To the card's memory** (`$0012` bit 5). Command `$08` reads up to 256 sectors in a
+row and puts them where writes to `$C0B2` would go, by `STREAM_TARGET` and the picture's
+pointer, without the IIgs. The picture is on, its pointer is a multiple of four and
+not at the blitter's packet, and it moves on with the sectors. Write `$0509` first, then the
+sector and the command as above, and read the status until bit 7 is clear: then the
+last byte is on its way to the memory, behind whatever is written next. The IIgs is free
+meanwhile, but `$C0B2`-`$C0B6` and `$0500-$0509` have to be left alone. After an error
+the sectors before it are there, `$0509` says how many are missing, and the pointer is
+where the next one goes. A sector takes 0.2 ms.
 
 **Starting the SD card**, as `src/kernel/tty/mmc.c` in FGX does it: command `$04`
 and wait, for a stream that somebody left open takes no raw bytes; control `$00`

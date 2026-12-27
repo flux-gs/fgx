@@ -63,15 +63,9 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     args_argc
                 STA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                LDA     #0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                REP     #$20
-                MX      %00
+                LDA     args_argv+2
                 STA     10+main_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                LDA     #args_argv
+                LDA     args_argv
                 STA     8+main_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 LDA     #0
                 STA     23,S   ; fccstk d=0 b=23

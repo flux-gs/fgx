@@ -6,6 +6,13 @@
  * rows, and while a window is dragged the screen without that window in the
  * rest.  Everything is drawn through a list of boxes, the part of a window that
  * can be seen, so nothing is drawn where it does not belong.
+ *
+ * What a program draws goes to a picture of its window, which is in the card's
+ * memory too, whole whether it can be seen or not, and from there to the screen.
+ * So a window that comes out from behind another is copied, and its program knows
+ * nothing of it.  One for whose picture there is no room, or with a card that has
+ * no movable page, is drawn on the screen, and its program is asked again for what
+ * was covered.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,15 +34,18 @@
 #include "../card/card.h"
 #define WS_SERVER
 #include "ws.h"
+#include "tint.h"
 
 #define NWIN	24
 #define NCL	12
-#define NBOX	24
+#define NBOX	32
 #define TITLE	22			/* the bar, inside its black edge */
 #define FOOT	8			/* and the one to size it by */
 #define FONTY	624			/* page 1: the letters from here down */
 #define C_DESK	RGB(1,1,2)
 #define INBUF	2048
+#define T_SHADE	1			/* the shadows' tiles, 64 by 16 and by 64 */
+#define NSHADE	96			/* the most sprites they take */
 
 struct box { int l, t, r, b; };
 
@@ -45,10 +55,13 @@ struct win {
 	char title[32];
 	struct box vis[NBOX], bak[NBOX];	/* seen; and were the dragged one away */
 	int nvis, nbak;
-	struct box clip;		/* WS_CLIP, on the screen's coordinates */
+	struct box clip;		/* WS_CLIP */
 	struct box dmg;			/* to be drawn by its program */
 	int dirty;
+	int row, col;			/* where its picture is; row < 0: it has none */
+	struct box fresh;		/* what of that the screen has not yet */
 	int item, up;			/* a menu's: its first line, and the line lit */
+	int glass;			/* a menu that what is under it shows through */
 	struct win *twin;		/* a tile's window, and that window's tile */
 	int slot;			/* a tile's place, from the left */
 };
@@ -64,6 +77,8 @@ struct client {
 struct win wins[NWIN], *order[NWIN], *focus, *drag, *grab, *pull;
 int pw, ph;				/* the size it is pulled to */
 int nord;
+struct win *menus[4];			/* the program's, and those opened from it */
+int nmenus;
 struct client cls[NCL];
 struct box screen = { 0, 0, 1280, 720 };
 
@@ -87,6 +102,8 @@ int turn;				/* the one last heard in a drag, */
 long served;				/*   and when */
 long carried;				/* when the dragged window last moved */
 char *scrap;				/* what was cut last: a WE_PASTE */
+int soft;				/* round corners, shadows and glass */
+int shaded;				/* the shadows are as the windows were */
 
 #define max(a, b) ((a) > (b) ? (a) : (b))
 #define min(a, b) ((a) < (b) ? (a) : (b))
@@ -148,6 +165,41 @@ void frame(struct win *w, struct box *b)
 		    w->y + w->h + 1 + (w->flags & WF_SIZE ? FOOT : 0));
 }
 
+/* The parts of a window's frame: one, or with round corners four, each lower
+ * and wider.  Returns 0 after the last.  One that is dragged moves whole: see
+ * corners(). */
+int shape(struct win *w, int n, struct box *b)
+{
+	static char in[4] = { 4, 2, 1, 0 }, from[5] = { 0, 1, 2, 4, 0 };
+	int t;
+
+	frame(w, b);
+	if (!soft || w == drag || (w->flags & WF_BARE))
+		return n == 0;
+	if (n > 3)
+		return 0;
+	t = b->t;
+	b->t = t + from[n];
+	if (n < 3)
+		b->b = t + from[n + 1];
+	b->l += in[n];
+	b->r -= in[n];
+	return 1;
+}
+
+int cutwin(struct box *v, int n, int lim, struct win *w)
+{
+	struct box f;
+	int k;
+
+	/* The last part is most of it, and what it leaves is soon gone through. */
+	for (k = soft && w != drag && !(w->flags & WF_BARE) ? 3 : 0; k >= 0 && n; k--) {
+		shape(w, k, &f);
+		n = cut(v, n, lim, &f);
+	}
+	return n;
+}
+
 /* ---- drawing, through rg and cl ---- */
 
 void fill(int x, int y, int w, int h, int c)
@@ -162,6 +214,19 @@ void fill(int x, int y, int w, int h, int c)
 		if (meet(&p, &rg[i], &o))
 			card_blit(pg ? CB_FILL | CB_TO1 : CB_FILL, o.l, o.t,
 			    o.r - o.l, o.b - o.t, 0, 0, c);
+}
+
+/* What page 1 has at the same place: for glass, what was here, tinted. */
+void under1(int x, int y, int w, int h)
+{
+	struct box a, o, p;
+	int i;
+
+	setbox(&a, x, y, x + w, y + h);
+	if (meet(&a, &cl, &p))
+		for (i = 0; i < nrg; i++)
+			if (meet(&p, &rg[i], &o))
+				card_blit(CB_COPY | CB_FROM1, o.l, o.t, o.r - o.l, o.b - o.t, o.l, o.t, 0);
 }
 
 /* The part in o of the terminal's letter c at x. */
@@ -292,13 +357,19 @@ void bits(int x, int y, int w, int h, unsigned char *s)
 	if (!meet(&a, &cl, &p))
 		return;
 	drawpage(pg);
+	if (y < 0)				/* a picture: CB_MOVABLE is in it */
+		card_target(CT_MOVABLE);
 	for (i = 0; i < nrg; i++)
 		if (meet(&p, &rg[i], &o))
 			for (k = o.t; k < o.b; k++) {
 				n = o.r - o.l;
 				memcpy((char *)card_buf, (char *)s + (k - y) * w + o.l - x, n);
-				card_stream((long)k * 1280 + o.l, n);
+				card_stream((long)(k & ~CB_MOVABLE) * 1280 + o.l, n);
 			}
+	if (y < 0) {
+		card_wait();
+		card_target(CT_PAGE);
+	}
 	if (pg)
 		drawpage(0);
 	else
@@ -312,27 +383,24 @@ int seen(struct win *w, struct box *v, int skip)
 	struct box f;
 	int i, n;
 
-	frame(w, &f);
-	n = meet(&f, &screen, v);
+	for (i = n = 0; shape(w, i, &f); i++)
+		n += meet(&f, &screen, &v[n]);
 	for (i = 0; i < nord && order[i] != w && n; i++)
-		if (!skip || order[i] != drag) {
-			frame(order[i], &f);
-			n = cut(v, n, NBOX, &f);
-		}
+		if (!skip || order[i] != drag)
+			n = cutwin(v, n, NBOX, order[i]);
 	return n;
 }
 
 void restack(void)
 {
-	struct box f;
 	int i;
 
+	shaded = 0;
 	ndesk = 1;
 	desk[0] = screen;
 	for (i = 0; i < nord; i++) {
 		order[i]->nvis = seen(order[i], order[i]->vis, 0);
-		frame(order[i], &f);
-		ndesk = cut(desk, ndesk, NBOX * 2, &f);
+		ndesk = cutwin(desk, ndesk, NBOX * 2, order[i]);
 	}
 	if (drag) {
 		ndeskbak = 1;
@@ -341,11 +409,162 @@ void restack(void)
 			if (order[i] == drag)
 				continue;
 			order[i]->nbak = seen(order[i], order[i]->bak, 1);
-			frame(order[i], &f);
-			ndeskbak = cut(deskbak, ndeskbak, NBOX * 2, &f);
+			ndeskbak = cutwin(deskbak, ndeskbak, NBOX * 2, order[i]);
 		}
 	}
 	stale = 0;
+}
+
+/* ---- shadows ---- */
+
+/* They are sprites, over the page, so nothing is drawn again where one was, and
+ * none is cast on a window by one behind it: only the front window has one, and
+ * the menus that are open, and no piece of it lies on what is always on top.
+ *
+ * A dot of a shadow is black or it is not, fewer of them the farther out.  The
+ * tiles: 4 across for the lower edge, 4 down for the right one, and the corners
+ * at the lower right, upper right and lower left. */
+unsigned char shades[NSHADE * 8];
+int nshade, lastshade;
+int allshade;				/* no piece of them was left out */
+
+void shadetiles(void)
+{
+	static char dots[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
+	int t, x, y, d, e;
+
+	card_target(CT_TILES);
+	for (t = 0; t < 11; t++) {
+		for (y = 0; y < 16; y++)
+			for (x = 0; x < 16; x++) {
+				d = t < 4 ? y : x;		/* how far out */
+				if (t == 8)
+					d = min(x + y, 16);
+				e = t == 9 ? 15 - y : t == 10 ? 15 - x : 0;
+				d = 10 - d + (d >> 2) - (e >> 1) - (e >> 2);
+				card_buf[y << 4 | x] = dots[y & 3][x & 3] < d ? C_BLACK : 0;
+			}
+		card_stream((long)(T_SHADE + t) << 8, 256);
+	}
+	card_target(CT_PAGE);
+}
+
+/* n bytes of shades to the sprite table: two to a store, through the card's wide
+ * port, 64 with interrupts off. */
+int sh_n, sh_x, sh_y, sh_o;
+
+void shadeput(int n)
+{
+	if (card_off)
+		return;
+	while (card_rd(14) & 0x04)		/* the last ones are being taken */
+		;
+	sh_o = 0;
+	while (n > 0) {
+		sh_n = sh_o + (n > 64 ? 64 : n);
+		sh_x = CR_TABLE + 0x4000 + sh_o;
+		__asm("PHP", "SEI", "SEP #$20", "MX %10",
+		    "LDA sh_x", "STAL $E0C0B7", "LDA sh_x+1", "STAL $E0C0BC",
+		    "REP #$20", "MX %00", "LDX sh_o",
+		    "@sp", "LDA shades,X", "STAL $E0C0BC", "LDA shades+2,X", "STAL $E0C0BC",
+		    "LDA shades+4,X", "STAL $E0C0BC", "LDA shades+6,X", "STAL $E0C0BC",
+		    "TXA", "CLC", "ADC #8", "TAX", "CPX sh_n", "BCC @sp",
+		    "SEP #$20", "LDA #0", "STAL $E0C0B7", "PLP", "MX %00");
+		sh_o = sh_n;
+		n -= 64;
+	}
+	card_reg(CR_SPRITES, 0);
+}
+
+/* A piece of so many tiles by so many, unless it would lie on order[0] to n. */
+void shade(int x, int y, int tile, int size, int n)
+{
+	struct box a, f, o;
+	unsigned char *p;
+
+	setbox(&a, x, y, x + ((size & 3) + 1) * 16, y + ((size >> 2) + 1) * 16);
+	while (--n >= 0)
+		if ((order[n]->flags & WF_TOP) && (frame(order[n], &f), meet(&a, &f, &o))) {
+			allshade = 0;
+			return;
+		}
+	if (nshade == NSHADE || a.t >= 720 || a.l >= 1280) {
+		allshade = 0;
+		return;
+	}
+	p = &shades[nshade++ * 8];
+	((int *)p)[0] = x;
+	((int *)p)[1] = y;
+	p[4] = T_SHADE + tile;
+	p[5] = 0x80;
+	p[6] = size;
+	p[7] = 0;
+}
+
+void shadows(void)
+{
+	struct box f;
+	int i, x, y;
+
+	shaded = allshade = 1;
+	nshade = 0;
+	for (i = 0; i < nord; i++) {
+		if (order[i]->flags & WF_TOP) {
+			if (nmenus < 2 || order[i] == menus[0] || order[i]->cl >= 0)
+				continue;
+		} else if (order[i]->flags & WF_BARE)
+			continue;
+		frame(order[i], &f);
+		shade(f.r, f.t + 8, 9, 0, i);
+		for (y = f.t + 24; y + 64 <= f.b; y += 64)
+			shade(f.r, y, 4, 12, i);
+		for (; y < f.b; y += 16)
+			shade(f.r, min(y, f.b - 16), 4, 0, i);
+		shade(f.r, f.b, 8, 0, i);
+		/* A line shows 40 tiles of sprites: a wide window's ends early. */
+		y = max(f.l + 24, f.r - 37 * 16);
+		for (x = f.r - 64; x >= y; x -= 64)
+			shade(x, f.b, 0, 3, i);
+		for (x += 48; x >= y; x -= 16)
+			shade(x, f.b, 0, 0, i);
+		shade(x, f.b, 10, 0, i);
+		if (!(order[i]->flags & WF_TOP))
+			break;
+	}
+	x = max(nshade, lastshade) * 8;
+	if (x == 0)
+		return;
+	memset((char *)shades + nshade * 8, 0, x - nshade * 8);
+	lastshade = nshade;
+	shadeput(x);
+}
+
+/* The dragged window's shadow goes along as it is, if nothing is to be left out
+ * where it is now either. */
+void shadego(struct win *w, int dx, int dy)
+{
+	struct box a, f, o;
+	int i;
+
+	frame(w, &a);
+	a.r += 16;
+	a.b += 16;
+	for (i = 0; i < nord && allshade; i++)
+		if ((order[i]->flags & WF_TOP) && (frame(order[i], &f), meet(&a, &f, &o)))
+			allshade = 0;
+	if (!allshade || a.b >= 720 || a.r >= 1280 || nmenus > 1) {
+		shadows();
+		return;
+	}
+	if (nshade == 0)
+		return;
+	sh_x = dx;
+	sh_y = dy;
+	sh_n = nshade * 8;
+	__asm("LDX #0", "@sg", "LDA shades,X", "CLC", "ADC sh_x", "STA shades,X",
+	    "LDA shades+2,X", "CLC", "ADC sh_y", "STA shades+2,X",
+	    "TXA", "CLC", "ADC #8", "TAX", "CPX sh_n", "BCC @sg");
+	shadeput(sh_n);
 }
 
 /* Each way that w is drawn: 0 the screen, 1 the page behind a drag. */
@@ -370,10 +589,153 @@ int way(struct win *w, int n)
 	return 1;
 }
 
-/* ---- menus ---- */
+/* ---- the windows' pictures ---- */
 
-struct win *menus[4];			/* the program's, and those opened from it */
-int nmenus;
+/* The room: three stretches of the card's memory that nothing at 1280x720 uses, in
+ * rows of 1280.  They are numbered with gaps, so that a stretch begins at a multiple
+ * of 128: that many rows are 5 times the 32K that a movable page can be moved by. */
+struct room { int first, rows, unit; } rooms[] = {
+	{ 0, 2969, 116 }, { 3072, 537, 235 }, { 3712, 486, 13 }
+};
+#define NROOM	3
+int pictures;				/* the card has a movable page */
+int placed = -1;			/* where it is */
+struct win *news;			/* something of its picture is fresh */
+int ox, oy;				/* where a program's (0, 0) is */
+struct box whole;
+
+/* The movable page to where w's picture is, which then is at (ox, oy). */
+void picture(struct win *w)
+{
+	struct room *r = &rooms[NROOM - 1];
+	int n;
+
+	while (w->row < r->first)
+		r--;
+	n = r->unit + ((w->row - r->first) >> 7) * 5;
+	if (n != placed) {			/* a blit that is under way has its own */
+		placed = card_buf[0] = card_buf[1] = n;
+		card_regs(CR_PLACES, 2);
+	}
+	ox = w->col;
+	oy = CB_MOVABLE | w->row & 127;
+}
+
+/* Is there room for w's picture at this place? */
+int fits(struct win *w, int row, int col)
+{
+	struct win *p;
+	int i;
+
+	for (i = NROOM - 1; row < rooms[i].first; i--)
+		;
+	if (col + w->w > 1280 || row + w->h > rooms[i].first + rooms[i].rows || (row & 127) + w->h > 819)
+		return 0;
+	for (p = wins; p < &wins[NWIN]; p++)
+		if (p != w && p->w && p->row >= 0 && row < p->row + p->h && p->row < row + w->h &&
+		    col < p->col + p->w && p->col < col + w->w)
+			return 0;
+	w->row = row;
+	w->col = col;
+	return 1;
+}
+
+/* w's program is to draw all of it, on its ground. */
+void afresh(struct win *w)
+{
+	picture(w);
+	card_blit(CB_FILL, ox, oy, w->w, w->h, 0, 0, w->flags & WF_GRAY ? C_LIGHT : C_WHITE);
+	w->dirty = 1;
+	setbox(&w->dmg, w->x, w->y, w->x + w->w, w->y + w->h);
+}
+
+/* A picture for w, of the size it has now: beside another, below one, or the first. */
+void newpicture(struct win *w)
+{
+	struct win *p;
+	int i;
+
+	w->row = -1;
+	if (!pictures || w->cl < 0)
+		return;
+	for (p = wins; p < &wins[NWIN]; p++)
+		if (p != w && p->w && p->row >= 0 && (fits(w, p->row, p->col + p->w) || fits(w, p->row + p->h, p->col)))
+			break;
+	for (i = 0; w->row < 0 && i < NROOM; i++)
+		fits(w, rooms[i].first, 0);
+	if (w->row >= 0)
+		afresh(w);
+}
+
+/* Each way that what w's program draws goes: to its picture, or if it has none to
+ * where it can be seen.  (ox, oy) is its corner there. */
+int into(struct win *w, int n)
+{
+	if (n && w->row >= 0)
+		return 0;
+	if (w->row >= 0) {
+		picture(w);
+		pg = 0;
+		nrg = 1;
+		rg = &whole;
+	} else {
+		ox = w->x;
+		oy = w->y;
+	}
+	setbox(&whole, ox, oy, ox + w->w, oy + w->h);
+	setbox(&cl, ox + w->clip.l, oy + w->clip.t, ox + w->clip.r, oy + w->clip.b);
+	return meet(&cl, &whole, &cl) && (w->row >= 0 || way(w, n));
+}
+
+/* What of w's picture is in cl goes where rg says. */
+void copyout(struct win *w)
+{
+	struct box o;
+	int i;
+
+	picture(w);
+	for (i = 0; i < nrg; i++)
+		if (meet(&cl, &rg[i], &o))
+			card_blit(pg ? CB_COPY | CB_TO1 : CB_COPY, o.l, o.t, o.r - o.l, o.b - o.t,
+			    ox + o.l - w->x, oy + o.t - w->y, 0);
+}
+
+/* What is new in a picture goes to the screen, and to the page behind a drag. */
+void show(void)
+{
+	struct win *w = news;
+	struct box b;
+	int n;
+
+	news = 0;
+	if (w == 0)
+		return;
+	setbox(&b, 0, 0, w->w, w->h);
+	if (!meet(&b, &w->fresh, &b))
+		return;
+	shift(&b, w->x, w->y);
+	for (n = 0; cl = b, way(w, n); n++)
+		copyout(w);
+}
+
+/* A piece of w's picture is new. */
+void drawn(struct win *w, int x, int y, int wide, int high)
+{
+	if (w->row < 0)
+		return;
+	if (w != news) {
+		show();
+		news = w;
+		setbox(&w->fresh, x, y, x + wide, y + high);
+		return;
+	}
+	w->fresh.l = min(w->fresh.l, x);
+	w->fresh.t = min(w->fresh.t, y);
+	w->fresh.r = max(w->fresh.r, x + wide);
+	w->fresh.b = max(w->fresh.b, y + high);
+}
+
+/* ---- menus ---- */
 
 char *menutext(void)
 {
@@ -428,9 +790,17 @@ void drawmenu(struct win *w)
 	for (k = 0; (n = entry(w->item, k)) >= 0; k++) {
 		y = w->y + k * 20;
 		lit = n == w->up;
-		fill(w->x, y, w->w, 20, lit ? C_WHITE : C_LIGHT);
-		bevel(w->x, y, w->w, 20, 0);
 		s = label(n);
+		if (w->glass && !lit) {
+			under1(w->x, y, w->w, 20);
+			glyphs(w->x + 7, y + 2, F_UIG, F_STRIP(F_UIG), C_LIGHT, (unsigned char *)s, strlen(s));
+			if (line(n)[1] == ' ')
+				glyphs(w->x + w->w - 14, y + 2, F_UIG, F_STRIP(F_UIG), C_LIGHT, (unsigned char *)">", 1);
+			continue;
+		}
+		fill(w->x, y, w->w, 20, lit ? C_WHITE : C_LIGHT);
+		if (!w->glass)
+			bevel(w->x, y, w->w, 20, 0);
 		text(w->x + 7, y + 2, lit ? F_UI : F_UIG, 0, (unsigned char *)s, strlen(s));
 		if (line(n)[1] == ' ')
 			text(w->x + w->w - 14, y + 2, lit ? F_UI : F_UIG, 0, (unsigned char *)">", 1);
@@ -480,6 +850,12 @@ void drawframe(struct win *w)
 	fill(x, y, w->w, TITLE - 1, on ? C_BLACK : C_LIGHT);
 	bevel(x, y, w->w, TITLE - 1, 0);
 	fill(x, w->y - 1, w->w, 1, C_BLACK);
+	if (soft) {				/* the edge, round the corners */
+		fill(x + 1, y, 2, 1, C_BLACK);
+		fill(x + w->w - 3, y, 2, 1, C_BLACK);
+		fill(x, y + 1, 1, 2, C_BLACK);
+		fill(x + w->w - 1, y + 1, 1, 2, C_BLACK);
+	}
 	n = w->cl < 0 ? 7 : (w->w - textw(F_BOLDT, w->title)) / 2;
 	text(x + n, y + 3, on ? F_BOLDT : F_BOLDG, 0, (unsigned char *)w->title, strlen(w->title));
 	if (w->cl >= 0) {			/* the buttons: to a tile, and close */
@@ -528,7 +904,13 @@ void paint(struct box *d, int behind)
 						drawtile(w);
 					else if (w->cl < 0)
 						drawmenu(w);
-					else
+					else if (w->row >= 0) {
+						if (meet(&cl, &c, &o)) {
+							cl = o;
+							copyout(w);
+						}
+						break;
+					} else
 						fill(w->x, w->y, w->w, w->h,
 						    w->flags & WF_GRAY ? C_LIGHT : C_WHITE);
 					for (; k < nrg; k++)
@@ -660,6 +1042,10 @@ void raise(struct win *w)
 	struct box old[NBOX], v[NBOX];
 	int nold, n, i;
 
+	for (i = 0; i < nord && (order[i]->flags & WF_TOP); i++)
+		;
+	if (i < nord && order[i] == w)		/* it is there */
+		return;
 	nold = w->nvis;
 	memcpy((char *)old, (char *)w->vis, sizeof old);
 	extract(w);
@@ -669,6 +1055,8 @@ void raise(struct win *w)
 	memcpy((char *)v, (char *)w->vis, sizeof v);
 	for (i = 0; i < nold; i++)
 		n = cut(v, n, NBOX, &old[i]);
+	if (soft)
+		shadows();
 	for (i = 0; i < n; i++)
 		paint(&v[i], 0);
 }
@@ -696,10 +1084,18 @@ struct win *newwin(int c, int id, int x, int y, int w, int h, int flags, char *t
 	p->item = firstitem;
 	p->up = -1;
 	setbox(&p->clip, 0, 0, 1280, 720);
+	newpicture(p);
+	/* A menu that opens is glass: what it will cover goes to page 1, tinted. */
+	if (soft && c < 0 && nmenus > 0 && !(flags & WF_BARE) && x + w <= 1280 && y + h <= FONTY) {
+		p->glass = 1;
+		card_blit(CB_TABLE | CB_TO1, x, y, w, h, x, y, 0);
+	}
 	insert(p);
 	restack();
 	if (c >= 0 && !(flags & WF_NOKEY))
 		setfocus(p);
+	if (soft)
+		shadows();
 	frame(p, &f);
 	paint(&f, 0);
 	return p;
@@ -715,6 +1111,8 @@ void delwin(struct win *w)
 		grab = 0;
 	if (w == pull)
 		pull = 0;
+	if (w == news)
+		news = 0;
 	if (w->twin && w->cl >= 0) {		/* its tile is all there is to see */
 		w->twin->twin = 0;
 		delwin(w->twin);
@@ -765,7 +1163,8 @@ void away(struct win *w)
 	extract(w);
 	restack();
 	w->twin = p;
-	w->dirty = 0;
+	if (w->row < 0)
+		w->dirty = 0;
 	if (w == focus) {
 		event(w, WE_FOCUS, 1, 0, 0, 0, 0);
 		nextfocus(w->cl);
@@ -906,15 +1305,44 @@ void track(int up)
 void startdrag(struct win *w)
 {
 	struct box f;
+	int was = shaded;
 
 	card_blit(CB_COPY | CB_TO1, 0, 0, 1280, FONTY, 0, 0, 0);
 	drag = w;
 	restack();
+	shaded = was;				/* they are where they were */
 	frame(w, &f);
 	paint(&f, 1);
 	gx = mx - w->x;
 	gy = my - w->y;
 	carried = served = ticks();
+}
+
+/* A window that has moved whole has brought along what was behind its round
+ * corners; what is behind them here comes from page 1, when it rests. */
+int askew;
+
+void corners(struct win *w)
+{
+	static char at[3][3] = { { 0, 4, 1 }, { 1, 2, 1 }, { 2, 1, 2 } };	/* row, wide, high */
+	struct box a, f, o;
+	int n, i;
+
+	askew = 0;
+	if (!soft || (w->flags & WF_BARE))
+		return;
+	frame(w, &f);
+	if (f.t + 4 > FONTY)
+		return;
+	for (n = 0; n < 6; n++) {
+		a.t = f.t + at[n >> 1][0];
+		a.b = a.t + at[n >> 1][2];
+		a.l = n & 1 ? f.r - at[n >> 1][1] : f.l;
+		a.r = a.l + at[n >> 1][1];
+		for (i = 0; i < w->nvis; i++)
+			if (meet(&a, &w->vis[i], &o))
+				card_blit(CB_COPY | CB_FROM1, o.l, o.t, o.r - o.l, o.b - o.t, o.l, o.t, 0);
+	}
 }
 
 /* One step: the window's dots are copied to where it is now, and what it has left
@@ -934,7 +1362,6 @@ void carry(struct win *w, int x, int y)
 	memcpy((char *)old, (char *)w->vis, sizeof old);
 	w->x = x;
 	w->y = y;
-	shift(&w->clip, dx, dy);
 	shift(&w->dmg, dx, dy);			/* not asked for yet, maybe */
 	w->nvis = seen(w, w->vis, 0);
 	n = w->nvis;
@@ -943,6 +1370,8 @@ void carry(struct win *w, int x, int y)
 	 * goes when no other's dots are where it will lie; one that never can is
 	 * painted. */
 	np = 0;
+	if (soft)			/* first, so that both are seen at once */
+		shadego(w, dx, dy);
 	for (i = 0; i < nold; i++)
 		for (k = 0; k < w->nvis && np < NBOX; k++) {
 			setbox(&f, old[i].l + dx, old[i].t + dy, old[i].r + dx, old[i].b + dy);
@@ -981,6 +1410,7 @@ void carry(struct win *w, int x, int y)
 			paint(&o, 2);
 		}
 	}
+	askew = 1;
 }
 
 /* ---- pulling a window to a size ---- */
@@ -1039,6 +1469,7 @@ void resize(struct win *w, int wide, int high)
 	w->x = max(min(w->x, 1279 - w->w), 1);
 	w->y = max(min(w->y, 710 - w->h), TITLE + 1);
 	setbox(&w->clip, 0, 0, 1280, 720);
+	newpicture(w);
 	if (w->twin)
 		return;
 	restack();
@@ -1112,6 +1543,7 @@ void press(void)
 void release(void)
 {
 	struct win *w = grab;
+	int was;
 
 	button = 0;
 	if (tracking) {
@@ -1119,8 +1551,12 @@ void release(void)
 		track(1);
 	}
 	if (drag) {
+		if (askew)
+			corners(drag);
 		drag = 0;
+		was = shaded;
 		restack();
+		shaded = was;
 	}
 	if (pull) {
 		outline(0);
@@ -1230,17 +1666,30 @@ void gone(int c)
 void scroll(struct win *w, int *a)
 {
 	struct box d, s, o;
-	int n, whole;
+	int n, all;
 
+	if (w->row >= 0) {
+		into(w, 0);
+		setbox(&d, ox + a[0], oy + a[1], ox + a[0] + a[2], oy + a[1] + a[3]);
+		setbox(&s, ox + a[4], oy + a[5], ox + a[4] + a[2], oy + a[5] + a[3]);
+		if (meet(&d, &whole, &o) && memcmp(&o, &d, sizeof o) == 0 &&
+		    meet(&s, &whole, &o) && memcmp(&o, &s, sizeof o) == 0) {
+			card_blit(CB_COPY, d.l, d.t, a[2], a[3], s.l, s.t, 0);
+			drawn(w, a[0], a[1], a[2], a[3]);
+			return;
+		}
+		event(w, WE_EXPOSE, 4, a[0], a[1], a[2], a[3]);
+		return;
+	}
 	setbox(&d, w->x + a[0], w->y + a[1], w->x + a[0] + a[2], w->y + a[1] + a[3]);
 	setbox(&s, w->x + a[4], w->y + a[5], w->x + a[4] + a[2], w->y + a[5] + a[3]);
-	whole = 1;
+	all = 1;
 	for (n = 0; way(w, n); n++)
 		if (nrg != 1 || !meet(&d, rg, &o) || memcmp(&o, &d, sizeof o) ||
 		    !meet(&s, rg, &o) || memcmp(&o, &s, sizeof o) ||
 		    (pg && max(d.b, s.b) > FONTY))
-			whole = 0;
-	if (whole && !w->dirty) {
+			all = 0;
+	if (all && !w->dirty) {
 		for (n = 0; way(w, n); n++)
 			card_blit(CB_COPY | (pg ? CB_TO1 | CB_FROM1 : 0), d.l, d.t,
 			    a[2], a[3], s.l, s.t, 0);
@@ -1253,7 +1702,6 @@ void request(int c, int *m)
 {
 	static int cascade;
 	struct win *w;
-	struct box f;
 	int *a = m + 3, n;
 
 	n = m[0] - WS_HEAD;
@@ -1307,8 +1755,6 @@ void request(int c, int *m)
 	}
 	if ((w = find(c, m[2])) == 0)
 		return;
-	setbox(&f, w->x, w->y, w->x + w->w, w->y + w->h);
-	meet(&f, &w->clip, &cl);
 	switch (m[1]) {
 	case WS_CLOSE:
 		delwin(w);
@@ -1335,29 +1781,32 @@ void request(int c, int *m)
 		titles(w);
 		break;
 	case WS_CLIP:
-		setbox(&w->clip, w->x + a[0], w->y + a[1], w->x + a[0] + a[2], w->y + a[1] + a[3]);
+		setbox(&w->clip, a[0], a[1], a[0] + a[2], a[1] + a[3]);
 		break;
 	case WS_COPY:
 		scroll(w, a);
 		break;
 	case WS_FILL:
-		for (n = 0; way(w, n); n++)
-			fill(w->x + a[0], w->y + a[1], a[2], a[3], a[4]);
+		for (n = 0; into(w, n); n++)
+			fill(ox + a[0], oy + a[1], a[2], a[3], a[4]);
+		drawn(w, a[0], a[1], a[2], a[3]);
 		break;
 	case WS_TEXT:
 		n -= 8;
 		{
 			int k;
 
-			for (k = 0; way(w, k); k++)
-				text(w->x + a[0], w->y + a[1], a[2], a[3], (unsigned char *)(a + 4), n);
+			for (k = 0; into(w, k); k++)
+				text(ox + a[0], oy + a[1], a[2], a[3], (unsigned char *)(a + 4), n);
+			drawn(w, a[0], a[1], a[2] == F_TERM ? n * 8 : w->w, 16);
 		}
 		break;
 	case WS_BITS:
 		if (a[2] < 1 || a[3] < 1 || a[2] > n || a[3] > (n - 8) / a[2])
 			break;
-		for (n = 0; way(w, n); n++)
-			bits(w->x + a[0], w->y + a[1], a[2], a[3], (unsigned char *)(a + 4));
+		for (n = 0; into(w, n); n++)
+			bits(ox + a[0], oy + a[1], a[2], a[3], (unsigned char *)(a + 4));
+		drawn(w, a[0], a[1], a[2], a[3]);
 		break;
 	}
 }
@@ -1400,6 +1849,7 @@ void hear(int c)
 			return;
 		p->in[at + m[0]] = keep;
 	}
+	show();
 	p->n -= at;
 	memmove(p->in, p->in + at, p->n);
 }
@@ -1474,23 +1924,6 @@ void pointer(void)
 	card_pointer(mx, my, 1);
 }
 
-void begin(void)
-{
-	struct box all;
-
-	card_mode(CARD_1280);
-	letters();
-	pointer();
-	restack();
-	all = screen;
-	paint(&all, 0);
-}
-
-static void bye(int sig)
-{
-	quitting = 1;
-}
-
 /* The screen goes black as the console's does, after as long: screenblank(1).
  * Only the colors do, so the programs draw on. */
 static int dark;
@@ -1501,6 +1934,71 @@ static void blank(int on)
 	if (on)
 		memset((char *)card_buf, 0, 512);
 	card_palette(on);
+}
+
+void begin(void)
+{
+	struct box all;
+	struct win *w;
+
+	blank(1);			/* the card still holds another's picture */
+	card_mode(CARD_1280);
+	letters();
+	placed = -1;
+	for (w = wins; w < &wins[NWIN]; w++)	/* nothing reached them meanwhile */
+		if (w->w && w->row >= 0)
+			afresh(w);
+	pointer();
+	if (soft) {
+		shadetiles();
+		memset((char *)card_buf, 0, 2048);
+		card_regs(CR_TABLE, 2048);
+		memcpy((char *)card_buf, (char *)tint, 256);
+		card_regs(CR_COLORS, 256);
+		card_reg(CR_LAYERS, 9);		/* the page, and sprites */
+	}
+	restack();
+	all = screen;
+	paint(&all, 0);
+	card_wait();
+	blank(0);
+}
+
+static void bye(int sig)
+{
+	quitting = 1;
+}
+
+static void themouse(void)
+{
+	int on = 1;
+
+	if ((mouse = open("/dev/mouse", O_RDONLY, 0)) >= 0)
+		ioctl(mouse, FIONBIO, (char *)&on);
+}
+
+/* Another console is wanted, or this one is shown again (screen_ctl(2)).  While
+ * it is not, the programs go on and so does all this, but nothing reaches the
+ * card; the mouse is the console's. */
+static int told;
+
+static void ontold(int sig)
+{
+	told = 1;
+}
+
+static void leave(void)
+{
+	told = 0;
+	card_wait();
+	if ((card_off = screen_ctl(5)) == 0) {
+		if (mouse < 0)
+			themouse();
+	} else if (mouse >= 0) {
+		release();			/* that will not be heard here */
+		close(mouse);
+		mouse = -1;
+	}
 }
 
 static int idle(long t)
@@ -1524,8 +2022,19 @@ int main(int argc, char **argv)
 	int n, i, still, on = 1;
 	long there = ticks();		/* when somebody last was */
 
+	/* The pointer waits for nobody, and what is drawn here is all the windows',
+	 * so to the scheduler this is a program that computes.  Only root may run
+	 * before others: it is set-user-ID for this one line. */
+	setpriority(PRIO_PROCESS, 0, -10);
+	setgid(getgid());
+	setuid(getuid());
+	soft = argc > 1 && strcmp(argv[1], "-s") == 0;
 	if (card_open("windowserver") < 0)	/* first: another's socket is not ours */
 		return 1;
+	if (soft && (card_get(0x12) & 0x18) != 0x18)
+		soft = 0;		/* the card cannot */
+	pictures = card_get(0x12) & 0x40;
+	begin();			/* until then it is the IIgs's own screen */
 	unlink(WS_SOCKET);
 	memset((char *)&sa, 0, sizeof sa);
 	sa.sun_family = AF_UNIX;
@@ -1538,16 +2047,17 @@ int main(int argc, char **argv)
 	signal(SIGPIPE, SIG_IGN);
 	signal(SIGTERM, bye);		/* the colors have to go back */
 	signal(SIGHUP, bye);
-	setpriority(PRIO_PROCESS, 0, -10);	/* the pointer waits for nobody */
 	ioctl(0, TIOCGETP, (char *)&tty);
 	tty.sg_flags |= RAW;
 	ioctl(0, TIOCSETN, (char *)&tty);
-	if ((mouse = open("/dev/mouse", O_RDONLY, 0)) >= 0)
-		ioctl(mouse, FIONBIO, (char *)&on);
-	begin();
+	themouse();
+	signal(SIGUSR1, ontold);
+	screen_ctl(4);
 	listen(listener, 5);
 	while (!quitting) {
 		ask();
+		if (soft && !shaded && !drag)
+			shadows();
 		FD_ZERO(&fds);
 		FD_SET(0, &fds);
 		FD_SET(listener, &fds);
@@ -1558,6 +2068,8 @@ int main(int argc, char **argv)
 		/* What a program draws in the middle of a drag costs the lists of
 		 * what is seen, so they wait until the mouse rests, or a second. */
 		still = drag && ticks() - carried < 6 && ticks() - served < 60;
+		if (askew && drag && ticks() - carried > 2)
+			corners(drag);
 		if (still) {
 			tv.tv_sec = 0;
 			tv.tv_usec = 50000L;
@@ -1569,8 +2081,12 @@ int main(int argc, char **argv)
 					tv.tv_sec = 0;
 			}
 		n = select(32, &fds, (fd_set *)0, (fd_set *)0, &tv);
-		if (card_lost())
+		if (told)
+			leave();
+		if (!card_off && card_lost()) {
 			begin();
+			there = ticks();
+		}
 		if (n < 0)
 			continue;
 		on = mouse >= 0 && FD_ISSET(mouse, &fds);
@@ -1584,7 +2100,7 @@ int main(int argc, char **argv)
 				blank(0);
 				continue;
 			}
-		} else if (!dark && ticks() - there > 600 && idle(ticks() - there))
+		} else if (!dark && !card_off && ticks() - there > 600 && idle(ticks() - there))
 			blank(1);
 		if (on)
 			mice();

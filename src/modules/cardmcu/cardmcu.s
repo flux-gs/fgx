@@ -219,6 +219,16 @@ cm_stat         MX      %00
                 AND     #$00FF
                 RTL
 
+; int cm_getc() - one byte of the answer, if there is one
+cm_getc         MX      %00
+                SEP     #$20
+                MX      %10
+                LDAL    CM_DATA
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                RTL
+
 ; void cm_cmd(v)
 cm_cmd          MX      %00
                 LDA     4,S

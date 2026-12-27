@@ -175,7 +175,7 @@ EXECVE(2)	    UNIX Programmer's Manual		EXECVE(2)
      [E2BIG]	    The number of bytes in the new process's
 		    argument list is larger than the system-
 		    imposed limit.  The limit in the system as
-		    released is 20480 bytes (NCARGS in
+		    released is 5120 bytes (NCARGS in
 		    <_s_y_s/_p_a_r_a_m._h>.
 
      [EFAULT]	    The new process file is not as long as indi-
@@ -210,6 +210,9 @@ SEE ALSO
      exit(2), fork(2), execl(3), environ(7)
 
 BUGS
+     The limit on the argument list counts the environment, and
+     four bytes for each pointer in _a_r_g_v and _e_n_v_p.
+
      On FGX the program file is locked while it is loaded.  A
      lookup of the file during that time waits holding its
      directory, and other lookups through that directory wait

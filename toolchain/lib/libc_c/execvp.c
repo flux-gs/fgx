@@ -13,15 +13,9 @@
  * script, ETXTBSY retried with a growing sleep, and EACCES remembered so a
  * later ENOENT does not hide it.
  *
- * Two deltas.  execlp gathers its arguments with <stdarg.h> as execl.c does,
- * where upstream passes `&argv', the address of its first stack argument, which
- * is only an argument vector on a machine that pushes them in that order.  And
- * the script vector is sized by the kernel's argument cap (LSARGV_MAX, 16, in
- * src/kernel/far/loader.s) plus the "sh" and the terminator, where upstream
- * reserves 256: SYS_EXECVE answers E2BIG past the cap, so slots beyond it could
- * never be passed, and this runs on a 65816 stack.
+ * One delta: the script vector is as long as argv makes it, from malloc, where
+ * upstream has 256 entries on the stack and does not check them.
  */
-#define EXECVP_NEWARGS  (16 + 2)
 
 static char __lc_execvp_shell[] = "/bin/sh";
 
@@ -50,7 +44,7 @@ char *name, **argv;
     char *pathstr;
     register char *cp;
     char fname[128];
-    char *newargs[EXECVP_NEWARGS];
+    char **newargs;
     int i;
     register unsigned etxtbsy = 1;
     register int eacces = 0;
@@ -65,15 +59,17 @@ char *name, **argv;
         execv(fname, argv);
         switch (errno) {
         case ENOEXEC:
+            for (i = 0; argv[i]; i++)
+                ;
+            newargs = (char **)malloc((i + 3) * sizeof(char *));
+            if (newargs == NULL)
+                return (-1);
             newargs[0] = "sh";
             newargs[1] = fname;
-            for (i = 1; newargs[i + 1] = argv[i]; i++) {
-                if (i >= EXECVP_NEWARGS - 2) {
-                    errno = E2BIG;
-                    return (-1);
-                }
-            }
+            for (i = 1; newargs[i + 1] = argv[i]; i++)
+                ;
             execv(__lc_execvp_shell, newargs);
+            free((char *)newargs);
             return (-1);
         case ETXTBSY:
             if (++etxtbsy > 5)
@@ -97,16 +93,7 @@ int
 execlp(char *name, ...)
 {
     va_list ap;
-    char   *argv[17];
-    int     n;
 
-    va_start(ap, name);
-    for (n = 0; n < 16; n++) {
-        argv[n] = va_arg(ap, char *);
-        if (argv[n] == (char *)0)
-            break;
-    }
-    va_end(ap);
-    argv[n] = (char *)0;
-    return (execvp(name, argv));
+    va_start(ap, name);                 /* the vector itself: see execl.c */
+    return (execvp(name, (char **)ap));
 }

@@ -17,6 +17,9 @@
     A2FPGA_MCU_LOSS=n in the environment every nth answer goes wrong: in turn
     it never comes, or it has one byte changed.
 
+    The living layer and the wires from the sound are a2fpga_effects.ipp, which
+    the gateware's testbenches hold the hardware to.
+
     It takes new programs for the card's chips, as that code does, into two
     arrays.  While the FPGA would be down the card is dark for 30 seconds: what
     is read from it is noise.  A program with the bytes NOLOAD at 64 does not
@@ -24,7 +27,8 @@
 
     The SD card in its slot is the file that A2FPGA_SD names in the environment.
     It takes 0.3 ms to find a sector and as long again to give it, and 1 ms to
-    write one; sd_card.sv reads ahead and queues in the same way.
+    write one; sd_card.sv reads ahead and queues in the same way.  Straight to the
+    card's memory a sector takes 0.2 ms.
 
     TODO:
       * Cycle-level upload queue timing and dropped-write behavior
@@ -46,9 +50,103 @@
 
 // Outside the namespace: it includes the standard headers.
 #include "a2fpga_mcu.ipp"
+#include "a2fpga_phys.ipp"
+#include "a2fpga_mp3.ipp"
+#include "a2fpga_radio.ipp"
+#include "a2fpga_usb.ipp"
+#include "a2fpga_effects.ipp"
 
 
 namespace {
+
+// What the BL616's radio would hear: three that are made up, and a question for the list
+// is a second.  The third's name has what no terminal ought to be sent.
+u32 air_ms;
+int air_mode;
+
+int air_set(int mode)
+{
+	air_mode = mode;
+	return 0;
+}
+
+int air_state(u8 *step, u8 *error)
+{
+	static constexpr u8 THERMOMETER[] = "\x02\x01\x00\x00\x01\x02\x03\x04\x05\x06"
+			"\x10\x02\x01\x06\x0c\x09" "Thermometer\xc4";
+	static constexpr u8 TELEPHONE[] = "\x02\x01\x00\x01\x11\x12\x13\x14\x15\x56"
+			"\x05\x04\xff\x4c\x00\x10\xb0";
+	static constexpr u8 STRANGE[] = "\x02\x01\x03\x01\x21\x22\x23\x24\x25\xe6"
+			"\x0b\x05\x09" "a\x1b[7\x04\xff\xfe\xca\x01\xa6";
+	*step = *error = 0;
+	air_ms += 1000;
+	if (air_mode)
+	{
+		a2fpga_radio::radio_report(THERMOMETER, sizeof(THERMOMETER) - 1);
+		a2fpga_radio::radio_report(TELEPHONE, sizeof(TELEPHONE) - 1);
+		a2fpga_radio::radio_report(STRANGE, sizeof(STRANGE) - 1);
+	}
+	return air_mode ? RADIO_IS_ON : RADIO_IS_OFF;
+}
+
+u32 air_now()
+{
+	return air_ms;
+}
+
+u32 air_where(int k)
+{
+	return 0;
+}
+
+const a2fpga_radio::radio_io AIR = { air_set, air_state, air_now, air_now, air_where };
+
+// What would be plugged into the BL616's USB port: a keyboard with its A held down, a pad,
+// and a mouse.  An escape in what a device says must not come through either.
+//
+// 6 seconds after the port was last asked for, but not for the first time, which is /etc/rc's,
+// the mouse goes 160 to the right and 80 down, its left button is pressed and let go, and it
+// goes 40 left and 20 up.
+struct mouse_does { u32 when; u8 report[3]; };
+const mouse_does MOUSE_DOES[] = {
+	{ 6000, { 0, 80, 40 } }, { 6050, { 0, 80, 40 } }, { 7000, { 1, 0, 0 } },
+	{ 7100, { 0, 0, 0 } }, { 9000, { 0, 0xd8, 0xec } } };
+unsigned mouse_next = std::size(MOUSE_DOES);
+bool mouse_begins = false;
+u32 mouse_from = 0;
+
+bool mouse_event(u8 (&event)[8], u32 now)
+{
+	if (mouse_begins)
+	{
+		mouse_begins = false;
+		mouse_from = now;
+		mouse_next = 0;
+	}
+	while (mouse_next < std::size(MOUSE_DOES) && now - mouse_from >= MOUSE_DOES[mouse_next].when)
+		a2fpga_usb::usb_report(2, MOUSE_DOES[mouse_next++].report, 3);
+	event[0] = 2;       // cardlink.h: CARDLINK_EV_MOUSE
+	return a2fpga_usb::usb_event(event + 1, now) != 0;
+}
+
+int port_start()
+{
+	mouse_begins = a2fpga_usb::usb_inputs[0].kind != 0;
+	static const u8 KEYS[] = { 0, 0, 4, 0, 0, 0, 0, 0 };
+	static const u8 PAD[] = { 1, 0x80, 0x7f, 0x81, 0x80, 0, 0, 0x20, 8, 0, 0 };
+
+	if (a2fpga_usb::usb_inputs[0].kind == 0)
+	{
+		a2fpga_usb::usb_say("[I/usbh_hub] New full-speed device on Bus 0, Hub 1, Port 1 connected\r\n");
+		a2fpga_usb::usb_say("Product: a\033[7mkeyboard\r\n");
+		a2fpga_usb::usb_inputs[0] = { 0x046d, 0xc31c, 1, 1, 0, 0, {} };
+		a2fpga_usb::usb_inputs[1] = { 0x054c, 0x0ce6, 3, 3, 0, 0, {} };
+		a2fpga_usb::usb_inputs[2] = { 0x046d, 0xc077, 2, 1, 0, 0, {} };
+		a2fpga_usb::usb_report(0, KEYS, sizeof KEYS);
+		a2fpga_usb::usb_report(1, PAD, sizeof PAD);
+	}
+	return 0;
+}
 
 constexpr u32 HDMI_PIXEL_CLOCK = 74'250'000;
 constexpr u32 DOC_CLOCK = 7'159'090;
@@ -69,7 +167,13 @@ constexpr u32 MAP_B = 0x0e0800 * 4;
 constexpr u32 CELLS = 0x100000 * 4;
 constexpr u32 CELL_MAPS = 0x0e2000 * 4;
 constexpr u32 CELL_MAP_BYTES = 0x8000;
+constexpr u32 LIVE_CELLS = 0x160000 * 4;       // the living layer, 320x180
+// The movable page begins at any multiple of 32 KB.  Room past the memory's end is its
+// beginning, as the address's bits have it.
+constexpr u32 MOVABLE_STEP = 0x8000;
+constexpr u32 MOVABLE_BYTES = 0x100000;
 constexpr unsigned SPRITE_STRIPS = 64;      // tile rows of sprites on a line
+constexpr unsigned SPRITE_STRIPS_WIDE = 40; // and at 1280x720
 constexpr u32 SHR_SCB_OFFSET = 0x7d00;
 constexpr u32 SHR_PALETTE_OFFSET = 0x7e00;
 constexpr u8 BLITTER_PACKET_BYTES = 13;
@@ -94,7 +198,8 @@ enum : u8
 {
 	BLITTER_FILL = 1,
 	BLITTER_COPY = 2,
-	BLITTER_TRANSPARENT_COPY = 3
+	BLITTER_TRANSPARENT_COPY = 3,
+	BLITTER_TABLE_COPY = 4
 };
 
 constexpr bool control_valid(u8 data, u8 ext_format)
@@ -137,11 +242,31 @@ constexpr u16 REG_TEXT_OVER = 0x010d;
 constexpr u16 REG_POINTER_X = 0x0120;
 constexpr u16 REG_POINTER_CTL = 0x0124;
 constexpr u16 REG_STREAM_TARGET = 0x0130;
+constexpr u16 REG_PLACE_FROM = 0x0131;   // where the movable page begins, in 32 KB: to read
+constexpr u16 REG_PLACE_TO = 0x0132;     // and to write
+constexpr u16 REG_PROBE = 0x0134;        // $0134-$0137: across, down
+constexpr u16 REG_HITS = 0x0138;         // pairs of sprites that met, and $0139-$013A who is at the probe
+constexpr u16 REG_PAIRS = 0x3800;        // $3800-$39FF
 constexpr u16 REG_SCROLLS = 0x0140;
 constexpr u16 REG_LAYERS = 0x0148;
 constexpr u16 REG_SPRITES = 0x0149;
 constexpr u16 REG_CELL_PLACES = 0x0150;  // $0150-$0163
 constexpr u16 REG_CELLS = 0x0164;
+constexpr u16 REG_LINE_AT = 0x0168;      // $0168-$016B: pan, phase, step
+constexpr u16 REG_LINES = 0x016c;
+constexpr u16 REG_LIVE = 0x0170;
+constexpr u16 REG_LIVE_EDGE = 0x0171;
+constexpr u16 REG_WIRES = 0x0172;
+constexpr u16 REG_WAVE = 0x0173;         // $0173-$0177: size and rate, oscillators
+constexpr u16 REG_PAGE_AT = 0x0178;      // $0178-$017D: across, down, the first row below
+constexpr u16 REG_PAGE_CTL = 0x017e;
+constexpr u16 REG_COLOR_TABLE = 0x0600;  // 256
+constexpr u16 REG_MATERIALS = 0x0180;    // 16 of 8 bytes
+constexpr u16 REG_REACTIONS = 0x9000;    // 256
+constexpr u16 REG_SOURCES = 0x9100;      // 16 of 8
+constexpr u16 REG_WIRE_TABLE = 0x9200;   // 32 of 8
+constexpr u16 REG_ROWS = 0x8000;         // 8 bytes a row
+constexpr u16 REG_ROW_COLORS = 0x8c00;   // 2
 constexpr u16 REG_ROW_MAP = 0x0400;   // $0400-$043F, entry n = ring row n's memory row
 constexpr u16 REG_FEATURES = 0xfcdf;
 constexpr u8 REG_FEATURES2 = 0xff;
@@ -151,7 +276,7 @@ constexpr u8 REG_IDENTITY[] = {
 	0x41, 0x32, 0x46, 0x47, 0x01, 0x18,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	u8(REG_FEATURES), u8(REG_FEATURES >> 8), 1, 6,
-	REG_FEATURES2, 0, 0, 0, 0, 0, 0,
+	REG_FEATURES2, 0xff, 0, 0, 0, 0, 0,
 	// Mode 8 and up are extended: write the number to $010A, then enable
 	// format 111.
 	0x08, 160, 45, 8, 16, 0x07,
@@ -221,7 +346,8 @@ constexpr std::array<std::array<u8, 3>, 16> GS_COLORS =
 class a2bus_a2fpga_device :
 	public device_t,
 	public device_video_interface,
-	public device_a2bus_card_interface
+	public device_a2bus_card_interface,
+	public device_sound_interface
 {
 public:
 	a2bus_a2fpga_device(
@@ -259,6 +385,11 @@ private:
 
 	TIMER_CALLBACK_MEMBER(guard_timeout);
 	void vblank_w(int state);
+	TIMER_CALLBACK_MEMBER(listen);
+	int angle_sine(int line) const;
+	int aim(unsigned n) const { return m_wires.aim[n]; }
+	rgb_t shown_rgb(u8 index) const;
+	void draw_living_line(int line, u8 *output);
 	u32 screen_update(
 			screen_device &screen,
 			bitmap_rgb32 &bitmap,
@@ -267,9 +398,13 @@ private:
 	void draw_picture_line(int line, u8 *output);
 	void draw_layer_line(int line, u32 map, u16 scroll_x, u16 scroll_y, u8 *output);
 	void draw_sprite_line(int line, unsigned depth, u8 *output);
+	void draw_page_line(int line, u8 *output);
+	void draw_layers_line(int line, u8 *output);
+	void clear_margins(int line, u8 *output);
 	void draw_cell_line(int line, unsigned layer, u8 *output);
-	void draw_tile_row(unsigned tile, unsigned row, bool flip, int x, u8 *output, u8 mode = 0);
-	void draw_pixels(const u8 *pixels, int count, bool flip, int x, u8 *output, u8 mode);
+	void draw_tile_row(unsigned tile, unsigned row, bool flip, int x, u8 *output, u8 mode = 0, u16 who = 0);
+	void draw_pixels(const u8 *pixels, int count, bool flip, int x, u8 *output, u8 mode, u16 who = 0);
+	void find_pairs();
 	void draw_console_line(int y, u8 *output);
 	void draw_pointer_line(int y, u8 *output);
 	void render_mirror(bitmap_rgb32 &bitmap, const rectangle &cliprect);
@@ -291,6 +426,7 @@ private:
 	TIMER_CALLBACK_MEMBER(light);
 	static const update_io UPDATE_IO;
 	update_io m_update_io = UPDATE_IO;      // with this card for its ctx
+	virtual void sound_stream_update(sound_stream &stream) override;
 	void mcu_send();
 	TIMER_CALLBACK_MEMBER(mcu_answered);
 	static int mcu_random(void *device, u8 *data, size_t length);
@@ -299,6 +435,7 @@ private:
 
 	required_device<screen_device> m_screen;
 	required_device<es5503_device> m_doc;
+	es5503_device *m_native_doc = nullptr;  // the IIgs's own
 	memory_share_creator<u8> m_docram;
 	std::unique_ptr<u8[]> m_sdram;
 	std::array<u8, 0x800> m_character_set{};
@@ -344,26 +481,61 @@ private:
 	{
 		u8 text = 0;                    // $010D
 		u8 stream = 0;                  // $0130
+		u8 place_from = 0;              // $0131
+		u8 place_to = 0;                // $0132
+		u16 probe_x = 0, probe_y = 0;   // $0134-$0137
 		u8 pointer = 0;                 // $0124
 		u8 layers = 1;                  // $0148
 		std::array<u16, 4> scroll{};    // B x, B y, A x, A y
 		u8 cells = 0;                   // $0164
 		std::array<u8, 20> places{};    // $0150-$0163 as they were then
+		u8 lines = 0;                   // $016C
+		std::array<u8, 4> line_at{};    // $0168-$016B
+		u8 live = 0;                    // $0170
+		u8 edge_cell = 0;               // $0171
+		u8 wires = 0;                   // $0172
+		std::array<u8, 5> wave{};       // $0173-$0177
+		std::array<u8, 6> page_at{};    // $0178-$017D
+		u8 page_ctl = 0;                // $017E
+		unsigned page_word(unsigned n) const { return page_at[2 * n] | (page_at[2 * n + 1] << 8); }
 		int edge(unsigned n) const      // left, right, top, bottom
 		{
 			return (places[2 * n] | (places[2 * n + 1] << 8)) & 0x3ff;
 		}
 	};
 	over m_over;
+	living m_living{};
+	wires m_wires{};
+	emu_timer *m_listen_timer = nullptr;
+	std::array<std::array<s8, 256>, 2> m_waves{};
+	bool m_wave_shown = false, m_wave_done = false, m_wave_filling = false, m_wave_low = false;
+	u8 m_wave_at = 0, m_wave_turn = 0;
 	bool m_wide = false;            // format 111 is 1280x720
 	std::array<u8, 4> m_pointer_bytes{};
 	s16 m_pointer_x = 0;
 	s16 m_pointer_y = 0;
 	std::array<u8, 8> m_scroll_bytes{};
 	std::array<u8, 20> m_cell_places{};
+	std::array<u8, 4> m_line_at{};
+	std::array<u8, 6> m_page_at{};
+	std::array<u8, 256> m_color_table{};
+	std::array<u8, 5> m_row_low{};
+	std::array<u8, 512 * 6> m_rows{};           // $8000: 6 bytes a row are kept
+	std::array<u16, 512> m_row_colors{};        // $8C00
 	std::array<u8, 0x800> m_pointer_shapes{};
 	std::array<u8, 0x800> m_sprites{};
 	bool m_sprites_commit = false;
+
+	// Which sprites meet (sprite_hits.sv): whose each dot of the line is, while they are
+	// looked for; the pairs of the last frame; and who was at the probe.
+	bool m_finding = false;
+	int m_find_left = 0, m_find_right = 0;
+	std::array<u16, 1280> m_whose{};
+	std::array<u32, 256 * 8> m_met{};
+	std::array<u8, 512> m_pairs{};
+	u8 m_pair_count = 0;
+	u16 m_probed = 0;
+	std::array<u8, 3> m_probe_bytes{};
 	// The frame's copies.
 	over m_display_over;
 	bool m_display_wide = false;
@@ -374,6 +546,11 @@ private:
 	// The mailbox (card_mailbox.sv).
 	cardmcu m_mcu;
 	emu_timer *m_mcu_timer = nullptr;
+	sound_stream *m_mcu_stream = nullptr;    // card_sound.sv: an MP3, for HDMI
+	std::array<u8, MP3_BLOCK> m_mcu_block{};
+	u32 m_mcu_block_at = MP3_BLOCK;
+	bool m_mcu_plays = false;
+	attotime m_mcu_free;                    // when it has done what it does after an answer
 	std::array<u8, CARDMCU_MAXPAYLOAD> m_mcu_request{};
 	std::array<u8, CARDMCU_MAXPAYLOAD> m_mcu_answer{};
 	u16 m_mcu_request_length = 0;
@@ -381,6 +558,8 @@ private:
 	u16 m_mcu_answer_read = 0;
 	bool m_mcu_busy = false;
 	bool m_mcu_error = false;
+	std::deque<std::array<u8, 8>> m_mcu_events;     // card_mailbox.sv keeps 8
+	u8 m_mcu_event_read = 0;
 	u32 m_mcu_loss = 0;                     // A2FPGA_MCU_LOSS
 	u32 m_mcu_count = 0;
 
@@ -403,8 +582,9 @@ private:
 	u32 m_sd_sectors = 0;
 	u8 m_sd_ctl = 0;
 	u32 m_sd_lba = 0;
+	u8 m_sd_count = 0;                      // sectors for the card's memory
 	u8 m_sd_error = 0;
-	u8 m_sd_mode = 0;                       // the ports: 1 read, 2 write
+	u8 m_sd_mode = 0;                       // the ports: 1 read, 2 write; 8 neither
 	u32 m_sd_next = ~0;                     // what a stream would give now
 	u16 m_sd_at = 0;
 	std::array<char, 512> m_sd_buffer{};
@@ -448,6 +628,7 @@ a2bus_a2fpga_device::a2bus_a2fpga_device(
 	device_t(mconfig, A2BUS_A2FPGA, tag, owner, clock),
 	device_video_interface(mconfig, *this),
 	device_a2bus_card_interface(mconfig, *this),
+	device_sound_interface(mconfig, *this),
 	m_screen(*this, "screen"),
 	m_doc(*this, "doc"),
 	m_docram(*this, "docram", 0x20000, ENDIANNESS_LITTLE)
@@ -479,6 +660,8 @@ void a2bus_a2fpga_device::device_add_mconfig(machine_config &config)
 	// left.  MAME output 0 is the even channel and output 1 is the odd one.
 	m_doc->add_route(0, "doc_speaker", 1.0, 1);
 	m_doc->add_route(1, "doc_speaker", 1.0, 0);
+	add_route(0, "doc_speaker", 1.0, 0);    // card_sound.sv: left and right
+	add_route(1, "doc_speaker", 1.0, 1);
 }
 
 
@@ -487,6 +670,9 @@ void a2bus_a2fpga_device::device_start()
 	m_sdram = make_unique_clear<u8[]>(SDRAM_BYTES);
 	cardmcu_init(&m_mcu, "MAME cardmcu 0.4",
 			&a2bus_a2fpga_device::mcu_random, this, 1'000'000);
+	m_native_doc = machine().root_device().subdevice<es5503_device>("doc");
+	m_living.cells = &m_sdram[LIVE_CELLS];
+	m_living.rnd = 0x9e3779b97f4a7c15U;
 	m_mcu_flash = std::make_unique<u8[]>(MCU_FLASH_BYTES);
 	std::fill_n(m_mcu_flash.get(), MCU_FLASH_BYTES, 0xff);
 	if (const char *const name = std::getenv("A2FPGA_SD"))
@@ -505,6 +691,13 @@ void a2bus_a2fpga_device::device_start()
 	m_update_io.ctx = this;
 	update_init(&m_update, &m_update_io);
 	m_mcu.up = &m_update;
+	m_mcu.phys = a2fpga_phys::phys_request;
+	m_mcu.mp3 = a2fpga_mp3::mp3_request;
+	a2fpga_radio::radio_init(&AIR);
+	m_mcu.radio = a2fpga_radio::radio_request;
+	a2fpga_usb::usb_init(port_start);
+	m_mcu.usb = a2fpga_usb::usb_request;
+	m_mcu_stream = stream_alloc(0, 2, 44100);
 	if (const char *const loss = std::getenv("A2FPGA_MCU_LOSS"))
 		m_mcu_loss = std::strtoul(loss, nullptr, 10);
 	memory_region *const chars =
@@ -546,6 +739,9 @@ void a2bus_a2fpga_device::device_start()
 	m_update_timer = timer_alloc(
 			FUNC(a2bus_a2fpga_device::update_tick), this);
 	m_update_timer->adjust(attotime::from_msec(200), 0, attotime::from_msec(200));
+	m_listen_timer = timer_alloc(
+			FUNC(a2bus_a2fpga_device::listen), this);
+	m_listen_timer->adjust(attotime::from_msec(1));
 	m_light_timer = timer_alloc(
 			FUNC(a2bus_a2fpga_device::light), this);
 
@@ -562,16 +758,49 @@ void a2bus_a2fpga_device::device_start()
 		save_item(NAME(o->scroll), index);
 		save_item(NAME(o->cells), index);
 		save_item(NAME(o->places), index);
+		save_item(NAME(o->lines), index);
+		save_item(NAME(o->line_at), index);
+		save_item(NAME(o->live), index);
+		save_item(NAME(o->edge_cell), index);
+		save_item(NAME(o->wires), index);
+		save_item(NAME(o->wave), index);
+		save_item(NAME(o->page_at), index);
+		save_item(NAME(o->page_ctl), index);
 	}
+	save_item(NAME(m_living.mat));
+	save_item(NAME(m_living.react));
+	save_item(NAME(m_living.emit));
+	save_item(NAME(m_living.rnd));
+	save_item(NAME(m_wires.table));
+	save_item(NAME(m_wires.level));
+	save_item(NAME(m_wires.held));
+	save_item(NAME(m_wires.aim));
+	save_item(NAME(m_waves));
+	save_item(NAME(m_wave_shown));
+	save_item(NAME(m_wave_done));
+	save_item(NAME(m_wave_filling));
+	save_item(NAME(m_wave_low));
+	save_item(NAME(m_wave_at));
+	save_item(NAME(m_wave_turn));
 	save_item(NAME(m_wide));
 	save_item(NAME(m_pointer_bytes));
 	save_item(NAME(m_pointer_x));
 	save_item(NAME(m_pointer_y));
 	save_item(NAME(m_scroll_bytes));
 	save_item(NAME(m_cell_places));
+	save_item(NAME(m_line_at));
+	save_item(NAME(m_page_at));
+	save_item(NAME(m_color_table));
+	save_item(NAME(m_row_low));
+	save_item(NAME(m_rows));
+	save_item(NAME(m_row_colors));
 	save_item(NAME(m_pointer_shapes));
 	save_item(NAME(m_sprites));
 	save_item(NAME(m_sprites_commit));
+	save_item(NAME(m_pairs));
+	save_item(NAME(m_pair_count));
+	save_item(NAME(m_probed));
+	save_item(NAME(m_probe_bytes));
 	save_item(NAME(m_display_wide));
 	save_item(NAME(m_display_pointer_x));
 	save_item(NAME(m_display_pointer_y));
@@ -584,6 +813,7 @@ void a2bus_a2fpga_device::device_start()
 	save_item(NAME(m_mcu_busy));
 	save_item(NAME(m_mcu_error));
 	save_item(NAME(m_mcu_count));
+	save_item(NAME(m_mcu_free));
 	save_item(NAME(m_text_font16));
 	save_item(NAME(m_ext_format));
 	save_item(NAME(m_control));
@@ -843,8 +1073,17 @@ u8 a2bus_a2fpga_device::read_register_file()
 	case REG_TEXT_OVER: return m_over.text;
 	case REG_POINTER_CTL: return m_over.pointer;
 	case REG_STREAM_TARGET: return m_over.stream;
+	case REG_PLACE_FROM: return m_over.place_from;
+	case REG_PLACE_TO: return m_over.place_to;
+	case REG_HITS: return m_pair_count;
+	case REG_HITS + 1: return u8(m_probed);
+	case REG_HITS + 2: return (m_probed >> 8) & 3;
 	case REG_LAYERS: return m_over.layers;
+	case REG_PAGE_CTL: return m_over.page_ctl;
 	case REG_CELLS: return m_over.cells;
+	case REG_LINES: return m_over.lines;
+	case REG_LIVE: return m_over.live;
+	case REG_WIRES: return m_over.wires;
 	case REG_CELL_B0:
 	case REG_CELL_B0 + 1:
 	case REG_CELL_B0 + 2:
@@ -854,6 +1093,8 @@ u8 a2bus_a2fpga_device::read_register_file()
 			return sd_read_register(m_reg_index & 0x0f);
 		if ((m_reg_index & 0xffc0) == REG_ROW_MAP)
 			return m_row_map[m_reg_index & 0x3f];
+		if ((m_reg_index & 0xfe00) == REG_PAIRS)
+			return m_pairs[m_reg_index & 0x01ff];
 		return (m_reg_index < 0x100) ? identity_byte(m_reg_index) : 0x00;
 	}
 }
@@ -881,7 +1122,13 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 		fill_cells();
 		break;
 	case REG_TEXT_OVER: m_over.text = data & 0x07; break;
-	case REG_STREAM_TARGET: m_over.stream = data & 0x07; break;
+	case REG_STREAM_TARGET: m_over.stream = data & 0x0f; break;
+	case REG_PLACE_FROM: m_over.place_from = data; break;
+	case REG_PLACE_TO: m_over.place_to = data; break;
+	case REG_PROBE + 3:
+		m_over.probe_x = m_probe_bytes[0] | ((m_probe_bytes[1] & 7) << 8);
+		m_over.probe_y = m_probe_bytes[2] | ((data & 3) << 8);
+		break;
 	case REG_POINTER_CTL:
 		// 12 bits, signed.
 		m_pointer_x = s16((m_pointer_bytes[0] | (m_pointer_bytes[1] << 8)) << 4) >> 4;
@@ -891,12 +1138,26 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 	case REG_LAYERS:
 		for (int n = 0; n < 4; n++)
 			m_over.scroll[n] = (m_scroll_bytes[2 * n] | (m_scroll_bytes[2 * n + 1] << 8)) & 0x3ff;
-		m_over.layers = data & 0x1f;
+		m_over.layers = data & 0x3f;
 		break;
 	case REG_SPRITES: m_sprites_commit = true; break;
 	case REG_CELLS:
 		m_over.places = m_cell_places;
-		m_over.cells = data & 0x03;
+		m_over.cells = data & 0x07;
+		break;
+	case REG_LINES:
+		m_over.line_at = m_line_at;
+		m_over.lines = data & 0x0f;
+		break;
+	case REG_LIVE: m_over.live = data & 0x01; break;
+	case REG_LIVE_EDGE: m_over.edge_cell = data; break;
+	case REG_WIRES: m_over.wires = data & 0x01; break;
+	case REG_PAGE_CTL:
+		m_over.page_at = m_page_at;
+		m_over.page_ctl = data & 0xf7;
+		break;
+	case REG_WAVE: case REG_WAVE + 1: case REG_WAVE + 2: case REG_WAVE + 3: case REG_WAVE + 4:
+		m_over.wave[m_reg_index - REG_WAVE] = data;
 		break;
 	case REG_CELL_B0:
 	case REG_CELL_B0 + 1:
@@ -929,10 +1190,45 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 			m_scroll_bytes[m_reg_index & 7] = data;
 		else if ((m_reg_index >= REG_CELL_PLACES) && (m_reg_index < REG_CELLS))
 			m_cell_places[m_reg_index - REG_CELL_PLACES] = data;
+		else if ((m_reg_index >= REG_PAGE_AT) && (m_reg_index < REG_PAGE_CTL))
+			m_page_at[m_reg_index - REG_PAGE_AT] = data;
+		else if ((m_reg_index & 0xff00) == REG_COLOR_TABLE)
+			m_color_table[m_reg_index & 0xff] = data;
+		else if ((m_reg_index & 0xff80) == REG_MATERIALS)
+			m_living.mat[m_reg_index & 0x7f] = data;
+		else if ((m_reg_index & 0xff00) == REG_REACTIONS)
+			m_living.react[m_reg_index & 0xff] = data;
+		else if ((m_reg_index & 0xff80) == REG_SOURCES)
+			m_living.emit[m_reg_index & 0x7f] = data;
+		else if ((m_reg_index & 0xff00) == REG_WIRE_TABLE)
+			m_wires.table[m_reg_index & 0xff] = data;
+		else if ((m_reg_index & 0xfffc) == REG_LINE_AT)
+			m_line_at[m_reg_index & 3] = data;
+		else if ((m_reg_index & 0xfc00) == REG_ROW_COLORS)
+		{
+			if (BIT(m_reg_index, 0))
+				m_row_colors[(m_reg_index >> 1) & 0x1ff] = m_row_low[0] | ((data & 0x0f) << 8);
+			else
+				m_row_low[0] = data;
+		}
+		else if ((m_reg_index & 0xf000) == REG_ROWS)
+		{
+			const unsigned n = m_reg_index & 7;
+			if (n < 5)
+				m_row_low[n] = data;
+			else if (n == 5)
+			{
+				u8 *const row = &m_rows[((m_reg_index >> 3) & 0x1ff) * 6];
+				std::copy(m_row_low.begin(), m_row_low.end(), row);
+				row[5] = data;
+			}
+		}
 		else if ((m_reg_index & 0xf800) == 0x0800)
 			m_pointer_shapes[m_reg_index & 0x07ff] = data;
 		else if ((m_reg_index & 0xf800) == 0x3000)
 			m_sprites[m_reg_index & 0x07ff] = data;
+		else if ((m_reg_index & 0xfffc) == REG_PROBE)
+			m_probe_bytes[m_reg_index & 3] = data;
 		else if ((m_reg_index & 0xf000) == 0x2000)
 		{
 			// $2000-$2FFF: the font, glyph*16 + row.  A visible bitmap row,
@@ -1000,7 +1296,7 @@ u8 a2bus_a2fpga_device::read_c0nx(u8 offset)
 {
 	if (m_dark)
 		return machine().side_effects_disabled() ? 0xff : u8(machine().rand());
-	if (m_extension_access && (m_sd_mode != 0) && ((offset & 0x0e) == 0x02))
+	if (m_extension_access && ((m_sd_mode & 3) != 0) && ((offset & 0x0e) == 0x02))
 		return machine().side_effects_disabled() ? 0xff : sd_port_read();
 	if (!m_extension_access)
 	{
@@ -1033,14 +1329,25 @@ u8 a2bus_a2fpga_device::read_c0nx(u8 offset)
 		return m_pixel_pointer >> 8;
 
 	case 0x5:
-		// The far end is always there, and has no events.
+		// The far end is always there.
+		if (u8 event[8]; !machine().side_effects_disabled() &&
+				mouse_event(event, machine().time().as_ticks(1000)) && m_mcu_events.size() < 8)
+			m_mcu_events.push_back(std::to_array(event));
 		return 0x41 |
+				(m_mcu_events.empty() ? 0x00 : 0x08) |
 				((m_mcu_answer_read < m_mcu_answer_length) ? 0x80 : 0x00) |
 				(m_mcu_busy ? 0x20 : 0x00) |
 				(m_mcu_error ? 0x10 : 0x00);
 
 	case 0xf:
-		return 0;
+	{
+		if (m_mcu_events.empty())
+			return 0;
+		const u8 data = m_mcu_events.front()[m_mcu_event_read];
+		if (!machine().side_effects_disabled())
+			m_mcu_event_read = (m_mcu_event_read + 1) & 7;
+		return data;
+	}
 
 	case 0x6:
 		if (text_format())
@@ -1095,7 +1402,7 @@ void a2bus_a2fpga_device::write_c0nx(u8 offset, u8 data)
 {
 	if (m_dark)
 		return;
-	if (m_extension_access && (m_sd_mode != 0) && ((offset & 0x0e) == 0x02))
+	if (m_extension_access && ((m_sd_mode & 3) != 0) && ((offset & 0x0e) == 0x02))
 	{
 		sd_port_write(data);
 		return;
@@ -1121,6 +1428,7 @@ void a2bus_a2fpga_device::write_c0nx(u8 offset, u8 data)
 			m_over = over();
 			m_scroll_bytes.fill(0);
 			m_cell_places.fill(0);
+			m_line_at.fill(0);
 			m_blitter_packet_mode = false;
 		}
 		break;
@@ -1141,6 +1449,11 @@ void a2bus_a2fpga_device::write_c0nx(u8 offset, u8 data)
 		}
 		else if (BIT(data, 0))
 			mcu_send();
+		if (BIT(data, 2) && !m_mcu_events.empty())
+		{
+			m_mcu_events.pop_front();
+			m_mcu_event_read = 0;
+		}
 		break;
 
 	case 0x2:
@@ -1316,7 +1629,7 @@ void a2bus_a2fpga_device::write_stream_byte(u8 data)
 
 	const auto [base, last_byte] = stream_target();
 	if (BIT(m_control, 7) && (m_pixel_pointer <= last_byte))
-		m_sdram[base + m_pixel_pointer] = data;
+		m_sdram[(base + m_pixel_pointer) % SDRAM_BYTES] = data;
 
 	if (BIT(m_control, 3) && (m_pixel_pointer < last_byte))
 		m_pixel_pointer++;
@@ -1335,6 +1648,8 @@ std::pair<u32, u32> a2bus_a2fpga_device::stream_target() const
 	case 4: return { CELL_MAPS, 3 * CELL_MAP_BYTES - 1 };
 	case 6: return { TILES2, 2048 * 256 - 1 };
 	case 5: return { CELLS, 1024 * 1024 - 1 };
+	case 7: return { LIVE_CELLS, LIVE_W * LIVE_H - 1 };
+	case 8: return { m_over.place_to * MOVABLE_STEP, MOVABLE_BYTES - 1 };
 	default: return { (m_over.stream & 1) ? MAP_B : MAP_A, 64 * 64 * 2 - 1 };
 	}
 }
@@ -1343,6 +1658,37 @@ std::pair<u32, u32> a2bus_a2fpga_device::stream_target() const
 // The request goes out, the far end works, and the answer is read back: at
 // 2,000,000 baud a byte is 5 us, and a frame has 5 more than its payload.  If no
 // answer comes the card waits 10 s for it and says so.
+// Sound from the microcontroller, as card_sound.sv has it: it begins when there is
+// enough and goes on until there is none.
+void a2bus_a2fpga_device::sound_stream_update(sound_stream &stream)
+{
+	for (int i = 0; i < stream.samples(); i++)
+	{
+		if (m_mcu_block_at >= MP3_BLOCK)
+		{
+			if (!m_mcu_plays && a2fpga_mp3::mp3_begins())
+			{
+				m_mcu_plays = true;
+				a2fpga_mp3::mp3_heard(1);
+			}
+			if (m_mcu_plays && a2fpga_mp3::mp3_block(m_mcu_block.data()))
+				m_mcu_block_at = 0;
+			else
+			{
+				m_mcu_plays = false;
+				return;     // the rest is silence
+			}
+			while (a2fpga_mp3::mp3_work())
+				;
+		}
+		const u8 *const p = &m_mcu_block[m_mcu_block_at];
+		stream.put_int(0, i, s16(p[0] | (p[1] << 8)), 32768);
+		stream.put_int(1, i, s16(p[2] | (p[3] << 8)), 32768);
+		m_mcu_block_at += 4;
+	}
+}
+
+
 void a2bus_a2fpga_device::mcu_send()
 {
 	if (m_mcu_busy || !m_mcu_request_length)
@@ -1350,8 +1696,22 @@ void a2bus_a2fpga_device::mcu_send()
 	m_mcu_answer_length = m_mcu_answer_read = 0;
 	m_mcu_busy = true;
 	m_mcu_error = false;
+	// A step of the world: 1,100,000 instructions was the most of 90 things.
+	const bool step = (m_mcu_request_length > 3) && (m_mcu_request[1] == CARDMCU_PHSTEP);
+	const bool sound = (m_mcu_request_length > 3) && (m_mcu_request[1] == CARDMCU_MPMORE);
+	u32 work = step ? 5000 * (((m_mcu_request[3] >> 4) & 7) + 1) : 0;
+	const bool after = sound || (step && BIT(m_mcu_request[3], 7));
+	// What it did after its last answer may not be over.
+	attotime wait = std::max(m_mcu_free - machine().time(), attotime::zero);
+	m_mcu_stream->update();
+	// Sound is before it on the wire, a block or two.
+	if (m_mcu_plays)
+		wait += attotime::from_usec(2600);
 	size_t length = cardmcu_request(&m_mcu, m_mcu_request.data(),
 			m_mcu_request_length, m_mcu_answer.data(), m_mcu_answer.size());
+	// It goes on with the MP3 after the answer: 320,000 instructions a frame.
+	while (sound && a2fpga_mp3::mp3_work())
+		work += 4000;
 	if (length && m_mcu_loss && !(++m_mcu_count % m_mcu_loss))
 	{
 		if (BIT(m_mcu_count / m_mcu_loss, 0))
@@ -1361,9 +1721,11 @@ void a2bus_a2fpga_device::mcu_send()
 	}
 	m_mcu_timer->adjust(
 			length
-				? attotime::from_usec(5 * (m_mcu_request_length + length + 10))
+				? wait + attotime::from_usec((after ? 0 : work) + 5 * (m_mcu_request_length + length + 10))
 				: attotime::from_seconds(10),
 			s32(length));
+	if (after)
+		m_mcu_free = machine().time() + wait + attotime::from_usec(work + 5 * (m_mcu_request_length + length + 10));
 	m_mcu_request_length = 0;
 }
 
@@ -1387,6 +1749,7 @@ u8 a2bus_a2fpga_device::sd_read_register(u8 reg)
 	case 7:
 		return ((m_sd_mode != 0) && !m_sd_error && sd_waits() ? 0x80 : 0x00) | (m_sd_error ? 0x40 : 0x00);
 	case 8: return m_sd_error;
+	case 9: return m_sd_count;
 	default: return 0;
 	}
 }
@@ -1402,10 +1765,44 @@ void a2bus_a2fpga_device::sd_write_register(u8 reg, u8 data)
 	case 2: case 3: case 4: case 5:
 		m_sd_lba = (m_sd_lba & ~(0xff << (8 * (reg - 2)))) | (u32(data) << (8 * (reg - 2)));
 		break;
+	case 9: m_sd_count = data; break;
 	case 6:
 		m_sd_at = 0;
 		m_sd_error = 0;
-		m_sd_mode = data & 3;
+		m_sd_mode = data & 11;
+		if (BIT(data, 3))
+		{
+			const attotime start = (m_sd_lba == m_sd_next) ? now : std::max(now, m_sd_ready) + attotime::from_usec(600);
+			int done = 0;
+			m_sd_next = ~0;
+			do
+			{
+				if (m_sd_idle || (m_sd_lba >= m_sd_sectors))
+				{
+					m_sd_error = m_sd_sectors ? 2 : 1;
+					break;
+				}
+				m_sd_file.seekg(std::streamoff(m_sd_lba) * 512);
+				m_sd_file.read(m_sd_buffer.data(), 512);
+				m_sd_file.clear();
+				const auto [base, last_byte] = stream_target();
+				for (int at = 0; at < 512; at += 4)
+				{
+					if (text_format() || !m_blitter_packet_mode)
+					{
+						if (BIT(m_control, 7) && (m_pixel_pointer <= last_byte))
+							std::copy_n(&m_sd_buffer[at], 4, &m_sdram[(base + (m_pixel_pointer & ~3)) % SDRAM_BYTES]);
+						if (BIT(m_control, 3) && ((m_pixel_pointer >> 2) != (last_byte >> 2)))
+							m_pixel_pointer += 4;
+					}
+				}
+				done++;
+				m_sd_next = ++m_sd_lba;
+			}
+			while (--m_sd_count != 0);
+			m_sd_ready = m_sd_ahead = start + attotime::from_usec(204 * done);
+			break;
+		}
 		if (BIT(data, 0))
 		{
 			if (m_sd_idle || (m_sd_lba >= m_sd_sectors))
@@ -1621,29 +2018,35 @@ void a2bus_a2fpga_device::execute_blitter(u8 command)
 			};
 
 	const u16 destination_x = packet_word(0);
-	const u16 destination_y = packet_word(2);
+	const bool to_movable = BIT(packet_word(2), 15);
+	const u16 destination_y = packet_word(2) & 0x7fff;
 	const u16 width = packet_word(4);
 	const u16 height = packet_word(6);
 	const u16 source_x = packet_word(8);
-	const u16 source_y = packet_word(10);
+	const bool from_movable = BIT(packet_word(10), 15);
+	const u16 source_y = packet_word(10) & 0x7fff;
 	const u8 color_key = m_blitter_packet[12];
 	const u8 operation = command & 0x0f;
 	const bool copy =
 			(operation == BLITTER_COPY) ||
-			(operation == BLITTER_TRANSPARENT_COPY);
+			(operation == BLITTER_TRANSPARENT_COPY) ||
+			(operation == BLITTER_TABLE_COPY);
 	const bool valid_operation =
 			(operation == BLITTER_FILL) || copy;
 	const u32 stride = m_wide ? 1280 : 640;
 	const u32 lines = m_wide ? 720 : 360;
+	const u32 movable_lines = m_wide ? 819 : 1024;
+	const u32 from_page = from_movable ? m_over.place_from * MOVABLE_STEP : pixel_page(BIT(command, 4));
+	const u32 to_page = to_movable ? m_over.place_to * MOVABLE_STEP : pixel_page(BIT(command, 5));
 	const bool valid_destination =
 			width &&
 			height &&
 			(u32(destination_x) + width <= stride) &&
-			(u32(destination_y) + height <= lines);
+			(u32(destination_y) + height <= (to_movable ? movable_lines : lines));
 	const bool valid_source =
 			!copy ||
 			((u32(source_x) + width <= stride) &&
-			 (u32(source_y) + height <= lines));
+			 (u32(source_y) + height <= (from_movable ? movable_lines : lines)));
 
 	if ((m_blitter_packet_index != BLITTER_PACKET_BYTES) ||
 			!valid_operation ||
@@ -1657,21 +2060,23 @@ void a2bus_a2fpga_device::execute_blitter(u8 command)
 
 	// A row at a time through a buffer, from the bottom when a rectangle moves
 	// down its own page.
-	const bool upward = copy && (BIT(command, 4) == BIT(command, 5)) &&
-			(destination_y > source_y);
+	const bool upward = copy && (from_movable == to_movable) &&
+			(from_page == to_page) && (destination_y > source_y);
 	std::array<u8, 1280> line;
 	line.fill(color_key);
 	for (unsigned n = 0; n < height; n++)
 	{
 		const u32 row = upward ? (height - 1 - n) : n;
 		if (copy)
-			std::copy_n(&m_sdram[pixel_page(BIT(command, 4)) +
-					(source_y + row) * stride + source_x], width, line.begin());
-		u8 *const destination = &m_sdram[pixel_page(BIT(command, 5)) +
-				(destination_y + row) * stride + destination_x];
+			for (unsigned x = 0; x < width; x++)
+				line[x] = m_sdram[(from_page + (source_y + row) * stride + source_x + x) % SDRAM_BYTES];
+		if (operation == BLITTER_TABLE_COPY)
+			for (unsigned x = 0; x < width; x++)
+				line[x] = m_color_table[line[x]];
+		const u32 destination = to_page + (destination_y + row) * stride + destination_x;
 		for (unsigned x = 0; x < width; x++)
 			if ((operation != BLITTER_TRANSPARENT_COPY) || (line[x] != color_key))
-				destination[x] = line[x];
+				m_sdram[(destination + x) % SDRAM_BYTES] = line[x];
 	}
 }
 
@@ -1709,6 +2114,7 @@ void a2bus_a2fpga_device::vblank_w(int state)
 {
 	if (state)
 	{
+		find_pairs();                   // of what has just been shown
 		m_display_control = m_control;
 		m_display_over = m_over;
 		m_display_wide = m_wide;
@@ -1722,7 +2128,90 @@ void a2bus_a2fpga_device::vblank_w(int state)
 		m_display_cursor_row = m_cursor_row;
 		m_display_cursor_ctl = m_cursor_ctl;
 		m_display_switches = m_switches;
+
+		// What the sound comes to, and then the living layer's four steps.
+		const bool on = BIT(m_control, 7);
+		wires_frame(&m_wires, on && BIT(m_over.wires, 0));
+		if (m_wave_done)
+		{
+			m_wave_shown = !m_wave_shown;
+			m_wave_done = m_wave_low = false;
+			m_wave_at = 0;
+		}
+		if (on && BIT(m_over.live, 0))
+		{
+			for (int n = 0; n < 16; n++)
+				m_living.aim[n] = aim(0x30 + n);
+			m_living.edge = m_over.edge_cell;
+			living_frame(&m_living);
+		}
 	}
+}
+
+
+// A scan of the Ensoniq's oscillators, as doc5503.sv gives them to
+// sound_wires.sv.  Nothing is listened to while nothing is made of it.  The
+// card's Ensoniq is a copy of the IIgs's; here that one itself is heard.
+TIMER_CALLBACK_MEMBER(a2bus_a2fpga_device::listen)
+{
+	const bool wanted = BIT(m_control, 7) && (BIT(m_over.wires, 0) || BIT(m_over.lines, 2));
+	if (!wanted)
+	{
+		m_listen_timer->adjust(attotime::from_msec(1));
+		return;
+	}
+	es5503_device &doc = m_native_doc ? *m_native_doc : *m_doc;
+	const int count = doc.read(0xe1) / 2 + 1;
+	const u32 mask = m_over.wave[1] | (m_over.wave[2] << 8) | (m_over.wave[3] << 16) | (u32(m_over.wave[4]) << 24);
+	int mix = 0;
+	for (int n = 0; n < count; n++)
+	{
+		const u8 control = doc.read(0xa0 + n);
+		const bool quiet = BIT(control, 0) || (((control & 6) == 4) && BIT(n, 0));
+		const int sound = quiet ? 0 : (int(doc.read(0x60 + n)) - 128) * doc.read(0x40 + n);
+		wires_sound(&m_wires, n, sound);
+		if (BIT(mask, n))
+			mix += sound;
+	}
+	if (m_wave_turn++ >= (m_over.wave[0] >> 4))
+	{
+		m_wave_turn = 0;
+		const s8 sample = std::clamp(mix >> (10 - (m_over.wave[0] & 7)), -127, 127);
+		if (!m_wave_done)
+		{
+			if (m_wave_filling)
+			{
+				m_waves[!m_wave_shown][m_wave_at++] = sample;
+				if (!m_wave_at)
+				{
+					m_wave_done = true;
+					m_wave_filling = false;
+				}
+			}
+			else if ((m_wave_low && (sample >= 0)) || (m_wave_at++ == 255))
+			{
+				m_wave_filling = true;
+				m_wave_at = 0;
+			}
+			m_wave_low = sample < 0;
+		}
+	}
+	m_listen_timer->adjust(attotime::from_ticks(8 * (count + 2), DOC_CLOCK));
+}
+
+
+// A palette entry as its hue is now, 6 bits a color.
+rgb_t a2bus_a2fpga_device::shown_rgb(u8 index) const
+{
+	const int gain = 64 + std::clamp(aim(0x10 + (index >> 4)), -64, 191);
+	const auto color =
+			[gain] (unsigned c) -> u8
+			{
+				const int v = std::min((int((c << 2) | (c >> 2)) * gain) >> 6, 63);
+				return (v << 2) | ((v >> 2) & 3);
+			};
+	const u16 packed = m_palette[index];
+	return rgb_t(color((packed >> 8) & 15), color((packed >> 4) & 15), color(packed & 15));
 }
 
 
@@ -1858,6 +2347,9 @@ void a2bus_a2fpga_device::render_card(
 {
 	const bool text = ((m_display_control & 7) == MODE_EXTENDED) && !m_display_wide;
 	std::array<u8, 640> picture;
+	std::array<rgb_t, 256> shown;
+	for (int n = 0; n < 256; n++)
+		shown[n] = shown_rgb(n);
 	std::array<u8, 1280> output;
 	int drawn = -1;
 	for (int y = cliprect.top(); y <= cliprect.bottom(); y++)
@@ -1873,8 +2365,10 @@ void a2bus_a2fpga_device::render_card(
 		}
 		else if (m_display_wide)
 		{
-			std::copy_n(&m_sdram[WIDE_PAGE[BIT(m_display_control, 5)] + y * 1280],
-					1280, output.begin());
+			draw_page_line(y, output.data());
+			if (BIT(m_display_over.layers, 3))
+				draw_sprite_line(y, 0, output.data());
+			clear_margins(y, output.data());
 		}
 		else
 		{
@@ -1889,17 +2383,61 @@ void a2bus_a2fpga_device::render_card(
 			draw_pointer_line(y, output.data());
 		u32 *const pixels = &bitmap.pix(y);
 		for (int x = cliprect.left(); x <= cliprect.right(); x++)
-			pixels[x] = rgb444(m_palette[output[x]]);
+			pixels[x] = (!output[x] && BIT(m_display_over.lines, 1)) ?
+					rgb444(m_row_colors[y >> 1]) : shown[output[x]];
 	}
+}
+
+
+// A row of the picture page: with $017E bit 0, from the place that $0178 gives,
+// round the page's edges; and below, the page that bit 1 names as it lies.
+void a2bus_a2fpga_device::draw_page_line(int line, u8 *output)
+{
+	const over &o = m_display_over;
+	const u32 *const pages = m_display_wide ? WIDE_PAGE : PIXEL_PAGE;
+	const unsigned width = m_display_wide ? 1280 : 640, lines = m_display_wide ? 720 : 360;
+	unsigned page = BIT(m_display_control, 5), x = 0, y = line;
+	if (BIT(o.page_ctl, 0))
+	{
+		if (line < int(o.page_word(2) & 0x3ff))
+		{
+			x = (o.page_word(0) & 0x7ff) % width;
+			y = (line + (o.page_word(1) & 0x3ff)) % lines;
+		}
+		else
+			page = BIT(o.page_ctl, 1);
+	}
+	const u8 *const row = &m_sdram[pages[page] + y * width];
+	std::copy_n(row + x, width - x, output);
+	std::copy_n(row, x, output + width - x);
+}
+
+
+// The margins, $017E bits 7:4, 8 pixels each: over all but text and the pointer.
+void a2bus_a2fpga_device::clear_margins(int line, u8 *output)
+{
+	const over &o = m_display_over;
+	const unsigned width = m_display_wide ? 1280 : 640, margin = (o.page_ctl >> 4) * 8;
+	if (!BIT(o.page_ctl, 0) || (line >= int(o.page_word(2) & 0x3ff)))
+		return;
+	std::fill_n(output, margin, 0);
+	std::fill_n(output + width - margin, margin, 0);
 }
 
 
 // 640x360, back to front (card_layers.sv).
 void a2bus_a2fpga_device::draw_picture_line(int line, u8 *output)
 {
+	draw_layers_line(line, output);
+	clear_margins(line, output);
+}
+
+
+void a2bus_a2fpga_device::draw_layers_line(int line, u8 *output)
+{
 	const over &o = m_display_over;
 	if (BIT(o.layers, 0))
-		std::copy_n(&m_sdram[PIXEL_PAGE[BIT(m_display_control, 5)] + line * 640], 640, output);
+		draw_page_line(line, output);
 	else
 		std::fill_n(output, 640, 0);
 	if (BIT(o.cells, 0))
@@ -1916,7 +2454,9 @@ void a2bus_a2fpga_device::draw_picture_line(int line, u8 *output)
 			draw_cell_line(line, 0, inside.data());
 		if (BIT(o.layers, 3))
 			draw_sprite_line(line, 1, inside.data());
-		if (BIT(o.layers, 2))
+		if (BIT(o.layers, 5))
+			draw_living_line(line, inside.data());
+		else if (BIT(o.layers, 2))
 			draw_cell_line(line, 1, inside.data());
 		if (BIT(o.layers, 3))
 			draw_sprite_line(line, 2, inside.data());
@@ -1932,7 +2472,9 @@ void a2bus_a2fpga_device::draw_picture_line(int line, u8 *output)
 		draw_layer_line(line, MAP_B, o.scroll[0], o.scroll[1], output);
 	if (BIT(o.layers, 3))
 		draw_sprite_line(line, 1, output);
-	if (BIT(o.layers, 2))
+	if (BIT(o.layers, 5))
+		draw_living_line(line, output);
+	else if (BIT(o.layers, 2))
 		draw_layer_line(line, MAP_A, o.scroll[2], o.scroll[3], output);
 	if (BIT(o.layers, 3))
 		draw_sprite_line(line, 0, output);
@@ -1944,20 +2486,37 @@ void a2bus_a2fpga_device::draw_picture_line(int line, u8 *output)
 // average the shades in the sprite's hue, 3 the sprite's shade in the hue of
 // bits 7:4, with 8 (bit 3) and 1 (bit 2) ORed into the shade.  An index is 16 hues of 16 shades, hue in the high nibble.
 void a2bus_a2fpga_device::draw_tile_row(
-		unsigned tile, unsigned row, bool flip, int x, u8 *output, u8 mode)
+		unsigned tile, unsigned row, bool flip, int x, u8 *output, u8 mode, u16 who)
 {
-	draw_pixels(&m_sdram[(BIT(tile, 11) ? TILES2 : TILES) + (tile & 0x7ff) * 256 + row * 16], 16, flip, x, output, mode);
+	draw_pixels(&m_sdram[(BIT(tile, 11) ? TILES2 : TILES) + (tile & 0x7ff) * 256 + row * 16], 16, flip, x, output, mode, who);
 }
 
 
 void a2bus_a2fpga_device::draw_pixels(
-		const u8 *pixels, int count, bool flip, int x, u8 *output, u8 mode)
+		const u8 *pixels, int count, bool flip, int x, u8 *output, u8 mode, u16 who)
 {
 	for (int n = 0; n < count; n++, x++)
 	{
 		const u8 pixel = pixels[flip ? (count - 1 - n) : n];
-		if (!pixel || (x < 0) || (x >= 640))
+		if (!pixel || (x < 0) || (x >= (m_display_wide ? 1280 : 640)))
 			continue;
+		// `who' is a sprite's group and number with bit 10 set, or 0 for a layer.
+		if (m_finding && (x >= m_find_left) && (x < m_find_right) && ((who & 0x300) || !who))
+		{
+			const u16 below = m_whose[x];
+			m_whose[x] = who & 0x3ff;
+			if ((who & 0x300) && (below & 0x300) && ((who ^ below) & 0x300))
+			{
+				u32 &met = m_met[(who & 0xff) * 8 + ((below & 0xff) >> 5)];
+				if (!BIT(met, below & 31) && (m_pair_count < 255))
+				{
+					m_pairs[m_pair_count * 2] = u8(who);
+					m_pairs[m_pair_count * 2 + 1] = u8(below);
+					m_pair_count++;
+				}
+				met |= 1U << (below & 31);
+			}
+		}
 		const u8 under = output[x];
 		switch (mode & 3)
 		{
@@ -1986,17 +2545,59 @@ void a2bus_a2fpga_device::draw_layer_line(
 
 
 // A layer of cells (0 B, 1 A, 2 C) from where it starts in the window.
+// Layer A as cells that live: each is 2 by 2.
+void a2bus_a2fpga_device::draw_living_line(int line, u8 *output)
+{
+	std::array<u8, 640> row;
+	const u8 *const from = &m_sdram[LIVE_CELLS + (line >> 1) * LIVE_W];
+	for (int x = 0; x < 640; x++)
+		row[x] = from[x >> 1];
+	draw_pixels(row.data(), 640, false, 0, output, ((m_display_over.cells & 3) == 3) ? 2 : 0);
+}
+
+
+// What moves a row: the sine, or the sound's picture.
+int a2bus_a2fpga_device::angle_sine(int line) const
+{
+	const over &o = m_display_over;
+	const int turned = o.line_at[3] * line, phase = o.line_at[2] + aim(0x21);
+	if (BIT(o.lines, 2))
+		return m_waves[m_wave_shown][(phase + (turned >> 6)) & 0xff];
+	return int(std::lround(127.0 * std::sin(((phase + turned) & 0xff) * M_PI / 128)));
+}
+
+
 void a2bus_a2fpga_device::draw_cell_line(int line, unsigned layer, u8 *output)
 {
 	const over &o = m_display_over;
 	const u8 *const at = &o.places[8 + 4 * layer];
-	const unsigned y = unsigned(line - o.edge(2)) + (at[3] >> 3);
-	const unsigned row = ((at[2] | ((at[3] & 3) << 8)) + y / 28) & 0x3ff;
-	int x = o.edge(0) - (at[0] & 0x1f);
+	const int columns = BIT(o.cells, 2) ? 32 : 16;
+	const int rows = 16384 / columns;
+	int across = (at[0] & 0x1f) + (at[1] & 0x1f) * 24;
+	int down = line - o.edge(2) + (at[3] >> 3) + (at[2] | ((at[3] & 3) << 8)) * 28;
+	if (BIT(o.lines, 0))
+	{
+		const u8 *const row = &m_rows[line * 6];
+		const int pan = ((o.line_at[0] | (o.line_at[1] << 8)) + aim(0x20)) & 0xffff;
+		const int sine = (angle_sine(line) * ((BIT(o.lines, 3) ? 0 : 64) + aim(0x22))) >> 6;
+		const int wave = BIT(row[4], 4 + layer) ? ((row[5] * sine) >> 10) : 0;
+		across += ((s8(row[layer]) * pan) >> 6) + wave;
+		if (BIT(row[4], 1 + layer))
+			down += row[3] - (BIT(row[4], 0) ? 256 : 0);
+		if (BIT(row[4], 7))
+			down += wave >> 1;
+	}
+	across += aim(0x24 + 2 * layer);
+	down += aim(0x25 + 2 * layer);
+	across = (across + 256 * 768) % (columns * 24);
+	down = (down + 2 * 28672) % (rows * 28);
+	const unsigned y = down;
+	const unsigned row = down / 28;
+	int x = o.edge(0) - across % 24;
 	for (unsigned n = 0; (n < 32) && ((n == 0) || (x < o.edge(1))); n++, x += 24)
 	{
 		const u32 entry_at = CELL_MAPS + layer * CELL_MAP_BYTES +
-				(row * 16 + (((at[1] & 15) + n) & 15)) * 2;
+				(row * columns + ((across / 24 + n) & (columns - 1))) * 2;
 		const unsigned entry = (m_sdram[entry_at] | (m_sdram[entry_at + 1] << 8)) & 0x3ff;
 		if (entry)
 			draw_pixels(&m_sdram[CELLS + entry * 1024 + (y % 28) * 32], 24, false, x, output,
@@ -2005,22 +2606,28 @@ void a2bus_a2fpga_device::draw_cell_line(int line, unsigned layer, u8 *output)
 }
 
 
-// The first 64 tile rows of sprites on the line, the lowest numbers in front.
+// The first 64 tile rows of sprites on the line, or 40 at 1280x720 where all are
+// in front, the lowest numbers before the others.
 // Those at one depth: 0 in front, 1 behind layer A, 2 behind layer C,
 // 3 behind layer B.
 void a2bus_a2fpga_device::draw_sprite_line(int line, unsigned depth, u8 *output)
 {
-	const bool cells = BIT(m_display_over.cells, 0);
+	const over &o = m_display_over;
+	if (((o.page_ctl & 5) == 5) && (line >= int(o.page_word(2) & 0x3ff)))
+		return;                         // none below the page
+	const bool wide = m_display_wide;
+	const bool cells = BIT(m_display_over.cells, 0) && !wide;
 	const int left = cells ? m_display_over.edge(0) : 0;
-	const int right = cells ? m_display_over.edge(1) : 640;
-	struct strip { unsigned tile, row; bool flip; unsigned depth; int x; u8 mode; };
+	const int right = cells ? m_display_over.edge(1) : wide ? 1280 : 640;
+	const unsigned most = wide ? SPRITE_STRIPS_WIDE : SPRITE_STRIPS;
+	struct strip { unsigned tile, row; bool flip; unsigned depth; int x; u8 mode; u16 who; };
 	std::array<strip, SPRITE_STRIPS> strips;
 	unsigned count = 0;
 	for (unsigned n = 0; n < 256; n++)
 	{
 		const u8 *const sprite = &m_display_sprites[n * 8];
-		const int x = s16(sprite[0] | (sprite[1] << 8));
-		const int y = line - s16(sprite[2] | (sprite[3] << 8));
+		const int x = s16((sprite[0] | (sprite[1] << 8)) + aim(0x40 + (n >> 4)));
+		const int y = line - s16((sprite[2] | (sprite[3] << 8)) + aim(0x50 + (n >> 4)));
 		const u8 flags = sprite[5];
 		const int width = (sprite[6] & 3) + 1;
 		const int height = ((sprite[6] >> 2) & 3) + 1;
@@ -2030,18 +2637,55 @@ void a2bus_a2fpga_device::draw_sprite_line(int line, unsigned depth, u8 *output)
 		for (int column = 0; column < width; column++)
 		{
 			const int at = x + column * 16;
-			if ((at > left - 16) && (at < right) && (count < SPRITE_STRIPS))
+			if ((at > left - 16) && (at < right) && (count < most))
 				strips[count++] = {
-						sprite[4] + (flags & 7) * 256U + BIT(sprite[6], 4) * 2048U + (row >> 4) * width +
-							(BIT(flags, 6) ? (width - 1 - column) : column),
-						unsigned(row & 15), bool(BIT(flags, 6)), (BIT(flags, 4) ? 1U : 0U) | ((cells && BIT(flags, 3)) ? 2U : 0U),
-						at, sprite[7] };
+						((sprite[4] + (flags & 7) * 256U + aim(0x60 + (n >> 4)) * width * height) & 0x7ff) + BIT(sprite[6], 4) * 2048U +
+							(row >> 4) * width + (BIT(flags, 6) ? (width - 1 - column) : column),
+						unsigned(row & 15), bool(BIT(flags, 6)), ((BIT(flags, 4) && !wide) ? 1U : 0U) | ((cells && BIT(flags, 3)) ? 2U : 0U),
+						at, sprite[7], u16(0x400 | (BIT(sprite[6], 5, 2) << 8) | n) };
 		}
 	}
 	while (count--)
 		if (strips[count].depth == depth)
 			draw_tile_row(strips[count].tile, strips[count].row,
-					strips[count].flip, strips[count].x, output, strips[count].mode);
+					strips[count].flip, strips[count].x, output, strips[count].mode, strips[count].who);
+}
+
+
+// The frame that was shown is painted once more, for whose each dot is.  Without a sprite of
+// some group there is nothing to find.
+void a2bus_a2fpga_device::find_pairs()
+{
+	const over &o = m_display_over;
+	m_pair_count = 0;
+	m_probed = 0;
+	bool any = false;
+	for (unsigned n = 0; n < 256; n++)
+		any |= BIT(m_display_sprites[n * 8 + 5], 7) && (m_display_sprites[n * 8 + 6] & 0x60);
+	const bool text = ((m_display_control & 7) == MODE_EXTENDED) && !m_display_wide;
+	if (!any || !BIT(m_display_control, 7) || BIT(m_display_control, 6) || text || !BIT(o.layers, 3))
+		return;
+	const bool cells = BIT(o.cells, 0) && !m_display_wide;
+	const int width = m_display_wide ? 1280 : 640, lines = m_display_wide ? 720 : 360;
+	const int px = m_display_wide ? o.probe_x : (o.probe_x >> 1), py = m_display_wide ? o.probe_y : (o.probe_y >> 1);
+	std::array<u8, 1280> output;
+	output.fill(0);
+	m_met.fill(0);
+	m_finding = true;
+	for (int y = 0; y < lines; y++)
+	{
+		const int margin = (BIT(o.page_ctl, 0) && (y < int(o.page_word(2) & 0x3ff))) ? (o.page_ctl >> 4) * 8 : 0;
+		m_find_left = std::max(margin, cells ? o.edge(0) : 0);
+		m_find_right = std::min(width - margin, cells ? o.edge(1) : width);
+		m_whose.fill(0);
+		if (m_display_wide)
+			draw_sprite_line(y, 0, output.data());
+		else
+			draw_layers_line(y, output.data());
+		if ((y == py) && (px < width))
+			m_probed = m_whose[px];
+	}
+	m_finding = false;
 }
 
 

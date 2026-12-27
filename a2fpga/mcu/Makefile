@@ -3,7 +3,7 @@
 CFLAGS  ?= -O2
 WARN     = -Wall -Wextra -Wpedantic -Wshadow
 SAN      = -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
-CORE     = $(wildcard core/*.c)
+CORE     = $(filter-out core/phys.c core/mp3.c,$(wildcard core/*.c))
 HDR      = $(wildcard core/*.h monocypher/*.h)
 MONO     = monocypher/monocypher.c monocypher/monocypher-ed25519.c
 INC      = -Icore -Imonocypher
@@ -54,11 +54,39 @@ $(B)/cardmcud_san: host/cardmcud.c $(CORE) $(MONO) $(HDR) | $(B)
 $(B):
 	mkdir -p $@
 
-T = test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
+# The world of things, with Chipmunk, whose own code is not held to our warnings.
+PHYS = test/test_phys.c core/phys.c core/phys.h core/cardmcu.h chipmunk/config.h $(wildcard chipmunk/*.c)
+PHYSINC = $(INC) -Ichipmunk/include
+$(B)/test_phys: $(PHYS) | $(B)
+	$(CC) -std=gnu99 -w $(CFLAGS) -include chipmunk/config.h $(PHYSINC) -o $@ $(filter %.c,$(PHYS)) -lm
+
+$(B)/test_phys_san: $(PHYS) | $(B)
+	$(CC) -std=gnu99 -w $(SAN) -include chipmunk/config.h $(PHYSINC) -o $@ $(filter %.c,$(PHYS)) -lm
+
+# MP3, with minimp3, likewise.
+MP3 = test/test_mp3.c core/mp3.c core/mp3.h core/cardmcu.h minimp3/minimp3.h
+$(B)/test_mp3: $(MP3) | $(B)
+	$(CC) -std=gnu99 -w $(CFLAGS) -ffp-contract=off $(INC) -Iminimp3 -o $@ $(filter %.c,$(MP3))
+
+$(B)/test_mp3_san: $(MP3) | $(B)
+	$(CC) -std=gnu99 -w $(SAN) -ffp-contract=off $(INC) -Iminimp3 -o $@ $(filter %.c,$(MP3))
+
+# Who is heard of Bluetooth.
+$(B)/test_radio_san: test/test_radio.c core/radio.c core/radio.h core/cardmcu.h | $(B)
+	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_radio.c core/radio.c
+
+# What is plugged in.
+$(B)/test_usb_san: test/test_usb.c core/usb.c core/usb.h core/cardmcu.h | $(B)
+	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_usb.c core/usb.c
+
+T = test_usb_san test_radio_san test_mp3 test_mp3_san test_phys test_phys_san test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
 	test_update test_cuts test_update_san test_update_cxx
-test: $(addprefix $(B)/,$(T)) $(B)/cardmcud_san
-	for t in $(T); do $(B)/$$t || exit 1; done
-	python3 test/test_host.py $(B)/cardmcud_san
+# None needs another, so "make -j8 test" runs eight at a time.
+test: $(addprefix run-,$(T)) run-host
+run-test_%: $(B)/test_%
+	$<
+run-host: $(B)/cardmcud_san
+	python3 test/test_host.py $<
 
 # RFC 6070's 16,777,216 rounds and RFC 7748's 1,000,000 iterations: minutes.
 test-slow: $(B)/test_core $(B)/test_two
@@ -74,7 +102,41 @@ MAMEHDR = $(addprefix monocypher/,monocypher.h monocypher-ed25519.h) \
 	$(addprefix core/,sha.h aes.h cardmcu.h seal.h gowin.h update.h)
 MAMESRC = $(addprefix core/,sha.c aes.c seal.c update.c cardmcu.c)
 MONOMACROS = FOR_T FOR COPY ZERO WIPE_CTX WIPE_BUFFER MIN MAX
-mame: $(MAME)
+MAMEPHYS = $(dir $(MAME))a2fpga_phys.ipp
+MAMEMP3 = $(dir $(MAME))a2fpga_mp3.ipp
+MAMERADIO = $(dir $(MAME))a2fpga_radio.ipp
+MAMEUSB = $(dir $(MAME))a2fpga_usb.ipp
+mame: $(MAME) $(MAMEPHYS) $(MAMEMP3) $(MAMERADIO) $(MAMEUSB)
+$(MAMERADIO): core/radio.h core/radio.c Makefile
+	(echo '// Made from mcu/core/radio.c by "make mame" in mcu/.'; echo '// Do not edit.'; \
+	 echo 'namespace a2fpga_radio {'; grep -hv '^#include "' core/radio.h core/radio.c; \
+	 echo '}') > $@
+$(MAMEUSB): core/usb.h core/usb.c Makefile
+	(echo '// Made from mcu/core/usb.c by "make mame" in mcu/.'; echo '// Do not edit.'; \
+	 echo 'namespace a2fpga_usb {'; grep -hv '^#include "' core/usb.h core/usb.c; \
+	 echo '}') > $@
+$(MAMEMP3): $(MP3) Makefile
+	(echo '// Made from mcu/core/mp3.c and mcu/minimp3 by "make mame" in mcu/.'; \
+	 echo '// Do not edit.'; echo '#pragma STDC FP_CONTRACT OFF'; \
+	 for h in stddef stdint stdlib string; do echo "#include <$$h.h>"; done; \
+	 echo '#pragma GCC diagnostic push'; echo '#pragma GCC diagnostic ignored "-Wundef"'; \
+	 echo 'namespace a2fpga_mp3 {'; grep -hv '^#include "' core/mp3.h; \
+	 sed -n '/^#define MINIMP3_/p' core/mp3.c; cat minimp3/minimp3.h; \
+	 grep -hv '^#include "\|^#define MINIMP3_' core/mp3.c; \
+	 echo '}'; echo '#pragma GCC diagnostic pop'; \
+	 cat minimp3/minimp3.h core/mp3.c | grep -v MP3_BLOCK | \
+	 sed -n 's/^[ 	]*#[ 	]*define[ 	]*\([A-Za-z_][A-Za-z_0-9]*\).*/#undef \1/p' | sort -u) > $@
+# Its names are common ones, so it is a namespace.
+$(MAMEPHYS): $(PHYS) chipmunk/onefile.py Makefile
+	(echo '// Made from mcu/core/phys.c and mcu/chipmunk by "make mame" in mcu/.'; \
+	 echo '// Do not edit.'; echo '#pragma STDC FP_CONTRACT OFF'; \
+	 for h in math setjmp stdarg stdint stdio stdlib string; do echo "#include <$$h.h>"; done; \
+	 echo '#pragma GCC diagnostic push'; echo '#pragma GCC diagnostic ignored "-Wundef"'; \
+	 echo 'namespace a2fpga_phys {'; python3 chipmunk/onefile.py; \
+	 grep -hv '^#include "' core/phys.h core/phys.c; \
+	 echo '}'; echo '#pragma GCC diagnostic pop'; \
+	 cat chipmunk/*.c chipmunk/*.h chipmunk/include/chipmunk/*.h core/phys.c | \
+	 sed -n 's/^[ 	]*#[ 	]*define[ 	]*\([A-Za-z_][A-Za-z_0-9]*\).*/#undef \1/p' | sort -u) > $@
 $(MAME): $(MAMEHDR) $(MONO) $(MAMESRC) Makefile
 	(echo '// Made from mcu/core and mcu/monocypher by "make mame" in mcu/.'; \
 	 echo '// Do not edit.'; \
@@ -86,4 +148,4 @@ $(MAME): $(MAMEHDR) $(MONO) $(MAMESRC) Makefile
 clean:
 	rm -rf $(B)
 
-.PHONY: all mame test test-slow speed clean
+.PHONY: all mame test run-host test-slow speed clean

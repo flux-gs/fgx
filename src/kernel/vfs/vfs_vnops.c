@@ -873,7 +873,8 @@ done:
 
 /* vn_ioctl -- Reno kern/vfs_vnops.c:306.  A regular file or a directory takes
  * FIONBIO and does nothing with it, as upstream; its FIONREAD is not carried.
- * A device gets the command.
+ * A device gets the command.  FIOCARD, which is not upstream's, is the file
+ * system's to answer.
  *
  * `data` IS THE CALLER'S POINTER AND IS NOT DEREFERENCED HERE.  Upstream's
  * vn_ioctl has a VCHR/VBLK arm that reads a tty out of the argument for the
@@ -891,7 +892,7 @@ char        *data;
     struct vnode *vp;
 
     vp = (struct vnode *)fp->f_data;
-    if (vp->v_type == VREG || vp->v_type == VDIR)
+    if ((vp->v_type == VREG && com != FIOCARD) || vp->v_type == VDIR)
         return (com == FIONBIO ? 0 : ENOTTY);
     return (VOP_IOCTL(vp, com, data, fp->f_flag, (char *)0));
 }
