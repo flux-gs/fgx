@@ -40,6 +40,8 @@ arguments, and after an `f' line the file's bytes.
     m crc path                        put it in path's place
     h target path                     path becomes a link to target
     l target path                     path becomes a symbolic link
+    c mode uid gid number path        path becomes a character device
+    b mode uid gid number path        or a block one
     x crc path                        remove it
     r                                 the machine has to restart
     .                                 the end
@@ -48,6 +50,9 @@ Every f comes before the first m, so nothing has changed if the transfer stops.
 The crc is what the machine's manifest says the old file was, for a file people
 edit: one that is different now is kept, and the new one left as path.new.
 `-' is a file nobody edits.
+
+A system without mknod(2) does not say `Devices: yes', and cannot make one.  It gets the
+rest, which has mknod(2), and the next -u brings the devices.
 """
 import http.server
 import os
@@ -162,7 +167,7 @@ def with_shows(names, was, path):
         names[SHOWS + p] = line[:-len(p)] + SHOWS + p, what
 
 
-def changes(path, old, skip=(), shows_image=None):
+def changes(path, old, skip=(), shows_image=None, devices=True):
     """The answer to a machine whose /etc/manifest is `old'."""
     names, boot = files(path, skip)
     was = {}
@@ -187,8 +192,13 @@ def changes(path, old, skip=(), shows_image=None):
     if any(p in was and (was[p][0] == "d") != (names[p][0][0] == "d")
            for p in new):
         return b"! a directory became a file or a file a directory; use reimage\n"
-    if any(names[p][0][0] in "cb" for p in new):
-        return b"! a device is new or changed, and mknod(2) is not here; use reimage\n"
+    later = [p for p in new if names[p][0][0] in "cb" and not devices]
+    for p in later:                     # as they are, there and in its manifest
+        new.remove(p)
+        if p in was:
+            names[p] = was[p], None
+        else:
+            del names[p]
     if not new and not gone:
         return b"# it is the same already\n.\n"
 
@@ -225,6 +235,9 @@ def changes(path, old, skip=(), shows_image=None):
     room += len(text) // 1024 + 2
     head = [f"s {room} {SHOWS} {shows}\n", f"# {len(put)} files, {sent // 1024} KB; "
             f"{len(gone)} to remove\n"]
+    if later:
+        head.append(f"# {' '.join(later)}: say this again when it is done, "
+                    "for this system cannot make a device\n")
     return b"".join([s.encode() for s in head + dirs] + body +
                     [s.encode() for s in put + rest] + [b".\n"])
 
@@ -276,6 +289,20 @@ def self_test():
             ("another file of the system's is", "\nx - /bin/old\n" in
              answer(same + "f 755 0 0 00000000 5 /bin/old\n" + b, None)),
         ]
+        subprocess.run([sys.executable, tool, "mknod", root, "/joy", "c", "40", "666"],
+                       check=True, stdout=subprocess.DEVNULL)
+        dev, was = "c 666 0 0 40 /joy\n", same.replace("motd", "old")
+        first = changes(root, was, devices=False).decode()
+        cases += [
+            ("a new device is made", f"\n{dev}x - /old\n" in answer(was, None)),
+            ("and is in the manifest", answer(was, None).count(dev) == 2),
+            ("a system that cannot gets the rest", dev not in first and
+             "\nm - /motd\n" in first and "say this again" in first),
+            ("and the device alone the next time", f"\n{dev}m - " in answer(same, None)
+             and "/motd\n" not in answer(same, None).split(MANIFEST)[-1]),
+            ("one that changed too", f"\n{dev}m - " in
+             answer(same + dev.replace("40", "39"), None)),
+        ]
     for name, ok in cases:
         print("  %s %s" % ("ok   " if ok else "WRONG", name))
     sys.exit(0 if all(ok for _, ok in cases) else "reimage: SELF-TEST FAILED")
@@ -315,7 +342,7 @@ def main():
         def do_POST(self):
             size = int(self.headers.get("Content-Length", 0))
             data = changes(path, self.rfile.read(size).decode("ascii", "replace"),
-                           skip, shows)
+                           skip, shows, self.headers.get("Devices") == "yes")
             print(f"{len(data)} bytes of changes", flush=True)
             self.answer(data)
 
