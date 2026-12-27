@@ -39,6 +39,7 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               curses pile
     netbsd-4/sys/lib/libkern/arc4random.c     the generator behind /dev/random
     netbsd-4/sys/opencrypto/cryptodev.{c,h}   the interface of /dev/crypto
+    netbsd-4/sys/{dev/ic/joy.c,sys/joystick.h}  that of /dev/joy0 and joy1
     netbsd-0-9/usr.bin/elvis                  elvis (vi)
     netbsd-0-9/lib/libc/locale, include/locale.h  setlocale(3) and its header
     netbsd-0-9/sys/isofs, sbin/mount_isofs    the ISO 9660 filesystem, ported to

@@ -430,6 +430,9 @@
    "name": "mouseprobe"
   },
   {
+   "name": "joyprobe"
+  },
+  {
    "name": "rndprobe"
   },
   {
@@ -591,6 +594,10 @@
   {
    "name": "cardusb",
    "tu_list": "src/userland/cardusb/tu.list"
+  },
+  {
+   "name": "joytest",
+   "libs": "termlib,curses"
   },
   {
    "name": "mp3play",
@@ -2071,6 +2078,10 @@
    "dst": "disk_src/testbin/mouseprobe"
   },
   {
+   "src": "bin/joyprobe.bin",
+   "dst": "disk_src/testbin/joyprobe"
+  },
+  {
    "src": "bin/rndprobe.bin",
    "dst": "disk_src/testbin/rndprobe"
   },
@@ -2253,6 +2264,10 @@
   {
    "src": "bin/cardusb.bin",
    "dst": "disk_src/usr/fgx/bin/cardusb"
+  },
+  {
+   "src": "bin/joytest.bin",
+   "dst": "disk_src/usr/fgx/bin/joytest"
   },
   {
    "src": "bin/mp3play.bin",

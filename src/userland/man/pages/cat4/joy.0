@@ -1,0 +1,159 @@
+JOY(4)               UNIX Programmer's Manual                JOY(4)
+
+
+
+NAME
+     joy - game controllers
+
+SYNOPSIS
+     #include <sys/joystick.h>
+
+     fd = open("/dev/joy0", O_RDWR);
+
+DESCRIPTION
+     /dev/joy0 and /dev/joy1 are the first and the second game
+     controller on the A2FPGA card's USB port.  They are the
+     PlayStation 5's: DualSense and DualSense Edge.  A controller
+     may come and go while the device is open.  /etc/rc has the
+     port started; see cardusb(1).
+
+     read(2) never waits, and gives what NetBSD's driver does:
+
+          struct joystick {
+               int x;
+               int y;
+               int b1;
+               int b2;
+          };
+
+     x and y are the left stick, 1 to 255 from the left and from
+     the top, and 128 when it is let go; b1 and b2 are 1 while cross
+     and circle are held.  With no controller x and y are 0x8000.
+
+     These ioctl(2) calls take an int.  JOY_SET_X_OFFSET and
+     JOY_SET_Y_OFFSET set what is added to x and y, 0 when the device
+     is opened; JOY_GET_X_OFFSET and JOY_GET_Y_OFFSET get it.
+     JOY_SETTIMEOUT and JOY_GETTIMEOUT have a number from 1 to 10000
+     that NetBSD's hardware wanted, and it changes nothing here.
+
+  All of a controller
+     JOY_GETPAD takes a struct joypad and fills it:
+
+          struct joypad {
+               u_short jp_flags;
+               u_short jp_buttons;
+               u_short jp_pressed;
+               short   jp_lx, jp_ly;
+               short   jp_rx, jp_ry;
+               short   jp_l2, jp_r2;
+               short   jp_tx, jp_ty;
+               short   jp_battery;
+          };
+
+     jp_flags has JPF_THERE if there is a controller, and without it
+     nothing else counts.  JPF_PS, JPF_TOUCH and JPF_MUTE are the
+     buttons so named, JPF_TOUCH being the touch pad pushed in.
+     JPF_CHARGING and JPF_FULL are about the battery.
+
+     jp_buttons has a bit for each button that is held: JP_UP,
+     JP_DOWN, JP_LEFT, JP_RIGHT, JP_CROSS, JP_CIRCLE, JP_SQUARE,
+     JP_TRIANGLE, JP_L1, JP_R1, JP_L2, JP_R2, JP_CREATE, JP_OPTIONS,
+     and JP_L3 and JP_R3 for the sticks.  jp_pressed has those that
+     went down since the last JOY_GETPAD, though they may be up
+     again: a program that looks once for each picture misses none.
+
+     The sticks are -127 to 127, to the right and down, and 0 for
+     some way about the middle.  The triggers are 0 to 255.  jp_tx
+     and jp_ty are where a finger is on the touch pad, to 1919 and
+     to 1079, or -1.  jp_battery is 0 to 10.
+
+  What a controller is to do
+     JOY_FEEL takes a struct joyfeel:
+
+          struct joyfeel {
+               u_char  jf_what;
+               u_char  jf_strong, jf_weak;
+               u_char  jf_ticks;
+               u_char  jf_red, jf_green, jf_blue;
+               u_char  jf_player;
+               u_char  jf_left[4];
+               u_char  jf_right[4];
+               u_char  jf_mute;
+          };
+
+     jf_what says which of the rest count.  The others stay as they
+     are.
+
+     JF_RUMBLE   the heavy motor and the light one, 0 to 255, for
+                 jf_ticks sixtieths of a second.  0 of them is 4
+                 seconds, the longest: it ends whatever becomes of
+                 the program.
+
+     JF_LIGHT    the color of the light bar.
+
+     JF_PLAYER   the five lights under the touch pad, a bit each.
+
+     JF_LEFT, JF_RIGHT
+                 how L2 and R2 feel.  The first byte is one of
+
+                 JT_FREE     no effect.
+
+                 JT_RESIST   from so far on, 0 to 9, it is so hard to
+                             pull, 1 to 8.
+
+                 JT_SNAP     from so far, 2 to 7, to so far, 3 to 8,
+                             it is so hard to pull, 1 to 8, and then
+                             gives way.
+
+                 JT_BUZZ     from so far on, 0 to 9, it shakes so
+                             hard, 1 to 8, so many times a second.
+
+                 and the next three are its numbers in that order.
+
+     JF_MUTE     the mute button's light: 0 off, 1 on, 2 breathing.
+
+     JF_ALLOFF   first, everything as it was when the controller was
+                 plugged in.  This also happens at the last close
+                 of the device, if the program had used JOY_FEEL.
+
+     JOY_FEEL waits for the card's microcontroller, some
+     milliseconds, or longer while that has other work.  A game
+     calls it when something happens, not for every picture.
+
+     select(2) always finds the device ready.  mouse.mod and
+     cardmcu.mod are the driver; /etc/rc loads them.
+
+ERRORS
+     EBUSY        the device is open already.
+
+     EINVAL       a number is out of its range, or the card's
+                  microcontroller has a program older than 0.23.
+
+     ENODEV       it was written to.
+
+     ENOTTY       there is no such ioctl(2).
+
+     ENXIO        there is no A2FPGA card, or a driver is not
+                  loaded; from JOY_FEEL, there is no controller, or
+                  the microcontroller does not answer.
+
+FILES
+     /dev/joy0     the first controller
+     /dev/joy1     the second
+
+SEE ALSO
+     cardusb(1), joytest(1), crypto(4), mouse(4), ioctl(2),
+     modload.conf(5)
+
+HISTORY
+     The device, struct joystick and its six ioctls are NetBSD's,
+     whose driver Jean-Marc Zucconi wrote for FreeBSD and Matthieu
+     Herrb ported.  JOY_GETPAD and JOY_FEEL are FGX's.
+
+BUGS
+     FGX: an unknown ioctl(2) is ENOTTY here and ENXIO in NetBSD.
+
+     FGX: the controller's own movements, its microphone and its
+     loudspeaker are not used, and it does not work over Bluetooth.
+
+                                                             JOY(4)

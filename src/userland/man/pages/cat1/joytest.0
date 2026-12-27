@@ -1,0 +1,47 @@
+JOYTEST(1)           UNIX Programmer's Manual           JOYTEST(1)
+
+NAME
+     joytest - show and try a game controller
+
+SYNOPSIS
+     joytest [ -l ] [ -t [4mseconds[24m ] [ 1 | 2 ]
+
+DESCRIPTION
+     [4mJoytest[24m shows what the first game controller on the A2FPGA card's
+     USB port does, as it does it: its sticks, its triggers, a finger
+     on its touch pad, and its buttons, which light up while they are
+     held.  With 2 it is the second one.
+
+     Some buttons try what a controller can do:
+
+     cross       the heavy motor, for half a second
+     circle      the light one.  Both are as hard as L2 is pulled, or
+                 as hard as they can if it is not.
+     square      the next color for the light bar
+     triangle    the next of the player's lights
+     L1, R1      the next effect for L2 and for R2: it resists, it
+                 snaps, it buzzes, and it is free again.  Pull it
+                 slowly to feel where.
+     options     everything as it was
+
+     q ends it, and then too everything is as it was.
+
+     The options:
+
+     -l          a line for each change in place of the picture.  A
+                 button with a + went down since the line before.
+     -t [4mseconds[24m  end by itself
+
+FILES
+     /dev/joy0, /dev/joy1
+
+SEE ALSO
+     cardusb(1), joy(4)
+
+DIAGNOSTICS
+     /dev/joy0: Device busy.  Another program has the controller.
+
+     /dev/joy0: Invalid argument.  The card's microcontroller has a
+     program older than 0.23.
+
+                                                        JOYTEST(1)

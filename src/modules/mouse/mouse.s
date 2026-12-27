@@ -74,14 +74,17 @@ MOUSEDATA       EQU     $E0C024         ; X, then Y: bit 7 the button, 0 when
 CARD_STATUS     EQU     $E0C0B5         ; reads: bit 3 an event waits, bit 0 is 1
 CARD_WAITS      EQU     $09             ;   with a mailbox.  Writes: drop it
 CARD_DROP       EQU     $04
-CARD_EVENT      EQU     $E0C0BF         ; its next byte: type, buttons, right, down
+CARD_EVENT      EQU     $E0C0BF         ; its next byte, of 8.  EV_MOUSE: buttons, right, down
 CARD_INDEXLO    EQU     $E0C0B7
 CARD_INDEXHI    EQU     $E0C0BC
 CARD_REG        EQU     $E0C0BD
 CARD_FEATURES   EQU     $0011
 CARD_MAILBOX    EQU     $20
 EV_MOUSE        EQU     2
+EV_STICKS       EQU     3               ; a game controller's: which in the low bits of
+EV_REST         EQU     4               ;   byte 1, and of EV_STICKS buttons in 2 and 3
 EV_QUEUED       EQU     8
+PAD_TICKS       EQU     240             ; each says all it has once a second at least
 USB_SLOWER      EQU     2               ; a USB mouse's speed is this much below the one
                                         ;   that is set: at 5, where the machine
                                         ;   starts, 3 is right for one (by hand)
@@ -136,6 +139,7 @@ mouse_ops       DA      ms_console+1                    ; its entry goes here,
                 DA      ev_get
                 DA      ev_put
                 DA      ms_due                          ; ticks until it is called
+                DA      ms_pads                         ; and what cardmcu.mod does
 
 ;==============================================================================
 ; mod_init - MX %00, DBR = kernel bank.  Register /dev/mouse, then give the
@@ -256,12 +260,14 @@ ms_hbcnt        DA      1                       ; MODBANK-OK.  every tick
                 RTL
 
 ;------------------------------------------------------------------------------
-; ms_card - ms_rint for the mice on the card.  At interrupt time, DBR = our bank.
-; Everything that waits is taken, whether or not the device is open.
+; ms_card - ms_rint for the mice on the card, and what the game controllers do kept
+; for /dev/joy0 and joy1.  At interrupt time, DBR = our bank.  Everything that waits is
+; taken, whether or not a device is open.
 ;------------------------------------------------------------------------------
 ms_card         MX      %00
                 LDA     ms_mail
                 BEQ     @mc_out
+                JSR     _Ms_Quiet
                 PHB
                 JSR     _Ms_KBank
                 LDX     _kCardC0B0              ; its registers are open
@@ -279,13 +285,13 @@ ms_card         MX      %00
 @mc_byte        LDAL    CARD_EVENT
                 STA     ms_event,X
                 INX
-                CPX     #4
+                CPX     #8
                 BCC     @mc_byte
                 LDA     #CARD_DROP
                 STAL    CARD_STATUS
                 LDA     ms_event
                 CMP     #EV_MOUSE
-                BNE     @mc_more
+                BNE     @mc_pad
                 LDA     ms_event+2
                 STA     ms_xb
                 LDA     ms_event+3
@@ -305,13 +311,82 @@ ms_card         MX      %00
                 JSR     _Ms_Add
                 STZ     ms_slower
 @mc_shut        PLY
-@mc_more        REP     #$20
+                BRA     @mc_more
+@mc_pad         REP     #$20
                 MX      %00
-                DEY
+                JSR     _Ms_Pad
+@mc_more        DEY
                 BNE     @mc_next
 @mc_done        REP     #$20
                 MX      %00
 @mc_out         RTS
+
+;------------------------------------------------------------------------------
+; _Ms_Quiet - a tick: a game controller of which nothing is heard for PAD_TICKS is
+; not there, and holds no button.
+;------------------------------------------------------------------------------
+_Ms_Quiet       MX      %00
+                LDX     #MSP_SIZE               ; the second, then the first
+@mq_next        LDA     ms_pads+MSP_LEFT,X
+                BEQ     @mq_other
+                DEC
+                STA     ms_pads+MSP_LEFT,X
+                BNE     @mq_other
+                STZ     ms_pads+MSP_STICKS,X
+                STZ     ms_pads+MSP_REST,X
+@mq_other       TXA
+                SEC
+                SBC     #MSP_SIZE
+                TAX
+                BEQ     @mq_next
+                RTS
+
+;------------------------------------------------------------------------------
+; _Ms_Pad - keep ms_event if a game controller sent it.  Y is kept.
+;------------------------------------------------------------------------------
+_Ms_Pad         MX      %00
+                LDA     ms_event
+                AND     #$00FF
+                SEC
+                SBC     #EV_STICKS
+                CMP     #EV_REST-EV_STICKS+1
+                BCS     @pd_out
+                ASL                             ; MSP_STICKS or MSP_REST
+                ASL
+                ASL
+                STA     ms_val
+                LDA     ms_event+1
+                AND     #$0003
+                CMP     #2
+                BCS     @pd_out
+                XBA                             ; its record: 0 or MSP_SIZE
+                LSR
+                LSR
+                LSR
+                TAX
+                LDA     #PAD_TICKS
+                STA     ms_pads+MSP_LEFT,X
+                LDA     ms_val
+                BNE     @pd_keep
+                LDA     ms_pads+MSP_STICKS+2,X  ; held now and not before
+                EOR     #$FFFF
+                AND     ms_event+2
+                ORA     ms_pads+MSP_PRESSED,X
+                STA     ms_pads+MSP_PRESSED,X
+@pd_keep        TXA
+                CLC
+                ADC     ms_val
+                TAX
+                LDA     ms_event
+                STA     ms_pads,X
+                LDA     ms_event+2
+                STA     ms_pads+2,X
+                LDA     ms_event+4
+                STA     ms_pads+4,X
+                LDA     ms_event+6
+                STA     ms_pads+6,X
+@pd_out         RTS
+                ERR     MSP_SIZE-32
 
 ;------------------------------------------------------------------------------
 ; ms_poll - ms_rint for the ADB mouse.  At interrupt time, DBR = our bank.
@@ -1042,7 +1117,8 @@ ms_due          DS      2               ; MODBANK-OK.  ticks until it wants to b
 ms_adb          DS      2               ; MODBANK-OK.  the ADB mouse's buttons
 ms_usb          DS      2               ; MODBANK-OK.  the card's mice's
 ms_mail         DS      2               ; MODBANK-OK.  the card has a mailbox, or 0
-ms_event        DS      4               ; MODBANK-OK.  the event being taken
+ms_event        DS      8               ; MODBANK-OK.  the event being taken
+ms_pads         DS      MSP_SIZE*2      ; MODBANK-OK.  MSOPS_PADS
 ms_mb           DS      2       ; MODBANK-OK.  mouse button state
 ms_ub           DS      2       ; MODBANK-OK.  user button state
 ms_dx           DS      2       ; MODBANK-OK.  movement not yet queued
