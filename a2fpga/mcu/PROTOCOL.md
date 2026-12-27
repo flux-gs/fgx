@@ -251,7 +251,7 @@ MP3 nor the world of things.  The radio is off until it is asked for, and goes o
 ## The USB port
 
 The second ability byte's bit 1: the BL616's USB port is a host for keyboards, mice and
-pads, straight or behind a hub.  It is off until it is asked for, and from then on it is a
+game controllers, straight or behind a hub.  It is off until it is asked for, and from then on it is a
 host until the card loses its power, or a new program for the card is begun.
 
 | Op | Data | Answer |
@@ -259,6 +259,7 @@ host until the card loses its power, or a new program for the card is begun.
 | `$BC` `USB` | none | none; status 4 if it is a host no more |
 | `$BD` `USBSAID` | from which byte (4) | where the next will be (4), text |
 | `$BE` `USBREPORT` | which input, 0 to 7 | 12 bytes and its last report, 64 bytes at most |
+| `$BF` `PADFEEL` | 18 bytes, what a game controller is to do | none; status 4 if there is none |
 
 - **`USBSAID`:** what the port has to say of what is plugged in and of what goes wrong, in
   lines.  The last 2,048 bytes are kept; from an older place the answer begins with the
@@ -266,7 +267,7 @@ host until the card loses its power, or a new program for the card is begun.
   Of a disk, and of every card in a reader, it says how big it is and
   what its first block shows; from program 0.19.
   Nothing writes to one.
-- **The 12 bytes:** 0 nothing there, 1 a keyboard, 2 a mouse, 3 another; 1 low speed, 2
+- **The 12 bytes:** 0 nothing there, 1 a keyboard, 2 a mouse, 3 another, 4 a game controller; 1 low speed, 2
   full, 3 high; who made it (2); what it is (2); the report's length; 0; how many have come
   (4).  The report is as the device sends it, by its own report descriptor.
 
@@ -276,6 +277,39 @@ host until the card loses its power, or a new program for the card is begun.
   the counts of the IIgs's own mouse, four of the USB mouse's to one; four of 0.  After
   a change of the buttons it is said once more, 0.1 s later, for the card drops an event
   that it has no room for.
+
+### Game controllers
+
+From program 0.23: the first two that are a DualSense or a DualSense Edge (`core/pad.h`).
+What they do comes as events of two types, each with all there is to say of its kind: when
+it changes, no more than one of a type in 15 ms for each; once more 0.1 s later; and once
+a second while the controller is there.
+
+| Byte | Type 3: buttons and sticks | Type 4: the rest |
+|---|---|---|
+| 1 | flags | flags |
+| 2 | the first eight buttons | the trigger L2, 0 to 255 |
+| 3 | the other eight | R2 |
+| 4 | left stick, -127 to 127 to the right | touch: across, low 8 bits |
+| 5 | and down | across, high 4; down, low 4 in the high half |
+| 6 | right stick, to the right | down, high 8 bits |
+| 7 | and down | battery 0 to 10; `$80` charging, `$40` full |
+
+- **Flags:** bits 0 and 1 which controller, 0 or 1; `$80` it is there; and three buttons: 4
+  PS, 8 the touch pad, `$10` mute.  The last that is heard of one has no `$80`.
+- **Buttons**, from bit 0: up, down, left, right, cross, circle, square, triangle; L1, R1,
+  L2, R2, create, options, and the two sticks.  One that went down and up between two
+  events is in the next.
+- **Touch:** three bytes of `$FF` with no finger there.
+
+**`PADFEEL`:** 0 which controller; 1 what of the rest counts: 1 rumble, 2 the light bar, 4 the
+player's lights, 8 the left trigger, `$10` the right one, `$20` the mute light, `$80` first
+everything as at the start; 2 the heavy motor, 3 the light one, 4 for how many 60ths of a
+second, 0 for 255; 5 to 7 red, green, blue; 8 the player's lights, five bits; 9 to 12 the
+left trigger and 13 to 16 the right one; 17 the mute light, 0 off, 1 on, 2 breathing.  A
+trigger is a kind and three numbers: 0 free; 1 resists from 0 to 9 on, 1 to 8 hard; 2
+snaps, from 2 to 7, at 3 to 8, 1 to 8 hard; 3 buzzes, from 0 to 9 on, 1 to 8 strong, so
+many times a second.  A rumble always ends by itself.
 
 ## Sound on the wire
 

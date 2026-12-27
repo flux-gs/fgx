@@ -101,8 +101,8 @@ u32 air_where(int k)
 
 const a2fpga_radio::radio_io AIR = { air_set, air_state, air_now, air_now, air_where };
 
-// What would be plugged into the BL616's USB port: a keyboard with its A held down, a pad,
-// and a mouse.  An escape in what a device says must not come through either.
+// What would be plugged into the BL616's USB port: a keyboard with its A held down, a
+// DualSense, and a mouse.  An escape in what a device says must not come through either.
 //
 // 6 seconds after the port was last asked for, but not for the first time, which is /etc/rc's,
 // the mouse goes 160 to the right and 80 down, its left button is pressed and let go, and it
@@ -115,35 +115,82 @@ unsigned mouse_next = std::size(MOUSE_DOES);
 bool mouse_begins = false;
 u32 mouse_from = 0;
 
-bool mouse_event(u8 (&event)[8], u32 now)
+// The DualSense begins with the mouse.  A byte of its report becomes something, or it is
+// pulled out (0) or plugged in (1).  What it is told is added to what the port says.
+struct pad_does { u32 when; u8 at, is; };
+constexpr u8 PLUG = 0xff;
+const pad_does PAD_DOES[] = {
+	{ 6000, 8, 0x28 }, { 6200, 8, 0x08 },                       // cross, for 0.2 s
+	{ 6500, 8, 0x48 }, { 6500, 8, 0x08 },                       // circle, for no time at all
+	{ 6800, 1, 0 }, { 6800, 4, 255 }, { 6800, 5, 200 },         // left, the other down; L2
+	{ 6800, 8, 0x02 }, { 6800, 33, 1 }, { 6800, 34, 0x20 },     // the cross's right; a finger
+	{ 6800, 35, 0xc3 }, { 6800, 36, 0x21 },                     //   at 800, 540
+	{ 7100, 9, 0x01 }, { 7300, 9, 0x02 }, { 7500, 9, 0 },       // L1, R1
+	{ 7800, PLUG, 0 }, { 8800, PLUG, 1 } };
+unsigned pad_next = std::size(PAD_DOES);
+u8 pad_is[64];
+
+void pad_plugged()
+{
+	static const u8 PAD[] = { 1, 0x80, 0x7f, 0x81, 0x80, 0, 0, 0x20, 8, 0, 0 };
+	std::fill(std::begin(pad_is), std::end(pad_is), 0);
+	std::copy(std::begin(PAD), std::end(PAD), pad_is);
+	pad_is[33] = 0x80;
+	pad_is[53] = 0x17;
+	a2fpga_usb::usb_inputs[1] = { 0x054c, 0x0ce6, 4, 3, 0, 0, {} };
+	a2fpga_usb::pad_plug(1, 0x0446);
+	a2fpga_usb::usb_report(1, pad_is, sizeof pad_is);
+}
+
+void pad_moves(u32 now)
+{
+	while (pad_next < std::size(PAD_DOES) && now - mouse_from >= PAD_DOES[pad_next].when)
+	{
+		const pad_does &does = PAD_DOES[pad_next++];
+		if (does.at != PLUG)
+		{
+			pad_is[does.at] = does.is;
+			a2fpga_usb::usb_report(1, pad_is, sizeof pad_is);
+		}
+		else if (does.is)
+			pad_plugged();
+		else
+			a2fpga_usb::usb_gone(1);
+	}
+	if (u8 out[63]; a2fpga_usb::pad_output(1, out, now))
+		a2fpga_usb::usb_say(util::string_format(
+				"pad: flags %02x %02x rumble %u %u light %02x%02x%02x player %02x left %02x%02x%02x%02x right %02x%02x%02x%02x\r\n",
+				out[1], out[2], out[4], out[3], out[45], out[46], out[47], out[44],
+				out[22], out[23], out[24], out[25], out[11], out[12], out[13], out[14]).c_str());
+}
+bool port_event(u8 (&event)[8], u32 now)
 {
 	if (mouse_begins)
 	{
 		mouse_begins = false;
 		mouse_from = now;
 		mouse_next = 0;
+		pad_next = 0;
 	}
 	while (mouse_next < std::size(MOUSE_DOES) && now - mouse_from >= MOUSE_DOES[mouse_next].when)
 		a2fpga_usb::usb_report(2, MOUSE_DOES[mouse_next++].report, 3);
-	event[0] = 2;       // cardlink.h: CARDLINK_EV_MOUSE
-	return a2fpga_usb::usb_event(event + 1, now) != 0;
+	pad_moves(now);
+	return (event[0] = a2fpga_usb::usb_event(event + 1, now)) != 0;
 }
 
 int port_start()
 {
 	mouse_begins = a2fpga_usb::usb_inputs[0].kind != 0;
 	static const u8 KEYS[] = { 0, 0, 4, 0, 0, 0, 0, 0 };
-	static const u8 PAD[] = { 1, 0x80, 0x7f, 0x81, 0x80, 0, 0, 0x20, 8, 0, 0 };
 
 	if (a2fpga_usb::usb_inputs[0].kind == 0)
 	{
 		a2fpga_usb::usb_say("[I/usbh_hub] New full-speed device on Bus 0, Hub 1, Port 1 connected\r\n");
 		a2fpga_usb::usb_say("Product: a\033[7mkeyboard\r\n");
 		a2fpga_usb::usb_inputs[0] = { 0x046d, 0xc31c, 1, 1, 0, 0, {} };
-		a2fpga_usb::usb_inputs[1] = { 0x054c, 0x0ce6, 3, 3, 0, 0, {} };
 		a2fpga_usb::usb_inputs[2] = { 0x046d, 0xc077, 2, 1, 0, 0, {} };
 		a2fpga_usb::usb_report(0, KEYS, sizeof KEYS);
-		a2fpga_usb::usb_report(1, PAD, sizeof PAD);
+		pad_plugged();
 	}
 	return 0;
 }
@@ -1330,8 +1377,8 @@ u8 a2bus_a2fpga_device::read_c0nx(u8 offset)
 
 	case 0x5:
 		// The far end is always there.
-		if (u8 event[8]; !machine().side_effects_disabled() &&
-				mouse_event(event, machine().time().as_ticks(1000)) && m_mcu_events.size() < 8)
+		if (u8 event[8]; !machine().side_effects_disabled() && m_mcu_events.size() < 8 &&
+				port_event(event, machine().time().as_ticks(1000)))
 			m_mcu_events.push_back(std::to_array(event));
 		return 0x41 |
 				(m_mcu_events.empty() ? 0x00 : 0x08) |

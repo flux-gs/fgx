@@ -1,13 +1,13 @@
 /*
- * usb.h -- what is plugged into the card's USB port: the requests $BC to $BE.
+ * usb.h -- what is plugged into the card's USB port: the requests $BC to $BF.
  * ../PROTOCOL.md has them.
  *
  * Written for FGX's A2FPGA card.
  * SPDX-License-Identifier: MIT
  *
  * This keeps what the port has to say for itself, and the last report of each keyboard,
- * mouse and pad, and makes events of what the mice do.  The port is the chip's
- * (bl616/usb_io.c).
+ * mouse and pad, and makes events of what the mice do, and pad.h of what game controllers
+ * do.  The port is the chip's (bl616/usb_io.c).
  */
 #ifndef USB_H
 #define USB_H
@@ -30,7 +30,7 @@ extern "C" {
 
 struct usb_input {
         uint16_t vendor, product;
-        uint8_t kind;                   /* 0 nothing there; 1 keyboard, 2 mouse, 3 other */
+        uint8_t kind;                   /* 0 nothing there; 1 keyboard, 2 mouse, 3 other, 4 pad.h's */
         uint8_t speed;                  /* 1 low, 2 full, 3 high */
         uint8_t len;
         uint32_t times;
@@ -50,7 +50,9 @@ void usb_report(int which, const uint8_t *p, size_t n);
 /* That input is there no more. */
 void usb_gone(int which);
 
-/* 1, and an event's 7 bytes, if the mice have something to say at this time, in ms. */
+/* An event's type and its 7 bytes, if the mice or the game controllers have something to
+ * say at this time, in ms; or 0. */
+#define USB_EV_MOUSE            2
 int usb_event(uint8_t event[7], uint32_t now);
 
 /* As cardmcu.c's run2(): the status, and the answer's data and its length. */

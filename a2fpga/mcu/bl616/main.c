@@ -39,7 +39,7 @@
 #include "mp3.h"
 #include "usb.h"
 #include "usb_io.h"
-#define NAME            "BL616 cardmcu 0.22"
+#define NAME            "BL616 cardmcu 0.23"
 #define idle()          (void)(phys_work(), mp3_work(), usb_io_work(), tell())
 #endif
 #include "update_io.h"
@@ -271,14 +271,15 @@ timer_start(void)
 }
 
 #ifndef CARDMCU_RADIO
-/* What the mice do goes to the card by itself. */
+/* What the mice and the game controllers do goes to the card by itself. */
 static void
 tell(void)
 {
         uint8_t what[7], ev[CARDLINK_EVENT];
+        int type;
 
-        if (usb_event(what, (uint32_t)bflb_mtimer_get_time_ms())) {
-                cardlink_event(ev, CARDLINK_EV_MOUSE, what);
+        if ((type = usb_event(what, (uint32_t)bflb_mtimer_get_time_ms())) != 0) {
+                cardlink_event(ev, (uint8_t)type, what);
                 send(ev, sizeof ev);
         }
 }

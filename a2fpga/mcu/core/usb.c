@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "cardmcu.h"
+#include "pad.h"
 #include "usb.h"
 
 struct usb_input usb_inputs[USB_INPUTS];
@@ -29,6 +30,7 @@ static struct {
         int again;                      /* what is held is to be said once more */
         uint32_t when;
 } mice;
+static uint32_t latest;                 /* usb_event's time */
 
 void
 usb_init(int (*start)(void))
@@ -37,6 +39,8 @@ usb_init(int (*start)(void))
         start_ = start;
         said = 0;
         memset(usb_inputs, 0, sizeof usb_inputs);
+        latest = 0;
+        pad_init();
 }
 
 void
@@ -63,6 +67,7 @@ usb_report(int which, const uint8_t *p, size_t n)
                 mice.x += (int8_t)p[1];
                 mice.y += (int8_t)p[2];
         }
+        pad_report(which, p, n);
 }
 
 void
@@ -71,6 +76,7 @@ usb_gone(int which)
         if (which < 0 || which >= USB_INPUTS)
                 return;
         usb_inputs[which].kind = 0;
+        pad_unplug(which);
         mice.held[which] = 0;
 }
 
@@ -86,8 +92,8 @@ step(int32_t *left)
 
 /* The card may have no room for an event, and then it is lost.  So each has all that is held,
  * and after a change it is said again. */
-int
-usb_event(uint8_t event[7], uint32_t now)
+static int
+mouse(uint8_t event[7], uint32_t now)
 {
         int32_t x, y;
         uint8_t held = 0;
@@ -112,7 +118,16 @@ usb_event(uint8_t event[7], uint32_t now)
         event[0] = held;
         event[1] = (uint8_t)x;
         event[2] = (uint8_t)y;
-        return 1;
+        return USB_EV_MOUSE;
+}
+
+int
+usb_event(uint8_t event[7], uint32_t now)
+{
+        int type;
+
+        latest = now;
+        return (type = mouse(event, now)) != 0 ? type : pad_event(event, now);
 }
 
 static void
@@ -162,6 +177,9 @@ usb_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
                 memcpy(out + USB_HEAD, in->report, in->len);
                 *len = USB_HEAD + (size_t)in->len;
                 return CARDMCU_OK;
+
+        case CARDMCU_PADFEEL:
+                return pad_request(p, n, latest);
         }
         return CARDMCU_EOP;
 }
