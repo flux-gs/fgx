@@ -1,4 +1,6 @@
-# OpenTyrian for FGX (vendor/opentyrian -> the opentyrian checkout, branch fgx-phase0).
+# OpenTyrian for FGX: vendor/opentyrian is a checkout, or a link to one, of
+# https://github.com/cshepherd/opentyrian, branch fgx-port.  Built for the A2FPGA
+# card; without -DTYR_NODRAW -DTYR_CARD in the manifest it draws in software.
 # The entry TU, src/opentyr.c, is the manifest's main.  Not built: video.c,
 # video_scale.c, video_scale_hqNx.c (fgx/port/fgx_video.c), trace.c
 # (fgx/port/fgx_trace.c), opl.c (music is the DOC's), destruct.c (minigame),
