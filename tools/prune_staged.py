@@ -35,6 +35,7 @@ import sys
 PRUNE_DIRS = [
     "disk_src/bin", "disk_src/sbin", "disk_src/testbin",
     "disk_src/usr/bin", "disk_src/usr/fgx/bin", "disk_src/usr/fgx/cda", "disk_src/lib/modules",
+    "disk_src/usr/fgx/lib/shows", "disk_src/usr/fgx/lib/shows/cardshow",
 ] + ["disk_src/usr/man/cat%d" % n for n in range(1, 9)]
 
 # Neither is a build product of the graph, and neither is a leftover.

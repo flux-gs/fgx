@@ -338,6 +338,7 @@ On the host:
 |------|------|
 | `tools/fgxfs.py` | Independent reader, writer and fsck for the 2.11BSD format (`mkfs`, `ls`, `cat`, `put`, `mkfile`, `mkdir`, `symlink`, `link`, `mknod`, `chown`, `fsck`, `dump`, `--self-test`); shares no code with the kernel |
 | `tools/make_ufsboot.sh` | Builds the root image `disk/fgxroot.fs` with fgxfs: `/boot`, `/fgxunix`, the `disk_src/` tree, device nodes, symlinks and hard links from `build/dev_nodes.list`; then bakes stage 2 |
+| `tools/make_shows.sh` | Builds `disk/fgxshows.fs`, the second disk with the files of the shows, shows(5) |
 | `tools/bake_stage2.py` | Writes stage 2's block list into stage 1's sector |
 | `tools/mkfgxunix.py` | Builds `/fgxunix`: core, far and tty banks plus `vfs`, `ufs`, `ufsdir` |
 | `tools/ufscorrupt.py` | Builds deliberately broken UFS volumes for the fsck tests |

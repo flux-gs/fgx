@@ -767,10 +767,8 @@ char **argv;
 		fprintf(stderr, "usage: %s [-qv] [-m mp3] [-t seconds]\n", name);
 		return (1);
 	}
-	if ((fd = open(file, O_RDONLY)) < 0) {
-		perror(file);
+	if ((fd = card_show(file)) < 0)
 		return (1);
-	}
 	/* So much is a bank to itself, and goes with the process. */
 	if ((song = (long)malloc(65536L)) == 0) {
 		fprintf(stderr, "%s: not enough memory\n", name);

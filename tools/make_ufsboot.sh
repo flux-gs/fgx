@@ -16,6 +16,7 @@ cd "$(cd "$(dirname "$0")/.." && pwd)"
 
 IMG="${1:-disk/fgxroot.fs}"
 BLOCKS="${UFSBOOT_BLOCKS:-32000}"       # 1 KB filesystem blocks -> ~32 MB
+TESTS="${UFSBOOT_TESTS:-1}"             # 0: without what only the tests use
 
 FGXFS="python3 tools/fgxfs.py"
 BAKE="python3 tools/bake_stage2.py"
@@ -87,8 +88,12 @@ if [ -d disk_src ]; then
             case "$base" in
                 DOT.?*) base=".$(printf '%s' "${base#DOT.}" | tr 'A-Z' 'a-z')" ;;
             esac
+            case "$TESTS$pro/$base" in 0/testbin|0/testdata) continue ;; esac
             if [ -d "$entry" ]; then
                 _fs mkdir "$pro/$base"
+                # They have a disk of their own (tools/make_shows.sh), and this
+                # is where /etc/rc mounts it.
+                [ "$pro/$base" = /usr/fgx/lib/shows ] && continue
                 _populate "$entry" "$pro/$base"
             elif [ -f "$entry" ]; then
                 # /boot is already down, first, on purpose.
@@ -185,7 +190,7 @@ done < "$DEVLIST"
 # guest time (bigread greps 48 KB in 127), and the subject here is the TRUNCATE
 # and not the write.  The content is a function of the logical block number, so
 # a reader that returns the right bytes from the wrong block is still caught.
-_fs mkfile /root/big300 --blocks 300
+[ "$TESTS" = 0 ] || _fs mkfile /root/big300 --blocks 300
 
 $FGXFS batch "$IMG" < "$CMDS" > /dev/null \
     || { echo "make_ufsboot: the volume was not filled" >&2; exit 2; }

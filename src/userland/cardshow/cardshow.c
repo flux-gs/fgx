@@ -813,6 +813,9 @@ char **argv;
 		fprintf(stderr, "usage: cardshow [-t seconds] [1-%d]\n", SCENES);
 		return 1;
 	}
+	if ((k = card_show(LIB "day.pic")) < 0)
+		return 1;
+	close(k);
 	if (card_open("cardshow") < 0)
 		return 1;
 	for (k = 0; k < 4 * 256; k++)

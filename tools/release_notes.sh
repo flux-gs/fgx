@@ -21,7 +21,7 @@ if [ "$tag" = main ]; then
 	merged="$(git log --first-parent --merges --reverse --format='%s%x09%b' "$last..$sha" |
 		sed -n '/from [^ ]*\/release\/v/d; s/^Merge pull request \(#[0-9]*\) from [^	]*	\(.*\)$/- \2 (\1)/p')"
 
-	echo "Bootable 32 MB hard-disk images for the Apple IIgs, built from the newest ${MAIN_KEEP:-3} commits on \`main\`.  The newest is \`fgx-main-$sha.fs\`."
+	echo "Bootable 32 MB hard-disk images for the Apple IIgs, built from the newest ${MAIN_KEEP:-3} commits on \`main\`.  The newest is \`fgx-main-$sha.fs\`.  \`fgx-shows-main-$sha.fs\` is a second disk with the pictures and music of the shows, which only a machine with an A2FPGA card can run."
 	echo
 	if [ -n "$merged" ]; then
 		printf 'Merged since [%s](%s/releases/tag/%s):\n\n%s\n\n' "$last" "$url" "$last" "$merged"
@@ -49,7 +49,7 @@ summary="$(awk -v h="[$v]" '
 # GitHub's anchor for the heading `## [X.Y.Z] - DATE'.
 anchor="$(printf '%s' "$v" | tr -d .)---$date"
 
-echo "Bootable 32 MB hard-disk image for the Apple IIgs: \`fgx-$v.fs\`."
+echo "Bootable 32 MB hard-disk image for the Apple IIgs: \`fgx-$v.fs\`.  \`fgx-shows-$v.fs\` is a second disk with the pictures and music of the shows, which only a machine with an A2FPGA card can run."
 echo
 [ -z "$summary" ] || printf '%s\n\n' "$summary"
 echo "Every change since the previous release: [CHANGELOG.md]($url/blob/$tag/CHANGELOG.md#$anchor)."

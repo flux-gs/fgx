@@ -1420,10 +1420,17 @@ rule floppy
 # the boot chain (/boot, /fgxunix, /etc/boot.conf) and the staged disk_src
 # tree as the root filesystem.  Its own script fscks it with fgxfs before
 # shipping.
+#
+# disk/fgxrelease.fs is the same without what only the tests use, and is what CI
+# publishes.  The shows' pictures and music are on disk/fgxshows.fs, shows(5).
 rule ufsboot
-  command = bash tools/make_ufsboot.sh $out
+  command = $env bash tools/make_ufsboot.sh $out
   pool = image_pool
   description = UFS boot volume -> $out
+
+rule showsdisk
+  command = python3 tools/reimage.py --self-test > /dev/null && bash tools/make_shows.sh $out > /dev/null
+  description = the shows' disk -> $out
 
 # ONE KERNEL IMAGE, the way 2.11BSD ships one /unix.  Core, far, tty and the
 # three boot modules, with a segment table at the front; stage 2 places each
@@ -2694,7 +2701,7 @@ def emit(tools, out_path):
         # tree at image time, so staged fixtures still reach the disk.
         dirnames[:] = [d for d in dirnames
                        if d not in ("bin", "sbin", "testbin", "modules", "man",
-                                    "TESTS", "zoneinfo")]
+                                    "shows", "TESTS", "zoneinfo")]
         for f_ in sorted(filenames):
             # Anything mkimage.sh WRITES must not also be one of the image
             # edge's inputs, or the edge invalidates itself and the image
@@ -2747,8 +2754,9 @@ def emit(tools, out_path):
                  "bin/fgxtty.bin disk_src/lib/modules/vfs "
                  "disk_src/lib/modules/ufs disk_src/lib/modules/ufsdir "
                  "tools/mkfgxunix.py")
-    lines.append("build disk/fgxroot.fs: ufsboot | " +
-                 " ".join(staged + mod_ship + mod_outs + mod_checked) +
+    shows = [p for p in staged if p.startswith("disk_src/usr/fgx/lib/shows/")]
+    root_inputs = (" ".join([p for p in staged if p not in shows] +
+                            mod_ship + mod_outs + mod_checked) +
                  " build/.staged_pruned build/.stack_budget bin/fgxunix "
                  "build/.zoneinfo_staged disk_src/etc/localtime "
                  "build/loader_padded.bin build/stage2.bin "
@@ -2756,6 +2764,11 @@ def emit(tools, out_path):
                  "tools/make_ufsboot.sh tools/fgxfs.py tools/reimage.py tools/bake_stage2.py "
                  "build/staged.list build/dev_nodes.list " +
                  " ".join(tree_inputs))
+    lines.append("build disk/fgxroot.fs: ufsboot | " + root_inputs)
+    lines.append("build disk/fgxrelease.fs: ufsboot | " + root_inputs +
+                 "\n  env = UFSBOOT_TESTS=0")
+    lines.append("build disk/fgxshows.fs: showsdisk | " + " ".join(shows) +
+                 " build/.staged_pruned tools/make_shows.sh tools/fgxfs.py tools/reimage.py")
     # THE 800K FLOPPY IS PARKED (2026-09-06).  The rule, the edge and
     # tools/make_floppy.sh all STAY, commented rather than deleted: "if we
     # pursue a floppy image later it will be with a specific purpose", and the
@@ -2822,13 +2835,13 @@ def emit(tools, out_path):
     # `ufsboot' is an ordinary suite test, and a test whose fixture is not
     # built is a test that goes red on a fresh clone and nowhere else.
     lines.append("build disk: phony disk/fgxdev.fs "
-                 "disk/ufsscratch.fs disk/ufsbadspin.fs disk/fgxroot.fs "
+                 "disk/ufsscratch.fs disk/ufsbadspin.fs disk/fgxroot.fs disk/fgxshows.fs "
                  "disk/ufsfewino.fs disk/pdscratch.po")
     # `release' IS THE UFS IMAGE NOW.  It named disk/fgx-release.po, which was
     # the ProDOS variant -- a second image built from the same tree, differing
     # only in whether /etc/rc kept netstart.  Nothing booted it and nothing
     # shipped it: release.sh names no image at all.
-    lines.append("build release: phony disk/fgxroot.fs")
+    lines.append("build release: phony disk/fgxrelease.fs disk/fgxshows.fs")
     lines.append("\nbuild userland: phony " +
                  " ".join(f"bin/{n}.bin" for n in built))
     lines.append("build kernel: phony bin/fgx.bin bin/fgxfar.bin bin/fgxtty.bin build/.kernel_checked")

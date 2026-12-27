@@ -250,6 +250,19 @@ does not start, the card puts the old one back by itself, and `cardflash -b` doe
 so at any time. `cardflash -t` tries the whole way without writing anything to the
 FPGA. See `cardflash(8)`.
 
+## The shows' disk
+
+`cairn`, `cardshow`, `drywell`, `genesis`, `moonmere`, `pinwheel`, `starfall`,
+`tinband` and `tumble` show what the A2FPGA card can do. Their pictures and music
+are on a disk of their own, `fgx-shows-<version>.fs`, which is downloaded where
+the system's is. A machine without the card has no use for it.
+
+Attach it as the machine's second disk, or write it on another partition of the
+card's SD card. FGX looks for it at every start and mounts it, read-only, on
+`/usr/fgx/lib/shows`; the boot says on which disk it was. The shows start much
+sooner from the SD card. See `shows(5)`, which also has the way to put the files
+in a directory of your own.
+
 ## Updating a machine over the network
 
 A machine on the network can take a newer image onto the disk it is running
@@ -264,6 +277,6 @@ and give one of the two commands it prints on FGX, as root:
     reimage 192.168.1.10 8000
 
 The first replaces the files that changed, keeps the configuration files you
-edited, and restarts the machine when the kernel, a module or a library was
-among them. The second writes the whole disk, settings included, which takes
+edited and the shows this machine has, and restarts the machine when the kernel, a
+module or a library was among them. The second writes the whole disk, settings included, which takes
 about a quarter of an hour. See `reimage(8)`.
