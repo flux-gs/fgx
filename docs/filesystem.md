@@ -284,7 +284,7 @@ Numbers are in `include/loader.s`; the dispatch table is `_Syscall_Table` in
 | 5 / 6 | open / close | 49 | listdir (FGX, see below) |
 | 9 | link | 65 | ioctl |
 | 10 | unlink | 67 | getfsstat |
-| 12 | chdir | 88 | pipe |
+| 12 / 14 | chdir / mknod | 88 | pipe |
 | 15 / 16 | chmod / chown | 92 / 94 | mkdir / rmdir |
 | 18 | stat | 93 | utime (epoch atime/mtime; `root_utimes`) |
 | 19 | lseek | 95 | rename |
@@ -338,6 +338,7 @@ On the host:
 |------|------|
 | `tools/fgxfs.py` | Independent reader, writer and fsck for the 2.11BSD format (`mkfs`, `ls`, `cat`, `put`, `mkfile`, `mkdir`, `symlink`, `link`, `mknod`, `chown`, `fsck`, `dump`, `--self-test`); shares no code with the kernel |
 | `tools/make_ufsboot.sh` | Builds the root image `disk/fgxroot.fs` with fgxfs: `/boot`, `/fgxunix`, the `disk_src/` tree, device nodes, symlinks and hard links from `build/dev_nodes.list`; then bakes stage 2 |
+| `tools/make_shows.sh` | Builds `disk/fgxshows.fs`, the second disk with the files of the shows, shows(5) |
 | `tools/bake_stage2.py` | Writes stage 2's block list into stage 1's sector |
 | `tools/mkfgxunix.py` | Builds `/fgxunix`: core, far and tty banks plus `vfs`, `ufs`, `ufsdir` |
 | `tools/ufscorrupt.py` | Builds deliberately broken UFS volumes for the fsck tests |

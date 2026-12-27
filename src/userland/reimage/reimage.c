@@ -385,6 +385,20 @@ fail(what)
     exit(1);
 }
 
+static void
+room(where, need)
+char *where;
+long need;
+{
+    struct statfs fs;
+
+    if (statfs(where, &fs) == 0 && fs.f_bavail < need) {
+        fprintf(stderr, "reimage: %ld KB are needed on %s and %ld are free\n",
+            need, fs.f_mntonname, fs.f_bavail);
+        exit(1);
+    }
+}
+
 #define NARG 7
 
 static void
@@ -400,8 +414,10 @@ update()
     if ((mani = open(MANIFEST, O_RDONLY)) < 0)
         fail(MANIFEST);
     left = lseek(mani, 0L, 2);
-    sprintf(req, "POST / HTTP/1.0\r\nHost: %s:%s\r\nContent-Length: %ld\r\n\r\n",
-        host, port, left);
+    /* This system can make a device: the server sends them only then. */
+    sprintf(req, "POST / HTTP/1.0\r\nHost: %s:%s\r\nContent-Length: %ld\r\n%s\r\n",
+        host, port, left, mknod(MANIFEST, S_IFCHR, 0) < 0 && errno == ENOSYS ?
+        "" : "Devices: yes\r\n");
     signal(SIGPIPE, SIG_IGN);
     if (fetch() < 0)
         exit(1);
@@ -435,7 +451,7 @@ update()
         if (strlen(p) > sizeof tmp - 5)
             continue;
         sprintf(tmp, "%s.upd", p);
-        if (strchr("mhlx", line[0]) != NULL && !placing) {
+        if (strchr("mhlcbx", line[0]) != NULL && !placing) {
             /* everything is here: from now on it is finished, not left */
             placing = 1;
             signal(SIGINT, SIG_IGN);
@@ -448,11 +464,18 @@ update()
         }
         switch (line[0]) {
         case 's':
-            if (statfs("/", &fs) == 0 && fs.f_bavail < atol(w[1])) {
-                fprintf(stderr, "reimage: %s KB are needed and %ld are free\n",
-                    w[1], fs.f_bavail);
-                exit(1);
+            left = atol(w[1]);
+            if (n == 4) {               /* the second place may be the first */
+                static char root[MNAMELEN];
+
+                if (statfs("/", &fs) == 0)
+                    strcpy(root, fs.f_mntonname);
+                if (statfs(w[2], &fs) == 0 && strcmp(root, fs.f_mntonname) != 0)
+                    room(w[2], atol(w[3]));
+                else
+                    left += atol(w[3]);
             }
+            room("/", left);
             break;
         case 'd':
             if (mkdir(p, 0755) < 0 && errno != EEXIST)
@@ -499,6 +522,18 @@ update()
             if ((line[0] == 'h' ? link(w[1], tmp) : symlink(w[1], tmp)) < 0 ||
                 rename(tmp, p) < 0)
                 perror(p);
+            break;
+        case 'c':
+        case 'b':
+            unlink(tmp);
+            if (mknod(tmp, line[0] == 'c' ? S_IFCHR : S_IFBLK, atoi(w[4])) < 0)
+                perror(p);
+            else {
+                chown(tmp, atoi(w[2]), atoi(w[3]));
+                chmod(tmp, (int)strtol(w[1], (char **)0, 8));
+                if (rename(tmp, p) < 0)
+                    perror(p);
+            }
             break;
         case 'x':
             if (edited(p, w[1]))

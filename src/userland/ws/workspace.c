@@ -145,7 +145,13 @@ char **argv;
 	fd_set fds;
 	time_t now;
 	int fd, n, st;
-	int minute = -1;
+	int minute = -1, soft;
+
+	soft = argc > 1 && strcmp(argv[1], "-s") == 0;
+	if (argc > 1 + soft) {
+		fprintf(stderr, "usage: workspace [-s]\n");
+		return 1;
+	}
 
 	signal(SIGINT, SIG_IGN);
 	signal(SIGQUIT, SIG_IGN);
@@ -157,7 +163,7 @@ char **argv;
 	}
 	unlink(WS_SOCKET);
 	if ((server = fork()) == 0) {
-		execl(SERVER, "windowserver", (char *)0);
+		execl(SERVER, "windowserver", soft ? "-s" : (char *)0, (char *)0);
 		perror(SERVER);
 		_exit(1);
 	}

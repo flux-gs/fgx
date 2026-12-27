@@ -54,8 +54,8 @@ only want part of it:
 | `ninja probes` | the shared-library and loader probe binaries, each linked by its own script |
 | `ninja modules` | the loadable modules (`vfs`, `ufs`, `net`, `serial`, `pty`, `prodos`, ...) |
 | `ninja man` | the preformatted man pages under `disk_src/usr/man/` |
-| `ninja disk` | `disk/fgxroot.fs`, plus the scratch and fixture volumes the tests mount |
-| `ninja release` | just `disk/fgxroot.fs`, the image CI publishes (see below) |
+| `ninja disk` | `disk/fgxroot.fs` and `disk/fgxshows.fs`, plus the scratch and fixture volumes the tests mount |
+| `ninja release` | just `disk/fgxrelease.fs` and `disk/fgxshows.fs`, the images CI publishes (see below) |
 | `ninja all` | everything except `release` (the default) |
 
 Ninja compares mtimes, not content, so a byte-identical relink can still
@@ -67,13 +67,19 @@ look at.
 directly to re-pack the image without consulting the graph, but prefer the ninja
 target -- the script assumes the staged tree in `disk_src/` is current.
 
-### The image
+### The images
 
-`disk/fgxroot.fs` is the one image: a 32 MB 2.11BSD filesystem that boots itself
+`disk/fgxroot.fs` is the system's image: a 32 MB 2.11BSD filesystem that boots itself
 -- stage 1 finds stage 2 from a baked block list, stage 2 reads `/fgxunix` off
 the filesystem, and the kernel mounts the volume as its root.  The suite boots
-it, `ninja release` builds it, and CI publishes it.  The 800 KB floppy is parked
-(apple/fgx#340).
+it.  `disk/fgxrelease.fs` is the same without what only the tests use,
+`/testbin`, `/testdata` and `/root/big300`: `ninja release` builds it, and CI
+publishes it.  The 800 KB floppy is parked (apple/fgx#340).
+
+`disk/fgxshows.fs`, from `tools/make_shows.sh`, holds the pictures, the motion and
+the music of the shows for the A2FPGA card, which are larger than the rest of FGX
+together.  It does not start a machine; `/etc/rc` finds it on another disk and
+mounts it, shows(5).
 
 `make_ufsboot.sh` writes three files at image time rather than taking them from
 the graph: `/etc/rc`, copied from `disk_src/etc/rc.in`, and `/etc/version` and
@@ -197,9 +203,10 @@ everything else. A change spanning the compiler and the OS is one commit, one
 branch, one review, one gate.
 
 Pushing a `vX.Y.Z` tag runs the GitHub Actions build, which publishes
-`fgx-X.Y.Z.fs` (from `ninja release`) on the tag's release.  A push to
-`main`, other than the merge of a release, publishes `fgx-main-<commit>.fs`
-on the rolling `main-latest` pre-release, which keeps the newest three.
+`fgx-X.Y.Z.fs` and `fgx-shows-X.Y.Z.fs` (from `ninja release`) on the tag's
+release.  A push to `main`, other than the merge of a release, publishes
+`fgx-main-<commit>.fs` and `fgx-shows-main-<commit>.fs` on the rolling
+`main-latest` pre-release, which keeps the newest three of each.
 
 ## Troubleshooting
 

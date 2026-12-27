@@ -1,0 +1,53 @@
+SHOWS(5)             UNIX Programmer's Manual             SHOWS(5)
+
+NAME
+     shows - the disk with the shows' pictures and music
+
+DESCRIPTION
+     Cairn(1), cardshow(1), drywell(1), genesis(1), moonmere(1),
+     pinwheel(1), starfall(1), tinband(1) and tumble(1) are on the
+     system's disk, and what they show and play is on another, for it
+     is larger than all the rest of FGX.  They run on the A2FPGA card,
+     and a machine without one has no use for that disk.
+
+     It is a disk image, fgx-shows-_v_e_r_s_i_o_n.fs, beside the system's
+     where FGX is downloaded; in the source tree ninja(1) makes it as
+     disk/fgxshows.fs.  Put it on the machine as its second disk, or on
+     a partition of the A2FPGA card's SD card.  At its start the system
+     looks for it on /dev/sd1, sd2 and sd3 and on /dev/mmc0b, c and d,
+     and mounts it, to be read only, on /usr/fgx/lib/shows.  To have it
+     there without a start:
+
+          mount -r /dev/sd1 /usr/fgx/lib/shows
+
+     The shows start much sooner from the A2FPGA card's SD card, for the
+     card takes the pictures from it by itself, mmc(4).  From another
+     machine the disk can be written there with reimage(8):
+
+          tools/reimage.py disk/fgxshows.fs
+
+     in the source tree, and here, for the second partition,
+
+          reimage -d /dev/mmc0b _h_o_s_t _p_o_r_t
+
+     The files can also be in a directory of another file system,
+     /data for one:
+
+          mount -r /dev/sd1 /mnt
+          cp -r /mnt /data/shows
+          umount /mnt /usr/fgx/lib/shows
+          rmdir /usr/fgx/lib/shows
+          ln -s /data/shows /usr/fgx/lib/shows
+
+     The system then looks for no disk, and reimage -u brings what is new
+     to where the link leads.
+
+FILES
+     /usr/fgx/lib/shows     where it is mounted, or a link
+     .fgxshows              on it, by which /etc/rc knows it, with the
+                            version it is from
+
+SEE ALSO
+     mmc(4), mkfs(8), mount(8), reimage(8)
+
+                                                         SHOWS(5)

@@ -50,7 +50,7 @@ back'.  Between them pushes and pulls are the table's and are not counted; an
 n,S operand, a call or a return there is an error, and so is a branch that
 joins the two states.
 
-Fails CLOSED: an unmodeled stack mnemonic (PLP, a stray TCS, PHD/PLD if not
+Fails CLOSED: an unmodeled stack mnemonic (a stray TCS, PHD/PLD if not
 modelled) is an error, not a silent skip — a checker that guesses is theatre.
 
 Usage:
@@ -281,6 +281,7 @@ def check_fn(fn, equs, path):
     depth = 0                 # bytes pushed below frame base; 0 at frame base
     m8 = False                # SEP #$20 in effect (A is 8-bit)
     x8 = False                # SEP #$10 in effect (X/Y 8-bit)
+    kept = []                 # both, at each PHP not yet pulled
     started = False           # past the prologue TCS?
     dead = False              # unreachable until next label (after uncond jump)
     label_depth = {}          # label -> depth on entry
@@ -567,8 +568,12 @@ def check_fn(fn, equs, path):
             depth += 2;
         elif mnem in PUSH1:
             depth += 1
+            if mnem == "PHP":
+                kept.append((m8, x8))
         elif mnem in PULL1:
             depth -= 1
+            if mnem == "PLP" and kept:      # the widths are P's too
+                m8, x8 = kept.pop()
         elif mnem in PUSH2D:
             depth += 2
         elif mnem in PULL2D:
@@ -581,8 +586,6 @@ def check_fn(fn, equs, path):
             depth += 1 if x8 else 2
         elif mnem in PLXY:
             depth -= 1 if x8 else 2
-        elif mnem == "PLP":
-            err(lineno, "PLP: processor-state pull not modelled (fail closed)")
         if depth < 0:
             err(lineno, "stack pull underflows frame base")
 
@@ -896,6 +899,13 @@ _RED_FBIND = _GREEN.replace(
     "                INC     _fcc_fb\n                LDA     [_fcc_fb]\n")
 
 
+# green: PLP brings back the widths that PHP kept, so the push after is of 2.
+_GREEN_PLP = _GREEN.replace(
+    "                INC     _fcc_fb\n",
+    "                INC     _fcc_fb\n                PHP\n                SEP     #$20\n                PLP\n"
+    "                PHA\n                PLY\n", 1)
+
+
 def self_test():
     import tempfile
     ok = True
@@ -918,6 +928,7 @@ def self_test():
     one("green baseline", _GREEN, True)
     one("green: code after `BRA *+5' is live", _GREEN_SKIP, True)
     one("green: callee-saved band words and the shared tail", _GREEN_BAND, True)
+    one("green: PLP brings back the widths", _GREEN_PLP, True)
     one("green: no frame base, locals by the word", _GREEN_NOFB, True)
     one("green: a table written through S", _GREEN_AWAY, True)
     one("red(l) n,S while S is away", _RED_AWAY_NS, False)

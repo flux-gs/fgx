@@ -4,9 +4,8 @@
 > `libc.s`, `libc_data.s`, `args.s`, `args_data.s` were dual-tree copies
 > policed by a build.sh drift guard; they are now unified — every link file
 > PUTs `toolchain/lib/` directly (`../../../toolchain/lib/...` from a tool
-> dir) and the guard + sync chore are retired.  This directory keeps the
-> FGX1 crt0s (`crt0.s`, `crt0_c.s`) and C-side sources (`regexp.c`,
-> `termcap.c`, headers).  The conventions below still govern the pile's
+> dir) and the guard + sync chore are retired.  This directory keeps
+> C-side sources (`regexp.c`, `termcap.c`, headers).  The conventions below still govern the pile's
 > file shape wherever it lives.
 
 ## The `_data.s` sibling rule
@@ -29,7 +28,7 @@ Every binary's link.s (or top-level `.s`) MUST PUT both halves,
 typically adjacent:
 
 ```
-                PUT     ../lib/crt0.s
+                PUT     ../../../toolchain/lib/crt0.s
                 PUT     <binary>.s
                 PUT     ../lib/libc.s        ; code
                 PUT     ../lib/libc_data.s   ; DBR storage
@@ -59,7 +58,7 @@ For a multi-bank binary (n_data_segment = 1) the split is symmetric:
 
 ```
 * seg0.link.s
-                PUT     ../lib/crt0.s
+                PUT     ../../../toolchain/lib/crt0.s
                 PUT     <fcc-output>.s
                 PUT     ../lib/libc.s
                 PUT     ../lib/args.s
@@ -93,7 +92,5 @@ When you add `mylib.s` that wants to keep state in own-bank storage:
 - `args.s` + `args_data.s` (slice 4.5)
 - `libc.s` + `libc_data.s` (slice 4.5)
 
-`crt0.s` is a special case — single file, no DBR state of its own
-(it walks the kernel's argv frame and populates `args_data.s`'s
-storage; crt0 itself owns only a few internal scratch slots which
-stay inline because no other file references them).
+`crt0.s` is a special case: a single file, with no state of its own (it points
+`args_data.s`'s cells at the kernel's argv frame).

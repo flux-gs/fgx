@@ -363,6 +363,8 @@ _w5InitTbl      HEX     001A03                  ; RMSR = 8KB to socket 0
 _u2CardX        DS      U2_MAXCARDS     ; the card's bus index, slot<<4
 _u2Locked       DS      U2_MAXCARDS     ; 1 = foreground owns this card's bus (IMR-gating)
 _u2Imr          DS      U2_MAXCARDS     ; software IMR shadow (0 unarmed, $01 armed)
+_u2Quiet        DS      U2_MAXCARDS     ; 1 = a SO_DIRECT socket looks for its own
+                                        ;   (bsdnet net/if_w5d.c): IMR stays 0
 _w5SockInUse    DS      1               ; CARD 0's hw-socket allocator bitmap: bits
                                         ; 0..3 = sockets 0..3 (1 = in use).  Bit 0
                                         ; is how the network modules' driver and
@@ -417,7 +419,9 @@ _Uthernet2_ISR  MX      %11
                 ;     (incl. sound), so a plain-memory _u2Locked check must gate any
                 ;     AR use. ---
                 LDA     |_u2Locked,Y            ; DBR=kernel (ISR); matches w5_asm.s/bpf.s
-                BNE     @u2i_card
+                ORA     |_u2Quiet,Y             ; nor one whose IMR stays 0: IRQR tells
+                BNE     @u2i_card               ;   of a frame all the same, and the
+                                                ;   drain would be in before recv(2)
                 LDX     |_u2CardX,Y             ; X = the card's bus index
                 ELSE
                 BPL     @u2i_this               ; (the transparent arms put the exit
@@ -490,7 +494,12 @@ _Uthernet2_ISR  MX      %11
                 FIN
 @u2i_out        LDA    |_u2SltSave              ; restore slot routing before chaining
                 STAL    SLTROMSEL
-                LDA     #$00
+                LDA     |_u2IsrHit
+                BEQ     @u2i_none
+                STA     |_kYieldReq             ; a program that computes comes to a
+                STAL    KFGX_YIELD_MIRROR       ;   soft site at once (8-bit: the high
+                                                ;   bytes are 0)
+@u2i_none       LDA     #$00
                 CMP     |_u2IsrHit              ; C=0 (claimed) if any card interrupted,
                 RTL                             ;   C=1 if none did: not ours
 

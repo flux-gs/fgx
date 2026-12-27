@@ -73,8 +73,8 @@ AUTHOR
      Dave Plummer, for 2.11BSD on the PDP-11.
 
 BUGS
-     The kernel keeps no nice value, text size or swap, so NI is
-     always 0, TEXT is shown as -, and the swap line says none.
+     The kernel keeps no text size or swap, so TEXT is shown as -,
+     and the swap line says none.
      Memory is the user bank pool: the banks processes hold and
      the pages still free.
 

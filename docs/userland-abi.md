@@ -393,6 +393,7 @@ it.
 | 10 | `SYS_UNLINK` | unlink(path): A=path -> C=1 ok; C=0+A=errno |
 | 11 | `SYS_EXECVE` | execve(path,argv,envp): A=path X=argv Y=envp -> does not return on success |
 | 12 | `SYS_CHDIR` | chdir(path): A=path -> C=1 ok; C=0+A=errno |
+| 14 | `SYS_MKNOD` | mknod(path,mode,dev): A = path (caller bank), X = mode with its type, S_IFCHR or S_IFBLK, masked by the umask, Y = dev. Super-user only. Returns C=1 + A=0, or C=0 + A=errno (EPERM/EEXIST/EINVAL/ ENOSPC/ENOTDIR/ENOENT/EROFS/EIO). 2.11BSD's own number. |
 | 15 | `SYS_CHMOD` | chmod(path,mode): A=path X=mode. 2.11BSD's own number (init_sysent.c:125), which the table had kept as a stub |
 | 16 | `SYS_CHOWN` | chown(path,uid,gid): A=path X=uid Y=gid. THREE arguments, as 2.11BSD's own comment says: "16 = chown; now 3 args" |
 | 17 | `SYS_BRK` | brk(2), fork train Stage S. A=the NEW break offset (absolute, as BSD's syscall has always taken it -- libc does sbrk's addition), Y.lo=the sbrk bank. Returns C=1 + A=OLD break + Y=sbrk bank (the heap descriptor lives at dataBank:$FFFA/$FFFC/$FFFE; grown spans are NOT zero-filled, see #361). C=0 + A=errno: ENOMEM below HEAP_BASE (`end') or past HEAP_LIM, EINVAL for a bank that is not this task's. libc layers brk()/sbrk() on this. |
@@ -466,7 +467,7 @@ it.
 | 98 | `SYS_SYNC` | train-3 F4: sync() — commit every open file's dirty state + bitmap. Always C=1 (errors latch per-FCB). |
 | 99 | `SYS_SELECT` | select(nfds,rd,wr,ex,timeout) via a libc-marshalled argblk (A.lo=off). C=1+A=ready count / C=0+A=errno. |
 | 100 | `SYS_SHUTDOWN` | shutdown(fd, how): A=fd, X=how, as 2.11BSD's soshutdown: 0 stops receiving, 1 sending (a FIN on TCP), 2 both. C=1 ok / C=0+A=errno. |
-| 101 | `SYS_SCREEN_CTL` | screen_ctl(A): 1=claim/suspend the console flush (userland owns SHR), 0=release+repaint. Auto-released on task death (process.s). |
+| 101 | `SYS_SCREEN_CTL` | screen_ctl(A): 1=take the screen, the console is not drawn; 0=give it back; 2, 3=the same with a palette for each line; 4=SIGUSR1 when another console is wanted and when this one is back; 5=the caller has stopped drawing, nonzero: another console is shown; 6=no other one now. Given back on task death (tty/screen.s). |
 | 102 | `SYS_SIGSETMASK` | sigsetmask(mask): A=lo16, X=hi16 of the 32-bit BSD signal mask (bit s-1 blocks signal s -- the sigmask() convention, NOT the kernel's pending-bit layout). Masked signals stay PENDING and deliver when unmasked. Returns A=0. The old mask is tracked by the libc shadow (single-threaded per task). tcsh's pfork blocks SIGCHLD around fork+palloc -- without a real mask the sequential snapshot-fork delivers SIGCHLD at the fork syscall's own exit, BEFORE the parent records the pid (2026-07-27). |
 | 103 | `SYS_FTRUNCATE` | ftruncate(fd, length): A=fd, X=length bits 0..15, Y=bits 16..23 |
 | 104 | `SYS_UMASK` | umask(mask): A = new mask -> A = the PREVIOUS mask. BSD's number for this is 60, which SYS_DMESG already holds, so it lands FGX-local -- the same situation this file records for setgid. Masked to 07777 as 2.11BSD and Reno both do (ufs_syscalls2.c:205, vfs_syscalls.c:1635). (ProDOS EOF is 24-bit). Sets the file's LENGTH: a shorter length hides the tail from read(2) and stat(2); a longer one extends the file sparsely, reading as zeros. The file offset is NOT moved (POSIX). BLOCKS ARE NOT RECLAIMED -- see apple/fgx#68. C=1 ok / C=0+A=EBADF/EISDIR/EINVAL. |
@@ -520,8 +521,11 @@ stack (`toolchain/lib/libc_c/exec.c`). `SYS_POSIX_SPAWN` / `SYS_POSIX_SPAWNX`
 take caller-bank vectors of 16-bit pointers; see their table entries.
 
 The kernel lays argv/envp out on the new process's bank-0 stack in BSD shape:
-`argc` at `S+1`, then `argv[i]` as 16-bit bank-0 pointers at `S+3+2i`, a NULL,
-then the envp pointers and a NULL (read by `_libc_start`, section 5.1).
+`argc` at `S+1`, then `argv[i]` as far pointers into bank 0 at `S+3+4i`, a
+NULL, then the envp pointers and a NULL (`_libc_start`, section 5.1). The whole
+frame -- the strings with their NULs, and four bytes a pointer -- may take
+`NCARGS` = 5,120 bytes (`LSARG_MAX`, `src/kernel/far/loader.s`); there is no
+limit on the number of arguments. 2.11BSD's `NCARGS` counts the strings alone.
 
 ### 4.5 file_action wire format
 
@@ -597,11 +601,10 @@ program's import tables, and continues as `_crt0_lib`. A static program
 
 1. sets `MX = %00` and seeds the soft-frame pointer (unless the loader did) and
    the program's `_fcc_dbr` from DBR;
-2. calls libc's `_libc_start` (`toolchain/lib/libc_start.s`), which copies the
-   kernel's argv frame (section 4.4) into `args_argc` / `args_argv[]`, sets
-   `__progname`, packs the environment into `args_env` and points `environ` at
-   it, stashes the data bank at DP `$B8` for signal delivery, and records
-   `_sig_tramp`'s offset;
+2. calls libc's `_libc_start` (`toolchain/lib/libc_start.s`), which takes
+   `args_argc` from the kernel's argv frame (section 4.4), points `args_argv`
+   and `environ` at its two vectors, sets `__progname`, stashes the data bank at
+   DP `$B8` for signal delivery, and records `_sig_tramp`'s offset;
 3. calls `_crt0_inits` (each linked library's `_lib_init`), then `main`;
 4. on return from `main`, flushes stdio and exits with `main`'s return value
    (`SYS_EXIT`).
@@ -609,19 +612,12 @@ program's import tables, and continues as `_crt0_lib`. A static program
 ### 5.2 argc / argv / environ
 
 fcc binds `main`'s parameters in its prologue: `argc` from `args_argc`, `argv`
-to `&args_argv[0]`, a real `char **` of 4-byte entries (`parse_stmt.c`). The
+to `args_argv`, a `char **` (`parse_stmt.c`). The
 storage is in `toolchain/lib/args_data.s`.
 
-The kernel stages at most `LSARGV_MAX` = 16 argv entries and 16 envp entries
-per exec into the new stack (`src/kernel/far/loader.s`); a string that does not
-fit makes the exec fail with `E2BIG`. libc's capacities match
-(`tools/check_argv_caps.py` holds `ARGS_MAX` equal to `LSARGV_MAX`):
-
-| Cell | Capacity |
-|------|----------|
-| `args_argv` | `ARGS_MAX` = 16 entries (`toolchain/lib/args.s`, mirrored in `libc_start.s`) |
-| `args_env` | `ARGS_ENV_MAX` = 256 bytes of packed `NAME=value` strings; an entry that does not fit ends the copy |
-| `args_envv` / `environ` | `ARGS_ENVV_MAX` = 32 entries |
+The vectors and the strings are the kernel's own, on the stack: nothing is
+copied. An exec whose arguments and environment are past `NCARGS` fails with
+`E2BIG` (section 4.4).
 
 ---
 

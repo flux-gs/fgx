@@ -99,7 +99,7 @@ extern int kc_ramkb();
 extern int kc_freekb();
 extern int kc_romver();
 extern int kc_cpuspeed();
-extern int kc_prio();
+extern int kc_nice();
 extern int kc_blanktime();
 extern int kc_mousespeed();
 
@@ -222,10 +222,7 @@ int *blk;
  * held to PRIO_MIN..PRIO_MAX, EACCES lowers it for nobody but root, EPERM
  * another user's process.  This bank cannot read another process's uid, so for
  * anyone but root every process but the caller's own is another's.
- *
- * THE SCHEDULER HAS EIGHT LEVELS, and 4 is where a process starts: five nice
- * values are one level, away from 0, so any nice at all makes a difference.
- * What is read back is the level's value and not the one that was set. */
+ */
 #define ESRCH           3       /* no such process */
 #define PRIO_MIN        (-20)
 #define PRIO_MAX        20
@@ -243,11 +240,11 @@ int *blk;
         return (EINVAL);
     who = blk[6] ? blk[6] : pid;
     n   = blk[7];
-    old = kc_prio(who, -1);
-    if (old < 0)
+    old = kc_nice(who, -1) - 20;
+    if (old < PRIO_MIN)
         return (ESRCH);
     blk[4] = 2;
-    blk[6] = (old - 4) * 5;
+    blk[6] = old;
     if (n == NICE_ASK)
         return (0);
     if (uid != 0 && who != pid)
@@ -256,12 +253,9 @@ int *blk;
         n = PRIO_MAX;
     if (n < PRIO_MIN)
         n = PRIO_MIN;
-    n = 4 + (n > 0 ? (n + 4) / 5 : -((4 - n) / 5));
-    if (n > 7)
-        n = 7;
     if (n < old && uid != 0)
         return (EACCES);
-    kc_prio(who, n);
+    kc_nice(who, n + 20);
     return (0);
 }
 

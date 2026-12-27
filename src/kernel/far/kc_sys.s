@@ -162,13 +162,14 @@ _cfp1153        STAL    _kMouseSpeed
                 RTL
 
 ;------------------------------------------------------------------------------
-; kc_prio(pid, level) -> the process's scheduling level, 0 (runs first) to 7, as
-; it was; -1 when there is no such process.  A level of -1 only asks.  A pid is
-; its slot's number, so the row is found without a search.
+; kc_nice(pid, n) -> the process's nice value as it was, plus 20, so 0 to 40;
+; -1 when there is no such process.  n, plus 20 too, is the new one, and -1 only
+; asks.  A pid is its slot's number, so the row is found without a search.  The
+; priority follows when the process next gives way, or within the second.
 ;
-; In (fcc):  4,S pid   6,S level
+; In (fcc):  4,S pid   6,S n
 ;------------------------------------------------------------------------------
-kc_prio         MX      %00
+kc_nice         MX      %00
                 LDA     4,S
                 DEC
                 CMP     #NPROC                  ; unsigned: pid 0 is out too
@@ -185,15 +186,18 @@ _cfp1140        LDAL    TCB_Status,X
                 BEQ     @kp_none                ; TASK_UNUSED
                 CMP     #TASK_ZOMBIE
                 BEQ     @kp_none
-_cfp1141        LDAL    TCB_Priority,X
+_cfp1141        LDAL    TCB_Nice,X
+                CLC
+                ADC     #20
                 AND     #$00FF
                 TAY                             ; what it was
                 LDA     6,S
                 BMI     @kp_ret
+                SEC
+                SBC     #20
                 SEP     #$20
                 MX      %10
-_cfp1142        STAL    TCB_Priority,X
-_cfp1143        STAL    TCB_BasePriority,X
+_cfp1142        STAL    TCB_Nice,X
                 REP     #$20
                 MX      %00
 @kp_ret         TYA

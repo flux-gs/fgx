@@ -1,0 +1,70 @@
+CAIRN(1)             UNIX Programmer's Manual             CAIRN(1)
+
+NAME
+     cairn - three people, a ring of stones and a cave, on the A2FPGA
+     card
+
+SYNOPSIS
+     cairn [ -cdqv ] [ -t _s_e_c_o_n_d_s ]
+
+DESCRIPTION
+     _C_a_i_r_n is a scene to play, as the games made with the Infinity
+     Engine are played: two painted areas seen from above at an
+     angle, a party of three, somebody to speak with, and a fight.  It
+     is shown at 1280x720.  The way into the cave is open when the
+     riddle is done with; a click on its mouth leads in, and one on the
+     foot of the passage out again.
+
+     A click on the ground sends those who are picked there, one on
+     an enemy sets them on it, and one on somebody who waits speaks
+     with him.  An answer is chosen with a click or its number.  A
+     click on a person or his picture picks him, and a box drawn
+     about several picks them all.  At the edges of the picture the
+     view moves on.
+
+     1 2 3       pick one of the party; = picks all of them
+     space       stop, and go on.  Orders can be given meanwhile
+     c           the mage's Sunfire: the next click says where.  It
+                 burns friends as well, and he has it twice
+     arrows      look elsewhere
+     r           begin again
+     q, ESC      quit
+
+     Those with nothing to do strike at whoever comes near.  To hit,
+     a throw of 1 to 20 and the striker's skill have to come to the
+     other's armor; 20 always hits, and twice as hard.
+
+     The options:
+
+     -c          begin in the cave
+     -d          it plays by itself
+     -q          no sound
+     -t _s_e_c_o_n_d_s  end by itself
+     -v          say how many pictures there were, how much of the time
+                 was to spare, and how many ticks the areas took to load
+
+     The cave is loaded while the ring of stones is played.  Who comes
+     to it sooner sees how far that is.
+
+     The card must be the console (a2fcon(4)).  However the program
+     ends, the console comes back as it was.
+
+FILES
+     /usr/fgx/lib/shows/cairn.dat  the areas, the people and the sounds,
+                                   made by tools/mkcairn.py
+     /dev/mouse
+
+SEE ALSO
+     drywell(1), mouse(4), a2fcon(4)
+
+AUTHORS
+     The areas and two of the figures are from the demonstration of
+     GemRB, https://gemrb.org: Aranthor, Jaka Kranjc, exhuman and the
+     contributors to GemRB.  License: CC BY-SA 4.0, and so are the
+     pictures made of them.
+
+BUGS
+     The card's firmware must have the movable page.
+     Nothing is kept from one time to the next.
+
+                                                          CAIRN(1)

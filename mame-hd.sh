@@ -198,7 +198,11 @@ if [ -n "$FLOP" ]; then
 fi
 
 # Default boot disk (hard-disk mode only).
-if [ -z "$FLOPPY" ] && [ "${#DISKS[@]}" -eq 0 ]; then DISKS=("disk/fgxroot.fs"); fi
+if [ -z "$FLOPPY" ] && [ "${#DISKS[@]}" -eq 0 ]; then
+  DISKS=("disk/fgxroot.fs")
+  # and the shows' for the card that shows them, where there is room for a second
+  if [ "$A2FPGA" -eq 1 ] && [ "$STORAGE" != scsi ]; then DISKS+=("disk/fgxshows.fs"); fi
+fi
 
 # Storage card: which slot it occupies and how many disks it can take.
 # (SCSI is single-disk here: multi-target SCSI-ID wiring is out of scope.)

@@ -4,10 +4,13 @@
  *   The ioctls of cryptof_ioctl, cryptodev_op and cryptodev_key, over another
  *   device.  Upstream: Copyright (c) 2001 Theo de Raadt; its notice is in
  *   toolchain/include/crypto/cryptodev.h.
+ * FGX-Provenance: NetBSD 4 vendor/netbsd-4/sys/dev/ic/joy.c
+ *   joyopen, joyclose, joyread and joyioctl, over another device.  Upstream:
+ *   Copyright (c) 1995 Jean-Marc Zucconi; ported to NetBSD by Matthieu Herrb.
  */
 /*
- * cardmcu.c -- /dev/crypto: what a program asks for, put as requests to the
- * A2FPGA card's microcontroller.  cardmcu.s has the registers and the entry;
+ * cardmcu.c -- /dev/crypto, and /dev/joy0 and joy1 at the end: what a program asks
+ * for, put as requests to the A2FPGA card's microcontroller.  cardmcu.s has the registers and the entry;
  * mcu/PROTOCOL.md of the card's firmware has the requests.
  *
  * EVERY REQUEST IS WHOLE IN ITSELF, its keys in it, and the far end keeps nothing.
@@ -24,9 +27,11 @@
  */
 #include <sys/types.h>
 #include <errno.h>
+#include <sys/joystick.h>
 #include <crypto/cryptodev.h>
 
 /* The mailbox's status, $C0B5, and what is written there. */
+#define CM_ANSWER	0x80		/* a byte of the answer is there */
 #define CM_HERE		0x40		/* the far end says it is there */
 #define CM_WORKING	0x20		/* a request is out */
 #define CM_ERROR	0x10		/* and will not be answered */
@@ -55,6 +60,7 @@
 
 #define CM_SMALL	256		/* worth looking out for, not a switch */
 #define CM_LOOKS	200
+#define CM_WIRE		800		/* some 10 ms: a whole request on the wire */
 #define CM_TRIES	8
 #define CM_WAIT		24		/* ticks: 0.3 s, the wire and a tick */
 #define CM_QUIET	25		/* a late answer comes to nothing in this */
@@ -66,9 +72,13 @@ extern int	cm_stat();		/* cardmcu.s */
 extern void	cm_cmd();
 extern void	cm_out();
 extern int	cm_in();
+extern int	cm_getc();
 extern void	cm_copy();
 extern long	cm_now();
 extern void	cm_yield();
+extern int	jo_find();
+extern void	jo_look();
+extern int	jo_uiomove();
 extern int	kc_curuid();		/* ../common/kc_sys.s */
 extern int	kc_sleepi();
 extern void	kc_sleepr();
@@ -84,11 +94,21 @@ static int	cm_away;		/* it is not there */
 static long	cm_since;		/*   since when */
 static int	cm_n;			/* bytes of data at cm_buf + 2 */
 
+/*
+ * A request that was sent for later (CO_LATER) stays in cm_buf until its answer has come,
+ * for it may have to go again.  Whoever locks the card next takes the answer in first.
+ */
+static int	cm_ln;			/* its length, or 0 */
+static u_char	cm_late[36];		/* the last such answer: its number, status, data */
+static int	cm_lan, cm_le;		/*   how much data, and the errno */
+
 static u_char	cm_hdr[26];		/* a request's first bytes, its number first */
 static int	cm_hn;
 static caddr_t	cm_segp[6];		/* and the rest, wherever they are */
 static u_int	cm_segn[6];
 static int	cm_ns;
+
+static void	cm_settle();
 
 static int
 cm_lock(quiet)
@@ -103,6 +123,8 @@ int quiet;
 	}
 	cm_busy = 1;
 	cm_ns = 0;
+	if (cm_ln)
+		cm_settle();
 	return 0;
 }
 
@@ -127,21 +149,25 @@ u_int n;
 	cm_segn[cm_ns++] = n;
 }
 
-/*
- * Send the n bytes in cm_buf with their check, and read the answer over them.
- * Its length, or 0 if there was none.
- */
-static int
-cm_talk(n)
+/* Send the n bytes in cm_buf with their check. */
+static void
+cm_send(n)
 int n;
 {
-	long t;
-	int s, looks;
-
-	looks = n < CM_SMALL ? CM_LOOKS : 0;
 	cm_cmd(CM_DROP);
 	cm_out(n);
 	cm_cmd(CM_SEND);
+}
+
+/* 1 when there is an answer.  It is looked out for so many times before anybody else
+ * has a turn. */
+static int
+cm_wait(looks)
+int looks;
+{
+	long t;
+	int s;
+
 	while (looks-- > 0 && cm_stat() & CM_WORKING)
 		;
 	t = cm_now();
@@ -150,7 +176,7 @@ int n;
 			return 0;
 		cm_yield();
 	}
-	return s & CM_ERROR ? 0 : cm_in();
+	return !(s & CM_ERROR);
 }
 
 /*
@@ -199,7 +225,8 @@ int quiet;
 			cm_copy((caddr_t)&cm_buf[n], cm_segp[i], cm_segn[i]);
 			n += cm_segn[i];
 		}
-		n = cm_talk(n);
+		cm_send(n);
+		n = cm_wait(n < CM_SMALL ? CM_LOOKS : 0) ? cm_in() : 0;
 		if (n >= 4 && cm_crc == 0 && cm_buf[0] == cm_hdr[0]) {
 			cm_deaf = 0;
 			cm_n = n - 4;
@@ -214,10 +241,58 @@ int quiet;
 			cm_deaf = 1;
 			return ENXIO;
 		}
-		t = cm_now();			/* cm_talk drops it, if it comes */
+		t = cm_now();			/* cm_send drops it, if it comes */
 		while (cm_now() - t < CM_QUIET)
 			cm_yield();
 	}
+}
+
+/* An answer to cm_late, if it is good, and not to cm_buf, where the request is.  They are
+ * a dozen bytes, so the check goes a bit at a time. */
+static int
+cm_short()
+{
+	u_int crc;
+	int n, i;
+
+	crc = cm_crc;
+	for (n = 0; n < sizeof cm_late && cm_stat() & CM_ANSWER; n++) {
+		crc ^= cm_late[n] = cm_getc();
+		for (i = 0; i < 8; i++)
+			crc = crc & 1 ? crc >> 1 ^ 0xA001 : crc >> 1;
+	}
+	return n >= 4 && crc == 0 && cm_late[0] == cm_buf[0] ? n : 0;
+}
+
+/*
+ * Take in the answer to what was sent for later, with the card ours; or send it again.
+ * There is little left to wait for, and a turn that is given away then is a long one.
+ */
+static void
+cm_settle()
+{
+	int n, tries;
+	long t;
+
+	n = cm_wait(CM_WIRE) ? cm_short() : 0;
+	cm_lan = 0;
+	for (tries = CM_TRIES; n == 0; ) {
+		cm_le = ENXIO;
+		if (--tries == 0)
+			break;
+		t = cm_now();
+		while (cm_now() - t < CM_QUIET)
+			cm_yield();
+		if (cm_here(1) != 0)
+			break;
+		cm_send(cm_ln);
+		n = cm_wait(0) ? cm_short() : 0;
+	}
+	if (n) {
+		cm_le = cm_late[1] == 0 ? 0 : EINVAL;
+		cm_lan = cm_le == 0 ? n - 4 : 0;
+	}
+	cm_ln = 0;
 }
 
 /* CIOCCRYPT: cryptodev_op. */
@@ -446,16 +521,39 @@ static int
 cm_card(c)
 struct card_op *c;
 {
-	int e;
+	int e, op, n;
 
-	if (kc_curuid() != 0)
+	op = c->co_op & ~CO_LATER;
+	/* The world of things, MP3 and the radio ($A0 to $BF) harm nobody but who else uses
+	 * them. */
+	if (op != CO_ABOUT && (op & ~0x1F) != CO_WORLD && kc_curuid() != 0)
 		return EPERM;
-	if ((c->co_op != CO_ABOUT && (c->co_op & ~0x0F) != CO_INFO) ||
-	    c->co_len > CM_MAX - 4)
+	if ((op != CO_ABOUT && (op & ~0x0F) != CO_INFO && (op & ~0x1F) != CO_WORLD) ||
+	    (op != c->co_op && op != CO_MP3MORE) || c->co_len > CM_MAX - 4)
 		return EINVAL;
 	if ((e = cm_lock(0)) != 0)
 		return e;
-	cm_hdr[1] = c->co_op;
+	e = cm_le;
+	n = cm_lan;
+	cm_le = cm_lan = 0;
+	if (op != c->co_op) {			/* the last one's answer, and this one goes */
+		if (e == 0 && n > c->co_max)
+			e = EINVAL;
+		if (e == 0)
+			e = cm_here(0);
+		if (e == 0) {
+			cm_copy(c->co_ans, (caddr_t)&cm_late[2], n);
+			c->co_max = n;
+			cm_buf[0] = ++cm_hdr[0];
+			cm_buf[1] = op;
+			cm_copy((caddr_t)&cm_buf[2], c->co_arg, c->co_len);
+			cm_ln = c->co_len + 2;
+			cm_send(cm_ln);
+		}
+		cm_unlock();
+		return e;
+	}
+	cm_hdr[1] = op;
 	cm_hn = 2;
 	cm_seg(c->co_arg, c->co_len);
 	if ((e = cm_ask(0)) == 0 && cm_n > c->co_max)
@@ -527,4 +625,180 @@ cm_attach()
 	cm_hdr[1] = CO_GOOD;
 	cm_seg((caddr_t)head, sizeof head);
 	cm_ask(0);
+}
+
+/*
+ * /dev/joy0 and joy1: the game controllers on the card's USB port.  What they do comes
+ * by itself, as events that mouse.mod takes out of the card and keeps (MSOPS_PADS);
+ * jo_look copies it here.  So a read never waits, and there is no port to time.
+ *
+ * Upstream's timeout is kept for the programs that set it, and as upstream has it:
+ * not 0 says that the device is open.
+ */
+#define JOY_TIMEOUT	2000
+#define JO_FEEL		17		/* bytes of a struct joyfeel, which is rounded up */
+
+static struct joy_softc {
+	int	timeout;
+	int	x_off, y_off;
+	int	felt;			/* it was told something */
+} jo_sc[2];
+
+u_char jo_st[18];			/* two events and the presses, from jo_look */
+#define jo_flags	jo_st[1]	/*   PROTOCOL.md, "Game controllers" */
+#define jo_stick(i)	jo_signed(jo_st[4 + (i)])
+#define jo_rest		(&jo_st[9])
+
+static int
+jo_signed(c)
+int c;
+{
+	return c > 127 ? c - 256 : c;
+}
+
+/* jo_look, and is it there? */
+static int
+jo_there(unit)
+int unit;
+{
+	jo_look(unit);
+	return jo_st[0] != 0 && jo_flags & JPF_THERE;
+}
+
+/* The card is told what one is to do, from f, a struct joyfeel. */
+static int
+jo_feel(unit, f, quiet)
+int unit;
+caddr_t f;
+int quiet;
+{
+	int e;
+
+	if ((e = cm_lock(quiet)) != 0)
+		return e;
+	cm_hdr[1] = CO_PADFEEL;
+	cm_hdr[2] = unit;
+	cm_hn = 3;
+	cm_seg(f, JO_FEEL);
+	e = cm_ask(quiet);
+	cm_unlock();
+	return e;
+}
+
+int
+joy_open(unit)
+int unit;
+{
+	struct joy_softc *sc;
+
+	sc = &jo_sc[unit];
+	if (!jo_find())
+		return ENXIO;
+	if (sc->timeout)
+		return EBUSY;
+	sc->x_off = sc->y_off = 0;
+	sc->timeout = JOY_TIMEOUT;
+	sc->felt = 0;
+	jo_look(unit);			/* what was pressed before is not for this one */
+	return 0;
+}
+
+/* It is left as it was found: no trigger stays stiff after a program that died. */
+int
+joy_close(unit)
+int unit;
+{
+	static struct joyfeel off;
+
+	if (jo_sc[unit].felt && jo_there(unit)) {
+		off.jf_what = JF_ALLOFF;
+		jo_feel(unit, (caddr_t)&off, 1);
+	}
+	jo_sc[unit].timeout = 0;
+	return 0;
+}
+
+int
+joy_read(unit, uio)
+int unit;
+caddr_t uio;
+{
+	static struct joystick c;
+
+	c.x = c.y = 0x8000;		/* upstream's "it did not answer" */
+	c.b1 = c.b2 = 0;
+	if (jo_there(unit)) {
+		c.x = jo_sc[unit].x_off + 128 + jo_stick(0);
+		c.y = jo_sc[unit].y_off + 128 + jo_stick(1);
+		c.b1 = (jo_st[2] & JP_CROSS) != 0;
+		c.b2 = (jo_st[2] & JP_CIRCLE) != 0;
+	}
+	return jo_uiomove((caddr_t)&c, sizeof c, uio);
+}
+
+/* Upstream's answer to a command that it does not know is ENXIO; this one's is ENOTTY,
+ * 2.11BSD's ("Inappropriate ioctl for device", intro(2)). */
+int
+joy_ioctl(unit, cmd, data)
+int unit, cmd;
+caddr_t data;
+{
+	struct joy_softc *sc;
+	struct joypad *p;
+	int x;
+
+	sc = &jo_sc[unit];
+	switch (cmd) {
+	case JOY_SETTIMEOUT:
+		x = *(int *)data;
+		if (x < 1 || x > 10000)	/* 10ms maximum! */
+			return EINVAL;
+		sc->timeout = x;
+		return 0;
+	case JOY_GETTIMEOUT:
+		*(int *)data = sc->timeout;
+		return 0;
+	case JOY_SET_X_OFFSET:
+		sc->x_off = *(int *)data;
+		return 0;
+	case JOY_SET_Y_OFFSET:
+		sc->y_off = *(int *)data;
+		return 0;
+	case JOY_GET_X_OFFSET:
+		*(int *)data = sc->x_off;
+		return 0;
+	case JOY_GET_Y_OFFSET:
+		*(int *)data = sc->y_off;
+		return 0;
+	case JOY_GETPAD:
+		p = (struct joypad *)data;
+		bzero(data, sizeof(struct joypad));
+		p->jp_tx = p->jp_ty = -1;
+		if (!jo_there(unit))
+			return 0;
+		p->jp_flags = jo_flags & ~3;
+		p->jp_buttons = *(u_short *)&jo_st[2];
+		p->jp_pressed = *(u_short *)&jo_st[16];
+		p->jp_lx = jo_stick(0);
+		p->jp_ly = jo_stick(1);
+		p->jp_rx = jo_stick(2);
+		p->jp_ry = jo_stick(3);
+		if (jo_st[8] == 0)
+			return 0;		/* the rest has not come yet */
+		p->jp_l2 = jo_rest[1];
+		p->jp_r2 = jo_rest[2];
+		if ((jo_rest[3] & jo_rest[4] & jo_rest[5]) != 0xFF) {
+			p->jp_tx = jo_rest[3] | (jo_rest[4] & 15) << 8;
+			p->jp_ty = jo_rest[4] >> 4 | jo_rest[5] << 4;
+		}
+		p->jp_battery = jo_rest[6] & 15;
+		p->jp_flags |= (jo_rest[6] & 0xC0) << 8;
+		return 0;
+	case JOY_FEEL:
+		if (!jo_there(unit))
+			return ENXIO;
+		sc->felt = 1;
+		return jo_feel(unit, data, 0);
+	}
+	return ENOTTY;
 }

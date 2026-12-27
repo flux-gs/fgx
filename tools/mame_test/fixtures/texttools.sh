@@ -16,4 +16,12 @@ printf '        z9\n' | unexpand | od -c
 sum /tmp/f
 dd if=/tmp/f bs=1 count=6 | rev
 du -a /tmp/dud
+ls -l /bin >/tmp/g
+cat /tmp/g /tmp/g /tmp/g /tmp/g /tmp/g /tmp/g /tmp/g /tmp/g >/tmp/h
+echo liattsal | rev >>/tmp/h
+tail -1 /tmp/h | rev | tr a-z A-Z
+echo "FLS`find /tmp/f -ls | grep -c 'rw.*root'`"
+sed 's/bravo/BRAVO/' /tmp/f >/tmp/f3
+diff /tmp/f /tmp/f3 >/tmp/fd
+patch /tmp/f /tmp/fd
 tty

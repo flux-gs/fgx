@@ -1,0 +1,23 @@
+{
+ "name": "showsdisk",
+ "description": "THE SHOWS' DISK, shows(5): /etc/rc looks for it at boot and knows it by /.fgxshows.  Here the second disk is somebody's own UFS volume, which must not stay mounted there, and the third is it.  Without it a show says where to read about it: the link that is put in its place leads nowhere.  Then the way of shows(5) to have the files in a directory.  Not a gate test.",
+ "timeout_s": 60,
+ "extra_hards": [
+  "disk/ufsscratch.fs",
+  "disk/fgxshows.fs"
+ ],
+ "command": "S=/usr/fgx/lib/shows; umount $S; mount -r /dev/sd2 /mnt; cp -r /mnt/cardshow /tmp/sh; rmdir $S; ln -s /tmp/sh $S; cmp /mnt/cardshow/day.pic $S/day.pic; echo CM$?P; starfall; echo SH DO$?E",
+ "expect": {
+  "screen_contains": [
+   "shows: /dev/sd2 mounted on /usr/fgx/lib/shows",
+   "CM0P",
+   "shows(5)",
+   "SH DO1E"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "shows: /dev/sd1"
+  ]
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "name": "wsswitch",
+ "description": "AWAY FROM THE WORKSPACE AND BACK, WITH ITS PROGRAMS RUNNING ON.  A shell in a terminal counts to twelve, a second each.  At about three Option-2 shows another console, and there it stays until the count is over: that it ended meanwhile is what /tmp/seen says.  Then Option-1, and Log Out in the picture that is there again.  back_card.png has every line.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
+ "timeout_s": 80,
+ "boot_s": 50,
+ "command": "sh /etc/wsswitch.sh",
+ "console_cols": 160,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/wsswitch.sh",
+   "prodos_dir": "/FGX/etc",
+   "name": "wsswitch.sh"
+  }
+ ],
+ "adb_keys": [
+  [
+   1950,
+   "Option+2"
+  ],
+  [
+   2900,
+   "Option+1"
+  ]
+ ],
+ "png_snaps": {
+  "before": 1900,
+  "away": 2800,
+  "back": 3150
+ },
+ "expect": {
+  "screen_contains": [
+   "WS out 0",
+   "WS counted to 12",
+   "WSDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "check_script": "wsswitch_check.py"
+ }
+}

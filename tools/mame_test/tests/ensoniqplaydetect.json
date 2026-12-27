@@ -11,7 +11,7 @@
   "screen_contains": [
    "raw 8-bit signed mono 22050 Hz (detected)",
    "22050 bytes @ 22050 Hz (freq 429), playing",
-   "halted after 6",
+   ["halted after 59", "halted after 6"],
    "fgx#"
   ],
   "screen_lacks": [ "BRK", "PANIC", "cannot open", "timed out", "Fatal" ]

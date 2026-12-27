@@ -1,6 +1,7 @@
 # Host-side build of FGX: the toolchain, its library tests, and the release
-# disk image; on a vX.Y.Z tag, a GitHub release carrying that image, and on
-# main, the image of that commit on the rolling `main-latest' pre-release.
+# disk images, the system's and the shows'; on a vX.Y.Z tag, a GitHub release
+# carrying them, and on main, the images of that commit on the rolling
+# `main-latest' pre-release.
 # The emulator tests do not run here: they need an Apple IIgs ROM, which cannot
 # be distributed.
 #
@@ -72,7 +73,7 @@ jobs:
       - name: Toolchain
         run: make -C toolchain
 
-      - name: Disk image
+      - name: Disk images
         run: |
           python3 tools/ninja/gen.py
           ninja release
@@ -105,12 +106,15 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: fgxroot
-          path: disk/fgxroot.fs
+          name: images
+          path: |
+            disk/fgxrelease.fs
+            disk/fgxshows.fs
 
-  # A vX.Y.Z tag publishes the image it built as fgx-X.Y.Z.fs, on a release
-  # whose description tools/release_notes.sh writes from that version's
-  # CHANGELOG.md section.  Re-pushing a tag replaces the asset and leaves the
+  # A vX.Y.Z tag publishes the images it built as fgx-X.Y.Z.fs and
+  # fgx-shows-X.Y.Z.fs, on a release whose description tools/release_notes.sh
+  # writes from that version's CHANGELOG.md section.  Re-pushing a tag replaces
+  # the assets and leaves the
   # existing release's description as it is.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -123,27 +127,29 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: fgxroot
+          name: images
 
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${GITHUB_REF_NAME#v}"
-          img="fgx-$v.fs"
-          cp fgxroot.fs "$img"
+          img="fgx-$v.fs" shows="fgx-shows-$v.fs"
+          cp fgxrelease.fs "$img"
+          cp fgxshows.fs "$shows"
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$img" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release upload "$GITHUB_REF_NAME" "$img" "$shows" --clobber --repo "$GITHUB_REPOSITORY"
           else
             tools/release_notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
             gh release create "$GITHUB_REF_NAME" "$img#$img (32MB hard-disk image)" \
+              "$shows#$shows (the shows for the A2FPGA card, a second disk)" \
               --repo "$GITHUB_REPOSITORY" --title "FGX $GITHUB_REF_NAME" \
               --notes-file "$RUNNER_TEMP/notes.md"
           fi
 
-  # A push to main publishes its image on the `main-latest' pre-release as
-  # fgx-main-<sha>.fs, moves that tag to the commit, and keeps only the newest
-  # MAIN_KEEP images there.  Release assets live outside git, so nothing here
+  # A push to main publishes its images on the `main-latest' pre-release as
+  # fgx-main-<sha>.fs and fgx-shows-main-<sha>.fs, moves that tag to the commit,
+  # and keeps only the newest MAIN_KEEP of each there.  Release assets live outside git, so nothing here
   # grows the repository; a pre-release is never marked Latest, so the newest
   # vX.Y.Z stays the release GitHub points people at.
   main-image:
@@ -166,13 +172,14 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: fgxroot
+          name: images
 
       - name: Publish
         run: |
           sha="${GITHUB_SHA:0:7}"
-          img="fgx-main-$sha.fs"
-          cp fgxroot.fs "$img"
+          img="fgx-main-$sha.fs" shows="fgx-shows-main-$sha.fs"
+          cp fgxrelease.fs "$img"
+          cp fgxshows.fs "$shows"
           if gh api "repos/$GH_REPO/git/refs/tags/$TAG" >/dev/null 2>&1; then
             gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" \
               -f sha="$GITHUB_SHA" -F force=true >/dev/null
@@ -187,15 +194,18 @@ jobs:
             gh release create "$TAG" --prerelease --latest=false \
               --title "FGX main (rolling)" --notes-file "$RUNNER_TEMP/notes.md"
           fi
-          gh release upload "$TAG" "$img#$img (32MB hard-disk image, main $sha)" --clobber
+          gh release upload "$TAG" "$img#$img (32MB hard-disk image, main $sha)" \
+            "$shows#$shows (the shows for the A2FPGA card, main $sha)" --clobber
 
       - name: Prune
         run: |
           id=$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq .id)
-          gh api --paginate "repos/$GH_REPO/releases/$id/assets" \
-            --jq '.[] | select(.name | startswith("fgx-main-")) | [.created_at, .id, .name] | @tsv' |
-            sort -r | tail -n +$((MAIN_KEEP + 1)) |
-            while IFS=$'\t' read -r _ aid name; do
-              echo "deleting $name"
-              gh api -X DELETE "repos/$GH_REPO/releases/assets/$aid"
-            done
+          for kind in fgx-main- fgx-shows-main-; do
+            gh api --paginate "repos/$GH_REPO/releases/$id/assets" \
+              --jq ".[] | select(.name | startswith(\"$kind\")) | [.created_at, .id, .name] | @tsv" |
+              sort -r | tail -n +$((MAIN_KEEP + 1)) |
+              while IFS=$'\t' read -r _ aid name; do
+                echo "deleting $name"
+                gh api -X DELETE "repos/$GH_REPO/releases/assets/$aid"
+              done
+          done

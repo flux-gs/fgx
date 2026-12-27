@@ -5,7 +5,7 @@
 //     --top-module mailbox_core_tb -Mdir /tmp/mailbox_core_tb \
 //     hdl/bus/a2bus_if.sv hdl/mcu/card_uart.sv hdl/mcu/card_mailbox.sv \
 //     boards/a2n20v2-GS/tests/mailbox_core_tb.sv \
-//     $PWD/boards/a2n20v2-GS/tests/mailbox_core_tb.c $PWD/mcu/core/*.c $PWD/mcu/monocypher/*.c
+//     $PWD/boards/a2n20v2-GS/tests/mailbox_core_tb.c $PWD/mcu/core/[acgsu]*.c $PWD/mcu/monocypher/*.c
 // /tmp/mailbox_core_tb/Vmailbox_core_tb
 //
 // The mailbox with the real far end, mcu/core, on its wires: published
@@ -20,7 +20,7 @@ module mailbox_core_tb;
   assign a2.clk_logic = clk, a2.system_reset_n = rst_n, a2.device_reset_n = rst_n, a2.addr = addr, a2.data = wdata,
          a2.rw_n = rw_n, a2.m2sel_n = 0, a2.m2b0 = 0, a2.phi0 = phi0, a2.phi1 = !phi0, a2.data_in_strobe = strobe;
   logic [7:0] rdata; logic rd_en, card_tx, far_tx = 1;
-  card_mailbox dut(.clk, .rst_n, .system_reset_n_i(rst_n), .access_i(1'b1), .a2bus_if(a2), .data_o(rdata), .rd_en_o(rd_en), .uart_tx_o(card_tx), .uart_rx_i(far_tx));
+  card_mailbox dut(.clk, .rst_n, .system_reset_n_i(rst_n), .access_i(1'b1), .a2bus_if(a2), .data_o(rdata), .rd_en_o(rd_en), .sound_data_o(), .sound_valid_o(), .sound_start_o(), .sound_end_o(), .sound_want_i(1'b0), .sound_asked_o(), .uart_tx_o(card_tx), .uart_rx_i(far_tx));
 
   // The far end's UART, 1% slow.
   always begin

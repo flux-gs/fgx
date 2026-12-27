@@ -1819,8 +1819,10 @@ function fgxdebug.startplugin()
     -- Press one adb_keys entry, or record why it could not be.
     local function adb_press(entry)
         local fm = adb_field_map()
-        local fields = {}
+        local fields, holds = {}, {}
         for tok in (entry.keys .. "+"):gmatch("(.-)%+") do
+            local name, hold = tok:match("^(.+):(%d+)$")
+            tok = name or tok
             local axis, val = tok:match("^(.-)=(%d+)$")
             tok = axis or tok
             local f = (#tok == 1) and fm.bychar[tok] or fm.byname[tok]
@@ -1835,15 +1837,18 @@ function fgxdebug.startplugin()
                 f:set_value(tonumber(val))
             else
                 table.insert(fields, f)
+                holds[#fields] = tonumber(hold)
             end
         end
         -- A CHORD IS PRESSED IN ORDER, ADB_STAGGER frames apart, and released
         -- together -- the way a person holds Control and Open-Apple before Esc.
+        -- "1:120" is down for 120 frames whatever the others do.
         local release = frame_count + (#fields - 1) * ADB_STAGGER + ADB_HOLD
         for i, f in ipairs(fields) do
             table.insert(adb_held, { field = f,
                                      at_frame = frame_count + (i - 1) * ADB_STAGGER,
-                                     until_frame = release })
+                                     until_frame = holds[i] and frame_count + (i - 1) * ADB_STAGGER + holds[i]
+                                         or release })
         end
         emu.print_info(string.format("fgxdebug: adb press %q @ frame %d",
                                      entry.keys, frame_count))

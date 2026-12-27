@@ -294,8 +294,8 @@ int want;
  *
  * THE COUNT OUTRANKS AN INTERRUPTION, as upstream's setjmp arm has it: `if
  * (uio->uio_resid == count) return; else u.u_error = 0'.  The count goes back
- * through *cntp on every path and dev_rw prefers it to the errno, so a
- * transfer that moved bytes and was then interrupted reports the bytes.
+ * through *cntp on every path and dev_rw prefers it to EINTR and EWOULDBLOCK,
+ * so a transfer that moved bytes and was then interrupted reports the bytes.
  */
 int
 rwuio(pid, fd, uio, cntp)

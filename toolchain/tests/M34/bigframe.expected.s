@@ -168,13 +168,7 @@ main_stkok        TCS
                 STZ     _fcc_fp+2
                 PLA
                 STA     [_fcc_fp]
-                LDA     #0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                REP     #$20
-                MX      %00
+                LDA     args_argv+2
                 PHA
                 TSC
                 CLC
@@ -183,7 +177,7 @@ main_stkok        TCS
                 STZ     _fcc_fp+2
                 PLA
                 STA     [_fcc_fp]
-                LDA     #args_argv
+                LDA     args_argv
                 PHA
                 TSC
                 CLC

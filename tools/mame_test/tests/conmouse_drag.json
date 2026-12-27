@@ -1,0 +1,65 @@
+{
+ "name": "conmouse_drag",
+ "description": "conmouse, dragging: from the middle of one row to the middle of the next, whose blanks at the end are left out; pasted, each line runs as it comes, and the sums show that both did.  Not a gate test.",
+ "timeout_s": 90,
+ "command": "mousespeed 2; clear; echo 'aaa expr 40 + 1'; echo 'expr 50 + 2 bbb'",
+ "exit_on_prompt": false,
+ "console_cols": 160,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "adb_keys": [
+  [
+   500,
+   "Mouse X=18+Mouse Y=4"
+  ],
+  [
+   540,
+   "Mouse Button 0=1"
+  ],
+  [
+   580,
+   "Mouse X=41+Mouse Y=12"
+  ],
+  [
+   640,
+   "Mouse Button 0=0"
+  ],
+  [
+   720,
+   "Option=1"
+  ],
+  [
+   760,
+   "Mouse Button 0"
+  ],
+  [
+   800,
+   "Option=0"
+  ],
+  [
+   960,
+   "Return"
+  ]
+ ],
+ "png_snaps": {
+  "dragged": 630,
+  "pasted": 920
+ },
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "not found"
+  ],
+  "screen_contains": [
+   "41",
+   "52"
+  ]
+ }
+}

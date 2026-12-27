@@ -469,6 +469,7 @@ Con_HideCursor  MX      %00
                 PHX
                 PHY
                 REP     #$30
+                JSR     Con_Unmark              ; what the mouse has marked goes too
                 BIT    |_conPrimary             ; a primary display's cursor
                 BPL     @hc_shr                 ;   moves at the next show; it
                 LDA    |CON_VT_STATE+VT_CURSOR_VISIBLE  ; comes down here only

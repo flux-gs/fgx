@@ -1199,7 +1199,7 @@ list(file, stp)
 	else
 		sprintf(ftime, "%-12.12s", cp + 4);
 
-#ifdef pdp11
+#if defined(pdp11) || defined(__FGX__)	/* ino_t is 16 bits */
 	printf("%5u %4ld %s %2d %s%s%s %s %s%s%s\n",
 #else
 	printf("%5lu %4ld %s %2d %s%s%s %s %s%s%s\n",

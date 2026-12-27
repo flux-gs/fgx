@@ -190,6 +190,10 @@ right answer, the harness format is:
 }
 ```
 
+In `screen_contains`, a list in place of a string is met by any one of its
+strings: `["halted after 29", "halted after 3"]` for a time that may be 29 ticks
+or 30.
+
 Optional `"requires": {"env": [...], "tcp": "host:port", "reason": "..."}`
 declares a rig the test needs; unmet, it is reported as **skipped** and named
 individually, never counted as a pass.

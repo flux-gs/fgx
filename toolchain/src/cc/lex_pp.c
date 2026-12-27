@@ -2737,12 +2737,78 @@ lex_normalize_paren_postfix(void)
         TokKind nk = g_toks[after].kind;
 
         /* ( * E ) . m   ->   E -> m           K&R A.7.3.3, and ONLY this. */
+        /* `( * E ++ ) . m' too, whose E ++ lex_group_postinc sees to. */
+        int e = close;
+        while (e > i && g_toks[e - 1].kind == TOK_SKIP) e--;
+        if (e > i + 3 && (g_toks[e - 1].kind == TOK_PLUSPLUS ||
+                          g_toks[e - 1].kind == TOK_MINUSMINUS))
+            e--;
+        else
+            e = close;
         if (g_toks[i + 1].kind == TOK_STAR && nk == TOK_DOT &&
-            lex_is_postfix_run(i + 2, close)) {
+            lex_is_postfix_run(i + 2, e)) {
             g_toks[i].kind     = TOK_SKIP;
             g_toks[i + 1].kind = TOK_SKIP;
             g_toks[close].kind = TOK_SKIP;
             g_toks[after].kind = TOK_ARROW;
+        }
+    }
+}
+
+/* E ++ -> m   and   E ++ [ i ]   ->   ( E ++ ) -> m   and   ( E ++ ) [ i ]
+ *
+ * K&R A.7.3: "The operators in postfix expressions group left to right", and
+ * `postfix-expression ++' is a postfix-expression, so the two are the same
+ * expression.  The parser reads the second everywhere an operand is and the
+ * first nowhere.  Runs once the dead slots are out: E is found from its end, over
+ * names, members, subscripts and calls.  A `(' after a `)' may be a cast's operand
+ * or a call through an expression, and nothing is done about either. */
+static void lex_insert_toks(int at, const Tok *t, int n);
+
+static void
+lex_group_postinc(void)
+{
+    int i;
+
+    for (i = 1; i + 1 < g_n_toks; i++) {
+        TokKind k = g_toks[i].kind, nk = g_toks[i + 1].kind;
+        int j = i - 1, start = -1;
+
+        if ((k != TOK_PLUSPLUS && k != TOK_MINUSMINUS) ||
+            (nk != TOK_ARROW && nk != TOK_LBRACKET))
+            continue;
+        while (j >= 0) {
+            k = g_toks[j].kind;
+            if (k == TOK_RBRACKET || k == TOK_RPAREN) {
+                TokKind open = k == TOK_RPAREN ? TOK_LPAREN : TOK_LBRACKET;
+                int d = 0;
+                for (; j >= 0; j--)
+                    if (g_toks[j].kind == k) d++;
+                    else if (g_toks[j].kind == open && --d == 0) break;
+                if (j > 0 && (k == TOK_RBRACKET || g_toks[j - 1].kind == TOK_IDENT ||
+                              g_toks[j - 1].kind == TOK_RBRACKET)) {
+                    j--;                /* a subscript, or a call */
+                    continue;
+                }
+                if (j >= 0 && (j == 0 || g_toks[j - 1].kind != TOK_RPAREN))
+                    start = j;
+            } else if (k == TOK_IDENT) {
+                if (j > 0 && (g_toks[j - 1].kind == TOK_DOT ||
+                              g_toks[j - 1].kind == TOK_ARROW)) {
+                    j -= 2;             /* a member of what is before it */
+                    continue;
+                }
+                start = j;
+            }
+            break;
+        }
+        if (start >= 0) {
+            Tok open = g_toks[start], close = g_toks[i];
+            open.kind = TOK_LPAREN;
+            close.kind = TOK_RPAREN;
+            lex_insert_toks(i + 1, &close, 1);
+            lex_insert_toks(start, &open, 1);
+            i += 2;
         }
     }
 }
@@ -2867,6 +2933,7 @@ lex_tokenize_all(void)
     lex_normalize_paren_postfix();
     lex_drop_pointer_qualifiers();
     lex_drop_skips();
+    lex_group_postinc();
     g_tok_idx = 0;
 }
 

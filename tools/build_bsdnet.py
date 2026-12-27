@@ -30,6 +30,8 @@ import re
 import subprocess
 import sys
 
+import order_code
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = ("0", "1", "2", "3")
 LAST = CODE[-1]
@@ -481,8 +483,8 @@ mod_init        MX      %00
             if os.path.basename(a) == "net_asm.s":
                 s += f"                PUT     {rel(os.path.join(ROOT, 'src/modules/common/kc_sys.s'), workdir)}\n"
             s += f"                PUT     {rel(a, workdir)}\n"
-        for t in tus[m]:
-            s += f"                PUT     ../{os.path.basename(t)}.s\n"
+        order_code.write(NAME[m], os.path.join(objdir, f"{NAME[m]}_c.s"), [t + ".s" for t in tus[m]])
+        s += f"                PUT     ../{NAME[m]}_c.s\n"
         s += "bn_end          EQU     *\n"
         write_module(workdir, m, s)
         subprocess.check_call([sys.executable, os.path.join(ROOT, "tools/check_mx.py"),

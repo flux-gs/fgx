@@ -1,0 +1,67 @@
+MKNOD(2)            UNIX Programmer's Manual             MKNOD(2)
+
+
+
+NAME
+     mknod - make a special file
+
+SYNOPSIS
+     mknod(path, mode, dev)
+     char *path;
+     int mode, dev;
+
+DESCRIPTION
+     Mknod creates a new file whose name is path.  The mode of the
+     new file (including special file bits) is initialized from
+     mode.  (The protection part of the mode is modified by the
+     process's mode mask (see umask(2))).  Dev is kept in the inode
+     and is used to specify which device the special file refers to.
+
+     Mode indicates a character special file with S_IFCHR and a
+     block special file with S_IFBLK, of <sys/stat.h>.
+
+     Mknod may be invoked only by the super-user.
+
+RETURN VALUE
+     Upon successful completion a value of 0 is returned.  Other-
+     wise, a value of -1 is returned and errno is set to indicate
+     the error.
+
+ERRORS
+     Mknod will fail and nothing will be made if:
+
+     [EPERM]        The process's effective user ID is not
+                    super-user.
+
+     [EEXIST]       The named file exists.
+
+     [EINVAL]       Mode is of another type than the two above.
+
+     [ENOTDIR]      A component of the path prefix is not a
+                    directory.
+
+     [ENAMETOOLONG] The path name is too long.
+
+     [ENOENT]       A component of the path prefix does not
+                    exist.
+
+     [ELOOP]        Too many symbolic links were encountered in
+                    translating the pathname.
+
+     [EROFS]        The named file resides on a read-only file
+                    system.
+
+     [EIO]          An I/O error occurred while making the direc-
+                    tory entry or allocating the inode.
+
+     [ENOSPC]       There is no space left on the file system, or
+                    no free inode.
+
+SEE ALSO
+     chmod(2), stat(2), umask(2), mknod(8)
+
+BUGS
+     FGX: with S_IFDIR it makes a directory, as mkdir(2) does.
+     2.11BSD makes one without its . and .. entries.  A regular file
+     and the S_IFMT of badsect(8), which 2.11BSD makes too, are
+     EINVAL; so they are in 4.3BSD-Reno, but for the last.

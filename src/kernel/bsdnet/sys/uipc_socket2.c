@@ -231,9 +231,12 @@ socantrcvmore(so)
 
 /*
  * Queue a process for a select on a socket buffer.
+ * FGX: rd is 1 for one that would read.  While sb_sel holds its note a select does
+ * not ask again, so what makes a socket readable has to end in sorwakeup.
  */
-sbselqueue(sb)
+sbselqueue(sb, rd)
 	register struct sockbuf *sb;
+	int rd;
 {
 	register struct proc *p;
 	extern int selwait;
@@ -241,7 +244,7 @@ sbselqueue(sb)
 	if ((p = sb->sb_sel) && SELWAITING(p))	/* FGX: p_wchan is the kernel's */
 		sb->sb_flags |= SB_COLL;
 	else
-		sb->sb_sel = u.u_procp;
+		sb->sb_sel = (struct proc *)kc_selrecord(rd);	/* FGX: u.u_procp */
 }
 
 /*

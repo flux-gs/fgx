@@ -62,5 +62,7 @@ int *rdevp;
     if (i == 38) { *rdevp = 37; return ("ttyp6"); }
     if (i == 39) { *rdevp = 38; return ("ptyp7"); }
     if (i == 40) { *rdevp = 39; return ("ttyp7"); }
+    if (i == 41) { *rdevp = 40; return ("joy0"); }
+    if (i == 42) { *rdevp = 41; return ("joy1"); }
     return ((char *)0);
 }

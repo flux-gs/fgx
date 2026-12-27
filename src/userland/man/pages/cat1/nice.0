@@ -1,0 +1,41 @@
+NICE(1)                     General Commands Manual                     NICE(1)
+
+NAME
+     nice, nohup - run a command at low priority
+
+SYNOPSIS
+     nice [-number] command [arguments]
+     nohup command [arguments]
+
+DESCRIPTION
+     Nice executes command with low scheduling priority.  If the number
+     argument is present, the priority is incremented (higher numbers mean
+     lower priorities) by that amount up to a limit of 20.  The default number
+     is 10.  The super-user may run commands with priority higher than normal
+     by using a negative priority, e.g. "--10".
+
+     Nohup executes command immune to hangup and terminate signals, so it goes
+     on when the login it was started from is over.  The priority is
+     incremented by 5.  Nohup should be started with "&", which keeps it from
+     responding to interrupts and from taking what is typed.  Its output, if
+     that is a terminal, is added to nohup.out in the current directory.
+
+FILES
+     nohup.out   the output and the error messages of a command under nohup
+
+DIAGNOSTICS
+     Nice returns the exit status of the command.
+
+SEE ALSO
+     sh(1), tcsh(1), kill(1)
+
+BUGS
+     Nice and nohup are built into tcsh(1), with a slightly different syntax:
+     "nice +10" lowers the priority there and "nice -10" raises it, and its
+     nohup does not redirect the output.  A command under nohup is not stopped
+     by a plain kill(1); use kill -9.
+
+HISTORY
+     Both are 2.11BSD's.
+
+2.11BSD                          December 25, 2026                      NICE(1)

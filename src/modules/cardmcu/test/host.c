@@ -17,16 +17,22 @@
 #include <stdlib.h>
 #include <string.h>
 #include <crypto/cryptodev.h>
+#include <sys/joystick.h>
 
 #include "aes.h"
 #include "cardmcu.h"
 #include "monocypher.h"
 #include "monocypher-ed25519.h"
+#include "pad.h"
 #include "sha.h"
 #include "update.h"
+#include "usb.h"
 
 extern int	cm_ioctl(int, caddr_t);
 extern void	cm_attach(void);
+extern int	joy_open(int), joy_close(int), joy_read(int, caddr_t);
+extern int	joy_ioctl(int, int, caddr_t);
+extern u_char	jo_st[18];
 extern u_char	cm_buf[];
 extern u_int	cm_crc;
 
@@ -41,7 +47,7 @@ static struct cardmcu mcu;
 static long	now;
 static int	there = 1, old, deaf;
 static int	extra;			/* bytes too many in a good answer */
-static int	spoil;			/* one answer in so many */
+static int	spoil;			/* one answer in so many, and never 8 running */
 static int	requests, spoiled, stray;
 static int	stopat;			/* gone after so many requests ... */
 static long	backat;			/*   until then */
@@ -95,6 +101,7 @@ cm_stat(void)
 void
 cm_cmd(int v)
 {
+	static int running;
 	u_char *ans;
 	long when;
 	int i, n;
@@ -128,7 +135,9 @@ cm_cmd(int v)
 		ans[n - 2] = c, ans[n - 1] = c >> 8;
 	}
 	when = now + 1 + rnd() % 15;
-	if (spoil && rnd() % spoil == 0) {
+	if (!spoil || rnd() % spoil != 0 || ++running == 8)
+		running = 0;
+	else {
 		spoiled++;
 		switch (rnd() % 4) {
 		case 0:	when = 0; break;
@@ -160,6 +169,16 @@ cm_in(void)
 	cm_crc = cardmcu_check(cm_crc, cm_buf, n);
 	boxn = 0;
 	return n;
+}
+
+int
+cm_getc(void)
+{
+	int c = boxn ? box[0] : 0;
+
+	if (boxn)
+		memmove(box, box + 1, --boxn);
+	return c;
 }
 
 void	cm_copy(caddr_t to, caddr_t from, u_int n) { if (n) memcpy(to, from, n); }
@@ -547,8 +566,17 @@ test_card(void)
 	c.co_op = CO_ABOUT;
 	c.co_ans = (caddr_t)a;
 	c.co_max = sizeof a;
-	uid = 100;
-	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EPERM);
+	uid = 100;				/* no program of the card's for them */
+	was = requests;
+	for (c.co_op = 0; c.co_op < 0x100; c.co_op++)
+		if (c.co_op != CO_ABOUT && (c.co_op & ~0x1F) != CO_WORLD)
+			CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EPERM);
+	CHECK(requests == was);
+	c.co_op = CO_STEP;			/* asked, but this one has no world */
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EINVAL && requests == was + 1);
+	c.co_op = CO_ABOUT;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0);
+	c.co_max = sizeof a;
 	uid = 0;
 	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && c.co_max > 3 && a[0] == 2 &&
 	    a[1] == 0x1f);
@@ -573,9 +601,9 @@ test_card(void)
 	c.co_max = 0;
 	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && c.co_max == 0 && up.waiting);
 	was = requests;				/* unanswered, it goes once */
-	spoil = 1;
+	deaf = 1;
 	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == ENXIO && requests == was + 1);
-	spoil = 0;
+	deaf = 0;
 	up.waiting = 0;				/* a new program on trial, at boot */
 	up.now.kind = 1;
 	up.now.state = UPDATE_TRIAL;
@@ -591,6 +619,216 @@ test_card(void)
 	c.co_len = 0;
 	c.co_max = sizeof a;
 	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0);
+}
+
+/* An MP3's pieces, as the card takes them: one with the number of the last is the same. */
+static u_char	song[40000], heard[40000];
+static u_int	nheard;
+static int	lastnum;
+
+static int
+mp3(int op, const uint8_t *p, size_t n, uint8_t *o, size_t max, size_t *len)
+{
+	(void)max;
+	if (op != CO_MP3MORE || n < 1 || p[0] == 255)
+		return CARDMCU_EARGS;
+	if (p[0] != lastnum && nheard + n - 1 <= sizeof heard) {
+		memcpy(heard + nheard, p + 1, n - 1);
+		nheard += n - 1;
+		lastnum = p[0];
+	}
+	memset(o, 0, 8);
+	o[0] = p[0];
+	*len = 8;
+	return CARDMCU_OK;
+}
+
+static void
+test_later(void)
+{
+	static u_char q[2000], a[64];
+	struct card_op c;
+	u_int at, n, i;
+	int num = 0, was, prev = -1, r;
+
+	memset(&c, 0, sizeof c);
+	c.co_arg = (caddr_t)q, c.co_ans = (caddr_t)a;
+	for (i = 0; i < sizeof song; i++)
+		song[i] = rnd();
+	mcu.mp3 = mp3;
+	nheard = 0, lastnum = -1;
+	for (at = 0; at < sizeof song; at += n) {
+		n = rnd() % 1800;
+		if (n > sizeof song - at)
+			n = sizeof song - at;
+		q[0] = num = (num + 1) % 250;
+		memcpy(q + 1, song + at, n);
+		c.co_op = CO_MP3MORE | CO_LATER, c.co_len = n + 1, c.co_max = sizeof a;
+		r = cm_ioctl(CIOCCARD, (caddr_t)&c);
+		memset(q, 0xee, sizeof q);	/* it is theirs again, whatever becomes of it */
+		CHECK(r == 0);
+		CHECK(prev < 0 ? c.co_max == 0 : c.co_max == 8 && a[0] == prev);
+		prev = num;
+		if (rnd() % 3 == 0) {		/* somebody else in between */
+			struct sha s;
+
+			sha_init(&s, 2), sha_update(&s, msg, 500), sha_final(&s, wtag);
+			CHECK(hash(CRYPTO_SHA2_256, COP_F_FIRST | COP_F_LAST, msg, 500) == 0 &&
+			    !memcmp(tag, wtag, 32));
+		}
+	}
+	q[0] = 251;				/* and one that is waited for */
+	c.co_op = CO_MP3MORE, c.co_len = 1, c.co_max = sizeof a;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && a[0] == 251);
+	CHECK(nheard == sizeof song && !memcmp(heard, song, sizeof song));
+
+	q[0] = 255;				/* what is wrong with it is told the next time */
+	c.co_op = CO_MP3MORE | CO_LATER, c.co_max = sizeof a;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && c.co_max == 0);
+	q[0] = 1, c.co_max = sizeof a, was = requests;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EINVAL && (spoil || requests == was));
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && c.co_max == 0);
+	c.co_op = CO_ABOUT | CO_LATER;		/* not for this one */
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EINVAL);
+	if (spoil == 0) {
+		deaf = 1;
+		c.co_op = CO_MP3MORE | CO_LATER, c.co_max = sizeof a;
+		CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && c.co_max == 8);
+		c.co_max = sizeof a;
+		CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == ENXIO);
+		deaf = 0;
+	}
+	c.co_op = CO_ABOUT, c.co_len = 0, c.co_max = sizeof a;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0);
+	mcu.mp3 = NULL;
+}
+
+/* ---- the game controllers ---- */
+
+/* mouse.mod's part, mouse.s: the last event of each kind and what went down. */
+static struct { u_char ev[2][8], pressed[2]; } kept[2];
+static int	nomouse;
+
+int	jo_find(void) { return !nomouse; }
+
+void
+jo_look(int unit)
+{
+	memcpy(jo_st, &kept[unit], 18);
+	memset(kept[unit].pressed, 0, 2);
+}
+
+int
+jo_uiomove(caddr_t from, int n, caddr_t to)
+{
+	memcpy(to, from, n);
+	return 0;
+}
+
+/* So long goes by, in ms, and what the far end has to say of it is taken in. */
+static uint32_t	ms = 1000;
+
+static void
+pass(int len)
+{
+	u_char e[8];
+	int k;
+
+	for (; len > 0; len -= 5) {
+		ms += 5;
+		if ((e[0] = usb_event(e + 1, ms)) < PAD_EV_STICKS)
+			continue;
+		k = e[1] & 1;
+		if (e[0] == PAD_EV_STICKS) {
+			kept[k].pressed[0] |= e[2] & ~kept[k].ev[0][2];
+			kept[k].pressed[1] |= e[3] & ~kept[k].ev[0][3];
+		}
+		memcpy(kept[k].ev[e[0] - PAD_EV_STICKS], e, 8);
+	}
+}
+
+static int	nothing(void) { return 0; }
+
+static void
+test_joy(void)
+{
+	u_char r[64] = { 1, 128, 128, 128, 128 };
+	u_char out[PAD_OUT];
+	struct joystick j;
+	struct joypad p;
+	struct joyfeel f;
+	int n;
+
+	r[8] = 8, r[33] = 0x80, r[53] = 0x25;
+	memset(kept, 0, sizeof kept);
+	usb_init(nothing);
+	mcu.usb = usb_request;
+	nomouse = 1;
+	CHECK(joy_open(0) == ENXIO);
+	nomouse = 0;
+	CHECK(joy_open(0) == 0 && joy_open(0) == EBUSY && joy_open(1) == 0);
+	CHECK(joy_ioctl(0, JOY_GETPAD, (caddr_t)&p) == 0 && p.jp_flags == 0);
+	CHECK(joy_read(0, (caddr_t)&j) == 0 && j.x == 0x8000 && j.y == 0x8000);
+	memset(&f, 0, sizeof f);
+	CHECK(joy_ioctl(0, JOY_FEEL, (caddr_t)&f) == ENXIO);
+
+	CHECK(pad_plug(2, 0x0446) == 0);
+	while (pad_output(2, out, ms))
+		;
+	usb_report(2, r, 64);
+	pass(200);
+	CHECK(joy_ioctl(0, JOY_GETPAD, (caddr_t)&p) == 0 && p.jp_flags == (JPF_THERE | JPF_FULL) &&
+	    p.jp_buttons == 0 && p.jp_lx == 0 && p.jp_ry == 0 && p.jp_battery == 5 && p.jp_tx == -1);
+	CHECK(joy_ioctl(1, JOY_GETPAD, (caddr_t)&p) == 0 && p.jp_flags == 0);
+	r[1] = 0, r[2] = 255, r[3] = 255, r[4] = 0, r[5] = 9, r[6] = 250;
+	r[8] = 0x20 | 5, r[9] = 0x81, r[10] = 5;	/* down and left, cross, L1, R3, PS, mute */
+	r[33] = 1, r[34] = 0x7f, r[35] = 0x77, r[36] = 0x43;	/* 1919, 1079 */
+	usb_report(2, r, 64);
+	pass(40);
+	CHECK(joy_ioctl(0, JOY_GETPAD, (caddr_t)&p) == 0);
+	n = JP_DOWN | JP_LEFT | JP_CROSS | JP_L1 | JP_R3;
+	CHECK(p.jp_buttons == n && p.jp_pressed == n);
+	CHECK(p.jp_flags == (JPF_THERE | JPF_FULL | JPF_PS | JPF_MUTE));
+	CHECK(p.jp_lx == -127 && p.jp_ly == 127 && p.jp_rx == 127 && p.jp_ry == -127);
+	CHECK(p.jp_l2 == 9 && p.jp_r2 == 250 && p.jp_tx == 1919 && p.jp_ty == 1079);
+	CHECK(joy_ioctl(0, JOY_GETPAD, (caddr_t)&p) == 0 && p.jp_buttons == n && p.jp_pressed == 0);
+	CHECK(joy_read(0, (caddr_t)&j) == 0 && j.x == 1 && j.y == 255 && j.b1 == 1 && j.b2 == 0);
+
+	f.jf_what = JF_RUMBLE | JF_LIGHT | JF_PLAYER | JF_RIGHT | JF_MUTE;
+	f.jf_strong = 200, f.jf_weak = 100, f.jf_ticks = 30;
+	f.jf_red = 1, f.jf_green = 2, f.jf_blue = 3, f.jf_player = 0x15, f.jf_mute = 1;
+	f.jf_right[0] = JT_SNAP, f.jf_right[1] = 3, f.jf_right[2] = 6, f.jf_right[3] = 8;
+	CHECK(joy_ioctl(0, JOY_FEEL, (caddr_t)&f) == 0);
+	CHECK(pad_output(2, out, ms) && out[4] == 200 && out[3] == 100 && out[44] == 0x15 &&
+	    out[45] == 1 && out[46] == 2 && out[47] == 3 && out[9] == 1 && out[11] == 0x25 &&
+	    out[12] == 0x48 && out[14] == 7 && !(out[1] & 8));
+	CHECK(!pad_output(2, out, ms + 400));
+	CHECK(pad_output(2, out, ms + 501) && out[4] == 0 && out[3] == 0);
+	f.jf_right[2] = 3;
+	CHECK(joy_ioctl(0, JOY_FEEL, (caddr_t)&f) == EINVAL && !pad_output(2, out, ms));
+
+	n = 0;
+	CHECK(joy_ioctl(0, JOY_SETTIMEOUT, (caddr_t)&n) == EINVAL);
+	n = 10001;
+	CHECK(joy_ioctl(0, JOY_SETTIMEOUT, (caddr_t)&n) == EINVAL);
+	n = 10000;
+	CHECK(joy_ioctl(0, JOY_SETTIMEOUT, (caddr_t)&n) == 0);
+	CHECK(joy_ioctl(0, JOY_GETTIMEOUT, (caddr_t)&n) == 0 && n == 10000);
+	CHECK(joy_ioctl(0, 0x4a20, (caddr_t)&n) == ENOTTY);
+
+	CHECK(joy_close(0) == 0 && pad_output(2, out, ms) && out[11] == 5 && out[22] == 5 &&
+	    out[47] == 64 && out[44] == 4);
+	CHECK(joy_open(0) == 0 && joy_close(0) == 0 && !pad_output(2, out, ms));	/* it said nothing */
+	CHECK(joy_open(0) == 0);
+	f.jf_what = JF_LIGHT;
+	CHECK(joy_ioctl(0, JOY_FEEL, (caddr_t)&f) == 0);
+	there = 0, signaled = 1;		/* a close ends, and is not interrupted */
+	CHECK(joy_close(0) == 0 && joy_open(0) == 0);
+	there = 1, signaled = 0;
+	usb_gone(2);
+	pass(300);
+	CHECK(joy_ioctl(0, JOY_GETPAD, (caddr_t)&p) == 0 && p.jp_flags == 0 && p.jp_buttons == 0);
+	CHECK(joy_close(0) == 0 && joy_close(1) == 0);
 }
 
 int
@@ -618,6 +856,8 @@ main(void)
 		test_crypt();
 		test_hash();
 		test_key();
+		test_later();
+		test_joy();
 	}
 	CHECK(stray == 0);			/* CM_QUIET is long enough */
 	printf("%s: %d checks, %d requests, %d answers spoiled, %d too late\n",

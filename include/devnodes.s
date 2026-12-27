@@ -46,3 +46,5 @@ DEVNODE_PTYP6        EQU     36
 DEVNODE_TTYP6        EQU     37
 DEVNODE_PTYP7        EQU     38
 DEVNODE_TTYP7        EQU     39
+DEVNODE_JOY0         EQU     40
+DEVNODE_JOY1         EQU     41

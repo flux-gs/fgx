@@ -1,0 +1,56 @@
+{
+ "name": "a2fconwarm",
+ "description": "A RESTART DOES NOT RESET THE CARD, so its registers are as the last session left them, the scroll origin too, which a2fcon has to set.  The screen is scrolled, the machine restarts, and in the second boot the mouse marks everything and lets it go: marked_check.py wants the picture unchanged.  With the old origin the rows from before the first scroll are out of place, and marking puts them right.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 110,
+ "command": "cat /etc/ttys; /sbin/reboot",
+ "exit_on_prompt": false,
+ "console_cols": 160,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "adb_keys": [
+  [
+   5200,
+   "Mouse Button 0=1"
+  ],
+  [
+   5240,
+   "Mouse X=60+Mouse Y=60"
+  ],
+  [
+   5480,
+   "Mouse Button 0=0"
+  ],
+  [
+   5580,
+   "Mouse Button 0"
+  ]
+ ],
+ "png_snaps": {
+  "before": 5180,
+  "marked": 5460,
+  "after": 5980
+ },
+ "memory_regions": [
+  {
+   "name": "klog",
+   "ptr_addr_hex": "CFG_DP_KKERN+B0",
+   "len": 4096
+  }
+ ],
+ "expect": {
+  "klog_contains": [
+   "a2fcon: 160x45 at $C0B0"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "check_script": "marked_check.py"
+ }
+}

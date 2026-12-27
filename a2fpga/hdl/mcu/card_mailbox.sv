@@ -19,6 +19,9 @@
 // sum of the ten to 0.  Type 0 says the far end is there and is not queued.
 // What a payload holds is not looked at.
 //
+// Between frames too there may be sound for card_sound: $C3 and 256 bytes.  The
+// same byte, $C3, goes the other way between requests to ask for as much.
+//
 // A frame that has begun is always followed to its end, in both directions,
 // so that what comes after it is not taken for part of it.  A request dropped
 // while it goes out is finished with a wrong CRC, for the far end to throw
@@ -44,6 +47,13 @@ module card_mailbox #(
     output logic [7:0]  data_o,
     output logic        rd_en_o,
 
+    output logic [7:0]  sound_data_o,
+    output logic        sound_valid_o,
+    output logic        sound_start_o,
+    output logic        sound_end_o,        // with the last byte
+    input  logic        sound_want_i,
+    output logic        sound_asked_o,
+
     output logic        uart_tx_o,
     input  logic        uart_rx_i
 );
@@ -54,6 +64,7 @@ module card_mailbox #(
 
     localparam logic [7:0]  FRAME_MARK = 8'hA5;
     localparam logic [7:0]  EVENT_MARK = 8'h5A;
+    localparam logic [7:0]  SOUND_MARK = 8'hC3;
     localparam logic [11:0] BUFFER     = 12'd2048;
 
     // Both timers count up from here to the top bit.
@@ -194,7 +205,8 @@ module card_mailbox #(
     // request can be written while a dropped one is finished.
 
     typedef enum logic [2:0] {
-        TX_IDLE, TX_MARK, TX_LEN_LO, TX_LEN_HI, TX_DATA, TX_CRC_LO, TX_CRC_HI
+        TX_IDLE, TX_MARK, TX_LEN_LO, TX_LEN_HI, TX_DATA, TX_CRC_LO, TX_CRC_HI,
+        TX_WANT
     } tx_state_t;
     tx_state_t   tx_state_r;
     logic [11:0] tx_len_r;
@@ -212,9 +224,11 @@ module card_mailbox #(
             TX_DATA:   tx_data_w = request_q_r;
             TX_CRC_LO: tx_data_w = {tx_crc_r[7:1], tx_crc_r[0] ^ tx_spoil_r};
             TX_CRC_HI: tx_data_w = {tx_crc_r[15:9], tx_crc_r[8] ^ tx_spoil_r};
+            TX_WANT:   tx_data_w = SOUND_MARK;
             default:   tx_data_w = FRAME_MARK;
         endcase
     end
+    assign sound_asked_o = (tx_state_r == TX_WANT) && tx_ready_w;
 
     // ------------------------------------------------------------------
     // Receiving.  RX_QUIET follows a length that cannot be, or a byte with no
@@ -237,6 +251,15 @@ module card_mailbox #(
     logic [1:0]  rx_quiet_r;                // units of 2^9 clocks since a byte
     logic [GAP_BITS:0] rx_gap_r;            // ticks since a byte
 
+    // Sound is taken in RX_HUNT: this many of its bytes less one are to come.
+    logic       sound_r;
+    logic [7:0] sound_left_r;
+    assign sound_data_o  = rx_data_w;
+    assign sound_valid_o = rx_valid_w && sound_r;
+    assign sound_end_o   = sound_valid_o && (sound_left_r == 8'd0);
+    assign sound_start_o = rx_valid_w && !sound_r && (rx_state_r == RX_HUNT) &&
+        (rx_data_w == SOUND_MARK);
+
     wire [11:0] rx_length_w = {rx_data_w[3:0], rx_len_r[7:0]};
     wire rx_length_bad_w = (rx_data_w[7:4] != 4'd0) ||
         (rx_length_w > BUFFER) || (rx_length_w == 12'd0);
@@ -255,7 +278,8 @@ module card_mailbox #(
 
     // An answer can begin only when all of the request has gone.  One that
     // comes sooner is for a request that was dropped.
-    wire waiting_w = busy_r && !tx_wait_r && (tx_state_r == TX_IDLE);
+    wire waiting_w = busy_r && !tx_wait_r &&
+        ((tx_state_r == TX_IDLE) || (tx_state_r == TX_WANT));
     wire send_w = command_w && a2bus_if.data[0] && !a2bus_if.data[1] &&
         !busy_r && (request_count_r != 12'd0);
     wire drop_w = !system_reset_n_i || (command_w && a2bus_if.data[1]);
@@ -290,6 +314,8 @@ module card_mailbox #(
             rx_sum_r        <= 8'd0;
             rx_quiet_r      <= 2'd0;
             rx_gap_r        <= '0;
+            sound_r         <= 1'b0;
+            sound_left_r    <= 8'd0;
             tick_r          <= '0;
             quiet_pulse_r   <= 1'b0;
             tick_pulse_r    <= 1'b0;
@@ -323,6 +349,8 @@ module card_mailbox #(
                     tx_wait_r  <= 1'b0;
                     tx_len_r   <= request_count_r;
                     tx_state_r <= TX_MARK;
+                end else if (sound_want_i) begin
+                    tx_state_r <= TX_WANT;
                 end
             end else if (tx_end_w) begin
                 tx_state_r <= TX_CRC_LO;
@@ -363,14 +391,24 @@ module card_mailbox #(
             else if (rx_valid_w && rx_state_r == RX_DATA)
                 rx_count_r <= rx_count_r + 12'd1;
 
+            if (sound_start_o) begin
+                sound_r      <= 1'b1;
+                sound_left_r <= 8'd255;
+            end else if (sound_valid_o) begin
+                sound_left_r <= sound_left_r - 8'd1;
+                if (sound_end_o) sound_r <= 1'b0;
+            end else if (rx_error_w || rx_gap_r[GAP_BITS]) begin
+                sound_r <= 1'b0;
+            end
+
             if (rx_error_w) begin
-                if (rx_state_r != RX_HUNT) rx_state_r <= RX_QUIET;
+                if (rx_state_r != RX_HUNT || sound_r) rx_state_r <= RX_QUIET;
                 if (rx_wanted_r) begin
                     error_r <= 1'b1;
                     busy_r  <= 1'b0;
                 end
                 rx_wanted_r <= 1'b0;
-            end else if (rx_valid_w) begin
+            end else if (rx_valid_w && !sound_r) begin
                 case (rx_state_r)
                     RX_HUNT: begin
                         if (rx_data_w == FRAME_MARK) begin

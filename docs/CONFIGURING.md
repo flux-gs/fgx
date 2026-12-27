@@ -25,18 +25,21 @@ three.  Edit the line to choose the programs, or put a `#` in front of it.
 ## Logins and passwords
 
 The console (Option-1) is a root shell as soon as the machine has booted.  The
-other consoles (Option-2 and Option-3) and telnet ask for a login.  Three
+other consoles (Option-2 and Option-3) and telnet ask for a login.  Four
 accounts can log in, and **every password is `fgx`**:
 
 | Account | What it is |
 |---|---|
-| `root` | the super-user |
-| `fgx` | an ordinary user, in group `wheel`, so it can `su` to root |
-| `fgxz` | the same, with zsh as its shell where `fgx` has tcsh |
+| `root` | the super-user, with `sh` |
+| `fgx` | an ordinary user, in group `wheel`, so it can `su` to root; its shell is `fsh(1)`, after zsh |
+| `fgxt` | the same, with tcsh as its shell |
+| `fgxz` | the same, with zsh as its shell |
 
-Change them with `passwd(1)` -- as root, `passwd root`, `passwd fgx` and
-`passwd fgxz` -- before
-the machine is on a network you do not control, and before turning on telnet
+The shell is the last field of a line in `/etc/passwd`, which root can edit; it
+has to be one that `/etc/shells` names.
+
+Change them with `passwd(1)` -- as root, `passwd root`, `passwd fgx`, `passwd
+fgxt` and `passwd fgxz` -- before the machine is on a network you do not control, and before turning on telnet
 logins (see [Network services](#network-services)).
 
 ## The clock and the time zone
@@ -217,6 +220,10 @@ keep it, put this in `/etc/rc.local`:
 
 1 and 2 have no acceleration. See `mousespeed(1)`.
 
+A USB mouse on the A2FPGA card works beside the Apple mouse, and either copies and
+pastes text on the console: drag with the left button, and press the middle or the
+right one, or Option and the button, to paste. See `conmouse(4)`.
+
 ## Blanking the screen
 
 The screen goes black when nobody has typed or moved the mouse for ten minutes,
@@ -243,6 +250,28 @@ does not start, the card puts the old one back by itself, and `cardflash -b` doe
 so at any time. `cardflash -t` tries the whole way without writing anything to the
 FPGA. See `cardflash(8)`.
 
+## Game controllers
+
+A PlayStation 5 controller, a DualSense or a DualSense Edge, works on the A2FPGA card's
+USB port, straight or behind a hub. Plug it in at any time; there is nothing to set up.
+A second one is the second player's. `joytest` shows what it does and tries its motors,
+its lights and its triggers, and `tumble` can be played with it. The card's
+microcontroller must have version 0.23 of its program, which `cardflash` installs.
+See `joy(4)`, which also says how a program uses one.
+
+## The shows' disk
+
+`cairn`, `cardshow`, `drywell`, `genesis`, `moonmere`, `pinwheel`, `starfall`,
+`tinband` and `tumble` show what the A2FPGA card can do. Their pictures and music
+are on a disk of their own, `fgx-shows-<version>.fs`, which is downloaded where
+the system's is. A machine without the card has no use for it.
+
+Attach it as the machine's second disk, or write it on another partition of the
+card's SD card. FGX looks for it at every start and mounts it, read-only, on
+`/usr/fgx/lib/shows`; the boot says on which disk it was. The shows start much
+sooner from the SD card. See `shows(5)`, which also has the way to put the files
+in a directory of your own.
+
 ## Updating a machine over the network
 
 A machine on the network can take a newer image onto the disk it is running
@@ -257,6 +286,6 @@ and give one of the two commands it prints on FGX, as root:
     reimage 192.168.1.10 8000
 
 The first replaces the files that changed, keeps the configuration files you
-edited, and restarts the machine when the kernel, a module or a library was
-among them. The second writes the whole disk, settings included, which takes
+edited and the shows this machine has, and restarts the machine when the kernel, a
+module or a library was among them. The second writes the whole disk, settings included, which takes
 about a quarter of an hour. See `reimage(8)`.

@@ -99,6 +99,11 @@ struct mount {
 /* MNT_STEPSYNC is the other control bit a sync can carry: write ONE thing and
  * say whether anything was written.  vfs_syncstep() sets it for one call. */
 #define MNT_STEPSYNC    0x00010000L /* this sync writes one block and returns */
+/* 2.11BSD's sync() passes over a file system with fs_fmod clear (usr/sys/sys/
+ * ufs_subr.c).  This is that for the inodes: ufs_unlock sets it, since nothing
+ * changes one unlocked, and the stepped sync clears it when it has found
+ * nothing left to write.  The full sync looks whatever it says. */
+#define MNT_TOUCHED     0x00020000L /* an inode was in use since */
 #define MNT_MLOCK       0x00100000L /* locked so the subtree is stable */
 #define MNT_MWAIT       0x00200000L /* someone is waiting for the lock */
 #define MNT_MPBUSY      0x00400000L /* a scan of the mount point is running */

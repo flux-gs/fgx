@@ -1,0 +1,3 @@
+# drywell's translation units after drywell.c.
+src/userland/card/card.c
+src/userland/cardplay/tune.c

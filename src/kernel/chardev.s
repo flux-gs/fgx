@@ -1474,7 +1474,7 @@ _Chardev_InitBuiltins ENT
                 STA     _conStrPtr
                 JSR     Kern_LogStr
                 JMP     _Halt
-_cdAllocFailMsg ASC     'PANIC: cannot alloc chardev table',00
+_cdAllocFailMsg ASC     'PANIC: cannot alloc cdevs',00
 
 ;==============================================================================
 ; END chardev.s

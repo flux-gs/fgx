@@ -1718,7 +1718,7 @@ _AllocSchedTbl
                 MX      %00
                 PHP
                 REP     #$30
-                LDA     #{TASK_MAX_SLOTS*SE_SIZE}
+                LDA     #SELQ_OFF+SELQ_BYTES
                 LDX     #M_KERN
                 JSR     Kmalloc
                 BCS     @asc_ok
@@ -1733,13 +1733,13 @@ _AllocSchedTbl
                 STA     _schedTblPtr+2
                 REP     #$20
                 JSR     _SoftGlob_ValidatePtr   ; always-on: panic if not in heap
-                ; Zero the whole table.
+                ; Zero the whole table, and select's marks behind it.
                 LDY     #0
                 SEP     #$20
                 LDA     #0
 @asc_zL         STA     [_schedTblPtr],Y
                 INY
-                CPY     #{TASK_MAX_SLOTS*SE_SIZE}
+                CPY     #SELQ_OFF+SELQ_BYTES
                 BCC     @asc_zL
                 REP     #$20
                 STZ     _nTimerSleepers         ; no nanosleep timers pending yet

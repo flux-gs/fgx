@@ -109,6 +109,15 @@ int mkdir(char *path, int mode)
     return 0;
 }
 
+/* mknod(2): SYS_MKNOD=14.  The kernel tells the type from the mode. */
+int mknod(char *path, int mode, int dev)
+{
+    unsigned long lp = (unsigned long)path;
+    int r = (int)__syscall_db(14, (unsigned)(lp >> 16), (unsigned)lp, mode, dev);
+    if (__syscall_c() == 0) { errno = r; return -1; }
+    return 0;
+}
+
 /* rmdir(2) — remove an empty directory (SYS_RMDIR=94).  Mirrors mkdir: the
  * path is a far pointer, passed bank-then-offset via __syscall_db.  Kernel
  * enforces is-dir (ENOTDIR) and empty (ENOTEMPTY). */

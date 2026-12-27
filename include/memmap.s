@@ -1495,6 +1495,8 @@ _docOwner               DS   2                  ; pid of the task that claimed t
                                                 ; runs Sound_StopDoc when this task TERMINATES
                                                 ; (kill/exit) so audio stops on kill but keeps
                                                 ; playing when backgrounded/stopped.  Boot-zeroed.
+_scrHeldN               DS   2                  ; programs whose screen waits while another
+                                                ; console is shown (tty/screen.s).  Zero at boot.
 _screenOwner            DS   2                  ; pid that claimed the screen (SYS_SCREEN_CTL);
                                                 ; 0 = none.  _Exit_Core restores the console
                                                 ; (Con_RenderAll) when this task TERMINATES,
@@ -1503,9 +1505,6 @@ _screenOwner            DS   2                  ; pid that claimed the screen (S
 _gfxScanArmed           DS   2                  ; 3200-color scanline engine armed (0=no).
                                                 ; The generic IRQ handler declines when 0.
 _gfxScanInstalled       DS   2                  ; generic handler registered once (0=no).
-_gfxScanTop             DS   2                  ; vert-count offset of SHR line 0 (calibration).
-_gfxScanCount           DS   4                  ; DIAG: 32-bit _GfxScanHnd entry count (0=not wired,
-                                                ; ~100/frame=working, astronomically huge=ack storm).
 ; _docVecSave moved to the FAR kernel bank with the sound driver (2026-08-01).
 ; It was only ever touched by sound.s, so it travels with it and stays
 ; DBR-relative there -- no cross-bank access, nothing to patch.
