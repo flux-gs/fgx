@@ -1008,6 +1008,9 @@
    "name": "sigintr"
   },
   {
+   "name": "sigmask"
+  },
+  {
    "name": "forkpair"
   },
   {
@@ -2442,6 +2445,10 @@
   {
    "src": "bin/sigintr.bin",
    "dst": "disk_src/testbin/sigintr"
+  },
+  {
+   "src": "bin/sigmask.bin",
+   "dst": "disk_src/testbin/sigmask"
   },
   {
    "src": "bin/forkpair.bin",

@@ -1342,7 +1342,10 @@ _Sys_Select     MX      %00
                 BEQ     @sel_chksig             ; no timeout -> block forever
                 JSR     _Sel_Expired
                 BCS     @sel_timeout
-@sel_chksig     JSR     _Sel_SigPending
+                ; `error = tsleep(&selwait, PSOCK | PCATCH, timo)' asks CURSIG,
+                ; which takes p_sig less p_sigmask (sys/signalvar.h): a signal that
+                ; is blocked or ignored does not end a select.
+@sel_chksig     JSR     _Sig_PendingActionable
                 BCS     @sel_eintr
                 LDA     _selArgOff              ; block: save re-find state
                 PHA
@@ -1408,8 +1411,7 @@ _Sys_Select     MX      %00
 ;------------------------------------------------------------------------------
 ; select(2) argblk helpers.  _Sel_SetPtr points _libcTmp2 at the argblk in the
 ; caller bank; ReadArgblk loads nfds/present/masks; WriteArgblk stores the
-; result masks; Expired reports now>=deadline(@+16); SigPending reports a
-; pending signal (EINTR).  All MX %00.
+; result masks; Expired reports now>=deadline(@+16).  All MX %00.
 ;------------------------------------------------------------------------------
 _Sel_SetPtr     MX      %00
                 LDA     _selArgOff
@@ -1498,34 +1500,6 @@ _Sel_ArmTimo    MX      %00
                 STA     [_schedTblPtr],Y
                 LDA     #0
                 RTS
-_Sel_SigPending MX      %00                     ; C=1 iff a signal is pending (EINTR)
-                ; NO TTY-SIDE ARM, AND THERE MUST NOT BE ONE.  `ttyinput'
-                ; signals at arrival, so a pending `^C' is already in the
-                ; per-task mask below.  An arm that asked the caller's
-                ; controlling tty instead would give EINTR to any task whose
-                ; ctty had a `^C' waiting, including one outside that line's
-                ; foreground process group -- which upstream never interrupts.
-                LDA     _curTask
-                AND     #$00FF
-                BEQ     @ssp_no
-                DEC
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL                             ; (pid-1)*64
-                CLC
-                ADC     #FGX_TASK_TBL_OFF
-                TAX
-                LDA:    TCB_PendingSig,X
-                ORA:    TCB_PendingSig+2,X
-                BNE     @ssp_yes
-@ssp_no         CLC
-                RTS
-@ssp_yes        SEC
-                RTS
-
 ;------------------------------------------------------------------------------
 ; _Sel_Scan - one non-blocking pass over fd 0..min(nfds,NOFILE)-1: classify each
 ; requested fd but those with a mark (sched.s _Sel_Record), which have nothing
