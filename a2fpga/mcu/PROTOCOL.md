@@ -336,7 +336,7 @@ where everything is in the flash.
   offset is a multiple of 1,024, and the pieces come in order.  A piece that begins
   4 KB takes some 50 ms, for that much has to be erased.
 - **`UPSUM`** is `DIGEST` over what is in the flash: area 0 is STAGE, 1 is KEPT, 2 the
-  BL616's own program (256 KB).  At most 65,536 bytes at a time.
+  BL616's own program (512 KB; 256 before 0.26).  At most 65,536 bytes at a time.
 - **`UPGO`** answers and then begins.  Kind 0 is a rehearsal: the FPGA goes down, its
   program is read, into KEPT if there is nothing yet, and it comes up.  1 writes STAGE into the FPGA's flash, 2
   writes it over the BL616's own program, 3 writes KEPT back into the FPGA's flash.

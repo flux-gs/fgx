@@ -35,7 +35,7 @@ extern "C" {
 #endif
 #define UPDATE_AREA     (UPDATE_BLOCKS * 65536u)
 #define UPDATE_OWN      0x040000u
-#define UPDATE_OWNMAX   0x040000u
+#define UPDATE_OWNMAX   0x080000u
 #define UPDATE_STAGE    0x100000u
 #define UPDATE_RECORD   0x1f0000u
 #define UPDATE_KEEPER   0x1f1000u       /* says what is in KEPT */
