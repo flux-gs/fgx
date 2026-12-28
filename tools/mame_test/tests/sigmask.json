@@ -1,0 +1,28 @@
+{
+ "name": "sigmask",
+ "description": "A signal that was blocked when it came is let in by sigprocmask or sigsetmask, and nothing stays blocked behind it (SM1 to SM4); one that is blocked or ignored does not end a select(2), and one that is caught does (SM5 to SM7).  A mask that stayed left syslogd(8) with its alarm pending for good and select returning EINTR at once, for ever.",
+ "command": "/testbin/sigmask",
+ "timeout_s": 60,
+ "exit_on_prompt": {
+  "sentinel": "fgx#",
+  "count_delta": 1
+ },
+ "expect": {
+  "screen_contains": [
+   "SM1 hits=1 hups=0 mask=0 ok",
+   "SM2 hits=1 hups=0 mask=0 ok",
+   "SM3 hits=2 hups=2 mask=0 ok",
+   "SM4 hits=1 hups=1 mask=0 ok",
+   "SM5 hits=0 hups=0 mask=2000 ok",
+   "SM6 hits=0 hups=0 mask=0 ok",
+   "SM7 hits=1 hups=0 mask=0 ok",
+   "SMDONE"
+  ],
+  "screen_lacks": [
+   "FAIL",
+   "PANIC",
+   "BRK",
+   "halted"
+  ]
+ }
+}
