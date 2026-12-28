@@ -853,6 +853,10 @@ Mp3play's MP3s are decoded on the card by minimp3 (`a2fpga/mcu/minimp3`, CC0, li
 commit 0dd168c4, unchanged).  Its sample, `src/userland/mp3play/moonmere.mp3`, is
 moonmere(1)'s own music as `tools/mkmoonmere.py -w` writes it, encoded by lame.
 
+TLS is worked out on the card by Mbed TLS (`a2fpga/mcu/mbedtls`), release 3.6.5, the files that
+a client needs, under Apache-2.0.  Five of them have a look at the clock added in their
+loops, marked `FGX`; `SHA256SUMS` there has them all as they were released.
+
 ## The window system's letters (`src/userland/ws/art`)
 
 Made by `tools/mkwsart.py`: the interface's are Aileron (Sora Sagano; CC0), from

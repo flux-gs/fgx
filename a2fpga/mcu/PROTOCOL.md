@@ -4,7 +4,8 @@ Protocol 2.  Frames, events and the baud rate are in `core/cardlink.h`; this is
 what a frame carries.  `core/cardmcu.c` and `core/seal.c` do it.
 
 Every request has all it needs in it, keys included, and nothing is kept from one
-to the next.  So a request whose answer was lost, cut or damaged can be sent again
+to the next, but by the world of things, MP3, the radio and TLS, which say how theirs
+can be sent again.  So a request whose answer was lost, cut or damaged can be sent again
 as it was.  Work longer than one request is cut up, and each answer brings what the
 next piece needs.
 
@@ -65,7 +66,7 @@ has data.
   `$90` and on, which only the BL616 and MAME's model of it have; and 6, `$A0` and on,
   which the BL616 has from program 0.6 and MAME's model has too; and 7, `$B0` and on,
   from 0.8.  The second byte's bit 0: `$B8` and on, in the BL616's radio program; 1: `$BC`
-  and on, from 0.16.
+  and on, from 0.16; 2: `$B4` to `$B7`, from 0.27.
 - `$01`, the old `info`, is how a program finds out what it is talking to.  It is
   `seq, 1` and the answer `seq, 0, 2, name`, neither with a check; the 2 is the
   protocol.  The other ops under `$80` are protocol 1's, without checks, and will
@@ -194,6 +195,50 @@ and comes at once; the step is worked out while whoever asked shows that.
 each, 1/16 dot) and the angle; how many blows, the six hardest at most, and for each
 how hard (2, 1/16), x and y (2 each, dots) and the two bodies, from 1, 0 the ground;
 how many joints broke, and which.
+
+## TLS
+
+The second ability byte's bit 2: the client's end of one TLS session, 1.2 or 1.3, by
+Mbed TLS.  Whoever asks has the connection to the server, and carries bytes between it and
+the card, which has the keys, the handshake and the certificates.
+
+| Op | Data | Answer |
+|---|---|---|
+| `$B4` begin | id (4), the time (4, seconds since 1970), flags, the server's name | state |
+| `$B5` a root | id (4), number, last, a certificate (DER) or nothing | number, state |
+| `$B6` a turn | id (4), number, flags, how many bytes from the server (2), those, text for it | below |
+| `$B7` end | id (4) | |
+
+    a turn's answer: number, state, reason (2), what is wrong with the certificate (2),
+        how many of the server's bytes were taken (2), and of the text's (2),
+        how many bytes there are for the server (2), those, and then text from it
+
+- The id is 4 random bytes of the asker's own.  `$B4` again with the same id says how that
+  session is, and with another id that the card is busy.
+- The number is another one for each new root or turn.  A request with the number of the one
+  before it does nothing, and has the same answer.
+- What was not taken is to be sent again, in the next turn.
+- States: 0 it works, ask again; 1 it waits for the server; 2 it wants a root; 3 open, text
+  goes both ways; 4 the server has ended it; 5 it failed; 6 busy; 7 there is no such session.
+- **Text can come without anything from the server**: the card may hold more of it than
+  went into an answer.  It is all there when a turn has none and the state is not 0.
+- **A root:** in state 2 the text is the name, in DER, of who signed a certificate.  Every
+  root with that subject goes in a `$B5` of its own, the last with last 1.  If there is none,
+  one `$B5` with last 1 and no certificate.  It asks for the ones between too, which
+  nobody has as roots.
+- `$B4`'s flags: 1 any certificate will do.  A turn's: 1 the server has closed the
+  connection.
+- **State 4 is the only end that is one.**  A connection that breaks off is state 5 with
+  reason `$7280`.  Some servers do that after all they had to say, so whoever knows
+  its length need not wait for the end.
+- The reason is Mbed TLS's error, positive; for `$2700` what is wrong has a bit each: 0 too
+  old, 2 another name, 3 no root for it, 9 not valid yet, and Mbed TLS's others.
+- Its memory is that of the world of things.  There can be no `$A0` until it has ended (status
+  4), and `$B4` says busy until 10 s after the last request for a world, which is then gone.
+- It ends by itself when nobody has asked for it for 30 s.
+
+A handshake takes a second or so, a millisecond at a time, and other requests are answered
+meanwhile.
 
 ## MP3
 

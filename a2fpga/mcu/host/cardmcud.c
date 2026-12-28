@@ -40,6 +40,7 @@
 
 #include "cardlink.h"
 #include "cardmcu.h"
+#include "tls.h"
 
 /*
  * Longer than any gap inside a frame, however the USB driver hands it over;
@@ -80,6 +81,51 @@ os_random(void *ctx, uint8_t *buf, size_t n)
         }
         return 0;
 }
+
+/* ---- TLS ---- */
+
+static uint32_t
+micros(void)
+{
+        struct timespec t;
+
+        clock_gettime(CLOCK_MONOTONIC, &t);
+        return (uint32_t)((uint64_t)t.tv_sec * 1000000u + (uint64_t)t.tv_nsec / 1000u);
+}
+
+static uint32_t
+millis(void)
+{
+        struct timespec t;
+
+        clock_gettime(CLOCK_MONOTONIC, &t);
+        return (uint32_t)((uint64_t)t.tv_sec * 1000u + (uint64_t)t.tv_nsec / 1000000u);
+}
+
+static int
+tls_random(uint8_t *p, size_t n)
+{
+        return os_random(NULL, p, n);
+}
+
+/* The card lends what its world of things has, and there is none here.  Pointers are
+ * twice as long, so there is more of it. */
+static uint8_t *
+lend(size_t *n, int anyway)
+{
+        static uint64_t memory[16384];
+
+        (void)anyway;
+        *n = sizeof memory;
+        return (uint8_t *)memory;
+}
+
+static unsigned uses(void) { return 0; }
+static void back(void) { }
+
+static const struct tls_io tls_io = {
+        millis, micros, 1000, tls_random, lend, uses, back
+};
 
 static void
 die(const char *what)
@@ -270,6 +316,8 @@ usage:
             "Linux cardmcud 0.2",
 #endif
             os_random, NULL, MAX_ROUNDS);
+        tls_init(&tls_io);
+        mcu.tls = tls_request;
         cardlink_rx_init(&rx, 0);
 
         /* One Ctrl-C is polite; a second ends a PBKDF2 of any length. */
@@ -292,7 +340,7 @@ usage:
                 FD_ZERO(&in);
                 FD_SET(fd, &in);
                 tv.tv_sec = 0;
-                tv.tv_usec = 50000;
+                tv.tv_usec = tls_work() ? 0 : 50000;
                 n = select(fd + 1, &in, NULL, NULL, &tv);
                 if (n > 0) {
                         n = read(fd, buf, sizeof buf);
