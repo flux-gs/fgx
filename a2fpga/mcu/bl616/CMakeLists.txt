@@ -58,6 +58,11 @@ sdk_add_include_directories(${CHERRY}/common ${CHERRY}/core ${CHERRY}/class/hub
 target_sources(app PRIVATE ${CHERRY}/core/usbh_core.c ${CHERRY}/class/hub/usbh_hub.c
     ${CHERRY}/class/hid/usbh_hid.c ${CHERRY}/class/msc/usbh_msc.c ${CHERRY}/port/ehci/usb_hc_ehci.c
     ${BL_SDK_BASE}/drivers/lhal/src/bflb_usb_v2.c)
+# TLS: Mbed TLS, as core/tls_config.h has it.
+file(GLOB mbedtls ../mbedtls/library/*.c)
+target_sources(app PRIVATE ../core/tls.c co.c co.S ${mbedtls})
+set_source_files_properties(../core/tls.c ${mbedtls} PROPERTIES COMPILE_FLAGS
+    "-I${CMAKE_CURRENT_SOURCE_DIR}/../mbedtls/include -I${CMAKE_CURRENT_SOURCE_DIR}/../mbedtls/library -DMBEDTLS_CONFIG_FILE='\"tls_config.h\"' -w -Os")
 # The world of things: Chipmunk, as chipmunk/config.h has it.
 file(GLOB chipmunk ../chipmunk/*.c)
 target_sources(app PRIVATE ${chipmunk})

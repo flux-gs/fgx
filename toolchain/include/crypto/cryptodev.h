@@ -155,7 +155,7 @@ struct crypt_kop {
 
 /*
  * FGX: a request to the card's microcontroller as it is.  a2fpga/mcu/PROTOCOL.md
- * has them.  CO_ABOUT and $A0 to $BF, the world of things, MP3, the radio and USB, pass for
+ * has them.  CO_ABOUT and $A0 to $BF, the world of things, MP3, TLS, the radio and USB, pass for
  * anybody, $90 to $9F for the super-user (cardflash(8)), and no others.
  */
 struct card_op {
@@ -176,6 +176,10 @@ struct card_op {
 #define CO_STEP		0xA2
 #define CO_MP3		0xB0		/* MP3 made into samples; more of both */
 #define CO_MP3MORE	0xB1
+#define CO_TLS		0xB4		/* a TLS session; a root; a turn; its end */
+#define CO_TLSROOT	0xB5
+#define CO_TLSTURN	0xB6
+#define CO_TLSEND	0xB7
 #define CO_RADIO	0xB8		/* the radio; whom it has heard */
 #define CO_HEARD	0xB9
 #define CO_USB		0xBC		/* the USB port; what it says; a report */

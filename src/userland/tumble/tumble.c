@@ -659,7 +659,7 @@ char **argv;
 			nsprite = 0;
 			send();
 			say("");
-			if ((e = k == 'r' ? world() : scene(at)) < 0)
+			if ((e = k != 'r' ? scene(at) : world() < 0 ? -2 : 0) < 0)
 				goto bad;
 			t = line = moving = 0;
 			last = ticks();
@@ -730,7 +730,9 @@ bad:
 	tune_play(0, 0);
 	card_close();
 	errno = k;
-	if (e == -2)
+	if (e == -2 && errno == EINVAL)
+		fprintf(stderr, "tumble: the card has no room for a world: https, wget(1), has it\n");
+	else if (e == -2)
 		perror("tumble: the card's microcontroller");
 	else
 		fprintf(stderr, "tumble: tumble.dat is not what this program was made with\n");

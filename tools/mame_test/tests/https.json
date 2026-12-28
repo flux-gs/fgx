@@ -1,0 +1,29 @@
+{
+ "name": "https",
+ "description": "WGET(1) AND THE CARD'S TLS (NOT in the gate: tools/mame_test/https.sh runs it, with a server and cardmcud on the Mac).  Files with a length, in chunks and with neither, each compared by sum(1); one cut short, which must not take the old one's place; a wrong name; no root; redirects; and the old form.",
+ "command": "sh /etc/https.sh",
+ "timeout_s": 300,
+ "console_cols": 80,
+ "requires": {
+  "env": ["A2FPGA_TLS"]
+ },
+ "mame_slots": ["-sl3", "a2fpga", "-sl1", "uthernet2"],
+ "stage_files": [
+  {"host": "tools/mame_test/fixtures/https.sh", "prodos_dir": "/FGX/etc", "name": "https.sh", "replace": true},
+  {"host": "build/httpsfake/roots", "prodos_dir": "/FGX/etc/ssl", "name": "roots", "replace": true},
+  {"host": "build/httpsfake/sums", "prodos_dir": "/FGX/etc/ssl", "name": "sums", "replace": true}
+ ],
+ "expect": {
+  "screen_contains": [
+   "HT plain/10 good", "HT plain/100000 good", "HT chunked/70000 good", "HT bare/30000 good",
+   "the connection broke off", "HT cut RC=1", "old",
+   "the certificate is for another name", "HT name RC=1",
+   "fgx.test/none: 404 Not Found", "HT none RC=1",
+   "at https://fgx.test/plain/1000", "a: 1000 bytes", "HT up RC=0",
+   "at https://fgx.test/plain/10", "HT moved RC=0", "HT waited RC=0", "HT both 21846",
+   "there is no /etc/ssl/roots", "HT rootless RC=1", "HT unchecked RC=0",
+   "HTDONE"
+  ],
+  "screen_lacks": ["PANIC", "BRK", "BAD"]
+ }
+}

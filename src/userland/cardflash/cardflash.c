@@ -35,7 +35,7 @@
 #define PIECE	1024			/* of a PUT */
 #define CHUNK	(15 * PIECE)		/* read at a time; hashed, so 128s */
 #define AREA	917504L			/* the card's room for a program */
-#define OWNMAX	262144L			/*   and for its microcontroller's */
+#define OWNMAX	524288L			/*   and for its microcontroller's */
 #define LEAST	57344L
 
 /* kinds of order */

@@ -855,7 +855,8 @@
   },
   {
    "name": "wget",
-   "main": "vendor/pdpsrc/bsd/wget/wget.c"
+   "main": "src/userland/wget/wget.c",
+   "tu_list": "src/userland/wget/tu.list"
   },
   {
    "name": "httpd",

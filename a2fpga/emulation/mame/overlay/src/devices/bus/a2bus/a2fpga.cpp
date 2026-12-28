@@ -44,6 +44,9 @@
 
 #include "a2fpga.lh"
 
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
 #include <cstdlib>
 #include <deque>
 #include <fstream>
@@ -474,6 +477,7 @@ private:
 	static const update_io UPDATE_IO;
 	update_io m_update_io = UPDATE_IO;      // with this card for its ctx
 	virtual void sound_stream_update(sound_stream &stream) override;
+	size_t mcu_tls();
 	void mcu_send();
 	TIMER_CALLBACK_MEMBER(mcu_answered);
 	static int mcu_random(void *device, u8 *data, size_t length);
@@ -608,6 +612,7 @@ private:
 	std::deque<std::array<u8, 8>> m_mcu_events;     // card_mailbox.sv keeps 8
 	u8 m_mcu_event_read = 0;
 	u32 m_mcu_loss = 0;                     // A2FPGA_MCU_LOSS
+	int m_tls = -1;                         // A2FPGA_TLS: cardmcud's socket
 	u32 m_mcu_count = 0;
 
 	// New programs for the card: the microcontroller's flash and the FPGA's.
@@ -745,6 +750,17 @@ void a2bus_a2fpga_device::device_start()
 	a2fpga_usb::usb_init(port_start);
 	m_mcu.usb = a2fpga_usb::usb_request;
 	m_mcu_stream = stream_alloc(0, 2, 44100);
+	if (const char *const name = std::getenv("A2FPGA_TLS"))
+	{
+		// TLS is cardmcud's, mcu/host, at a socket of this name: cardmcud -u name.
+		sockaddr_un at{};
+		at.sun_family = AF_UNIX;
+		strncpy(at.sun_path, name, sizeof(at.sun_path) - 1);
+		m_tls = ::socket(AF_UNIX, SOCK_STREAM, 0);
+		if ((m_tls < 0) || ::connect(m_tls, reinterpret_cast<sockaddr *>(&at), sizeof(at)))
+			fatalerror("%s: nobody is at A2FPGA_TLS, %s\n", tag(), name);
+		m_mcu.tls = [] (int, const u8 *, size_t, u8 *, size_t, size_t *) { return CARDMCU_EOP; };
+	}
 	if (const char *const loss = std::getenv("A2FPGA_MCU_LOSS"))
 		m_mcu_loss = std::strtoul(loss, nullptr, 10);
 	memory_region *const chars =
@@ -1736,6 +1752,32 @@ void a2bus_a2fpga_device::sound_stream_update(sound_stream &stream)
 }
 
 
+// The request in m_mcu_request goes to cardmcud, and its answer is this card's.
+size_t a2bus_a2fpga_device::mcu_tls()
+{
+	const auto all = [this] (auto &&f, u8 *p, size_t n)
+	{
+		while (n)
+		{
+			const ssize_t k = f(m_tls, p, n);
+			if (k <= 0)
+				return false;
+			p += k;
+			n -= size_t(k);
+		}
+		return true;
+	};
+	u8 size[2] = { u8(m_mcu_request_length), u8(m_mcu_request_length >> 8) };
+	if (all(::write, size, 2) && all(::write, m_mcu_request.data(), m_mcu_request_length) && all(::read, size, 2))
+	{
+		const size_t length = size[0] | (size[1] << 8);
+		if ((length <= m_mcu_answer.size()) && all(::read, m_mcu_answer.data(), length))
+			return length;
+	}
+	return 0;
+}
+
+
 void a2bus_a2fpga_device::mcu_send()
 {
 	if (m_mcu_busy || !m_mcu_request_length)
@@ -1754,8 +1796,10 @@ void a2bus_a2fpga_device::mcu_send()
 	// Sound is before it on the wire, a block or two.
 	if (m_mcu_plays)
 		wait += attotime::from_usec(2600);
-	size_t length = cardmcu_request(&m_mcu, m_mcu_request.data(),
-			m_mcu_request_length, m_mcu_answer.data(), m_mcu_answer.size());
+	size_t length = ((m_tls >= 0) && (m_mcu_request_length > 1) && ((m_mcu_request[1] & 0xfc) == 0xb4))
+			? mcu_tls()
+			: cardmcu_request(&m_mcu, m_mcu_request.data(),
+				m_mcu_request_length, m_mcu_answer.data(), m_mcu_answer.size());
 	// It goes on with the MP3 after the answer: 320,000 instructions a frame.
 	while (sound && a2fpga_mp3::mp3_work())
 		work += 4000;
