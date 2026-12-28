@@ -161,7 +161,8 @@ _A2_Probe       MX      %00
                 MX      %10
                 LDY     #2                              ; passes
 @pb_pass        LDX     #0
-@pb_byte        LDAL    A2F_CTL,X
+@pb_byte        LDAL    A2F_CTL,X                       ; prime the locked response
+                LDAL    A2F_CTL,X                       ; compare only the repeat
                 CMP     _a2Sig,X
                 BNE     @pb_no
                 INX
@@ -224,7 +225,10 @@ _A2_Identify    MX      %00
                 STAL    A2F_IDXLO
                 STAL    A2F_IDXHI
                 LDX     #0
-@id_rd          LDAL    A2F_DATA                        ; auto-increments
+@id_rd          LDAL    A2F_DATA                        ; prime this identity byte
+                TXA                                     ; read increments the index
+                STAL    A2F_IDXLO                       ; rewind within page zero
+                LDAL    A2F_DATA                        ; keep the repeat, now X+1
                 STA     _a2Id,X
                 INX
                 CPX     #A2_IDBYTES

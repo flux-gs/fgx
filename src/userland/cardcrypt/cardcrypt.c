@@ -135,6 +135,7 @@ int ready()
 		fprintf(stderr, "cardcrypt: the card's firmware is too old\n");
 		return -1;
 	}
+	card_rd(STAT);			/* prime the microcontroller presence bit */
 	if (!(card_rd(STAT) & 0x40)) {
 		fprintf(stderr, "cardcrypt: nothing answers on the card's serial pins\n");
 		fprintf(stderr, "(run cardmcud on a computer at the card's USB port)\n");

@@ -328,11 +328,17 @@ char *what;
 static int
 knock()
 {
+	int i;
+
 	if (card_here() == 0)
 		return 0;
-	if (card_rd(0) != 'A' || card_rd(1) != '2' || card_rd(2) != 'F' ||
-	    card_rd(3) != 'G')
-		return -1;
+	/* Locked signature only. Reject a bad A before reading the mailbox
+	 * port, and check the repeat at each address before sending the key. */
+	for (i = 0; i < 4; i++) {
+		card_rd(i);
+		if (card_rd(i) != "A2FG"[i])
+			return -1;
+	}
 	__asm("PHP", "SEI", "SEP #$20",
 	    "LDA #$00", "STAL $E0C0BE", "LDA #$A2", "STAL $E0C0BE",
 	    "LDA #$5A", "STAL $E0C0BE", "LDA #$C3", "STAL $E0C0BE",

@@ -2353,7 +2353,8 @@ SdInit          MX      %11
                 BNE     @si_look
 @si_no          RTS
 @si_look        LDX     #3                      ; only reads until this matched
-@si_sig         LDA     SD_SIG,X
+@si_sig         LDA     SD_SIG,X                ; prime, as in a2fcon on AppleSqueezer
+                LDA     SD_SIG,X
                 CMP     SdSig,X
                 BNE     @si_no
                 DEX
@@ -2368,6 +2369,9 @@ SdInit          MX      %11
                 STA     SD_IDXLO
                 LDA     #$00
                 STA     SD_IDXHI
+                LDA     SD_DATA                 ; reads advance the index
+                LDA     #$11
+                STA     SD_IDXLO                ; high byte is still zero
                 LDA     SD_DATA
                 AND     #$40
                 BEQ     SdClose

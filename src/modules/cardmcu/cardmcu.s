@@ -85,11 +85,18 @@ mod_init        MX      %00
                 BEQ     @mi_none
                 SEP     #$20
                 MX      %10
+                PHP
+                SEI                             ; keep both reads on the same index
                 LDA     #<CARD_FEATURES
                 STAL    CARD_INDEXLO
                 LDA     #>CARD_FEATURES
                 STAL    CARD_INDEXHI
+                LDAL    CARD_REG                ; prime, then rewind within page zero
+                LDA     #<CARD_FEATURES
+                STAL    CARD_INDEXLO
                 LDAL    CARD_REG
+                PLP
+                MX      %10
                 AND     #CARD_MAILBOX
                 REP     #$20
                 MX      %00
@@ -166,6 +173,7 @@ mod_init        MX      %00
                 LDX     #regok_msg
                 SEP     #$20                    ; is the far end there?
                 MX      %10
+                LDAL    CM_STATUS               ; prime status only, never the response FIFO
                 LDAL    CM_STATUS
                 AND     #CM_HERE
                 REP     #$20
@@ -315,6 +323,7 @@ jo_ioctl        MX      %00
 cm_stat         MX      %00
                 SEP     #$20
                 MX      %10
+                LDAL    CM_STATUS               ; prime status only, never the response FIFO
                 LDAL    CM_STATUS
                 REP     #$20
                 MX      %00

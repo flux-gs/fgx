@@ -77,7 +77,12 @@ int card_get(int index)
 {
 	card_i = index;
 	card_v = 0;
+	/* As in a2fcon, discard the first reply on a register change.
+	 * Each read advances the index. Re-select the same byte before
+	 * sampling it, keeping both transactions inside the interrupt guard. */
 	__asm("PHP", "SEI", "SEP #$20",
+	    "LDA card_i", "STAL $E0C0B7", "LDA card_i+1", "STAL $E0C0BC",
+	    "LDAL $E0C0BD",
 	    "LDA card_i", "STAL $E0C0B7", "LDA card_i+1", "STAL $E0C0BC",
 	    "LDAL $E0C0BD", "STA card_v", "PLP", "MX %00");
 	return card_v;
@@ -403,16 +408,27 @@ void card_pointer(int x, int y, int ctl)
 /* The console driver keeps the card's registers open with a picture on.
  * Nothing is written until that has been seen, and seen to hold still:
  * without the card these addresses are another's, or nobody's. */
+static int probe_byte, probe_value;
+
 int card_here(void)
 {
 	int n, v;
 
+	probe_byte = -1;
+	card_rd(0);			/* prime before the 16 control checks */
 	for (n = 0; n < 16; n++)	/* or $48, with the screen blanked */
-		if (((v = card_rd(0)) & 0x88) != 0x88 && v != 0x48)
+		if (((v = card_rd(0)) & 0x88) != 0x88 && v != 0x48) {
+			probe_value = v;
 			return -1;
-	if (card_get(0) != 'A' || card_get(1) != '2' || card_get(2) != 'F' ||
-	    card_get(3) != 'G')
-		return -1;
+		}
+	for (n = 0; n < 4; n++) {
+		v = card_get(n);
+		if (v != "A2FG"[n]) {
+			probe_byte = n;
+			probe_value = v;
+			return -1;
+		}
+	}
 	return 0;
 }
 
@@ -458,8 +474,19 @@ int card_open(char *name)
 	struct sgttyb tty;
 	struct winsize ws;
 
-	if (ioctl(1, TIOCGWINSZ, &ws) < 0 || ws.ws_col != 160 || card_here() < 0) {
-		fprintf(stderr, "%s: no A2FPGA card console here\n", name);
+	if (ioctl(1, TIOCGWINSZ, &ws) < 0) {
+		fprintf(stderr, "%s: cannot read console size\n", name);
+		return -1;
+	}
+	if (ws.ws_col != 160) {
+		fprintf(stderr, "%s: need 160 columns, got %d\n", name, (int)ws.ws_col);
+		return -1;
+	}
+	if (card_here() < 0) {
+		if (probe_byte < 0)
+			fprintf(stderr, "%s: A2FPGA control $%02X unexpected\n", name, probe_value);
+		else
+			fprintf(stderr, "%s: A2FPGA ID byte %d read $%02X\n", name, probe_byte, probe_value);
 		return -1;
 	}
 	if ((card_get(0x11) & 0x1F) != 0x1F) {
@@ -511,7 +538,10 @@ void card_mode(int m)
 
 int card_lost(void)
 {
-	if (card_rd(0) == mode)
+	/* A first read of $C0B0 can carry stale bits on an AppleSqueezer.
+	 * Confirm a mismatch before restoring the palette and redrawing.
+	 * Unlike the indexed data port, reading control has no side effects. */
+	if (card_rd(0) == mode || card_rd(0) == mode)
 		return 0;
 	card_reg(CR_CURSORCTL, 0);
 	if (painted) {

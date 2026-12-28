@@ -159,8 +159,7 @@ _KTty_MmcIo     MX      %00
 @mi_card        LDA     #MMC_R_FEAT3
                 PHP
                 SEI
-                JSR     _Mmc_Index
-                LDAL    MMC_DATA                ; and the next one, for nothing
+                JSR     _Mmc_Feature
                 AND     #$0020
                 BNE     @mi_eight
                 PLP
@@ -287,12 +286,19 @@ _Mmc_Open       MX      %00
                 SEP     #$20                    ; "A" alone: the byte after it is
                 MX      %10                     ;   the mailbox's when it is open,
                 LDAL    MMC_SIG                 ;   and to read it takes one of
-                CMP     #'A'                    ;   the microcontroller's answer
-                REP     #$20
-                MX      %00
-                BNE     @mo_open
+                LDAL    MMC_SIG                 ;   the microcontroller's answer
+                CMP     #'A'
+                BNE     @mo_checked
+                ; Compare F and G separately: each port needs its own repeat.
                 LDAL    MMC_SIG+2
-                CMP     #$4746                  ; "FG"
+                LDAL    MMC_SIG+2
+                CMP     #'F'
+                BNE     @mo_checked
+                LDAL    MMC_SIG+3
+                LDAL    MMC_SIG+3
+                CMP     #'G'
+@mo_checked     REP     #$20
+                MX      %00
                 BNE     @mo_open
                 INC     _mmcShut
                 PHP
@@ -455,17 +461,32 @@ mmcwr           MX      %00
                 MX      %00
                 RTL
 
-mmcrd           LDA     4,S
+mmcrd           LDA     4,S                     ; mmcattach's feature byte
                 PHP
                 SEI
+                JSR     _Mmc_Feature
+                PLP
+                MX      %00
+                RTL
+
+; A = identity table offset, interrupts off. Rewind after the priming
+; read on AppleSqueezer. Never repeat a sector or SPI data read.
+_Mmc_Feature    PHA
                 JSR     _Mmc_Index
                 SEP     #$20
                 MX      %10
                 LDAL    MMC_DATA
-                PLP
+                REP     #$20
+                MX      %00
+                PLA
+                JSR     _Mmc_Index
+                SEP     #$20
+                MX      %10
+                LDAL    MMC_DATA
+                REP     #$20
                 MX      %00
                 AND     #$00FF
-                RTL
+                RTS
 
 _Mmc_Index      SEP     #$20
                 MX      %10
