@@ -39,6 +39,10 @@ DESCRIPTION
      and starts it.  That takes some seconds, the picture stays, and
      the machine does not restart.
 
+     A program of more than 256 KB, as this one's are from 0.27 on,
+     goes in only where 0.26 or a later one is already: 0.26 first,
+     and then the other.
+
      -t is a rehearsal: the FPGA goes down, its program is read, and
      kept if the card has none yet, and it comes up again as it was.
      Nothing of the FPGA's is written.
@@ -77,6 +81,11 @@ DIAGNOSTICS
                             The microcontroller's program is older.
                             It has to be written by another computer
                             one last time: a2fpga/mcu/INSTALL.md.
+
+     the card did not take the order; nothing is changed
+                            The file may be larger than the card's
+                            program can put in, which is 256 KB before
+                            version 0.26.  Version 0.26 goes in first.
 
 SEE ALSO
      a2fcon(4), crypto(4), reimage(8)

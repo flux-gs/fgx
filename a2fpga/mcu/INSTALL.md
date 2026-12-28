@@ -2,9 +2,11 @@
 
 The Tang Nano 20K on an A2N20v2 card has a small microcontroller beside the
 FPGA, a BL616. FGX's program for it does the encryption: with it FGX has
-`ssh`, `sshd` and `/dev/crypto`, and can put newer programs into the card by
-itself, with `cardflash(8)`. This page is for the first time, which needs
-another computer and a USB cable. After that use `cardflash`.
+`ssh`, `sshd`, https and `/dev/crypto`, MP3 music, a mouse and game controllers on
+the board's USB port, and can put newer programs into the card by itself, with
+`cardflash(8)`. Most of this page is for the first time, which needs another computer and a
+USB cable. **If the card has FGX's program already, go to
+["Newer programs"](#newer-programs), and leave the cable alone.**
 
 **You do not have to do this.** The console, the SD card and everything else
 work without it. And to have only the encryption, run `cardmcud` on a computer
@@ -54,9 +56,12 @@ this page uses neither: **never use `bflb-iot-tool` with `--efuse` or `--erase`.
 - **Python 3.12.** `bflb-iot-tool` does not run on 3.13 or later, which lack a module
   it needs. `python3.12 --version` says whether you have it; on a Mac,
   `brew install python@3.12` gets it.
-- `cardmcu_bl616.bin`, from the [FGX releases](https://github.com/flux-gs/fgx/releases)
-  page or built here ([README.md](README.md), "Build the BL616 firmware"). Check
-  its SHA-256 against the release page: `shasum -a 256 cardmcu_bl616.bin`.
+- The program, from the [FGX releases](https://github.com/flux-gs/fgx/releases)
+  page or built here ([README.md](README.md), "Build the BL616 firmware"), as
+  `cardmcu_bl616.bin`. Check its SHA-256 against the release page:
+  `shasum -a 256 cardmcu_bl616.bin`. If the page has 0.26 and a later one, take **0.26** for
+  this, and put the later one in with `cardflash`: no program of more than 256 KB has
+  been written by the tool of step 5.
 
 The tool is a2fpga_core's `a2n20-mcu-program`, by Ed Anuff and J.A. Norrid, which
 knows the two kinds apart and has been used on both. It calls Bouffalo's
@@ -129,11 +134,66 @@ knows the two kinds apart and has been used on both. It calls Bouffalo's
        cardflash
        cardcrypt
 
-   The first names the program, `BL616 cardmcu 0.5` or later; the second runs its
+   The first names the program, such as `BL616 cardmcu 0.26`; the second runs its
    self-tests, which must all say `ok`.
 
 From here on `cardflash file.bin` installs newer programs, for this chip and for the
 FPGA.
+
+## Newer programs
+
+FGX puts them in, with the card in its slot and no cable. As root:
+
+    cardflash                       # which program the card has
+    cardflash cardmcu_bl616.bin     # another one
+
+It takes some seconds, the picture stays, and the machine does not restart. **Leave the
+power on while it writes.** If it fails just then, the card has to come out: steps 1, 2
+and 5 above. Before that nothing is changed, whatever goes wrong.
+
+**Compare the file first.** What came over a network can be cut short. `ls -l` and `sum`
+on FGX must say what `ls -l` and `cksum -o 1` (on a Mac) or `sum -r` (on Linux) say of the
+file you sent.
+
+### To 0.27, which has https
+
+0.27 is 361 KB. Programs before 0.26, and FGX's `cardflash` up to version 2.5.0, take no file
+over 256 KB. So it takes three steps, in this order:
+
+1. **Bring FGX up to date.** `reimage -u` does it over the network (`reimage(8)`), and
+   `/sbin/cardflash` and `/etc/ssl/roots` come with it.
+2. **0.26**, 225 KB, which does nothing new but take larger programs:
+
+       cardflash cardmcu_bl616-0.26.bin
+       cardflash
+
+   The second must say `BL616 cardmcu 0.26`.
+3. **0.27**:
+
+       cardflash cardmcu_bl616-0.27.bin
+       cardflash
+       cardcrypt
+
+   It must say `BL616 cardmcu 0.27`, and all of `cardcrypt`'s tests `ok`. Then switch the
+   machine off and on once, with no computer at the board's USB port, and ask again: only that
+   shows that the program starts by itself.
+
+Then, with the network up and the clock right:
+
+    wget -O - https://example.com/
+
+| It says | |
+|---|---|
+| `it has not the size of one` | `cardflash` is an older one: step 1 |
+| `the card did not take the order; nothing is changed` | the card has a program before 0.26: step 2 |
+| `the card's program has no TLS` (`wget`) | it has one before 0.27: step 3 |
+
+From 0.26 on, any newer or older program goes in with one `cardflash`. Below 0.26 the
+three steps are needed again.
+
+**This was tried** on one card, with a fused chip and Sipeed's `2025030317`: from 0.25 to 0.26, to
+a program of 365 KB made for the trial, and to 0.27, each started from cold. On an unfused
+board a program of over 256 KB has not been tried.
 
 ## Afterwards, on a fused board
 
