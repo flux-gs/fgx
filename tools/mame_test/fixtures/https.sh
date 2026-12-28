@@ -24,6 +24,10 @@ wget https://bad.test:8443/plain/10; echo "HT name RC=$?"
 wget $S/none; echo "HT none RC=$?"
 wget -O a http://fgx.test:8480/to-https/x; echo "HT up RC=$?"
 wget -O a $S/moved/plain/10; echo "HT moved RC=$?"
+wget -q -O b $S/chunked/70000 &
+sleep 2
+wget -O a $S/plain/10; echo "HT waited RC=$?"
+wait; set `sum b`; echo "HT both $1"; rm b
 mv /etc/ssl/roots /etc/ssl/r
 wget -O a $S/plain/10; echo "HT rootless RC=$?"
 wget -k -O a $S/plain/10; echo "HT unchecked RC=$?"

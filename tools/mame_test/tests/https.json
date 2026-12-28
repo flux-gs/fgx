@@ -20,7 +20,7 @@
    "the certificate is for another name", "HT name RC=1",
    "fgx.test/none: 404 Not Found", "HT none RC=1",
    "at https://fgx.test/plain/1000", "a: 1000 bytes", "HT up RC=0",
-   "at https://fgx.test/plain/10", "HT moved RC=0",
+   "at https://fgx.test/plain/10", "HT moved RC=0", "HT waited RC=0", "HT both 21846",
    "there is no /etc/ssl/roots", "HT rootless RC=1", "HT unchecked RC=0",
    "HTDONE"
   ],

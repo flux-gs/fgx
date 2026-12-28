@@ -32,7 +32,8 @@ DDEESSCCRRIIPPTTIIOONN
      The A2FPGA card does it, crypto(4): its microcontroller needs program
      0.27 or later, which cardflash(8) says and puts in.  There is one session
      at a time, and none while a game has the card's world of things, as
-     tumble(1) does, nor can such a game begin until it is over.
+     tumble(1) does, or for 10 seconds after it; wwggeett waits for up to 12.  Nor
+     can such a game begin until the session is over.
 
      The server's certificate has to be signed, in the end, by one of those in
      _/_e_t_c_/_s_s_l_/_r_o_o_t_s, for the name in the _u_r_l, and in date.  A clock that is

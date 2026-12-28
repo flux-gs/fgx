@@ -24,6 +24,7 @@
 #define SAY		1024		/* text in a turn */
 #define NET		(MOST - HEAD - SAY)
 #define PATIENCE	6		/* times 10 seconds without a word */
+#define TURNS		6		/* times 2 seconds for a card that is busy */
 
 /* The card's states. */
 #define WORKING		0
@@ -309,7 +310,7 @@ int fd, flags;
 char *name;
 {
 	time_t t;
-	int n;
+	int n, waits = 0;
 
 	tls_close();
 	net = fd;
@@ -331,13 +332,18 @@ char *name;
 	req[7] = t >> 24;
 	req[8] = flags;
 	memcpy((char *)req + 9, name, n);
-	if (ask(CO_TLS, 9 + n) < 0) {
-		if (!lost)
-			fail("the card's program has no TLS: it has to be 0.27 or later, cardflash(8)");
-		lost = 0;
-		return -1;
-	}
-	state = ans[0];
+	/* The card takes a game to be over 10 seconds after it was last heard of. */
+	do {
+		if (waits > 0)
+			sleep(2);
+		if (ask(CO_TLS, 9 + n) < 0) {
+			if (!lost)
+				fail("the card's program has no TLS: it has to be 0.27 or later, cardflash(8)");
+			lost = 0;
+			return -1;
+		}
+		state = ans[0];
+	} while (state == BUSY && waits++ < TURNS);
 	if (state == BUSY) {
 		state = GONE;
 		return fail("the card is busy: another https, or a game");
