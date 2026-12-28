@@ -45,7 +45,8 @@ module apple_bus #(
     parameter int APPLE_14M_CYCLE_COUNT = CLOCK_SPEED_HZ / APPLE_HZ, // 3
     parameter int PHASE_COUNT = CYCLE_COUNT / 2,            // 26
     parameter int READ_COUNT = CYCLE_COUNT / 3,             // 17
-    parameter int WRITE_COUNT = CYCLE_COUNT / 5             // 10
+    parameter int WRITE_COUNT = CYCLE_COUNT / 5,            // 10
+    parameter int EARLY_COUNT = 1                           // the first answer to a read
 ) (
     input clk_logic_i,
     input clk_pixel_i,
@@ -204,6 +205,15 @@ module apple_bus #(
 
     reg [15:0] next_addr_r;
 
+    // The bridge drives the bus from phi0's start with the byte it was given last, so a
+    // read is answered at once: a machine that takes the data early would get the byte of
+    // the read before, or some of its bits.  What is ready only later, as a byte of the
+    // sound memory, is given at WRITE_COUNT, if it is not the same.
+    reg [7:0] answer_r;
+    wire answer_early_w = a2bus_if.phi0 && (phase_cycles_r == EARLY_COUNT) && data_out_en_i;
+    wire answer_late_w = a2bus_if.phi0 && (phase_cycles_r == WRITE_COUNT) && data_out_en_i &&
+        (data_out_i != answer_r);
+
     always @(posedge a2bus_if.clk_logic) begin
 
         if (!a2bus_if.device_reset_n) begin
@@ -229,7 +239,7 @@ module apple_bus #(
             if (io_state != IO_INIT) begin
                 if (a2bus_if.phi1 && (phase_cycles_r == READ_COUNT)) begin
                     next_io_state <= IO_READ_ADDR;
-                end else if (a2bus_if.phi0 && (phase_cycles_r == WRITE_COUNT) && data_out_en_i) begin
+                end else if (answer_early_w || answer_late_w) begin
                     next_io_state <= IO_WRITE_DATA;
                 end else if (a2bus_if.phi0 && (phase_cycles_r == READ_COUNT)) begin
                     next_io_state <= IO_READ_DATA;
@@ -328,6 +338,7 @@ module apple_bus #(
                         a2_bridge_rd_n_o <= 1'b1;
                         a2_bridge_wr_n_o <= 1'b1;
                         a2_bridge_d_o <= data_out_i;
+                        answer_r <= data_out_i;
                         a2_bridge_d_oe_o <= 1'b1;
                     end else if (io_cycle == 3'd1) begin
                         a2_bridge_sel_o <= 3'd1;
