@@ -185,10 +185,25 @@ is always started (`/etc/netstart`, DHCP through `dhclient(8)`); see
 in `/usr/adm/httpd.log`.  A program under `/var/www/cgi-bin` runs as root.
 `wget(1)` fetches a page: `wget -O - http://localhost/`.
 
-With an A2FPGA card whose microcontroller has program 0.27 or later, `wget` has https too:
-`wget https://host/path`.  Whom it believes is in `/etc/ssl/roots`, Mozilla's list; on
-the machine that builds FGX, `tools/mkroots.py cacert.pem disk_src/etc/ssl/roots` makes it
-of curl's (<https://curl.se/docs/caextract.html>).  The clock has to be right.
+### https
+
+With an A2FPGA card whose microcontroller has program 0.27 or later (["Updating the A2FPGA
+card"](#updating-the-a2fpga-card)), `wget` has https too:
+
+    wget https://raw.githubusercontent.com/flux-gs/fgx/main/README.md
+    wget -O page https://example.com/
+
+The card does the encryption and checks the server's certificate.  A small page takes some
+2 to 4 seconds, a large file about 10 KB a second.
+
+- **The clock has to be right**, for certificates have dates: `date`, and `ntpd(8)`.
+- Whom it believes is in `/etc/ssl/roots`, Mozilla's list.  On the machine that builds FGX,
+  `tools/mkroots.py cacert.pem disk_src/etc/ssl/roots` makes a newer one of curl's
+  (<https://curl.se/docs/caextract.html>).  `wget -k` takes any certificate.
+- One https at a time, and none beside `tumble`, whose memory on the card it uses.  `wget`
+  waits up to 12 seconds for either to be over.  Music goes on, and a download is slower
+  meanwhile.
+- The microcontroller's radio program, for `cardradio(1)`, has no https.
 
 `nfsd(8)` lets other machines mount FGX's directories over NFS version 3.  It
 is off as shipped.  List what to share in `/etc/exports`, one directory to a
@@ -254,6 +269,12 @@ minute or two, and the machine restarts. Leave the power on. If the new program
 does not start, the card puts the old one back by itself, and `cardflash -b` does
 so at any time. `cardflash -t` tries the whole way without writing anything to the
 FPGA. See `cardflash(8)`.
+
+The microcontroller's takes some seconds, and nothing restarts. **Version 0.27, which has
+https, goes in only where 0.26 is already**, and with the `cardflash` of an FGX later than
+2.5.0: update FGX, then `cardflash` 0.26, then 0.27.
+[`a2fpga/mcu/INSTALL.md`](../a2fpga/mcu/INSTALL.md#newer-programs) has the steps, and what
+is said when one was left out.
 
 ## Game controllers
 

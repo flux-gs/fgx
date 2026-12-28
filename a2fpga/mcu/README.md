@@ -49,7 +49,8 @@ The SDK's `make flash`, `ram`, `efuse` and `whole` know nothing of this, so
 
 **From version 0.4 it can write the flash itself**: the two programs of the card come
 over the mailbox (PROTOCOL.md, "New programs for the card"). It writes its own new
-version where it was started from, `0x40000` or, from version 0.5, 0; it never writes
+version, of 512 KB at most (256 before 0.26: [INSTALL.md](INSTALL.md), "Newer programs"),
+where it was started from, `0x40000` or, from version 0.5, 0; it never writes
 Sipeed's firmware, nor its settings at `0x200000`. `make firmware` in `bl616/` builds it
 and then refuses the result if
 
