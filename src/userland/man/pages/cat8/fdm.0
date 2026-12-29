@@ -45,6 +45,15 @@ DESCRIPTION
      that /etc/ttys does not call secure, as login(1) refuses it.
      An account without a password cannot log in.
 
+     Three words at the foot of the panel need no name.  Console
+     Login gives the line to getty(8), which asks in text; when
+     whoever logs in there has logged out, the panel is back.
+     Restart and Shut Down are reboot(8) and halt: the first
+     click asks for another, and a key or a click elsewhere takes
+     the question back.  They are for whoever sits at the
+     machine, who has its switch as well.  Others who are logged
+     in lose what they have running, as with reboot from a shell.
+
      The panel is a window of a window server that fdm starts for
      it, with windowserver's -p: /tmp/.ws is then root's alone,
      and no program of another user can put a window on that
@@ -69,11 +78,12 @@ FILES
      /usr/fgx/bin/workspace      what a login gets
      /usr/libexec/windowserver   draws the panel
      /bin/getty                  the login without the card
+     /sbin/reboot, /sbin/halt    Restart and Shut Down
      /etc/version                shown under the machine's name
 
 SEE ALSO
      workspace(1), login(1), bootscreen(8), getty(8), init(8),
-     ttys(5)
+     reboot(8), ttys(5)
 
 BUGS
      Init starts a line's command without arguments, so the
@@ -87,4 +97,4 @@ BUGS
 
 
 
-Printed 12/28/26                                                8
+Printed 12/29/26                                                8

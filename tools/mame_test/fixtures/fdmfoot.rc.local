@@ -1,0 +1,5 @@
+# /etc/rc.local for test fdmfoot: the harness's own, and then the hand on the
+# panel, which has no shell to ask
+/sbin/modload serial bpf sscon cda >/dev/console 2>&1
+/sbin/inetd
+sh /etc/fdmfoot.sh >/dev/null 2>&1 &

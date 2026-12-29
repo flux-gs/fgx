@@ -21,6 +21,11 @@
  * servers nobody reads the keys, and they may be a password.  Whatever comes
  * after the panel, the workspace or getty or another command that init starts on
  * a SIGHUP, finds the line as getty leaves one.
+ *
+ * Three words at the panel's foot are for what needs no name.  Console Login is
+ * getty(8) in this program's place, so init has the panel back when that login
+ * has ended; Restart and Shut Down are reboot(8) and halt(8), and are to be
+ * clicked twice.  Whoever sits at this line has the machine's switch too.
  */
 #include <errno.h>
 #include <stdio.h>
@@ -45,9 +50,13 @@
 #define SERVER	"/usr/libexec/windowserver"
 #define SESSION	"/usr/fgx/bin/workspace"
 #define GETTY	"/bin/getty"
+#define REBOOT	"/sbin/reboot"
+#define HALT	"/sbin/halt"
 
 #define W	480			/* the panel */
-#define H	216
+#define H	246
+#define FOOT	30			/* of that, the words under a line */
+#define WORDY	(H - FOOT - 2)
 #define ICON	48
 #define LOGO	(2 * ICON)		/* the dock's first icon, each dot four */
 #define TX	144			/* what is beside it begins here */
@@ -58,7 +67,7 @@
 #define BW	84			/* the button */
 #define BH	26
 #define BX	(W - 24 - BW)
-#define BY	(H - 24 - BH)
+#define BY	(H - FOOT - 24 - BH)
 #define DOTS	((FW - 12) / 8)		/* of a password, those that fit */
 
 extern char **environ;
@@ -74,11 +83,15 @@ struct field {
 int win, server;
 int at;					/* the field that is typed in */
 int lit, cx;				/* its caret is on; where that is */
-int held;				/* the button is down */
+int held;				/* 1: the button is down; 2 and up: a word at the foot is */
+int armed;				/* the word clicked once that wants two, or 0 */
+int want;				/* the word that was chosen, from 1; 0 a login */
 int esc;				/* in the middle of an arrow key */
 int hup;				/* init has another use for the line */
 int minute = -1;
 char note[48];				/* why not */
+char *words[3] = { "Console Login", "Restart", "Shut Down" };
+int wordx[3];
 char host[32], version[48];
 unsigned char small[ICON * ICON], logo[LOGO * LOGO];
 
@@ -139,6 +152,38 @@ void drawbutton()
 	center(BX, BY + 5, BW, held ? F_BOLD : F_BOLDG, "Log In");
 }
 
+void drawword(k)
+int k;
+{
+	int n = strlen(words[k]);
+
+	ws_fill(win, wordx[k], WORDY, ws_textw(F_UIG, words[k], n), 16, C_LIGHT);
+	ws_text(win, wordx[k], WORDY, held == 2 + k ? F_UIG : F_DIMG, 0, words[k], n);
+}
+
+/* The word at (x, y), or -1. */
+int word(x, y)
+int x, y;
+{
+	int k;
+
+	for (k = 0; k < 3; k++)
+		if (x >= wordx[k] - 6 && x < wordx[k] + ws_textw(F_UIG, words[k], strlen(words[k])) + 6 &&
+		    y >= WORDY - 4 && y < WORDY + 20)
+			return k;
+	return -1;
+}
+
+/* Nothing is half asked for any more. */
+void disarm()
+{
+	if (!armed)
+		return;
+	armed = 0;
+	note[0] = 0;
+	drawnote();
+}
+
 void drawclock()
 {
 	static char *day[] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
@@ -182,6 +227,10 @@ void draw()
 	drawnote();
 	drawbutton();
 	drawclock();
+	ws_fill(win, 24, H - FOOT - 12, W - 48, 1, C_DARK);
+	ws_fill(win, 24, H - FOOT - 11, W - 48, 1, C_WHITE);
+	for (k = 0; k < 3; k++)
+		drawword(k);
 }
 
 /* The caret goes to field k. */
@@ -242,6 +291,7 @@ int c;
 			esc = 0;
 		return 0;
 	}
+	armed = 0;
 	if (note[0]) {
 		note[0] = 0;
 		drawnote();
@@ -278,9 +328,14 @@ struct passwd *greet()
 	struct timeval tv;
 	fd_set fds;
 	time_t now;
-	int i, in, sent;
+	int i, k, in, sent;
 
-	win = ws_open((1280 - W) / 2, (720 - H) / 2 - 24, W, H, WF_BARE | WF_GRAY, "Login");
+	for (k = 0, i = 24; k < 3; k++) {
+		wordx[k] = i;
+		i += ws_textw(F_UIG, words[k], strlen(words[k])) + 22;
+	}
+	/* the foot hangs under what was the whole panel, which stays where it was */
+	win = ws_open((1280 - W) / 2, (720 - H + FOOT) / 2 - 24, W, H, WF_BARE | WF_GRAY, "Login");
 	while (!hup) {
 		time(&now);
 		if ((int)(now / 60 % 60) != minute) {
@@ -321,15 +376,35 @@ struct passwd *greet()
 			else if (e.a[0] >= BX && e.a[0] < BX + BW && e.a[1] >= BY && e.a[1] < BY + BH) {
 				held = 1;
 				drawbutton();
+			} else if ((k = word(e.a[0], e.a[1])) >= 0) {
+				held = 2 + k;
+				drawword(k);
+				break;
 			}
+			disarm();
 			break;
 		case WE_UP:
 			if (!held)
 				break;
+			k = held - 2;
 			held = 0;
-			drawbutton();
-			sent = e.a[0] >= BX && e.a[0] < BX + BW && e.a[1] >= BY && e.a[1] < BY + BH &&
-			    fields[0].n > 0;
+			if (k < 0) {
+				drawbutton();
+				sent = e.a[0] >= BX && e.a[0] < BX + BW && e.a[1] >= BY &&
+				    e.a[1] < BY + BH && fields[0].n > 0;
+				break;
+			}
+			drawword(k);
+			if (word(e.a[0], e.a[1]) != k)
+				break;
+			if (k == 0 || armed == k) {
+				want = 1 + k;
+				return 0;
+			}
+			armed = k;
+			sprintf(note, "Click %s again to %s the machine.", words[k],
+			    k == 1 ? "restart" : "stop");
+			drawnote();
 			break;
 		}
 		if (sent && (pw = whois()) != 0)
@@ -447,6 +522,17 @@ void text()
 	exit(1);
 }
 
+/* The machine restarts, or stops, as reboot(8) does it.  Should that not begin,
+ * the line is getty's. */
+void power(stop)
+int stop;
+{
+	defaults();
+	execl(stop ? HALT : REBOOT, stop ? "halt" : "reboot", (char *)0);
+	perror(stop ? HALT : REBOOT);
+	text();
+}
+
 void titles()
 {
 	int fd, n, x, y;
@@ -546,7 +632,7 @@ char **argv;
 	fields[1].most = 63;
 	fields[1].secret = 1;
 	titles();
-	if ((pw = greet()) == 0 && !hup) {	/* the server is gone */
+	if ((pw = greet()) == 0 && !hup && !want) {	/* the server is gone */
 		waitpid(server, &st, WNOHANG);
 		text();
 	}
@@ -555,7 +641,9 @@ char **argv;
 	while (waitpid(server, &st, 0) < 0 && errno == EINTR)
 		;
 	close(ws_fd);
-	if (pw == 0 || hup)			/* the line is wanted: it is given up */
+	if (want > 1 && !hup)
+		power(want == 3);
+	if (pw == 0 || hup)			/* the line is wanted, by init or for a login in text */
 		text();
 	session(pw);
 	return 1;

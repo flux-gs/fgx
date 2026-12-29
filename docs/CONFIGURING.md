@@ -68,6 +68,12 @@ still ask for a login in text, and are the way in when the desktop is not
 wanted.  On a machine without the card, or while another program has its
 screen, fdm is `getty(8)`: the console asks for a login in text.
 
+Three words at the foot of the panel need no login. **Console Login** gives the
+console a login in text, and the panel is back when whoever logged in there has
+logged out. **Restart** and **Shut Down** restart and stop the machine, as
+`reboot(8)` and `halt` do, once they have been clicked a second time. They are
+for whoever sits at the machine, who has its power switch as well.
+
 ## A picture while the machine starts
 
 With an A2FPGA card, the lines that a starting system writes can stay under a

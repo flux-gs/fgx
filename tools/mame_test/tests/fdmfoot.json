@@ -1,0 +1,65 @@
+{
+ "name": "fdmfoot",
+ "description": "THE WORDS AT THE FOOT OF fdm(8)'S PANEL.  Console Login gives the line to getty(8): the panel and its server are gone, a name and a password typed on the keyboard log a user in on the console, and when that shell has ended the panel is back.  Restart asks to be clicked again and does nothing yet; a key takes the question away, so that the next click is the first once more; clicked twice, it restarts the machine, and the panel comes up again.  Shut Down, twice, stops it: the script that would say so 30 seconds later is not heard.  The hand is a root script that the staged /etc/rc.local leaves running, with wsfake(1).  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 170,
+ "console_cols": 160,
+ "command": "",
+ "post_commands": [
+  "fgx",
+  "fgx",
+  "exit"
+ ],
+ "post_gap_frames": 600,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "png_snaps": {
+  "fdmfoot_asked": 2460,
+  "fdmfoot_restart": 2820
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/fdm.ttys",
+   "prodos_dir": "/FGX/ETC",
+   "name": "ttys"
+  },
+  {
+   "host": "tools/mame_test/fixtures/fdmfoot.rc.local",
+   "prodos_dir": "/FGX/ETC",
+   "name": "rc.local"
+  },
+  {
+   "host": "tools/mame_test/fixtures/fdmfoot.sh",
+   "prodos_dir": "/FGX/etc",
+   "name": "fdmfoot.sh",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "core dumped",
+   "no panel",
+   "still running"
+  ],
+  "screen_contains": [
+   "1 text: fdm 0 server 0 getty on the console 1",
+   "2 in: fgx console",
+   "3 panel again: fdm 1 logged in 0",
+   "4 once: fdm 1",
+   "5 a key between: fdm 1",
+   "6 restarted: fdm 1",
+   "FDMFOOTDONE",
+   "halted by root",
+   "[ system halted ]"
+  ],
+  "card_screen_min": 1
+ }
+}
