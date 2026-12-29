@@ -339,27 +339,16 @@ is said when one was left out.
 
 ## Game controllers
 
-Game controllers work on the A2FPGA card's USB port, by a cable, straight or behind a hub.
-Plug one in at any time; there is nothing to set up. A second one is the second player's.
+PlayStation 5, Xbox and most other USB game controllers work on the A2FPGA card's USB port,
+by a cable. Plug one in at any time; there is nothing to set up. A second one is the second
+player's. `joytest` shows what a controller does, and `tumble` can be played with one. The
+card's microcontroller must have version 0.28 of its program, which `cardflash` installs.
 
-| | |
-|---|---|
-| PlayStation 5: DualSense, DualSense Edge | everything: rumble, lights, triggers that resist |
-| Xbox One, Xbox Series, and Xbox 360 with a wire | with rumble. The cable must be one that carries data; a wireless Xbox 360 controller's only charges it. One that shows no light, such as an Elite Series 2, is switched on by its Xbox button |
-| PlayStation 4, 8BitDo and other USB gamepads | without rumble. FGX knows some 480 kinds |
+If a button is in the wrong place, `joytest -m`, as root, asks for each in turn and puts
+what it has learned into `/etc/joy.map`; see `joy.map(5)`.
 
-`joytest` shows what a controller does, and `tumble` can be played with one. The card's
-microcontroller must have version 0.28 of its program, which `cardflash` installs; with
-0.23 to 0.27 only the PlayStation 5's work. See `joy(4)`, which also says how a program
-uses one.
-
-**If the buttons are in the wrong places**, as root:
-
-    joytest -m
-
-It asks for each button in turn and puts what it has learned into `/etc/joy.map`. A line
-from [SDL's database](https://github.com/mdqinc/SDL_GameControllerDB) can be put there too,
-if it ends in `platform:Linux`; then `cardusb -m` reads the file again. See `joy.map(5)`.
+[`a2fpga/docs/game-controllers.md`](../a2fpga/docs/game-controllers.md) is the guide: which
+controllers work, how to try and correct them, and how a program uses one.
 
 ## The shows' disk
 

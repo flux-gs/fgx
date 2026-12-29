@@ -12,6 +12,7 @@ in below.
 | [CONTRIBUTING.md](CONTRIBUTING.md) | setup, the dev loop, the build checks, how work lands |
 | [BUILDING.md](BUILDING.md) | build `disk/fgxroot.fs` by hand, the image, the gate, the release |
 | [CONFIGURING.md](CONFIGURING.md) | a running machine: the clock and time zone, devices (serial, bpf, sscon, cda), network services |
+| [game-controllers.md](../a2fpga/docs/game-controllers.md) | game controllers on the A2FPGA card: which ones, trying them, correcting their buttons |
 
 ## Developing for / contributing to FGX
 
