@@ -1,0 +1,161 @@
+{
+ "name": "fdm",
+ "description": "THE MACHINE COMES UP AT fdm(8)'S PANEL when /etc/ttys has it on the console line: no shell is there before somebody has logged in.  The first name and password are typed on the keyboard; the rest is watched, and typed, by a root script the staged /etc/rc.local leaves running.  The one who logs in has the workspace, the line, a record in utmp and login(1)'s environment, and init wrote no record for root; Log Out brings the panel back and the line is root's again; the panel's server hears root's programs and not another user's; a wrong password and root on a line that is not secure are both refused; and with the line's command a shell again, a SIGHUP to init ends fdm and its server, and what is then typed to that shell is shown.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 125,
+ "console_cols": 160,
+ "command": "fgx",
+ "post_commands": [
+  "fgx"
+ ],
+ "post_gap_frames": 600,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "png_snaps": {
+  "fdm_panel": -900,
+  "fdm_name": 300,
+  "fdm_session": 1300,
+  "fdm_refused": 4900
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/fdm.ttys",
+   "prodos_dir": "/FGX/ETC",
+   "name": "ttys"
+  },
+  {
+   "host": "tools/mame_test/fixtures/fdm.rc.local",
+   "prodos_dir": "/FGX/ETC",
+   "name": "rc.local"
+  },
+  {
+   "host": "tools/mame_test/fixtures/fdm.sh",
+   "prodos_dir": "/FGX/etc",
+   "name": "fdm.sh",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "core dumped",
+   "nobody logged in"
+  ],
+  "card_screen_min": 1,
+  "screen_contains": [
+   "1 in: fgx console",
+   "2 line: crw--w---- 1 fgx",
+   "3 workspace: fgx server: fgx fdm: nobody",
+   "3 session: fgx in /home/fgx with /bin/",
+   "4 out: 0 crw------- 1 root",
+   "5 socket: srw------- 1 root",
+   "6 workspace: nobody server: root fdm: root",
+   "7 another user at the panel: 1",
+   "7 root at the panel: 0",
+   "8 refused: 0 logged in, fdm: root",
+   "9 after: fdm: nobody server: nobody root console",
+   "FDMDONE",
+   "echo SEEN''TYPING",
+   "SEENTYPING"
+  ]
+ },
+ "raw_inject": [
+  [
+   6300,
+   101,
+   0
+  ],
+  [
+   6306,
+   99,
+   0
+  ],
+  [
+   6312,
+   104,
+   0
+  ],
+  [
+   6318,
+   111,
+   0
+  ],
+  [
+   6324,
+   32,
+   0
+  ],
+  [
+   6330,
+   83,
+   0
+  ],
+  [
+   6336,
+   69,
+   0
+  ],
+  [
+   6342,
+   69,
+   0
+  ],
+  [
+   6348,
+   78,
+   0
+  ],
+  [
+   6354,
+   39,
+   0
+  ],
+  [
+   6360,
+   39,
+   0
+  ],
+  [
+   6366,
+   84,
+   0
+  ],
+  [
+   6372,
+   89,
+   0
+  ],
+  [
+   6378,
+   80,
+   0
+  ],
+  [
+   6384,
+   73,
+   0
+  ],
+  [
+   6390,
+   78,
+   0
+  ],
+  [
+   6396,
+   71,
+   0
+  ],
+  [
+   6402,
+   13,
+   0
+  ]
+ ]
+}

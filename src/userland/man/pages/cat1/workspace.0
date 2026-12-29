@@ -14,6 +14,8 @@ DESCRIPTION
      Workspace turns the card's screen into a desktop of windows,
      1280 dots by 720.  Type it at the console.  Log Out, in the
      menu and at the foot of the dock, gives the console back.
+     With fdm(8) on the console it is what a login there gets, and
+     Log Out brings the login panel back.
      OPTION-1 to OPTION-4 show another console and the workspace
      again; the programs in its windows go on meanwhile.
 
@@ -58,7 +60,7 @@ FILES
      /usr/fgx/lib/ws/art         letters and icons
 
 SEE ALSO
-     cardshow(1), ssh(1), mouse(4)
+     cardshow(1), ssh(1), mouse(4), fdm(8)
 
 BUGS
      It needs an A2FPGA card with FGX's firmware.

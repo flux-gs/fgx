@@ -1,0 +1,11 @@
+# name  getty              type    status
+# for tests fdm and fdmnocard: the console is fdm(8)'s, and not secure, so
+# that root is refused there
+console /usr/libexec/fdm   vt100   on
+ttyv1   /bin/getty         vt100   on secure
+ttyv2   /bin/getty         vt100   on secure
+ttyv3   /bin/getty         vt100   on secure
+ttyp0   none               fgxpty  off secure
+ttyp1   none               fgxpty  off secure
+ttyp2   none               fgxpty  off secure
+ttyp3   none               fgxpty  off secure

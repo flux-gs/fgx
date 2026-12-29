@@ -42,6 +42,32 @@ Change them with `passwd(1)` -- as root, `passwd root`, `passwd fgx`, `passwd
 fgxt` and `passwd fgxz` -- before the machine is on a network you do not control, and before turning on telnet
 logins (see [Network services](#network-services)).
 
+## A login panel on the card
+
+With an A2FPGA card the machine can come up at a panel that asks for a name and
+a password, and give whoever logs in the desktop of `workspace(1)`.  Log Out
+there brings the panel back.  This is
+[`fdm(8)`](../src/userland/man/pages/cat8/fdm.0), the display manager, and
+`init(8)` runs it on the console in the root shell's place.  In `/etc/ttys`,
+change the command on the console's line from `/bin/sh`:
+
+    console /usr/libexec/fdm   vt100   on secure
+
+and tell init, or restart the machine:
+
+    kill -HUP 1
+
+The same two steps with `/bin/sh` give the console its root shell back, and end
+the desktop of whoever is logged in there.  FGX's init is 2.11BSD's and has no
+run levels: what a line runs is what `/etc/ttys` says, and a SIGHUP is how init
+is told that the file has changed.
+
+Root can log in at the panel while the line says `secure`; take the word away
+and only the other accounts can.  The other consoles (Option-2 to Option-4)
+still ask for a login in text, and are the way in when the desktop is not
+wanted.  On a machine without the card, or while another program has its
+screen, fdm is `getty(8)`: the console asks for a login in text.
+
 ## The clock and the time zone
 
 **The IIgs clock keeps local time, and FGX keeps UTC.**  At boot, `/etc/rc`

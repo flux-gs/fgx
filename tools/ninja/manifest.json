@@ -1140,6 +1140,12 @@
    "name": "viewer",
    "main": "src/userland/ws/viewer.c",
    "tu_list": "src/userland/ws/viewer.list"
+  },
+  {
+   "name": "fdm",
+   "main": "src/userland/ws/fdm.c",
+   "tu_list": "src/userland/ws/fdm.list",
+   "libs": "util"
   }
  ],
  "staging": [
@@ -2570,6 +2576,10 @@
   {
    "src": "bin/viewer.bin",
    "dst": "disk_src/usr/fgx/bin/viewer"
+  },
+  {
+   "src": "bin/fdm.bin",
+   "dst": "disk_src/usr/libexec/fdm"
   }
  ],
  "derived": []

@@ -1,0 +1,5 @@
+# /etc/rc.local for test fdm: the harness's own, and then the one that
+# watches the console line, which has no shell to ask
+/sbin/modload serial bpf sscon cda >/dev/console 2>&1
+/sbin/inetd
+sh /etc/fdm.sh >/tmp/fdm.out 2>&1 &

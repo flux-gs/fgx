@@ -29,7 +29,9 @@ DESCRIPTION
      getty   the command init(8) runs on the line.  This is
              usually getty(8), which prompts and execs login(1);
              pointing a line directly at a shell skips the
-             login prompt.
+             login prompt.  /usr/libexec/fdm asks for the
+             login in a panel on the A2FPGA card, and gives
+             the desktop and not a shell; see fdm(8).
 
      type    the terminal type, used to set TERM in the
              environment login(1) builds.
@@ -93,7 +95,7 @@ FILES
      /etc/ttys
 
 SEE ALSO
-     getty(8), init(8), login(1)
+     fdm(8), getty(8), init(8), login(1)
 
 
 
