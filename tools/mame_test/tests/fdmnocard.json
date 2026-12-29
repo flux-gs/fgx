@@ -1,0 +1,16 @@
+{
+ "name": "fdmnocard",
+ "description": "WITHOUT THE CARD fdm(8) IS getty(8).  /etc/ttys has fdm on the console line and the machine has no A2FPGA card, so the window server does not start: the line asks for a login in text, and the one who gives it has a shell.  The staged line is not secure, so the name is not root's.",
+ "timeout_s": 60,
+ "command": "fgx",
+ "post_commands": ["fgx", "echo FDM''TEXT `who`"],
+ "post_gap_frames": 420,
+ "exit_on_prompt": false,
+ "stage_files": [
+  {"host": "tools/mame_test/fixtures/fdm.ttys", "prodos_dir": "/FGX/ETC", "name": "ttys"}
+ ],
+ "expect": {
+  "screen_lacks": ["PANIC", "BRK", "core dumped", "respawning too fast"],
+  "screen_contains": ["login:", "FDMTEXT fgx console"]
+ }
+}

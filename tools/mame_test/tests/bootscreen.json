@@ -1,0 +1,54 @@
+{
+ "name": "bootscreen",
+ "description": "WITH /etc/bootscreen THE CARD SHOWS A PICTURE WHILE /etc/rc RUNS, and the console's lines are under it.  bootscreen(8) is started by rc, and ended by it before init starts the lines: at the prompt no bootscreen is left, the card's lock is gone, and what rc wrote meanwhile is on the console.  A KEY TAKES THE PICTURE AWAY, AND bootscreen RUNS ON.  The staged /etc/rc.local, which rc is in for twelve seconds, says whether the card's lock is there before a key is pressed on the keyboard, 0, and after it, 1, with one bootscreen still running.  Before bootscreen kept the keys coming one at a time the answer after it was 0: rc opens the console for each of its lines, and the line was then as at boot, where a key waits for RETURN.  The pictures are for the eye: boot_picture is the picture, boot_key the console's lines while rc still runs.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 30,
+ "console_cols": 160,
+ "command": "echo BOOT''SCREEN `ps -ax | grep bootscreen | grep -v grep | wc -l` `test -f /tmp/LCK..card; echo $?`",
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "png_snaps": {
+  "boot_before": -2400,
+  "boot_picture": -2040,
+  "boot_key": -780,
+  "boot_after": -300
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/bootscreen",
+   "prodos_dir": "/FGX/ETC",
+   "name": "bootscreen"
+  },
+  {
+   "host": "tools/mame_test/fixtures/bootscreen.rc.local",
+   "prodos_dir": "/FGX/ETC",
+   "name": "rc.local"
+  }
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "core dumped",
+   "Terminated"
+  ],
+  "card_screen_min": 1,
+  "screen_contains": [
+   "standard daemons: syslogd update cron.",
+   "BOOTKEY before: 0",
+   "BOOTKEY after: 1 1",
+   "BOOTSCREEN 0 1"
+  ]
+ },
+ "adb_keys": [
+  [
+   -900,
+   "x"
+  ]
+ ]
+}

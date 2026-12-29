@@ -49,6 +49,13 @@
  * ttyname(0) reports for tty[0] (signal.s _ttyNames), which is the key
  * login(1) looks its TERM and TTY_SECURE flag up under.
  *
+ * A BARE SHELL IS THE CONSOLE'S COMMAND WHEN /etc/shells LISTS IT (isshell()).
+ * Only that is started as login(1) starts a shell: the leading '-' on argv[0],
+ * SIGTSTP ignored, root's /etc/utmp record, /root for its directory.  A console
+ * that runs anything else -- getty(8), or fdm(8), which ask who is there -- is
+ * started as every other line is, and the record is written by whatever logs
+ * somebody in.
+ *
  * ENVIRONMENT SEEDING survives only for a ty_getty that is a BARE SHELL, which
  * is what the console line ships as: /bin/sh with no login(1) in between, so
  * nothing else would build the environment login(1) normally supplies (per
@@ -142,7 +149,7 @@ struct itab {
 	char name[16];     /* ty_name: also the /dev/ node for non-console */
 	char cmd[64];      /* ty_getty: a single command path on FGX */
 	char type[16];     /* ty_type -> TERM, for a bare-shell line */
-	int  console;      /* 1 = inherit init's 0/1/2 (see header) */
+	int  console;      /* 1 = the line named "console" (see header) */
 	int  pid;          /* 0 = not running */
 	int  count;        /* spawns inside the current window */
 	long window;       /* start of the current window, seconds */
@@ -271,6 +278,37 @@ lastpart(p)
 	return s != (char *)0 ? s + 1 : p;
 }
 
+/* 1: cmd is a shell that somebody logs in with, as getusershell(3) has it.  The
+ * C library has no getusershell(); the copy sshd(8) is built with is the one
+ * read for this (vendor/dropbear-2026.95/src/compat.c, initshells()): a line of
+ * /etc/shells names a shell from its first '/' to a blank or a '#', and on a
+ * machine without the file the shells are /bin/sh and /bin/csh
+ * (sysoptions.h, COMPAT_USER_SHELLS). */
+static int
+isshell(cmd)
+	char *cmd;
+{
+	static char line[80];
+	FILE *f;
+	char *p;
+	int found;
+
+	f = fopen("/etc/shells", "r");
+	if (f == (FILE *)0)
+		return strcmp(cmd, "/bin/sh") == 0 || strcmp(cmd, "/bin/csh") == 0;
+	found = 0;
+	while (!found && fgets(line, sizeof(line), f) != (char *)0) {
+		for (p = line; *p != '#' && *p != '/' && *p != '\0'; p++)
+			;
+		if (*p != '/')
+			continue;
+		p[strcspn(p, " \t\n#")] = '\0';
+		found = strcmp(p, cmd) == 0;
+	}
+	fclose(f);
+	return found;
+}
+
 /* Copy one /etc/ttys line into slot i and reset that slot's runtime state.
  * Shared by the boot-time read and the SIGHUP merge, so the two cannot drift.
  * The strncpy bound leaves the last byte alone; itab is file-scope (zeroed),
@@ -350,6 +388,7 @@ startline(i)
 	long now;
 	char *p;
 	int pid, k, poff;
+	int bare;		/* a shell on the console: see the header */
 
 	if (itab[i].disabled)
 		return;
@@ -383,9 +422,10 @@ startline(i)
 	 * unbounded strcpy/strcat this replaced would run a long basename off
 	 * the end of a_arg0 straight into e_path/e_home -- silently corrupting
 	 * the environment PID 1 hands its children. */
+	bare = itab[i].console && isshell(itab[i].cmd);
 	p = lastpart(itab[i].cmd);
 	k = 0;
-	if (itab[i].console)
+	if (bare)
 		a_arg0[k++] = '-';
 	strncpy(a_arg0 + k, p, sizeof(a_arg0) - k - 1);
 	a_arg0[sizeof(a_arg0) - 1] = '\0';
@@ -462,7 +502,7 @@ startline(i)
 		 * init never drops privilege, so root is what the shell runs as.
 		 * login(3) files the record under ttyslot(), which reads fds 0-2:
 		 * here they are the line; in init, which has none, they are not. */
-		if (itab[i].console) {
+		if (bare) {
 			/* The shell may be one without job control, and a ^Z
 			 * would stop it with nobody to continue it.  2.11BSD's
 			 * init does this for its console shell (usr/sbin/init/

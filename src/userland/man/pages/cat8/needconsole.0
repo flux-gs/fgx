@@ -1,0 +1,59 @@
+NEEDCONSOLE(8)       UNIX Programmer's Manual       NEEDCONSOLE(8)
+
+
+NAME
+     needconsole - say in a window that a program wants a console
+     login
+
+SYNOPSIS
+     /usr/libexec/needconsole name
+
+DESCRIPTION
+     A program that draws on the A2FPGA card by itself, as a game
+     does, cannot run in a window of workspace(1): the window
+     server has the card, and the workspace and its windows have
+     memory that such a program wants.  It is started from a
+     login on the console.
+
+     Needconsole says so where whoever started the program is
+     looking.  In a window of the workspace it opens one of its
+     own, with name for a title, that says "name needs a console
+     login" and what to do.  That is Log Out, and then the shell
+     that the workspace was started from; or, on a machine whose
+     console has fdm(8), Console Login at the panel and the shell
+     of that login.  OK, RETURN or the window's close button ends
+     it, with status 0.
+
+     Anywhere else it shows nothing and ends at once with status
+     1.  A program is in a window when WORKSPACE is in its
+     environment, where workspace puts it for all that it
+     starts, and the window server answers.  A login from another
+     machine is not in a window, whatever the console shows.
+
+     The card library runs needconsole for a program that
+     card_open() finds in a window, after the line of text that
+     it writes in any case, and does not wait for it: the program
+     ends, and the window stays until it has been read.  A
+     program that takes the screen without the library can do as
+     much.  In a script,
+
+          /usr/libexec/needconsole tyrian && exit 1
+
+     goes on only where nothing had to be said.
+
+FILES
+     /etc/ttys      the console's line: with fdm, or without
+     /tmp/.ws       where the window server is reached
+
+SEE ALSO
+     workspace(1), ttys(5), fdm(8)
+
+BUGS
+     At another console (OPTION-2) beside a workspace, a program
+     is told only that another program has the card.
+
+     This program is FGX's; 2.11BSD has none like it.
+
+
+
+Printed 12/29/26                                                 8

@@ -1,0 +1,102 @@
+FDM(8)               UNIX Programmer's Manual               FDM(8)
+
+
+
+NAME
+     fdm - log in at a panel on the A2FPGA card
+
+SYNOPSIS
+     /usr/libexec/fdm
+
+DESCRIPTION
+     Fdm is the display manager.  Init(8) runs it on a line of
+     /etc/ttys in getty(8)'s place, and it asks who is there in a
+     panel on the card's screen, not in text.  Whoever gives a
+     name and that name's password gets workspace(1), the
+     desktop, as login(1) gives a shell: the line is theirs,
+     /etc/utmp has their record, they are in their home
+     directory, and HOME, SHELL, TERM, USER and PATH are login's.
+     Log Out in the workspace ends it; init then starts fdm
+     again, and the panel is back.
+
+     The console is the screen a machine shows when it has
+     booted.  To have the panel there, the console's line in
+     /etc/ttys names fdm where it named the shell:
+
+          console /usr/libexec/fdm   vt100   on secure
+
+     and init is told that the file has changed, or the machine
+     is restarted:
+
+          kill -HUP 1
+
+     The same two steps with /bin/sh take the panel away again,
+     and end the workspace of whoever is logged in on that line.
+     Init has no run levels; see init(8) and ttys(5).
+
+     In the panel, type the name, RETURN, the password, and
+     RETURN again, or click Log In.  TAB goes from one box to the
+     other, and so does a click in one.  DELETE takes a character
+     back and CONTROL-U all of them.  A password shows as dots.
+
+     A name and password that do not go together get "Login
+     incorrect", whichever of the two was wrong, and the name
+     stays for another try.  Root is refused by name on a line
+     that /etc/ttys does not call secure, as login(1) refuses it.
+     An account without a password cannot log in.
+
+     Three words at the foot of the panel need no name.  Console
+     Login gives the line to getty(8), which asks in text; when
+     whoever logs in there has logged out, the panel is back.
+     That login is where a program that wants the card and the
+     machine's memory to itself is started, needconsole(8).
+     Restart and Shut Down are reboot(8) and halt: the first
+     click asks for another, and a key or a click elsewhere takes
+     the question back.  They are for whoever sits at the
+     machine, who has its switch as well.  Others who are logged
+     in lose what they have running, as with reboot from a shell.
+
+     The panel is a window of a window server that fdm starts for
+     it, with windowserver's -p: /tmp/.ws is then root's alone,
+     and no program of another user can put a window on that
+     screen or be given what is typed there.  That server ends
+     when somebody has logged in, and the workspace starts its
+     own as that user.
+
+     OPTION-2 to OPTION-4 show the other consoles, where getty(8)
+     asks in text, and OPTION-1 shows the panel again.  The
+     screen goes black after ten minutes as the desktop's does;
+     see screenblank(1).
+
+     Without the card, or while another program has its screen,
+     fdm turns into getty and the line asks for a login in text.
+     A SIGHUP from init ends fdm and its server, and the line is
+     left as getty leaves one, for whatever init starts on it
+     next.
+
+FILES
+     /etc/ttys                   the line fdm is on, secure or not
+     /etc/passwd                 names and passwords
+     /usr/fgx/bin/workspace      what a login gets
+     /usr/libexec/windowserver   draws the panel
+     /bin/getty                  the login without the card
+     /sbin/reboot, /sbin/halt    Restart and Shut Down
+     /etc/version                shown under the machine's name
+
+SEE ALSO
+     workspace(1), login(1), bootscreen(8), getty(8), init(8),
+     needconsole(8), reboot(8), ttys(5)
+
+BUGS
+     Init starts a line's command without arguments, so the
+     workspace is always the plain one and never workspace -s.
+
+     Between the panel and the workspace the console is seen for a
+     moment, empty: one window server has ended and the next has
+     not begun.
+
+     This command is FGX's; 2.11BSD has none like it.
+
+
+
+Printed 12/29/26                                                8

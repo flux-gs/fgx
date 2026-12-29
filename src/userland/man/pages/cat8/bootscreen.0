@@ -1,0 +1,62 @@
+BOOTSCREEN(8)        UNIX Programmer's Manual        BOOTSCREEN(8)
+
+
+
+NAME
+     bootscreen - a picture on the A2FPGA card while FGX starts
+
+SYNOPSIS
+     /usr/libexec/bootscreen [-k]
+
+DESCRIPTION
+     On a machine that has the file /etc/bootscreen, /etc/rc
+     starts bootscreen once the root file system has been checked
+     and can be written, and ends it when rc itself is at its
+     end, /etc/rc.local included.  In between the card shows
+     FGX's mark, the system's version under it, and a row of dots
+     that move while the machine is alive, in place of the lines
+     a starting system writes.
+
+     The lines are still written, to the console under the
+     picture.  Any key takes the picture away and shows them, for
+     the rest of that start.
+
+     To have the picture, and to have the lines again:
+
+          touch /etc/bootscreen
+          rm /etc/bootscreen
+
+     What is in the file does not matter.
+
+     The picture is on the desk of workspace(1).  With fdm(8)
+     on the console the login panel is what comes next, on that
+     same desk.
+
+     There is no picture on a machine without the card, and none
+     while reimage(8) writes a new root disk, which says how far
+     it is.
+
+     Bootscreen does not end before rc ends it, picture or not:
+     rc ends it by its process id, and that number would soon be
+     another program's.  With -k a key ends it, for a look at the
+     picture from a shell.
+
+FILES
+     /etc/bootscreen         says that the picture is wanted
+     /etc/rc                 starts bootscreen, and ends it
+     /usr/fgx/lib/ws/art     the mark
+     /etc/version            the line under it
+
+SEE ALSO
+     fdm(8), workspace(1), init(8)
+
+BUGS
+     The first of a start is in text as before: the kernel's own
+     lines, the shared libraries, and the check of the disk,
+     which can ask a question.
+
+     This command is FGX's; 2.11BSD has none like it.
+
+
+
+Printed 12/28/26                                                8

@@ -14,6 +14,8 @@ DESCRIPTION
      Workspace turns the card's screen into a desktop of windows,
      1280 dots by 720.  Type it at the console.  Log Out, in the
      menu and at the foot of the dock, gives the console back.
+     With fdm(8) on the console it is what a login there gets, and
+     Log Out brings the login panel back.
      OPTION-1 to OPTION-4 show another console and the workspace
      again; the programs in its windows go on meanwhile.
 
@@ -40,6 +42,11 @@ DESCRIPTION
      command and its arguments, under the title given with -T.  It
      can be started from a shell in another window.  TERM is xterm.
 
+     A program that draws on the card by itself, as a game does,
+     cannot run in a window.  Started in one it says so and
+     ends, and a window says where it is to be started: from a
+     login on the console, needconsole(8).
+
      The last 100 lines to go off its top are kept; the scroller at
      its left shows them.
 
@@ -52,13 +59,18 @@ DESCRIPTION
      goes the other way.  Two clicks run a program, or open any other
      file in vi.
 
+ENVIRONMENT
+     WORKSPACE   the workspace's process id, in all that it
+                 starts: a program in a window can tell that it
+                 is in one
+
 FILES
      /usr/libexec/windowserver   draws, and has the mouse and keys
      /tmp/.ws                    where programs reach it
      /usr/fgx/lib/ws/art         letters and icons
 
 SEE ALSO
-     cardshow(1), ssh(1), mouse(4)
+     cardshow(1), ssh(1), mouse(4), fdm(8), needconsole(8)
 
 BUGS
      It needs an A2FPGA card with FGX's firmware.

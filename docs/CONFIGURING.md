@@ -42,6 +42,66 @@ Change them with `passwd(1)` -- as root, `passwd root`, `passwd fgx`, `passwd
 fgxt` and `passwd fgxz` -- before the machine is on a network you do not control, and before turning on telnet
 logins (see [Network services](#network-services)).
 
+## A login panel on the card
+
+With an A2FPGA card the machine can come up at a panel that asks for a name and
+a password, and give whoever logs in the desktop of `workspace(1)`.  Log Out
+there brings the panel back.  This is
+[`fdm(8)`](../src/userland/man/pages/cat8/fdm.0), the display manager, and
+`init(8)` runs it on the console in the root shell's place.  In `/etc/ttys`,
+change the command on the console's line from `/bin/sh`:
+
+    console /usr/libexec/fdm   vt100   on secure
+
+and tell init, or restart the machine:
+
+    kill -HUP 1
+
+The same two steps with `/bin/sh` give the console its root shell back, and end
+the desktop of whoever is logged in there.  FGX's init is 2.11BSD's and has no
+run levels: what a line runs is what `/etc/ttys` says, and a SIGHUP is how init
+is told that the file has changed.
+
+Root can log in at the panel while the line says `secure`; take the word away
+and only the other accounts can.  The other consoles (Option-2 to Option-4)
+still ask for a login in text, and are the way in when the desktop is not
+wanted.  On a machine without the card, or while another program has its
+screen, fdm is `getty(8)`: the console asks for a login in text.
+
+Three words at the foot of the panel need no login. **Console Login** gives the
+console a login in text, and the panel is back when whoever logged in there has
+logged out. **Restart** and **Shut Down** restart and stop the machine, as
+`reboot(8)` and `halt` do, once they have been clicked a second time. They are
+for whoever sits at the machine, who has its power switch as well.
+
+## Games, and other programs that want the whole screen
+
+A game that draws on the A2FPGA card by itself does not run in a window of the
+desktop: the window server has the card, and the desktop and its windows have
+memory that a large game wants. Start it from a login on the console. With the
+login panel that is **Console Login**, at the panel's foot, and the panel is
+back when that login has ended. Without the panel it is the shell that
+`workspace` was typed at, which Log Out gives back.
+
+A program started in a window all the same ends at once, and a window says where
+it is to be started: `needconsole(8)`. Programs that use FGX's card library do
+that with no change; one that takes the screen by other means can run
+`/usr/libexec/needconsole` itself.
+
+## A picture while the machine starts
+
+With an A2FPGA card, the lines that a starting system writes can stay under a
+picture: FGX's mark, the version, and a row of dots that move while the machine
+is alive.  `/etc/rc` shows it on a machine that has the file `/etc/bootscreen`,
+from the check of the disk to its own end:
+
+    touch /etc/bootscreen
+
+Any key takes the picture away and shows the lines, which are written all the
+same; `rm /etc/bootscreen` has them back for good.  With the login panel above
+on the console, the panel is what the picture gives way to.  See
+[`bootscreen(8)`](../src/userland/man/pages/cat8/bootscreen.0).
+
 ## The clock and the time zone
 
 **The IIgs clock keeps local time, and FGX keeps UTC.**  At boot, `/etc/rc`

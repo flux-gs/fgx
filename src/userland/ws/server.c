@@ -26,6 +26,7 @@
 #include <sys/ioctl.h>
 #include <sys/resource.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/sysctl.h>
 #include <sys/time.h>
 #include <sys/un.h>
@@ -2020,6 +2021,7 @@ int main(int argc, char **argv)
 	fd_set fds;
 	char keys[64];
 	int n, i, still, on = 1;
+	int alone = 0;			/* -p: only its user's programs are heard */
 	long there = ticks();		/* when somebody last was */
 
 	/* The pointer waits for nobody, and what is drawn here is all the windows',
@@ -2028,7 +2030,11 @@ int main(int argc, char **argv)
 	setpriority(PRIO_PROCESS, 0, -10);
 	setgid(getgid());
 	setuid(getuid());
-	soft = argc > 1 && strcmp(argv[1], "-s") == 0;
+	for (i = 1; i < argc; i++)
+		if (strcmp(argv[i], "-s") == 0)
+			soft = 1;
+		else if (strcmp(argv[i], "-p") == 0)
+			alone = 1;
 	if (card_open("windowserver") < 0)	/* first: another's socket is not ours */
 		return 1;
 	if (soft && (card_get(0x12) & 0x18) != 0x18)
@@ -2044,6 +2050,11 @@ int main(int argc, char **argv)
 		card_close();
 		return 1;
 	}
+	/* A password is typed to fdm(8)'s window, and whoever could open one over it
+	 * would be given it.  Nobody is heard before listen(), so nobody gets in
+	 * between the two. */
+	if (alone)
+		chmod(WS_SOCKET, 0600);
 	signal(SIGPIPE, SIG_IGN);
 	signal(SIGTERM, bye);		/* the colors have to go back */
 	signal(SIGHUP, bye);

@@ -1,0 +1,5 @@
+# /etc/rc.local for test fdmreboot: the harness's own, and then the one that
+# cuts the machine off with fdm(8)'s panel up
+/sbin/modload serial bpf sscon cda >/dev/console 2>&1
+/sbin/inetd
+sh /etc/fdmreboot.sh >/dev/null 2>&1 &
