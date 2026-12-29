@@ -23,8 +23,9 @@ then
 	# runs after it
 	rm -f /etc/fdmfoot.once
 	echo 6 restarted: fdm `ps -ax | grep -c 'fdm$'` >>$OUT
-	cat $OUT >/dev/console
-	echo FDMFOOTDONE >/dev/console
+	# the window server has the line raw, where a line's end is the writer's
+	CR=`echo x | tr x '\015'`
+	(cat $OUT; echo FDMFOOTDONE) | sed "s/\$/$CR/" >/dev/console
 	sync
 	wsfake click 617 450
 	sleep 2

@@ -67,6 +67,7 @@
    "7 root at the panel: 0",
    "8 refused: 0 logged in, fdm: root",
    "9 after: fdm: nobody server: nobody root console",
+   "9 line: crw-rw-rw- 1 root",
    "FDMDONE",
    "echo SEEN''TYPING",
    "SEENTYPING"

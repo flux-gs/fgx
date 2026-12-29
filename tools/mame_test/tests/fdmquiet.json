@@ -1,0 +1,54 @@
+{
+ "name": "fdmquiet",
+ "description": "WHAT IS TYPED AT fdm(8)'S PANEL IS NOT ON THE CONSOLE BEHIND IT, also when another program has opened the console since the panel came up.  The staged script writes a line to /dev/console; a name and a password that is not the name's are typed on the keyboard; Console Login then shows the console, with the daemon's line and without the password.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 70,
+ "console_cols": 160,
+ "command": "fgx",
+ "post_commands": [
+  "SECRETPW"
+ ],
+ "post_gap_frames": 420,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "png_snaps": {
+  "fdmquiet_typed": 300
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/fdm.ttys",
+   "prodos_dir": "/FGX/ETC",
+   "name": "ttys"
+  },
+  {
+   "host": "tools/mame_test/fixtures/fdmquiet.rc.local",
+   "prodos_dir": "/FGX/ETC",
+   "name": "rc.local"
+  },
+  {
+   "host": "tools/mame_test/fixtures/fdmquiet.sh",
+   "prodos_dir": "/FGX/etc",
+   "name": "fdmquiet.sh",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "a line from a daemon",
+   "login:",
+   "FDMQUIETDONE"
+  ],
+  "screen_lacks": [
+   "SECRETPW",
+   "PANIC",
+   "BRK"
+  ],
+  "card_screen_min": 1
+ }
+}

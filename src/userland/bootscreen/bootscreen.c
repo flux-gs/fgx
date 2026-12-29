@@ -94,20 +94,6 @@ void picture()
 	card_palette(0);
 }
 
-/* The keys come one at a time and are not shown.  card_open() saw to that,
- * and it does not last: once another program has had the console open, the
- * line is as it was at boot, where a key waits for RETURN.  rc opens the
- * console for each line that it writes. */
-void keys()
-{
-	struct sgttyb t;
-
-	if (ioctl(0, TIOCGETP, (char *)&t) < 0 || (t.sg_flags & (CBREAK | ECHO)) == CBREAK)
-		return;
-	t.sg_flags = (t.sg_flags | CBREAK) & ~ECHO;
-	ioctl(0, TIOCSETN, (char *)&t);
-}
-
 void hide()
 {
 	if (shown)
@@ -179,7 +165,6 @@ char **argv;
 		dot(at, DIM);
 		at = (at + 1) % DOTS;
 		dot(at, WHITE);
-		keys();
 		FD_ZERO(&fds);
 		FD_SET(0, &fds);
 		tv.tv_sec = 0;

@@ -85,10 +85,13 @@ _Ttyv_Open      MX %00
                 ; happened to be 0, which maps to tty[3] and is correct for
                 ; ttyv1 -- while a shell spawned on the line by init got garbage
                 ; and _Tty_CookedDefaults wrote through an out-of-range offset.
-                TYA
-                AND     #$0003                  ; minor 0/1/2 -> VC 1/2/3
+                ; ONLY WHEN NOBODY HAS THE LINE: A is the number of live opens, as
+                ; for _Con_Open.
                 PHX
                 PHY
+                PHA
+                TYA
+                AND     #$0003                  ; minor 0/1/2 -> VC 1/2/3
                 BEQ     @to_vc1                 ; minor*TTY_SIZE, not minor*2 --
                 CMP     #2                      ;   an ASL here put ttyv2 at
                 BEQ     @to_vc3                 ;   tty[3]+2, smearing ttyv1's
@@ -98,7 +101,10 @@ _Ttyv_Open      MX %00
                 BRA     @to_haveX
 @to_vc1         LDX     #TTY_SIZE*3
 @to_haveX
+                PLA                             ; the live opens
+                BNE     @to_isopen
                 JSR     _Tty_CookedDefaults
+@to_isopen
                 ; ACQUIRE THIS LINE AS THE CALLER'S SESSION -- ctty AND
                 ; foreground process group, in ttyopen()'s single guarded
                 ; block.  init opens the device inside the CHILD (spawnx
@@ -555,12 +561,19 @@ _Ttyv_Poll      MX %00
 ; will run on the console is the one that binds it -- no parent-side plumbing,
 ; which is precisely the half that was missing.
 ;------------------------------------------------------------------------------
+;
+; THE MODES ARE SET ONLY WHEN NOBODY HAS THE LINE, as 2.11BSD's cnopen does
+; (`if ((tp->t_state&TS_ISOPEN) == 0)', sys/pdp/cons.c): whoever has it keeps
+; the modes it chose when another program opens the line to write on it.  A is
+; the number of live opens (_Chardev_Open).
 _Con_Open       MX %00
                 PHX
                 PHY
                 LDX     #0                      ; the console IS tty[0]
+                TAY
+                BNE     @con_isopen
                 JSR     _Tty_CookedDefaults
-                JSR     _Se_TtyOpen             ; ctty + pgrp, ttyopen()'s block
+@con_isopen     JSR     _Se_TtyOpen             ; ctty + pgrp, ttyopen()'s block
                 PLY
                 PLX
                 SEC

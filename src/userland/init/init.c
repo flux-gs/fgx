@@ -309,6 +309,32 @@ isshell(cmd)
 	return found;
 }
 
+/* The line as it was at boot, for a shell that no getty(8) has set it up for:
+ * a program that died in raw mode leaves it so, and the kernel sets a line's
+ * modes only when nobody has it open (2.11BSD sys/pdp/cons.c, cnopen()), which
+ * the console never is while syslogd(8) runs.  The values are the kernel's own
+ * (_Tty_CookedDefaults; tty.c, ttydefaults). */
+static struct tchars tc = { 03, 034, 021, 023, 04, -1 };
+static struct ltchars ltc = { 032, 031, 022, 017, 027, 026 };
+
+static void
+sane()
+{
+	struct sgttyb t;
+	int local;
+
+	if (ioctl(0, TIOCGETP, (char *)&t) < 0)
+		return;
+	t.sg_erase = 0177;
+	t.sg_kill = 025;
+	t.sg_flags = ECHO | CRMOD;
+	local = LCRTBS | LCRTERA | LCRTKIL;
+	ioctl(0, TIOCSETN, (char *)&t);
+	ioctl(0, TIOCSETC, (char *)&tc);
+	ioctl(0, TIOCSLTC, (char *)&ltc);
+	ioctl(0, TIOCLSET, (char *)&local);
+}
+
 /* Copy one /etc/ttys line into slot i and reset that slot's runtime state.
  * Shared by the boot-time read and the SIGHUP merge, so the two cannot drift.
  * The strncpy bound leaves the last byte alone; itab is file-scope (zeroed),
@@ -508,6 +534,12 @@ startline(i)
 			 * init does this for its console shell (usr/sbin/init/
 			 * init.c:295), and login(1) for the others. */
 			signal(SIGTSTP, SIG_IGN);
+			sane();
+			/* The line may have been a user's until now: fdm(8)
+			 * and login(1) give it to whoever logs in.  This is
+			 * how the image has it. */
+			chown(devpath, 0, 0);
+			chmod(devpath, 0666);
 			memset((char *)&utrec, 0, sizeof(struct utmp));
 			strncpy(utrec.ut_line, itab[i].name, UT_LINESIZE);
 			strncpy(utrec.ut_name, "root", UT_NAMESIZE);
