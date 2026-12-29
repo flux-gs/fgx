@@ -31,6 +31,13 @@
  * process waits for one transfer at most, and a change is on the disk within a
  * second or two of being made rather than within thirty.
  *
+ * A MACHINE THAT COMPUTES IS NOT ASKED EVERY SECOND whether it is idle.  Waking
+ * this is not cheap there: a large program's stack is laid over sleepers' when
+ * bank 0 has no free run for it (_Uimg_Overlap, src/kernel/task.s), and if this
+ * is one of them, each waking copies that program's stack out and in again,
+ * some 20 ms at 10 MHz, which a game shows.  So after a busy second it waits
+ * two, then four, then BUSYSECS; an idle look sets it back to one.
+ *
  * Upstream's 4.3BSD-Reno arm also opens the directories in pathnames.h's
  * `fillst' to hold them in the buffer cache.  2.11BSD's does not, and neither
  * does this.
@@ -53,41 +60,61 @@ static char sccsid[] = "@(#)update.c	8.1.1 (2.11BSD) 1999/10/24";
 #include <sys/vmparam.h>
 
 #define	SYNCSECS	30	/* upstream's period, for the full sync */
+#define	BUSYSECS	8	/* the longest between two looks at a busy machine */
+
+void every();
 
 main()
 {
-	struct itimerval value;
 	sigset_t set;
 	void tick();
-	int n;
+	int n, secs, next;
 
 	daemon(0, 0);
 
 	(void)signal(SIGALRM, tick);
 
-	value.it_interval.tv_sec = 1;
+	every(secs = 1);
+	(void)sigemptyset(&set);
+	for (n = 0;;) {
+		sigsuspend(&set);
+		n += secs;
+		if (idle()) {
+			while (syncstep() > 0)
+				(void)nanosleep(1);
+			next = 1;
+		} else if ((next = secs * 2) > BUSYSECS)
+			next = BUSYSECS;
+		if (n >= SYNCSECS) {
+			n = 0;
+			(void)sync();
+		}
+		if (next > SYNCSECS - n)	/* the full sync keeps its time */
+			next = SYNCSECS - n;
+		if (next != secs)
+			every(secs = next);
+	}
+	/* NOTREACHED */
+}
+
+/* An alarm every `secs' seconds from now.  It repeats, so that one that comes
+ * before the sigsuspend it was for costs a wait and not the daemon. */
+void
+every(secs)
+	int secs;
+{
+	struct itimerval value;
+
+	value.it_interval.tv_sec = secs;
 	value.it_interval.tv_usec = 0;
 	value.it_value = value.it_interval;
 	if (setitimer(ITIMER_REAL, &value, NULL)) {
 		perror("update: setitimer");
 		exit(1);
 	}
-
-	(void)sigemptyset(&set);
-	for (n = 0;;) {
-		sigsuspend(&set);
-		if (idle())
-			while (syncstep() > 0)
-				(void)nanosleep(1);
-		if (++n >= SYNCSECS) {
-			n = 0;
-			(void)sync();
-		}
-	}
-	/* NOTREACHED */
 }
 
-/* Was the machine idle for most of the second just gone?  The kernel charges
+/* Was the machine idle for most of the time since the last call?  The kernel charges
  * every clock tick to one of cp_time's states (vm.cp_time, as vmstat reads it);
  * this compares the idle count with the last call's.  A machine that is busy
  * is left alone -- a block written now is a block a running program waits
