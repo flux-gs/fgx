@@ -1,0 +1,2 @@
+# needconsole: what needconsole.c is built with
+src/userland/ws/wslib.c

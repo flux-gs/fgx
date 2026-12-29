@@ -74,6 +74,20 @@ logged out. **Restart** and **Shut Down** restart and stop the machine, as
 `reboot(8)` and `halt` do, once they have been clicked a second time. They are
 for whoever sits at the machine, who has its power switch as well.
 
+## Games, and other programs that want the whole screen
+
+A game that draws on the A2FPGA card by itself does not run in a window of the
+desktop: the window server has the card, and the desktop and its windows have
+memory that a large game wants. Start it from a login on the console. With the
+login panel that is **Console Login**, at the panel's foot, and the panel is
+back when that login has ended. Without the panel it is the shell that
+`workspace` was typed at, which Log Out gives back.
+
+A program started in a window all the same ends at once, and a window says where
+it is to be started: `needconsole(8)`. Programs that use FGX's card library do
+that with no change; one that takes the screen by other means can run
+`/usr/libexec/needconsole` itself.
+
 ## A picture while the machine starts
 
 With an A2FPGA card, the lines that a starting system writes can stay under a

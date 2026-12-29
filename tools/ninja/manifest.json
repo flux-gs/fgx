@@ -1152,6 +1152,11 @@
    "libs": "util"
   },
   {
+   "name": "needconsole",
+   "main": "src/userland/ws/needconsole.c",
+   "tu_list": "src/userland/ws/needconsole.list"
+  },
+  {
    "name": "bootscreen",
    "tu_list": "src/userland/bootscreen/tu.list"
   },
@@ -2600,6 +2605,10 @@
   {
    "src": "bin/fdm.bin",
    "dst": "disk_src/usr/libexec/fdm"
+  },
+  {
+   "src": "bin/needconsole.bin",
+   "dst": "disk_src/usr/libexec/needconsole"
   },
   {
    "src": "bin/bootscreen.bin",

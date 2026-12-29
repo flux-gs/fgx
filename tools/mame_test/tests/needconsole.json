@@ -1,0 +1,47 @@
+{
+ "name": "needconsole",
+ "description": "A PROGRAM THAT WANTS THE CARD, STARTED IN A WINDOW, SAYS WHERE IT IS TO BE STARTED.  cardtiles(1) in a terminal of the workspace ends at once with status 1 and its line of text, as before, and a window of needconsole(8) is left that says to start it from a console login.  RETURN ends the note; so does its OK.  Started as Files starts a program, in a terminal of its own that closes when the program ends, the note outlives that terminal.  WORKSPACE in the terminal's shell is the workspace's process id.  needconsole shows nothing and ends with 1 at the console, with WORKSPACE set and no server, and beside a workspace of which it is not part.  wsfake(1) is the hand.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 130,
+ "command": "sh /etc/needconsole.sh",
+ "console_cols": 160,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "png_snaps": {
+  "needconsole_note": 2580
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/needconsole.sh",
+   "prodos_dir": "/FGX/etc",
+   "name": "needconsole.sh",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "core dumped"
+  ],
+  "card_screen_min": 1,
+  "screen_contains": [
+   "0 at the console: 1",
+   "0 no server: 1",
+   "1 in a window: cardtiles: no A2FPGA card console here, status 1, notes 1, cardtiles 0",
+   "1 WORKSPACE is the workspace: 0",
+   "2 not of the session: 1 notes 1",
+   "3 RETURN: notes 0",
+   "4 its terminal gone: terms 1 notes 1",
+   "5 OK: notes 0",
+   "NC out 0",
+   "NEEDCONSOLEDONE"
+  ]
+ }
+}

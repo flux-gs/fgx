@@ -48,6 +48,8 @@ DESCRIPTION
      Three words at the foot of the panel need no name.  Console
      Login gives the line to getty(8), which asks in text; when
      whoever logs in there has logged out, the panel is back.
+     That login is where a program that wants the card and the
+     machine's memory to itself is started, needconsole(8).
      Restart and Shut Down are reboot(8) and halt: the first
      click asks for another, and a key or a click elsewhere takes
      the question back.  They are for whoever sits at the
@@ -83,7 +85,7 @@ FILES
 
 SEE ALSO
      workspace(1), login(1), bootscreen(8), getty(8), init(8),
-     reboot(8), ttys(5)
+     needconsole(8), reboot(8), ttys(5)
 
 BUGS
      Init starts a line's command without arguments, so the

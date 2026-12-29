@@ -25,6 +25,7 @@ int card_a, card_v, card_n, card_i, card_o;
 int card_off;
 
 #define LOCK	"/tmp/LCK..card"
+#define NEEDCONSOLE	"/usr/libexec/needconsole"
 
 static int mode, cursor, live, painted;
 static struct sgttyb saved;
@@ -453,6 +454,18 @@ static void onsig(int sig)
 	_exit(1);
 }
 
+/* A program started in a window of the workspace, which says so in the
+ * environment, is at no console, or at one whose card the window server has.
+ * Whoever sits there is told in a window too, needconsole(8); the program does
+ * not wait for that to be read. */
+static void inwindow(char *name)
+{
+	if (getenv("WORKSPACE") == 0 || fork() != 0)
+		return;
+	execl(NEEDCONSOLE, "needconsole", name, (char *)0);
+	_exit(127);
+}
+
 int card_open(char *name)
 {
 	struct sgttyb tty;
@@ -460,6 +473,7 @@ int card_open(char *name)
 
 	if (ioctl(1, TIOCGWINSZ, &ws) < 0 || ws.ws_col != 160 || card_here() < 0) {
 		fprintf(stderr, "%s: no A2FPGA card console here\n", name);
+		inwindow(name);
 		return -1;
 	}
 	if ((card_get(0x11) & 0x1F) != 0x1F) {
@@ -472,6 +486,7 @@ int card_open(char *name)
 	}
 	if (card_lock(LOCK) < 0) {
 		fprintf(stderr, "%s: another program has the card (%s)\n", name, LOCK);
+		inwindow(name);
 		return -1;
 	}
 	/* First, since it stops a background job, which must not be holding

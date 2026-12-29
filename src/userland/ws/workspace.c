@@ -144,6 +144,7 @@ char **argv;
 	struct timeval tv;
 	fd_set fds;
 	time_t now;
+	char self[12];
 	int fd, n, st;
 	int minute = -1, soft;
 
@@ -161,6 +162,8 @@ char **argv;
 		fprintf(stderr, "workspace: it is running already\n");
 		return 1;
 	}
+	sprintf(self, "%d", getpid());		/* what runs in a window can tell that it does */
+	setenv("WORKSPACE", self, 1);
 	unlink(WS_SOCKET);
 	if ((server = fork()) == 0) {
 		execl(SERVER, "windowserver", soft ? "-s" : (char *)0, (char *)0);
