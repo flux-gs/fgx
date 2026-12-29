@@ -59,6 +59,7 @@ DIAGNOSTICS
      /dev/joy0: Invalid argument.  The card's microcontroller has a
      program older than 0.23.
 
-     The card's microcontroller takes no maps: it wants program 0.28.
+     That controller is not plugged in, or the card's program is older
+     than 0.28: that one takes no maps.
 
                                                         JOYTEST(1)

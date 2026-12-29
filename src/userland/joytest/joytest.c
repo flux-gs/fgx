@@ -409,10 +409,11 @@ int unit, k;
 			printf("it is gone\n");
 			return (-1);
 		}
-		/* A few times the same.  A trigger may be a button too, and that comes
-		 * before it has gone half of its way. */
-		if (moved(steps[k].kind, got[k]) &&
-		    same++ >= (steps[k].kind == 3 && got[k][0] == 'b' ? 20 : 3))
+		/* A tap is short, so a button counts at once.  The others a few times the
+		 * same: a trigger may be a button too, and that comes before it has gone
+		 * half of its way. */
+		if (moved(steps[k].kind, got[k]) && same++ >=
+		    (steps[k].kind == 1 ? 0 : steps[k].kind == 3 && got[k][0] == 'b' ? 20 : 3))
 			break;
 		if (steps[k].kind == 2 && !told && moved(1, other) &&
 		    (other[0] == 'b' || other[0] == 'h')) {
@@ -422,8 +423,9 @@ int unit, k;
 		}
 	}
 	printf("%s\n", got[k]);
-	while (!stop && look(unit, &raw) == 0 && (moved(1, other) || moved(2, other)))
-		nap();
+	/* It is let go when nothing moves for a moment: contacts bounce. */
+	for (same = 0; same < 3 && !stop && look(unit, &raw) == 0; nap())
+		same = moved(1, other) || moved(2, other) ? 0 : same + 1;
 	return (1);
 }
 
@@ -485,9 +487,10 @@ int unit;
 		return (1);
 	}
 	if (look(unit, &rest) < 0) {
+		/* The driver says EINVAL to all that the card refuses. */
 		fprintf(stderr, "joytest: %s\n", errno == EINVAL ?
-		    "the card's microcontroller takes no maps: it wants program 0.28" :
-		    "that controller is not plugged in");
+		    "that controller is not plugged in, or the card's program is older than 0.28" :
+		    "the card's microcontroller does not answer");
 		return (1);
 	}
 	printf("This controller is %02x%02x:%02x%02x, and FGX has %s for it.\n", rest.r_vendor[1],
