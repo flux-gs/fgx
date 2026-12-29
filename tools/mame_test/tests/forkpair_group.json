@@ -1,0 +1,17 @@
+{
+ "name": "forkpair_group",
+ "description": "A process number that is still the number of a group is not given to a new process, 2.11BSD kern_fork.c (`rpp->p_pid == mpid || rpp->p_pgrp == mpid').  The leader of a group exits and leaves a member behind; then more processes than the table has slots come and go, and none may get the leader's number.  A process that got it, and made itself a group on another line, would share its signals with the first: a logout there hung up this one.",
+ "command": "/testbin/forkpair group",
+ "timeout_s": 90,
+ "expect": {
+  "screen_contains": [
+   "FP GROUP ok"
+  ],
+  "screen_lacks": [
+   "FP GROUP FAIL",
+   "FP FAIL",
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

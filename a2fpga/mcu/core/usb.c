@@ -143,6 +143,7 @@ usb_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
 {
         const struct usb_input *in;
         uint32_t from;
+        int status;
 
         switch (op) {
         case CARDMCU_USB:
@@ -177,6 +178,16 @@ usb_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
                 memcpy(out + USB_HEAD, in->report, in->len);
                 *len = USB_HEAD + (size_t)in->len;
                 return CARDMCU_OK;
+
+        case CARDMCU_PADRAW:
+                if (max < PADRAW)
+                        return CARDMCU_EARGS;
+                if ((status = pad_raw(p, n, out)) == CARDMCU_OK)
+                        *len = PADRAW;
+                return status;
+
+        case CARDMCU_PADMAP:
+                return pad_map(p, n);
 
         case CARDMCU_PADFEEL:
                 return pad_request(p, n, latest);

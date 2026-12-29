@@ -57,18 +57,18 @@ plugging(void)
         CHECK(pad_known(0x054c, 0x0ce6) && pad_known(0x054c, 0x0df2) && !pad_known(0x046d, 0xc077));
         pass(3000);
         CHECK(said[3] == 0 && said[4] == 0);            /* nobody there, nothing said */
-        CHECK(pad_plug(5, 0x0630) == 0);
+        CHECK(pad_plug(5, 0x0ce6, 0x0630) == 0);
         pass(1);
         CHECK(said[3] == 1 && said[4] == 1);
         CHECK(S[0] == PAD_THERE && R[0] == PAD_THERE);
-        CHECK(pad_plug(2, 0) == 1);
-        CHECK(pad_plug(3, 0) == -1);
+        CHECK(pad_plug(2, 0x0ce6, 0) == 1);
+        CHECK(pad_plug(3, 0x0ce6, 0) == -1);
         pass(1);
         CHECK(S[0] == (PAD_THERE | 1));
         pad_unplug(5);
         pass(20);
         CHECK(said[3] >= 1);
-        CHECK(pad_plug(3, 0) == 0);                     /* its place is free */
+        CHECK(pad_plug(3, 0x0ce6, 0) == 0);                     /* its place is free */
         pad_unplug(2);
         pass(1200);
         CHECK(S[0] == PAD_THERE);                       /* of number 1 no more is heard */
@@ -88,7 +88,7 @@ resting(void)
         int i;
 
         fresh();
-        pad_plug(0, 0);
+        pad_plug(0, 0x0ce6, 0);
         pad_report(0, r, 64);
         pass(300);
         CHECK(B == 0 && S[3] == 0 && S[4] == 0 && S[5] == 0 && S[6] == 0);
@@ -123,7 +123,7 @@ buttons(void)
         unsigned i;
 
         fresh();
-        pad_plug(1, 0);
+        pad_plug(1, 0x0ce6, 0);
         for (i = 0; i < sizeof b / sizeof b[0]; i++) {
                 memcpy(r, rest, 64);
                 r[b[i].at] |= b[i].bit;
@@ -172,7 +172,7 @@ sticks(void)
         int v, w, was = -200;
 
         fresh();
-        pad_plug(0, 0);
+        pad_plug(0, 0x0ce6, 0);
         for (v = 0; v < 256; v++) {
                 r[1] = v; r[2] = 255 - v; r[3] = v; r[4] = v;
                 pad_report(0, r, 64);
@@ -231,49 +231,49 @@ feeling(void)
         fresh();
         memset(q, 0, sizeof q);
         CHECK(want(PAD_LIGHT) == CARDMCU_EFAIL);         /* nobody there */
-        pad_plug(4, 0x0630);
+        pad_plug(4, 0x0ce6, 0x0630);
         /* The first thing it is told: the light is ours, and who it is. */
-        CHECK(pad_output(4, out, t) == 1);
+        CHECK(pad_output(4, out, t) == PAD_OUT);
         CHECK(out[0] == 2 && (out[39] & 2) && out[42] == 2);
-        CHECK(pad_output(4, out, t) == 1 && (out[2] & 0x14) == 0x14 && out[44] == 4);
+        CHECK(pad_output(4, out, t) == PAD_OUT && (out[2] & 0x14) == 0x14 && out[44] == 4);
         CHECK(pad_output(4, out, t) == 0);
         CHECK(pad_output(3, out, t) == 0 && pad_output(0, out, t) == 0);
 
         q[2] = 200; q[3] = 90; q[4] = 30;               /* half a second */
         CHECK(want(PAD_RUMBLE) == CARDMCU_OK);
-        CHECK(pad_output(4, out, t) == 1);
+        CHECK(pad_output(4, out, t) == PAD_OUT);
         CHECK(out[1] == 2 && out[2] == 0 && out[39] == 4 && out[3] == 90 && out[4] == 200);
         CHECK(pad_output(4, out, t + 499) == 0);
-        CHECK(pad_output(4, out, t + 500) == 1 && out[1] == 2 && out[3] == 0 && out[4] == 0);
+        CHECK(pad_output(4, out, t + 500) == PAD_OUT && out[1] == 2 && out[3] == 0 && out[4] == 0);
         CHECK(pad_output(4, out, t + 9000) == 0);
         q[4] = 0;                                       /* nobody says for how long */
-        CHECK(want(PAD_RUMBLE) == 0 && pad_output(4, out, t) == 1);
-        CHECK(pad_output(4, out, t + 4249) == 0 && pad_output(4, out, t + 4250) == 1 && out[4] == 0);
+        CHECK(want(PAD_RUMBLE) == 0 && pad_output(4, out, t) == PAD_OUT);
+        CHECK(pad_output(4, out, t + 4249) == 0 && pad_output(4, out, t + 4250) == PAD_OUT && out[4] == 0);
 
         q[5] = 1; q[6] = 2; q[7] = 3; q[8] = 0x15; q[17] = 1;
-        CHECK(want(PAD_LIGHT | PAD_PLAYER | PAD_MUTELIGHT) == 0 && pad_output(4, out, t) == 1);
+        CHECK(want(PAD_LIGHT | PAD_PLAYER | PAD_MUTELIGHT) == 0 && pad_output(4, out, t) == PAD_OUT);
         CHECK(out[1] == 0 && out[2] == 0x15 && out[39] == 0);
         CHECK(out[45] == 1 && out[46] == 2 && out[47] == 3 && out[44] == 0x15 && out[9] == 1);
 
         /* The triggers: right at 11, left at 22, eleven bytes each. */
         q[9] = PAD_RESIST; q[10] = 0; q[11] = 8; q[12] = 0;
-        CHECK(want(PAD_LTRIGGER) == 0 && pad_output(4, out, t) == 1);
+        CHECK(want(PAD_LTRIGGER) == 0 && pad_output(4, out, t) == PAD_OUT);
         CHECK(out[1] == 8 && out[22] == 0x21 && out[23] == 0xff && out[24] == 0x03);
         CHECK(out[25] == 0xff && out[26] == 0xff && out[27] == 0xff && out[28] == 0x3f && out[29] == 0);
         CHECK(out[11] == 0);
         q[13] = PAD_RESIST; q[14] = 5; q[15] = 3; q[16] = 0;
-        CHECK(want(PAD_RTRIGGER) == 0 && pad_output(4, out, t) == 1);
+        CHECK(want(PAD_RTRIGGER) == 0 && pad_output(4, out, t) == PAD_OUT);
         CHECK(out[1] == 4 && out[11] == 0x21 && out[12] == 0xe0 && out[13] == 0x03);
         CHECK((out[14] | out[15] << 8 | (uint32_t)out[16] << 16 | (uint32_t)out[17] << 24) ==
             (2u << 15 | 2u << 18 | 2u << 21 | 2u << 24 | 2u << 27));
         q[13] = PAD_SNAP; q[14] = 2; q[15] = 5; q[16] = 8;
-        CHECK(want(PAD_RTRIGGER) == 0 && pad_output(4, out, t) == 1);
+        CHECK(want(PAD_RTRIGGER) == 0 && pad_output(4, out, t) == PAD_OUT);
         CHECK(out[11] == 0x25 && out[12] == 0x24 && out[13] == 0 && out[14] == 7 && out[15] == 0);
         q[13] = PAD_BUZZ; q[14] = 9; q[15] = 8; q[16] = 40;
-        CHECK(want(PAD_RTRIGGER) == 0 && pad_output(4, out, t) == 1);
+        CHECK(want(PAD_RTRIGGER) == 0 && pad_output(4, out, t) == PAD_OUT);
         CHECK(out[11] == 0x26 && out[12] == 0 && out[13] == 2 && out[17] == 0x38 && out[20] == 40);
         q[13] = PAD_FREE;
-        CHECK(want(PAD_RTRIGGER) == 0 && pad_output(4, out, t) == 1);
+        CHECK(want(PAD_RTRIGGER) == 0 && pad_output(4, out, t) == PAD_OUT);
         CHECK(out[1] == 4 && out[11] == 5 && out[12] == 0);
 
         /* What it does not know it refuses, and nothing of that request is done. */
@@ -290,18 +290,53 @@ feeling(void)
 
         /* All off, as when a game has ended. */
         q[2] = 9; CHECK(want(PAD_RUMBLE) == 0);
-        CHECK(want(PAD_ALLOFF) == 0 && pad_output(4, out, t) == 1);
+        CHECK(want(PAD_ALLOFF) == 0 && pad_output(4, out, t) == PAD_OUT);
         CHECK(out[1] == 0x0e && out[3] == 0 && out[4] == 0 && out[11] == 5 && out[22] == 5);
         CHECK(out[2] == 0x15 && out[44] == 4 && out[9] == 0);
         CHECK(pad_output(4, out, t + 9000) == 0);
 
         /* One with a program of its own from before 2.21 is asked for rumble in another place. */
         pad_unplug(4);
-        pad_plug(4, 0x0214);
+        pad_plug(4, 0x0ce6, 0x0214);
         while (pad_output(4, out, t))
                 ;
         q[2] = 200; q[3] = 90; q[4] = 9;
-        CHECK(want(PAD_RUMBLE) == 0 && pad_output(4, out, t) == 1 && out[1] == 3 && out[39] == 0);
+        CHECK(want(PAD_RUMBLE) == 0 && pad_output(4, out, t) == PAD_OUT && out[1] == 3 && out[39] == 0);
+}
+
+/* Without a map that is sent it is as it always was; with one its buttons are, and the rest stays. */
+static void
+mapping(void)
+{
+        /* a:b2, b:b1, lefttrigger:a4, leftx:a1, touchpad:b0, by the numbers of joy.map(5) */
+        uint8_t m[PADMAP] = { 0x4c, 0x05, 0xe6, 0x0c }, raw[PADRAW], which = 0, was[7];
+
+        fresh();
+        pad_plug(4, 0x0ce6, 0);
+        r[8] = 0x22;                            /* right, cross */
+        r[9] = 0x81;                            /* L1, the right stick */
+        r[10] = 5;                              /* PS and mute */
+        r[1] = 255; r[2] = 0; r[5] = 9; r[6] = 200;
+        r[33] = 1; r[34] = 0x20; r[35] = 0xc3; r[36] = 0x21;
+        pad_report(4, r, sizeof r);
+        pass(50);
+        CHECK(B == (PAD_RIGHT | PAD_CROSS | PAD_L1 | PAD_R3) && S[0] == (PAD_THERE | PAD_PS | PAD_MUTE));
+        memcpy(was, S, 7);
+        CHECK(pad_raw(&which, 1, raw) == CARDMCU_OK && raw[2] == 0xe6 && raw[4] == PADIS_SONY && raw[5] == 1 &&
+            raw[6] == 15 && raw[7] == 6 && raw[8] == 0x12 && raw[9] == 0x58 && raw[16] == 2);
+        m[4 + MAP_CROSS] = 3; m[4 + MAP_CIRCLE] = 2; m[4 + MAP_L2] = FROM_AXIS + 4 * 4;
+        m[4 + MAP_LX] = FROM_AXIS + 4 + 3; m[4 + MAP_LX + 1] = FROM_AXIS + 4 + 2; m[4 + MAP_TOUCH] = 5;
+        CHECK(pad_map(m, sizeof m) == CARDMCU_OK);
+        pad_report(4, r, sizeof r);
+        pass(50);
+        CHECK(B == (PAD_CIRCLE | PAD_L2) && S[0] == (PAD_THERE | PAD_TOUCH) && (int8_t)S[3] == -127 && S[4] == 0);
+        CHECK(R[1] == 200 && R[2] == 0 && R[3] == 0x20 && R[4] == 0xc3 && R[5] == 0x21 && R[6] == 0x49);
+        CHECK(pad_map(m, 0) == CARDMCU_OK);
+        pad_report(4, r, sizeof r);
+        pass(50);
+        CHECK(memcmp(S, was, 7) == 0);
+        m[2] = 0xf2; m[3] = 0x0d;               /* an Edge's is not this one's */
+        CHECK(pad_map(m, sizeof m) == CARDMCU_OK && pad_raw(&which, 1, raw) == CARDMCU_OK && raw[5] == 1);
 }
 
 int
@@ -312,6 +347,7 @@ main(void)
         buttons();
         sticks();
         feeling();
+        mapping();
         printf("test_pad: %d checks, %d failed\n", checks, failed);
         return failed != 0;
 }

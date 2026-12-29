@@ -95,14 +95,19 @@ $(B)/test_radio_san: test/test_radio.c core/radio.c core/radio.h core/cardmcu.h 
 	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_radio.c core/radio.c
 
 # What is plugged in.
-$(B)/test_usb_san: test/test_usb.c core/usb.c core/usb.h core/pad.c core/pad.h core/cardmcu.h | $(B)
-	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_usb.c core/usb.c core/pad.c
+PAD = core/pad.c core/hidpad.c core/padmap.c
+PADHDR = core/pad.h core/hidpad.h core/cardmcu.h
+$(B)/test_usb_san: test/test_usb.c core/usb.c core/usb.h $(PAD) $(PADHDR) | $(B)
+	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_usb.c core/usb.c $(PAD)
 
 # Game controllers.
-$(B)/test_pad_san: test/test_pad.c core/pad.c core/pad.h core/cardmcu.h | $(B)
-	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_pad.c core/pad.c
+$(B)/test_pad_san: test/test_pad.c $(PAD) $(PADHDR) | $(B)
+	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_pad.c $(PAD)
 
-T = test_tls_san test_pad_san test_usb_san test_radio_san test_mp3 test_mp3_san test_phys test_phys_san test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
+$(B)/test_hidpad_san: test/test_hidpad.c $(PAD) $(PADHDR) | $(B)
+	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_hidpad.c $(PAD)
+
+T = test_tls_san test_pad_san test_hidpad_san test_usb_san test_radio_san test_mp3 test_mp3_san test_phys test_phys_san test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
 	test_update test_cuts test_update_san test_update_cxx
 # None needs another, so "make -j8 test" runs eight at a time.
 test: $(addprefix run-,$(T)) run-host run-tls
@@ -136,9 +141,9 @@ $(MAMERADIO): core/radio.h core/radio.c Makefile
 	(echo '// Made from mcu/core/radio.c by "make mame" in mcu/.'; echo '// Do not edit.'; \
 	 echo 'namespace a2fpga_radio {'; grep -hv '^#include "' core/radio.h core/radio.c; \
 	 echo '}') > $@
-USBPARTS = core/pad.h core/usb.h core/pad.c core/usb.c
+USBPARTS = core/hidpad.h core/pad.h core/usb.h core/hidpad.c core/padmap.c core/pad.c core/usb.c
 $(MAMEUSB): $(USBPARTS) Makefile
-	(echo '// Made from mcu/core/usb.c and pad.c by "make mame" in mcu/.'; echo '// Do not edit.'; \
+	(echo '// Made from mcu/core/usb.c, pad.c, hidpad.c and padmap.c by "make mame" in mcu/.'; echo '// Do not edit.'; \
 	 echo 'namespace a2fpga_usb {'; grep -hv '^#include "' $(USBPARTS); \
 	 echo '}'; \
 	 cat $(USBPARTS) | \

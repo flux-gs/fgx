@@ -116,6 +116,7 @@ most of the shows work without FGX's own there. With it FGX has
 | the board's USB port for a mouse on the console | 0.21 |
 | and for PlayStation 5 controllers: `joytest(1)`, `joy(4)` | 0.23 |
 | **https**: `wget https://host/path` | **0.27** |
+| **Xbox and other USB game controllers**: [docs/game-controllers.md](docs/game-controllers.md) | **0.28** |
 
 `cardflash` with no argument says which one a card has.
 
@@ -123,6 +124,13 @@ most of the shows work without FGX's own there. With it FGX has
 part before you decide: that chip is also the USB programmer you have just used. A card that
 has FGX's program already gets a newer one from FGX itself, and **0.27 goes in only after
 0.26**: the same page, "Newer programs".
+
+## Game controllers
+
+PlayStation 5, Xbox and most other USB controllers work on the board's USB port, for one
+player or two. Plug one in and type `joytest`.
+**[docs/game-controllers.md](docs/game-controllers.md)** says which ones, how to use them,
+and what to do when a button is in the wrong place.
 
 ## The SD card
 

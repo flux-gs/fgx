@@ -1,1 +1,2 @@
-# cardusb's translation units after cardusb.c: none.
+# cardusb's translation units after cardusb.c
+src/userland/card/joymap.c

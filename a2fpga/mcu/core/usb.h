@@ -1,5 +1,5 @@
 /*
- * usb.h -- what is plugged into the card's USB port: the requests $BC to $BF.
+ * usb.h -- what is plugged into the card's USB port: the requests $BA to $BF.
  * ../PROTOCOL.md has them.
  *
  * Written for FGX's A2FPGA card.

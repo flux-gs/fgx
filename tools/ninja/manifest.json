@@ -603,6 +603,7 @@
   },
   {
    "name": "joytest",
+   "tu_list": "src/userland/joytest/tu.list",
    "libs": "termlib,curses"
   },
   {

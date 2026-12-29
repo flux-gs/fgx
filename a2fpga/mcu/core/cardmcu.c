@@ -344,7 +344,7 @@ run2(struct cardmcu *c, int op, const uint8_t *p, size_t n, uint8_t *out,
         }
         if (c->phys != NULL && op >= 0xa0 && op <= 0xaf)
                 return c->phys(op, p, n, out, max, len);
-        if (c->usb != NULL && op >= 0xbc && op <= 0xbf)
+        if (c->usb != NULL && op >= 0xba && op <= 0xbf)
                 return c->usb(op, p, n, out, max, len);
         if (c->radio != NULL && op >= 0xb8 && op <= 0xbf)
                 return c->radio(op, p, n, out, max, len);

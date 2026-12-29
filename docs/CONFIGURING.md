@@ -330,20 +330,25 @@ does not start, the card puts the old one back by itself, and `cardflash -b` doe
 so at any time. `cardflash -t` tries the whole way without writing anything to the
 FPGA. See `cardflash(8)`.
 
-The microcontroller's takes some seconds, and nothing restarts. **Version 0.27, which has
-https, goes in only where 0.26 is already**, and with the `cardflash` of an FGX later than
-2.5.0: update FGX, then `cardflash` 0.26, then 0.27.
+The microcontroller's takes some seconds, and nothing restarts. **Versions from 0.27 on go in
+only where 0.26 or later is already**, and with the `cardflash` of an FGX later than
+2.5.0: update FGX, then `cardflash` 0.26, then the newest. 0.27 brought https, and 0.28
+Xbox and other game controllers.
 [`a2fpga/mcu/INSTALL.md`](../a2fpga/mcu/INSTALL.md#newer-programs) has the steps, and what
 is said when one was left out.
 
 ## Game controllers
 
-A PlayStation 5 controller, a DualSense or a DualSense Edge, works on the A2FPGA card's
-USB port, straight or behind a hub. Plug it in at any time; there is nothing to set up.
-A second one is the second player's. `joytest` shows what it does and tries its motors,
-its lights and its triggers, and `tumble` can be played with it. The card's
-microcontroller must have version 0.23 of its program, which `cardflash` installs.
-See `joy(4)`, which also says how a program uses one.
+PlayStation 5, Xbox and most other USB game controllers work on the A2FPGA card's USB port,
+by a cable. Plug one in at any time; there is nothing to set up. A second one is the second
+player's. `joytest` shows what a controller does, and `tumble` can be played with one. The
+card's microcontroller must have version 0.28 of its program, which `cardflash` installs.
+
+If a button is in the wrong place, `joytest -m`, as root, asks for each in turn and puts
+what it has learned into `/etc/joy.map`; see `joy.map(5)`.
+
+[`a2fpga/docs/game-controllers.md`](../a2fpga/docs/game-controllers.md) is the guide: which
+controllers work, how to try and correct them, and how a program uses one.
 
 ## The shows' disk
 

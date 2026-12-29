@@ -301,6 +301,8 @@ host until the card loses its power, or a new program for the card is begun.
 
 | Op | Data | Answer |
 |---|---|---|
+| `$BA` `PADRAW` | which game controller, 0 or 1 | 38 bytes, below; status 4 if there is none |
+| `$BB` `PADMAP` | a map, 31 bytes, or nothing: forget all of them | none; status 4 if there is no room |
 | `$BC` `USB` | none | none; status 4 if it is a host no more |
 | `$BD` `USBSAID` | from which byte (4) | where the next will be (4), text |
 | `$BE` `USBREPORT` | which input, 0 to 7 | 12 bytes and its last report, 64 bytes at most |
@@ -325,7 +327,9 @@ host until the card loses its power, or a new program for the card is begun.
 
 ### Game controllers
 
-From program 0.23: the first two that are a DualSense or a DualSense Edge (`core/pad.h`).
+The first two (`core/pad.h`): from program 0.23 a DualSense or a DualSense Edge; from 0.28 also
+an Xbox 360's, One's or Series's, known by the class of its interface (`$FF`, `$5D`, 1 and
+`$FF`, `$47`, `$D0`), and any HID device whose first application is a joystick or a gamepad.
 What they do comes as events of two types, each with all there is to say of its kind: when
 it changes, no more than one of a type in 15 ms for each; once more 0.1 s later; and once
 a second while the controller is there.
@@ -341,7 +345,8 @@ a second while the controller is there.
 | 7 | and down | battery 0 to 10; `$80` charging, `$40` full |
 
 - **Flags:** bits 0 and 1 which controller, 0 or 1; `$80` it is there; and three buttons: 4
-  PS, 8 the touch pad, `$10` mute.  The last that is heard of one has no `$80`.
+  PS, 8 the touch pad, `$10` mute.  `$20` says that it is an Xbox's, and `$40` that it is
+  neither that nor Sony's.  The last that is heard of one has no `$80`.
 - **Buttons**, from bit 0: up, down, left, right, cross, circle, square, triangle; L1, R1,
   L2, R2, create, options, and the two sticks.  One that went down and up between two
   events is in the next.
@@ -355,6 +360,24 @@ left trigger and 13 to 16 the right one; 17 the mute light, 0 off, 1 on, 2 breat
 trigger is a kind and three numbers: 0 free; 1 resists from 0 to 9 on, 1 to 8 hard; 2
 snaps, from 2 to 7, at 3 to 8, 1 to 8 hard; 3 buzzes, from 0 to 9 on, 1 to 8 strong, so
 many times a second.  A rumble always ends by itself.
+
+A pad that is not Sony's takes the rumble alone, and a HID one nothing; asking for more is no
+error.
+
+**Maps**, from 0.28. All go through one: the one that was sent for that maker and product, or
+the program's own (`core/padmap.c`, from SDL's database), or a guess. **`PADMAP`:**
+the maker (2) and the product (2), and a byte for each of up, down, left, right, cross, circle,
+square, triangle, L1, R1, L2, R2, create, options, L3, R3, PS, the touch pad, mute, and two for
+each of the left stick across and down and the right one across and down: what moves it to the
+left or up, and what moves it back. The byte: 0 nothing; 1 to 60 a button, from 1; `$40` and 4
+for each hat and 0 up, 1 right, 2 down, 3 left; `$50` and 4 for each axis and 0 all of it, 1 all
+of it the other way about, 2 its upper half, 3 its lower one. There is room for eight; a second
+one for a controller takes the first's place. It counts at once.
+
+**`PADRAW`:** the maker (2), the product (2); 0 Sony's, 1 Xbox 360, 2 Xbox One, 3 HID; its map: 0 a
+guess, 1 the program's own, 2 sent; how many buttons and how many axes it has; the buttons, a bit
+each (8); two hats, 1 up 2 right 4 down 8 left; ten axes, -32768 to 32767 (20). Buttons and axes
+have the numbers that Linux gives them.
 
 ## Sound on the wire
 

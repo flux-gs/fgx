@@ -4,10 +4,11 @@ NAME
      joytest - show and try a game controller
 
 SYNOPSIS
-     joytest [ -l ] [ -t [4mseconds[24m ] [ 1 | 2 ]
+     joytest [ -l ] [ -t _s_e_c_o_n_d_s ] [ 1 | 2 ]
+     joytest -m [ 1 | 2 ]
 
 DESCRIPTION
-     [4mJoytest[24m shows what the first game controller on the A2FPGA card's
+     _J_o_y_t_e_s_t shows what the first game controller on the A2FPGA card's
      USB port does, as it does it: its sticks, its triggers, a finger
      on its touch pad, and its buttons, which light up while they are
      held.  With 2 it is the second one.
@@ -24,24 +25,41 @@ DESCRIPTION
                  slowly to feel where.
      options     everything as it was
 
+     The names are a PlayStation 5's.  Another controller has the same
+     places with an Xbox's letters: A and B for the motors.  The rest
+     is the PlayStation's alone.
+
      q ends it, and then too everything is as it was.
 
      The options:
 
      -l          a line for each change in place of the picture.  A
                  button with a + went down since the line before.
-     -t [4mseconds[24m  end by itself
+     -t _s_e_c_o_n_d_s  end by itself
+     -m          make a map, for a controller that FGX does not know or
+                 has wrong.  It asks for each button and stick; press
+                 it and let go, or press RETURN if there is none.
+                 DELETE goes back to the one before.  Then it shows all
+                 of them, and which are the same as another: the number
+                 of one does that one again, and RETURN goes on.  At
+                 the end it shows the line for joy.map(5), which counts
+                 at once, and asks the super-user if it is to be put
+                 there for good.
 
 FILES
      /dev/joy0, /dev/joy1
+     /etc/joy.map
 
 SEE ALSO
-     cardusb(1), joy(4)
+     cardusb(1), joy(4), joy.map(5)
 
 DIAGNOSTICS
      /dev/joy0: Device busy.  Another program has the controller.
 
      /dev/joy0: Invalid argument.  The card's microcontroller has a
      program older than 0.23.
+
+     That controller is not plugged in, or the card's program is older
+     than 0.28: that one takes no maps.
 
                                                         JOYTEST(1)
