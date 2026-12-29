@@ -43,9 +43,11 @@ DESCRIPTION
      it, or, without that file, when it is /bin/sh or /bin/csh.
      Init starts it as login(1) starts a shell: its name begins
      with `-', SIGTSTP is ignored, /etc/utmp gets a record for
-     root, and it is in /root.  A console that runs anything else,
-     getty(8) or fdm(8), is started as the other lines are, and
-     the record is written when somebody has logged in.
+     root, and it is in /root.  The line is root's again and has
+     its modes of boot, however the last program there left it.
+     A console that runs anything else, getty(8) or fdm(8), is
+     started as the other lines are, and the record is written
+     when somebody has logged in.
 
      Init exits when no line is left to keep alive.  Since init
      has no parent, the kernel halts the machine.

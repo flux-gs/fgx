@@ -508,6 +508,8 @@ _Chardev_Open   ENT
                 ; (CD_NameLen 0), and a dispatch through it would jump through
                 ; a zero operations pointer.
                 JSR     _Cd_CountPtr            ; Y = entry_off + CD_OpenCount
+                LDA     [_cdTablePtr],Y         ; the low byte is the count; the
+                STA     _cdArgByte              ;   dispatch passes that much of it
                 TYA
                 SEC
                 SBC     #CD_OpenCount
@@ -531,6 +533,11 @@ _Chardev_Open   ENT
                 ; next close was no longer the last, and the driver's close
                 ; never ran again (apple/fgx#462).  Open ops take A and the
                 ; FCB globals, never stack arguments, so this is a JSR.
+                ;
+                ; THE DRIVER IS TOLD HOW MANY OPENS ARE LIVE ALREADY, in A: the
+                ; answer to `(tp->t_state & TS_ISOPEN) == 0', which 2.11BSD's
+                ; cnopen (sys/pdp/cons.c) asks before it sets a line's modes.
+                ; _Con_Open and _Ttyv_Open read it; the others ignore A.
 @co_registered  PLA
                 PHA
                 LDX     #COPS_Open

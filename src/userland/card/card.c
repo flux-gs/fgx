@@ -457,10 +457,11 @@ static void onsig(int sig)
 /* A program started in a window of the workspace, which says so in the
  * environment, is at no console, or at one whose card the window server has.
  * Whoever sits there is told in a window too, needconsole(8); the program does
- * not wait for that to be read. */
+ * not wait for that to be read.  vfork(2): a game has banks that a fork would
+ * copy, and there may not be room for them twice. */
 static void inwindow(char *name)
 {
-	if (getenv("WORKSPACE") == 0 || fork() != 0)
+	if (getenv("WORKSPACE") == 0 || vfork() != 0)
 		return;
 	execl(NEEDCONSOLE, "needconsole", name, (char *)0);
 	_exit(127);

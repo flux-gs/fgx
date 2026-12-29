@@ -1,0 +1,34 @@
+{
+ "name": "conopen",
+ "description": "A PROGRAM THAT OPENS THE CONSOLE LEAVES THE MODES OF WHOEVER HAS IT.  2.11BSD's cnopen (sys/pdp/cons.c) sets a line's modes only when it is not open; a kernel that did so at every open turned echo on under a program that had turned it off to read a password.  The script sets cbreak and -echo, writes a line to /dev/console through an open of its own, and says what stty then sees.  The shell is then killed with the line still like that, and init gives the next one a line that echoes: what is typed there, with its quotes, is on the screen.  ECHO_OK: that echo of the typed line is what is asserted; on a line left with echo off only SEENTYPING, the command's own output, is there.",
+ "command": "sh /etc/conopen.sh; kill -9 $$",
+ "post_commands": [
+  "echo SEEN''TYPING",
+  "cat /tmp/conopen"
+ ],
+ "post_gap_frames": 600,
+ "exit_on_prompt": false,
+ "timeout_s": 45,
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/conopen.sh",
+   "prodos_dir": "/FGX/etc",
+   "name": "conopen.sh",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "CONOPEN after an open: cbreak -echo",
+   "echo SEEN''TYPING",
+   "SEENTYPING"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "echo_ok": [
+   "echo SEEN''TYPING"
+  ]
+ }
+}

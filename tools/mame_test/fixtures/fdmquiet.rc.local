@@ -1,0 +1,4 @@
+# /etc/rc.local for test fdmquiet: the harness's own, and then the script
+/sbin/modload serial bpf sscon cda >/dev/console 2>&1
+/sbin/inetd
+sh /etc/fdmquiet.sh >/dev/null 2>&1 &

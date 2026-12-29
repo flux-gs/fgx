@@ -48,5 +48,6 @@ cp /tmp/fdm.ttys /etc/ttys
 kill -1 1
 sleep 8
 echo 9 after: fdm: `sh /tmp/whose fdm` server: `sh /tmp/whose windowserver` `last | sed 3q | tr '\012' ';'`
+echo 9 line: `ls -l /dev/console`
 cat /tmp/fdm.out >/dev/console
 echo FDMDONE >/dev/console
