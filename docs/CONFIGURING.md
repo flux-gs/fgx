@@ -330,20 +330,36 @@ does not start, the card puts the old one back by itself, and `cardflash -b` doe
 so at any time. `cardflash -t` tries the whole way without writing anything to the
 FPGA. See `cardflash(8)`.
 
-The microcontroller's takes some seconds, and nothing restarts. **Version 0.27, which has
-https, goes in only where 0.26 is already**, and with the `cardflash` of an FGX later than
-2.5.0: update FGX, then `cardflash` 0.26, then 0.27.
+The microcontroller's takes some seconds, and nothing restarts. **Versions from 0.27 on go in
+only where 0.26 or later is already**, and with the `cardflash` of an FGX later than
+2.5.0: update FGX, then `cardflash` 0.26, then the newest. 0.27 brought https, and 0.28
+Xbox and other game controllers.
 [`a2fpga/mcu/INSTALL.md`](../a2fpga/mcu/INSTALL.md#newer-programs) has the steps, and what
 is said when one was left out.
 
 ## Game controllers
 
-A PlayStation 5 controller, a DualSense or a DualSense Edge, works on the A2FPGA card's
-USB port, straight or behind a hub. Plug it in at any time; there is nothing to set up.
-A second one is the second player's. `joytest` shows what it does and tries its motors,
-its lights and its triggers, and `tumble` can be played with it. The card's
-microcontroller must have version 0.23 of its program, which `cardflash` installs.
-See `joy(4)`, which also says how a program uses one.
+Game controllers work on the A2FPGA card's USB port, by a cable, straight or behind a hub.
+Plug one in at any time; there is nothing to set up. A second one is the second player's.
+
+| | |
+|---|---|
+| PlayStation 5: DualSense, DualSense Edge | everything: rumble, lights, triggers that resist |
+| Xbox One, Xbox Series, and Xbox 360 with a wire | with rumble. The cable must be one that carries data; a wireless Xbox 360 controller's only charges it. One that shows no light, such as an Elite Series 2, is switched on by its Xbox button |
+| PlayStation 4, 8BitDo and other USB gamepads | without rumble. FGX knows some 480 kinds |
+
+`joytest` shows what a controller does, and `tumble` can be played with one. The card's
+microcontroller must have version 0.28 of its program, which `cardflash` installs; with
+0.23 to 0.27 only the PlayStation 5's work. See `joy(4)`, which also says how a program
+uses one.
+
+**If the buttons are in the wrong places**, as root:
+
+    joytest -m
+
+It asks for each button in turn and puts what it has learned into `/etc/joy.map`. A line
+from [SDL's database](https://github.com/mdqinc/SDL_GameControllerDB) can be put there too,
+if it ends in `platform:Linux`; then `cardusb -m` reads the file again. See `joy.map(5)`.
 
 ## The shows' disk
 

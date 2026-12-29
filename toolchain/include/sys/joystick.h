@@ -57,10 +57,24 @@ struct joypad {
 #define JP_L3		0x4000		/* the sticks, pushed in */
 #define JP_R3		0x8000
 
+/* The same, as an Xbox's controller has them. */
+#define JP_A		JP_CROSS
+#define JP_B		JP_CIRCLE
+#define JP_X		JP_SQUARE
+#define JP_Y		JP_TRIANGLE
+#define JP_LB		JP_L1
+#define JP_RB		JP_R1
+#define JP_LT		JP_L2
+#define JP_RT		JP_R2
+#define JP_VIEW		JP_CREATE
+#define JP_MENU		JP_OPTIONS
+
 #define JPF_THERE	0x0080		/* it is plugged in */
 #define JPF_PS		0x0004		/* more buttons: PS, the touch pad, mute */
 #define JPF_TOUCH	0x0008
 #define JPF_MUTE	0x0010
+#define JPF_XBOX	0x0020		/* it is an Xbox's; */
+#define JPF_OTHER	0x0040		/*   or neither that nor a PlayStation's */
 #define JPF_CHARGING	0x8000
 #define JPF_FULL	0x4000		/* the battery is */
 

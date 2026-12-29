@@ -185,6 +185,8 @@ struct card_op {
 #define CO_USB		0xBC		/* the USB port; what it says; a report */
 #define CO_USBSAID	0xBD
 #define CO_USBREPORT	0xBE
+#define CO_PADRAW	0xBA		/* a game controller before its map: */
+#define CO_PADMAP	0xBB		/*   joy.map(5) */
 #define CO_PADFEEL	0xBF		/* what a game controller is to do: joy(4) */
 #define CO_LATER	0x100		/* with CO_MP3MORE: it is sent, and the answer that is
 					 * given is that of the last one sent so, or none */

@@ -3,7 +3,7 @@
  * FGX-Provenance: none.  Original FGX code.
  *
  * The card's microcontroller is the port's host (a2fpga/mcu/PROTOCOL.md, "The USB
- * port").  This starts it, and shows what it has to say and, as they change, the
+ * port").  This starts it, tells it of /etc/joy.map, and shows what it has to say and, as they change, the
  * reports of keyboards, mice and pads.
  */
 #include <sys/types.h>
@@ -16,6 +16,7 @@
 #include <string.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include "../card/joymap.h"
 
 #define INPUTS	8
 #define HEAD	12			/* of a report's answer */
@@ -99,19 +100,21 @@ int argc;
 char **argv;
 {
 	static struct timeval tick;
-	int c, secs = 0, quiet = 0;
+	int c, secs = 0, quiet = 0, maps = 0;
 	time_t until;
 	extern char *optarg;
 	extern int optind;
 
-	while ((c = getopt(argc, argv, "st:")) != EOF)
+	while ((c = getopt(argc, argv, "mst:")) != EOF)
 		if (c == 's')
 			quiet = 1;
+		else if (c == 'm')
+			maps = 1;
 		else if (c != 't' || (secs = atoi(optarg)) < 1)
 			goto usage;
-	if (optind != argc) {
+	if (argc - optind > maps || (maps && (quiet || secs))) {
 usage:
-		fprintf(stderr, "usage: cardusb [-s] [-t seconds]\n");
+		fprintf(stderr, "usage: cardusb [-s] [-t seconds]\n       cardusb -m [file]\n");
 		return (1);
 	}
 	if ((mcu = open("/dev/crypto", O_RDWR)) < 0)
@@ -127,6 +130,10 @@ usage:
 	signal(SIGHUP, stopped);
 	if (ask(CO_USB, 0) < 0)
 		fail("the USB port");
+	if (maps)
+		return (joymap_file(mcu, optind < argc ? argv[optind] : JOYMAP, 1) < 0);
+	if (joymap_file(mcu, JOYMAP, 0) < 0 && quiet)
+		return (1);
 	if (quiet)
 		return (0);
 	for (until = time((time_t *)0) + secs; !stop && (secs == 0 || time((time_t *)0) < until);) {

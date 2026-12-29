@@ -1,0 +1,83 @@
+JOY.MAP(5)           UNIX Programmer's Manual           JOY.MAP(5)
+
+NAME
+     joy.map - what the buttons of a game controller are
+
+DESCRIPTION
+     /etc/joy.map says which button and which axis of a game
+     controller is what, for controllers that FGX does not know or has
+     wrong.  /etc/rc has it read at every start, by cardusb(1), which
+     gives it to the A2FPGA card's microcontroller; "cardusb -m" does
+     so at any time.  There is no such file until somebody makes one,
+     and most controllers need none: see joy(4).
+
+     The easy way to a line is "joytest -m", which asks for each
+     button in turn and writes the line itself.
+
+     A line is one of SDL's database of game controllers
+     (https://github.com/mdqinc/SDL_GameControllerDB), and may be
+     copied from there if it ends in platform:Linux; those of other
+     systems are left out, for their numbers are others.  So is one for
+     a driver of Linux's own, for the same reason: the 27th of its
+     first digits is an 8.  Its fields have commas between them:
+
+          2dc8:5112,8BitDo Lite 2,a:b1,b:b0,x:b4,y:b3,dpup:h0.1,...
+
+     The first is what controller it is: its maker and its product,
+     four hexadecimal digits each, as cardusb(1) shows them, or the 32
+     digits that SDL has.  The second is a name, for people.  The
+     others are each a place, a colon, and what is there.
+
+     The places are
+
+          a b x y            the lower, right, left and upper of the
+                             four buttons, whatever is printed on them
+          dpup dpdown dpleft dpright
+                             the cross
+          leftshoulder rightshoulder
+                             the buttons in front: L1 and R1
+          lefttrigger righttrigger
+                             L2 and R2
+          back start         create and options, or view and menu
+          guide              PS, or the one with the X
+          leftstick rightstick
+                             the sticks, pushed in
+          leftx lefty rightx righty
+                             the sticks, to the right and down
+          touchpad misc1     the touch pad pushed in, and mute or share
+
+     and what is there is one of
+
+          b3                 a button, counted from 0
+          h0.1               a hat: 1 up, 2 right, 4 down, 8 left
+          a2                 an axis, counted from 0
+          a2~                the axis the other way about
+          +a2 -a2            the half of an axis down or to the right,
+                             and the other half
+
+     With +leftx: and -leftx: two buttons can be a stick.  A place that
+     FGX has not is left out without a word.  Empty lines, and those
+     that begin with #, are nothing.
+
+     The card takes eight lines, and the last for a controller is the
+     one that counts.  A PlayStation 5's can have a line as any other;
+     its lights, its touch pad and what its triggers do stay as they
+     are.  Its buttons are square, cross, circle, triangle, L1, R1, L2,
+     R2, create, options, L3, R3, PS, the touch pad and mute, from b0,
+     and its triggers a3 and a4.
+
+FILES
+     /etc/joy.map
+
+SEE ALSO
+     cardusb(1), joytest(1), joy(4)
+
+DIAGNOSTICS
+     /etc/joy.map: line 3 is no map.  The other lines count all the
+     same.
+
+BUGS
+     This file is FGX's.  The card must have program 0.28 or later on
+     its microcontroller; with an older one the file does nothing.
+
+                                                        JOY.MAP(5)

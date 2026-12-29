@@ -5,6 +5,7 @@ NAME
 
 SYNOPSIS
      cardusb [ -s ] [ -t _s_e_c_o_n_d_s ]
+     cardusb -m [ _f_i_l_e ]
 
 DESCRIPTION
      _C_a_r_d_u_s_b makes the USB port of the A2FPGA card a host for
@@ -25,19 +26,27 @@ DESCRIPTION
      power.  With -s _c_a_r_d_u_s_b does that and no more; /etc/rc
      says it at every start.
 
+     It also gives the card /etc/joy.map, if there is one, which says
+     what the buttons of some game controllers are: joy.map(5).  With
+     -m _c_a_r_d_u_s_b does that and no more, with _f_i_l_e or with
+     /etc/joy.map, and says what is wrong with it.  What was given
+     before is forgotten, and without that file the card has its own
+     maps again.
+
      The port gives a device the power of the Apple IIgs's slot.  That
      is enough for a keyboard and a mouse behind a hub without power
      of its own, and may not be for more.
 
 FILES
      /dev/crypto   the microcontroller
+     /etc/joy.map  maps of game controllers
 
 SEE ALSO
-     cardflash(8), joytest(1), joy(4), mouse(4), crypto(4)
+     cardflash(8), joytest(1), joy(4), joy.map(5), mouse(4), crypto(4)
 
 DIAGNOSTICS
      The card's microcontroller has no program for this: it wants 0.21
-     or later.
+     or later, and 0.28 for maps.
 
 BUGS
      FGX: nothing uses a keyboard or a disk yet: they are shown, and no

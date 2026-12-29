@@ -12,10 +12,26 @@ SYNOPSIS
 
 DESCRIPTION
      /dev/joy0 and /dev/joy1 are the first and the second game
-     controller on the A2FPGA card's USB port.  They are the
-     PlayStation 5's: DualSense and DualSense Edge.  A controller
-     may come and go while the device is open.  /etc/rc has the
-     port started; see cardusb(1).
+     controller on the A2FPGA card's USB port.  A controller may
+     come and go while the device is open.  /etc/rc has the port
+     started; see cardusb(1).
+
+     These work, by a cable:
+
+     The PlayStation 5's, DualSense and DualSense Edge, with all that
+     is below.
+
+     The Xbox 360's, the Xbox One's and the Xbox Series's, and those
+     that others make for them, with rumble.  One with a battery of
+     its own, as the Elite Series 2, may have to be switched on by its
+     Xbox button.  An Xbox 360's without a wire does not work: its
+     cable only charges it.
+
+     Others that are plain USB joysticks or gamepads, as most are.
+     FGX has a map for some 480 kinds, from SDL's database, the 8BitDo
+     Lite 2's and the PlayStation 4's among them.  One that it does not
+     know works by a guess, and joy.map(5) can put that right.
+     These have no rumble.
 
      read(2) never waits, and gives what NetBSD's driver does:
 
@@ -53,7 +69,9 @@ DESCRIPTION
      jp_flags has JPF_THERE if there is a controller, and without it
      nothing else counts.  JPF_PS, JPF_TOUCH and JPF_MUTE are the
      buttons so named, JPF_TOUCH being the touch pad pushed in.
-     JPF_CHARGING and JPF_FULL are about the battery.
+     JPF_CHARGING and JPF_FULL are about the battery.  JPF_XBOX says
+     that it is an Xbox's, and JPF_OTHER that it is neither that nor a
+     PlayStation's: a game that names buttons may want to know.
 
      jp_buttons has a bit for each button that is held: JP_UP,
      JP_DOWN, JP_LEFT, JP_RIGHT, JP_CROSS, JP_CIRCLE, JP_SQUARE,
@@ -61,6 +79,9 @@ DESCRIPTION
      and JP_L3 and JP_R3 for the sticks.  jp_pressed has those that
      went down since the last JOY_GETPAD, though they may be up
      again: a program that looks once for each picture misses none.
+     The names are places: JP_CROSS is the lower of the four buttons
+     on any controller, and has JP_A for a second name; so JP_B, JP_X,
+     JP_Y, JP_LB, JP_RB, JP_LT, JP_RT, JP_VIEW and JP_MENU.
 
      The sticks are -127 to 127, to the right and down, and 0 for
      some way about the middle.  The triggers are 0 to 255.  jp_tx
@@ -82,7 +103,8 @@ DESCRIPTION
           };
 
      jf_what says which of the rest count.  The others stay as they
-     are.
+     are.  What a controller has not is no error and does nothing: an
+     Xbox's has the rumble alone.
 
      JF_RUMBLE   the heavy motor and the light one, 0 to 255, for
                  jf_ticks sixtieths of a second.  0 of them is 4
@@ -140,10 +162,11 @@ ERRORS
 FILES
      /dev/joy0     the first controller
      /dev/joy1     the second
+     /etc/joy.map  what the buttons of an unknown one are
 
 SEE ALSO
      cardusb(1), joytest(1), crypto(4), mouse(4), ioctl(2),
-     modload.conf(5)
+     joy.map(5), modload.conf(5)
 
 HISTORY
      The device, struct joystick and its six ioctls are NetBSD's,
@@ -153,7 +176,12 @@ HISTORY
 BUGS
      FGX: an unknown ioctl(2) is ENOTTY here and ENXIO in NetBSD.
 
-     FGX: the controller's own movements, its microphone and its
-     loudspeaker are not used, and it does not work over Bluetooth.
+     FGX: a controller's own movements, its microphone and its
+     loudspeaker are not used, and none works over Bluetooth.
+
+     FGX: all but the DualSense want program 0.28 or later on the
+     card's microcontroller.  Not every kind has been tried: an Xbox
+     360's and an 8BitDo Lite 2 only against a model of one; the
+     Xbox's Elite, Series 1 and 2, on the machine.
 
                                                              JOY(4)

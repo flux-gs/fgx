@@ -1,0 +1,48 @@
+{
+ "name": "joymap",
+ "description": "joy.map(5): a gamepad that is known by its report descriptor, first with a map from /etc/joy.map and then with the one that the card has of its own.  MAME's card has an 8BitDo Lite 2 that is plugged in 12 seconds after the port was asked for and does things (a2fpga.cpp, LITE_DOES).  A line that is no map is named, and the others count; one for another system is passed over.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 110,
+ "command": "sh /etc/joymap.sh",
+ "console_cols": 160,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/joymap.sh",
+   "prodos_dir": "/FGX/etc",
+   "name": "joymap.sh",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "not found",
+   "Usage",
+   "+circle"
+  ],
+  "screen_contains": [
+   "/etc/joy.map: line 2 is no map",
+   "JM status 1",
+   "MAP joy1: L 0 0 R 0 0 L2 0 R2 0 other B +B",
+   "MAP joy1: L 0 0 R 0 0 L2 0 R2 0 other A +A",
+   "MAP joy1: L -127 127 R 0 0 L2 0 R2 255 other left RT +left +RT",
+   "JM without 0",
+   "JM joytest: -m wants a terminal",
+   "PS joy0: L 0 0 R 0 0 L2 0 R2 0 battery 7 cross +cross",
+   "PS joy0: L 0 0 R 0 0 L2 200 R2 0 touch 800 540 battery 7 L2 +L2",
+   "OWN joy1: L 0 0 R 0 0 L2 0 R2 0 other A +A",
+   "OWN joy1: L 0 0 R 0 0 L2 0 R2 0 other B +B",
+   "OWN joy1: L -127 0 R 0 0 L2 0 R2 255 other left RT +left +RT",
+   "JMDONE"
+  ]
+ }
+}
