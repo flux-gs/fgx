@@ -2,6 +2,7 @@
  * cardmcud.c -- serve the A2FPGA card's crypto link from a Mac or a Linux PC.
  *
  *      cardmcud [-v] [-l n] [-w ms] /dev/cu.usbserial-XXXX
+ *      cardmcud [-v] -u socket
  *
  * Opens the port raw at 2,000,000 baud, says "I am here" twice a second, and
  * answers requests until Ctrl-C.  A pty will do for a port.
@@ -10,6 +11,10 @@
  * every run, is spoiled, and in turn it is left out, cut short, or has a byte
  * changed in a frame that is otherwise good; with -w every fourth comes ms late
  * instead, and what is asked meanwhile waits.
+ *
+ * With -u it is for MAME's model of the card, which has all but TLS itself and is told of
+ * the socket by A2FPGA_TLS: a request there is its length (2, low byte first) and the
+ * payload, and so is an answer.  It ends when MAME does.
  *
  * Written for FGX's A2FPGA card.
  * SPDX-License-Identifier: MIT
@@ -24,6 +29,8 @@
 #include <sys/ioctl.h>
 #include <sys/random.h>
 #include <sys/select.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
@@ -40,6 +47,7 @@
 
 #include "cardlink.h"
 #include "cardmcu.h"
+#include "tls.h"
 
 /*
  * Longer than any gap inside a frame, however the USB driver hands it over;
@@ -80,6 +88,51 @@ os_random(void *ctx, uint8_t *buf, size_t n)
         }
         return 0;
 }
+
+/* ---- TLS ---- */
+
+static uint32_t
+micros(void)
+{
+        struct timespec t;
+
+        clock_gettime(CLOCK_MONOTONIC, &t);
+        return (uint32_t)((uint64_t)t.tv_sec * 1000000u + (uint64_t)t.tv_nsec / 1000u);
+}
+
+static uint32_t
+millis(void)
+{
+        struct timespec t;
+
+        clock_gettime(CLOCK_MONOTONIC, &t);
+        return (uint32_t)((uint64_t)t.tv_sec * 1000u + (uint64_t)t.tv_nsec / 1000000u);
+}
+
+static int
+tls_random(uint8_t *p, size_t n)
+{
+        return os_random(NULL, p, n);
+}
+
+/* The card lends what its world of things has, and there is none here.  Pointers are
+ * twice as long, so there is more of it. */
+static uint8_t *
+lend(size_t *n, int anyway)
+{
+        static uint64_t memory[16384];
+
+        (void)anyway;
+        *n = sizeof memory;
+        return (uint8_t *)memory;
+}
+
+static unsigned uses(void) { return 0; }
+static void back(void) { }
+
+static const struct tls_io tls_io = {
+        millis, micros, 1000, tls_random, lend, uses, back
+};
 
 static void
 die(const char *what)
@@ -230,6 +283,70 @@ serve(struct cardmcu *mcu, const uint8_t *req, size_t len)
                     n, t * 1e3, ways[way], sent ? "" : "  NOT SENT");
 }
 
+/* n bytes, with the session's work done while there are none: 0 at the end. */
+static int
+take(int from, uint8_t *p, size_t n)
+{
+        struct timeval tv = { 0, 0 };
+        fd_set set;
+        ssize_t k;
+
+        while (n > 0 && !stop) {
+                FD_ZERO(&set);
+                FD_SET(from, &set);
+                tv.tv_usec = tls_work() ? 0 : 50000;
+                if (select(from + 1, &set, NULL, NULL, &tv) <= 0)
+                        continue;
+                k = read(from, p, n);
+                if (k <= 0)
+                        return 0;
+                p += k;
+                n -= (size_t)k;
+        }
+        return n == 0;
+}
+
+static int
+serve_mame(struct cardmcu *mcu, const char *path)
+{
+        static uint8_t req[2 + CARDMCU_MAXPAYLOAD], resp[2 + CARDMCU_MAXPAYLOAD];
+        struct sockaddr_un a;
+        unsigned long served = 0;
+        size_t n;
+        int s;
+
+        memset(&a, 0, sizeof a);
+        a.sun_family = AF_UNIX;
+        if (strlen(path) >= sizeof a.sun_path) {
+                errno = ENAMETOOLONG;
+                die(path);
+        }
+        strcpy(a.sun_path, path);
+        unlink(path);
+        if ((s = socket(AF_UNIX, SOCK_STREAM, 0)) < 0 ||
+            bind(s, (struct sockaddr *)&a, sizeof a) != 0 || listen(s, 1) != 0)
+                die(path);
+        printf("cardmcud: waiting for MAME at %s\n", path);
+        fd = accept(s, NULL, NULL);
+        unlink(path);
+        if (fd < 0)
+                die(path);
+        while (take(fd, req, 2) && (n = req[0] | (size_t)req[1] << 8) <= CARDMCU_MAXPAYLOAD &&
+            take(fd, req + 2, n)) {
+                n = cardmcu_request(mcu, req + 2, n, resp + 2, CARDMCU_MAXPAYLOAD);
+                if (verbose)
+                        printf("op $%02x  %4d in, status %d, %4zu out\n", req[3],
+                            req[0] | req[1] << 8, n > 1 ? resp[3] : -1, n);
+                resp[0] = (uint8_t)n;
+                resp[1] = (uint8_t)(n >> 8);
+                if (!send_all(resp, n + 2))
+                        break;
+                served++;
+        }
+        printf("cardmcud: %lu requests served\n", served);
+        return 0;
+}
+
 int
 main(int argc, char **argv)
 {
@@ -245,24 +362,29 @@ main(int argc, char **argv)
         ssize_t n, i;
         int c, got, err;
         unsigned long served = 0;
+        const char *mame = NULL;
 
-        while ((c = getopt(argc, argv, "vl:w:")) != -1) {
+        while ((c = getopt(argc, argv, "vl:w:u:")) != -1) {
                 if (c == 'v')
                         verbose = 1;
                 else if (c == 'l' && atoi(optarg) > 0)
                         spoil = atoi(optarg);
                 else if (c == 'w' && atoi(optarg) > 0)
                         late = atoi(optarg);
+                else if (c == 'u')
+                        mame = optarg;
                 else
                         goto usage;
         }
-        if (optind != argc - 1) {
+        if (optind != argc - (mame == NULL)) {
 usage:
-                fprintf(stderr, "usage: cardmcud [-v] [-l n] [-w ms] port\n");
+                fprintf(stderr, "usage: cardmcud [-v] [-l n] [-w ms] port\n"
+                    "       cardmcud [-v] -u socket\n");
                 return 2;
         }
         setvbuf(stdout, NULL, _IOLBF, 0);
-        open_port(argv[optind]);
+        if (mame == NULL)
+                open_port(argv[optind]);
         cardmcu_init(&mcu,
 #if defined(__APPLE__)
             "Mac cardmcud 0.2",
@@ -270,6 +392,8 @@ usage:
             "Linux cardmcud 0.2",
 #endif
             os_random, NULL, MAX_ROUNDS);
+        tls_init(&tls_io);
+        mcu.tls = tls_request;
         cardlink_rx_init(&rx, 0);
 
         /* One Ctrl-C is polite; a second ends a PBKDF2 of any length. */
@@ -281,6 +405,8 @@ usage:
         sigemptyset(&set);
         sigaddset(&set, SIGINT);
         sigaddset(&set, SIGTERM);
+        if (mame != NULL)
+                return serve_mame(&mcu, mame);
         pthread_sigmask(SIG_BLOCK, &set, NULL);         /* main's, not its */
         if ((errno = pthread_create(&thread, NULL, say_here, NULL)) != 0)
                 die("thread");
@@ -292,7 +418,7 @@ usage:
                 FD_ZERO(&in);
                 FD_SET(fd, &in);
                 tv.tv_sec = 0;
-                tv.tv_usec = 50000;
+                tv.tv_usec = tls_work() ? 0 : 50000;
                 n = select(fd + 1, &in, NULL, NULL, &tv);
                 if (n > 0) {
                         n = read(fd, buf, sizeof buf);

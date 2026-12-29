@@ -7,6 +7,8 @@
 ;==============================================================================
 _LS_DATA_DP     EQU     $B8                 ; DP byte: the task's data bank (fcc_runtime.s DP map)
 _LS_SETMASK     EQU     102                 ; SYS_SIGSETMASK
+_LS_PROCMASK    EQU     120                 ; SYS_SIGPROCMASK
+_LS_SIG_BLOCK   EQU     1                   ; <signal.h>
 
 ;------------------------------------------------------------------------------
 ; _libc_start - fill libc's argument, environment and signal cells.
@@ -106,21 +108,66 @@ _libc_sigtramp  MX      %00
                 ; and each delivery must unwind to its own predecessor.  The
                 ; trampoline's own stack gives that for free.
                 ;
-                ; AND BLOCK IT IN LIBC'S SHADOW TOO, which is not belt-and-
+                ; IT IS THE KERNEL'S MASK, as postsig()'s `returnmask =
+                ; p->p_sigmask' is (vendor/2.11BSD/usr/sys/sys/kern_sig.c), and
+                ; not libc's shadow.  The two are not the same while sigprocmask(2)
+                ; is on its way out: a signal that it lets in is delivered at that
+                ; system call's exit, before libc has the shadow right, and a
+                ; shadow put back at @st_back would block it again for good.
+                ; What the call gives has the delivered bit in it, which the
+                ; kernel OR'd in; it was not blocked before, or it would not be
+                ; here.
+                ;
+                ; The same call blocks sigaction(2)'s sa_mask, the set this
+                ; handler runs with blocked IN ADDITION to its own signal:
+                ; postsig's `p_sigmask |= u.u_sigmask[sig] | mask'.  The table is
+                ; sigaction's own static in THIS data bank, hence abs,X off a zero
+                ; base with the whole address in X; `_sig_act_maskoff' is 0 unless
+                ; the binary called sigaction.
+                ;
+                ; AND THE SHADOW HAS IT ALL TOO, which is not belt-and-
                 ; braces.  libc computes sigblock(m) as sigsetmask(shadow | m),
                 ; so a handler calling sigblock(0) -- which is literally tcsh
                 ; pintr1's first act, `sigsetmask(sigblock(0) & ~sigmask(SIGINT))`
                 ; -- would reinstall a shadow that lacks the kernel's block and
                 ; UNBLOCK ITS OWN SIGNAL mid-handler.  The fix would then be
                 ; defeated in precisely the case it exists for.
-                LDA     _sig_curmask+2
+                ;
+                ; Another signal may be delivered at this call's exit and nest
+                ; here, so the scratch cells are not used until it is over.
+                PHY                                 ; the signum
+                LDA     _sig_act_maskoff
+                BEQ     @st_noSet                   ; A = 0: block nothing more
+                TYA
+                ASL
+                ASL                                 ; sig * 4 (a 32-bit set each)
+                CLC
+                ADC     _sig_act_maskoff
+                TAX
+                LDA:    $0002,X
                 PHA
-                LDA     _sig_curmask
-                PHA                                 ; saved: hi then lo
+                LDA:    $0000,X
+                PLX                                 ; A = lo16, X = hi16
+                BRA     @st_block
+@st_noSet       TAX
+@st_block       PHX                                 ; the set, for the shadow
+                PHA
+                LDY     #_LS_SIG_BLOCK
+                JSL     SYS_TRAMP
+                DFB     _LS_PROCMASK                ; -> A = old lo16, Y = old hi16
+                STA     _ls_old
+                STY     _ls_oldHi
+                PLA
+                ORA     _ls_old
+                STA     _sig_curmask
+                PLA
+                ORA     _ls_oldHi
+                STA     _sig_curmask+2
+                PLY                                 ; the signum
                 LDA     #1
                 STA     _ls_sigbit
                 STZ     _ls_sigbitHi
-                TYA                                 ; A = signum
+                TYA
                 DEC                                 ; bit (sig-1)
                 BEQ     @st_bitDone                 ; signal 1 -> bit 0, no shift
                 TAX
@@ -128,57 +175,13 @@ _libc_sigtramp  MX      %00
                 ROL     _ls_sigbitHi
                 DEX
                 BNE     @st_bitL
-@st_bitDone     LDA     _sig_curmask
-                ORA     _ls_sigbit
-                STA     _sig_curmask
-                LDA     _sig_curmask+2
-                ORA     _ls_sigbitHi
-                STA     _sig_curmask+2
-                ; --- sigaction(2)'s sa_mask: the set this handler runs with
-                ; blocked IN ADDITION to its own signal.  Upstream applies it in
-                ; postsig -- `p_sigmask |= u.u_sigmask[sig] | mask'
-                ; (vendor/2.11BSD/usr/sys/sys/kern_sig2.c, setsigvec stores it) --
-                ; and this is FGX's postsig: the only place that both knows the
-                ; signum and owns the unwind.
-                ;
-                ; `_sig_act_maskoff' is 0 unless the binary called sigaction, so
-                ; a plain signal(2) user pays one LDA and a branch.  The table is
-                ; sigaction's own static in THIS data bank, hence abs,X off a zero
-                ; base with the whole address in X.
-                ;
-                ; The kernel's own mask has only the delivered bit, so the set has
-                ; to be pushed down as well as shadowed -- one syscall, and only
-                ; when there is a set.  The restore at @st_back pops the
-                ; pre-delivery mask and reinstalls it, which unwinds this too.
-                LDA     _sig_act_maskoff
-                BEQ     @st_noActMask
-                TYA                                 ; signum (Y is untouched)
-                ASL
-                ASL                                 ; sig * 4 (a 32-bit set each)
-                CLC
-                ADC     _sig_act_maskoff            ; read twice: cheaper than a
-                TAX                                 ;   scratch cell in every binary
-                LDA:    $0000,X
-                ORA:    $0002,X
-                BEQ     @st_noActMask               ; empty set: nothing to do
-                LDA:    $0000,X
-                ORA     _sig_curmask
-                STA     _sig_curmask
-                LDA:    $0002,X
-                ORA     _sig_curmask+2
-                STA     _sig_curmask+2
-                ; Y IS THE SIGNUM AND THE SYSCALL CLOBBERS IT.  The identical
-                ; call at @st_back needs no such guard and says "A/X/Y are free
-                ; here" -- true there, because the dispatch is already done.
-                ; Here the signum still has to index `_sig_c_tab' and be pushed
-                ; as the handler's argument, so it is saved across the call.
-                PHY
-                LDA     _sig_curmask                ; A = lo16, X = hi16:
-                LDX     _sig_curmask+2              ;   SYS_SIGSETMASK's shape
-                JSL     SYS_TRAMP
-                DFB     _LS_SETMASK
-                PLY
-@st_noActMask   PHY                                 ; fcc int arg (signum)
+@st_bitDone     LDA     _ls_oldHi                   ; set there: EOR clears it
+                EOR     _ls_sigbitHi
+                PHA
+                LDA     _ls_old
+                EOR     _ls_sigbit
+                PHA                                 ; saved: hi then lo
+                PHY                                 ; fcc int arg (signum)
                 ; #45 Fix B2: hard-floor tripwire before dispatching the C
                 ; handler.  The handler runs its (possibly UNGUARDED small-frame)
                 ; C subtree on top of the interrupted frame + this trampoline.

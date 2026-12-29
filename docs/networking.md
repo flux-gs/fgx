@@ -494,6 +494,7 @@ ICMP/UDP/TCP, and prints a tcpdump-style line per frame.
 | `echod` | TCP **echo server** (re-listens per connection) | socket/bind/listen/accept |
 | `telnet` | 2.11BSD telnet(1) client | connect, select |
 | `telnetd` | 2.11BSD telnetd(8): relays a TCP connection to a login on a pty, of which there are four, so four sessions at once; started by `inetd` (`/etc/inetd.conf`) | accept via inetd, pty |
+| `wget` | wget(1), http, and https by the A2FPGA card's TLS | connect, select, `/dev/crypto` |
 | `ssh`, `ssh-keygen` | ssh(1) and its keys, by Dropbear and the A2FPGA card's crypto(4) | connect, select, `/dev/crypto` |
 | `sshd` | sshd(8), the same; started by `inetd` | accept via inetd, pty, pipes |
 | `inetd` | 2.11BSD inetd(8); honours `stream tcp nowait` lines | listen/accept |

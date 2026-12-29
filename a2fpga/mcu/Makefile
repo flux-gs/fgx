@@ -3,16 +3,31 @@
 CFLAGS  ?= -O2
 WARN     = -Wall -Wextra -Wpedantic -Wshadow
 SAN      = -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
-CORE     = $(filter-out core/phys.c core/mp3.c,$(wildcard core/*.c))
+CORE     = $(filter-out core/phys.c core/mp3.c core/tls.c,$(wildcard core/*.c))
 HDR      = $(wildcard core/*.h monocypher/*.h)
 MONO     = monocypher/monocypher.c monocypher/monocypher-ed25519.c
 INC      = -Icore -Imonocypher
 B        = build
+PHYS = test/test_phys.c core/phys.c core/phys.h core/cardmcu.h chipmunk/config.h $(wildcard chipmunk/*.c)
 
 all: $(B)/cardmcud $(B)/test_core
 
-$(B)/cardmcud: host/cardmcud.c $(CORE) $(MONO) $(HDR) | $(B)
-	$(CC) -std=c99 $(WARN) $(CFLAGS) $(INC) -o $@ host/cardmcud.c $(CORE) $(MONO) -lpthread
+# TLS, with Mbed TLS, whose own code is not held to our warnings.
+TLSINC = $(INC) -Imbedtls/include -Imbedtls/library '-DMBEDTLS_CONFIG_FILE="tls_config.h"'
+TLSHDR = core/tls_config.h core/tls_tick.h
+MBSRC  = $(notdir $(wildcard mbedtls/library/*.c))
+MB     = $(MBSRC:%.c=$(B)/mb/%.o)
+MBSAN  = $(MBSRC:%.c=$(B)/mbsan/%.o)
+TLS    = core/tls.c host/co_thread.c
+$(B)/mb/%.o: mbedtls/library/%.c $(TLSHDR)
+	@mkdir -p $(@D)
+	$(CC) -std=gnu99 -w $(CFLAGS) $(TLSINC) -c -o $@ $<
+$(B)/mbsan/%.o: mbedtls/library/%.c $(TLSHDR)
+	@mkdir -p $(@D)
+	$(CC) -std=gnu99 -w $(SAN) $(TLSINC) -c -o $@ $<
+
+$(B)/cardmcud: host/cardmcud.c $(TLS) $(CORE) $(MONO) $(HDR) $(MB) | $(B)
+	$(CC) -std=gnu99 $(WARN) $(CFLAGS) $(TLSINC) -o $@ host/cardmcud.c $(TLS) $(CORE) $(MONO) $(MB) -lpthread
 
 $(B)/test_core: test/test_core.c test/helpers.h $(CORE) $(MONO) $(HDR) | $(B)
 	$(CC) -std=gnu99 $(WARN) $(CFLAGS) $(INC) -o $@ test/test_core.c $(CORE) $(MONO)
@@ -48,14 +63,18 @@ $(B)/test_update_san: $(UPD) | $(B)
 $(B)/test_update_cxx: $(UPD) | $(B)
 	$(CXX) -x c++ -std=c++17 $(WARN) -Wno-unused-function $(SAN) $(INC) -o $@ $(UPDSRC)
 
-$(B)/cardmcud_san: host/cardmcud.c $(CORE) $(MONO) $(HDR) | $(B)
-	$(CC) -std=c99 $(WARN) $(SAN) $(INC) -o $@ host/cardmcud.c $(CORE) $(MONO) -lpthread
+$(B)/cardmcud_san: host/cardmcud.c $(TLS) $(CORE) $(MONO) $(HDR) $(MBSAN) | $(B)
+	$(CC) -std=gnu99 $(WARN) $(SAN) $(TLSINC) -o $@ host/cardmcud.c $(TLS) $(CORE) $(MONO) $(MBSAN) -lpthread
+
+# Whose memory it is: TLS and the world of things.
+$(B)/test_tls_san: test/test_tls.c $(TLS) $(PHYS) $(HDR) $(MBSAN) | $(B)
+	$(CC) -std=gnu99 -w $(SAN) -include chipmunk/config.h $(TLSINC) -Ichipmunk/include -o $@ \
+	    test/test_tls.c $(TLS) $(filter-out test/%,$(filter %.c,$(PHYS))) $(MBSAN) -lm -lpthread
 
 $(B):
 	mkdir -p $@
 
 # The world of things, with Chipmunk, whose own code is not held to our warnings.
-PHYS = test/test_phys.c core/phys.c core/phys.h core/cardmcu.h chipmunk/config.h $(wildcard chipmunk/*.c)
 PHYSINC = $(INC) -Ichipmunk/include
 $(B)/test_phys: $(PHYS) | $(B)
 	$(CC) -std=gnu99 -w $(CFLAGS) -include chipmunk/config.h $(PHYSINC) -o $@ $(filter %.c,$(PHYS)) -lm
@@ -83,14 +102,16 @@ $(B)/test_usb_san: test/test_usb.c core/usb.c core/usb.h core/pad.c core/pad.h c
 $(B)/test_pad_san: test/test_pad.c core/pad.c core/pad.h core/cardmcu.h | $(B)
 	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_pad.c core/pad.c
 
-T = test_pad_san test_usb_san test_radio_san test_mp3 test_mp3_san test_phys test_phys_san test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
+T = test_tls_san test_pad_san test_usb_san test_radio_san test_mp3 test_mp3_san test_phys test_phys_san test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
 	test_update test_cuts test_update_san test_update_cxx
 # None needs another, so "make -j8 test" runs eight at a time.
-test: $(addprefix run-,$(T)) run-host
+test: $(addprefix run-,$(T)) run-host run-tls
 run-test_%: $(B)/test_%
 	$<
 run-host: $(B)/cardmcud_san
 	python3 test/test_host.py $<
+run-tls: $(B)/cardmcud_san
+	python3 test/test_tls.py $<
 
 # RFC 6070's 16,777,216 rounds and RFC 7748's 1,000,000 iterations: minutes.
 test-slow: $(B)/test_core $(B)/test_two
@@ -155,4 +176,4 @@ $(MAME): $(MAMEHDR) $(MONO) $(MAMESRC) Makefile
 clean:
 	rm -rf $(B)
 
-.PHONY: all mame test run-host test-slow speed clean
+.PHONY: all mame test run-host run-tls test-slow speed clean

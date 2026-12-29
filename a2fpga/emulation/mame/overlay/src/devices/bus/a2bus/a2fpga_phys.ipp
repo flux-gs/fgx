@@ -13224,6 +13224,15 @@ void phys_work(void);
 /* The most of the store that has been in use, for tests. */
 size_t phys_used(void);
 
+/*
+ * The store for somebody else, n bytes of it, until phys_back(): there can be no new
+ * world meanwhile.  NULL if there is a world, unless anyway, and then that is gone; or
+ * if it is lent.  phys_uses() counts requests, for who wants to know if it is in use.
+ */
+uint8_t *phys_lend(size_t *n, int anyway);
+void phys_back(void);
+unsigned phys_uses(void);
+
 #ifdef __cplusplus
 }
 #endif
@@ -13254,6 +13263,8 @@ static union {
 static size_t store_n, store_most;
 static void *spare[PIECES];
 static jmp_buf out_of_it;
+static int lent;                         /* the store is somebody else's: phys_lend() */
+static unsigned uses;
 
 static size_t
 piece_size(int k)
@@ -13414,6 +13425,8 @@ fresh(const uint8_t *p, size_t n)
 
         if (n != 8 || p[4] == 0)
                 return CARDMCU_EARGS;
+        if (lent)
+                return CARDMCU_EFAIL;
         space = NULL;
         store_n = 0;
         memset(spare, 0, sizeof spare);
@@ -13762,6 +13775,7 @@ int
 phys_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
     size_t *len)
 {
+        uses++;
         phys_work();                            /* if there is any still */
         if (setjmp(out_of_it) != 0) {           /* no room, or it is not a world */
                 space = NULL;
@@ -13776,6 +13790,29 @@ phys_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
         if (op == CARDMCU_PHSTEP)
                 return step(p, n, out, max, len);
         return CARDMCU_EOP;
+}
+
+uint8_t *
+phys_lend(size_t *n, int anyway)
+{
+        if (lent || (space != NULL && !anyway))
+                return NULL;
+        space = NULL;
+        lent = 1;
+        *n = sizeof store.b;
+        return store.b;
+}
+
+void
+phys_back(void)
+{
+        lent = 0;
+}
+
+unsigned
+phys_uses(void)
+{
+        return uses;
 }
 }
 #pragma GCC diagnostic pop

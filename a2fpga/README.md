@@ -104,11 +104,25 @@ CAUSED.**
 
 ## The microcontroller
 
-The board has a second program, in its microcontroller. FGX needs its own there for
-`ssh`, `sshd` and `/dev/crypto`, and for `cardflash(8)`, which puts newer programs
-into the card without USB. Everything else works without it.
+The board has a second program, in its microcontroller. The console, the SD card and
+most of the shows work without FGX's own there. With it FGX has
+
+| | from program |
+|---|---|
+| `ssh`, `sshd` and `/dev/crypto` | 0.2 |
+| `cardflash(8)`: newer programs for the card, with no USB cable | 0.4 |
+| `tumble(1)`, whose things fall and collide on the card | 0.24 |
+| MP3 music over HDMI: `mp3play(1)` | 0.9 |
+| the board's USB port for a mouse on the console | 0.21 |
+| and for PlayStation 5 controllers: `joytest(1)`, `joy(4)` | 0.23 |
+| **https**: `wget https://host/path` | **0.27** |
+
+`cardflash` with no argument says which one a card has.
+
 **[mcu/INSTALL.md](mcu/INSTALL.md)** has the steps for the first time. Read its first
-part before you decide: that chip is also the USB programmer you have just used.
+part before you decide: that chip is also the USB programmer you have just used. A card that
+has FGX's program already gets a newer one from FGX itself, and **0.27 goes in only after
+0.26**: the same page, "Newer programs".
 
 ## The SD card
 

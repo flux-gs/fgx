@@ -7,16 +7,18 @@ card's BL616 microcontroller, and MAME.
 
 | Directory | What is in it |
 |---|---|
-| `core/` | `cardmcu`: one request in, one answer out. `seal`: a cipher and a MAC in one. `cardlink`: the frames and events on the wire. `sha`, `aes`: what they need. `phys`: a world of things that fall, by Chipmunk. `mp3`: MP3 made into samples, or into sound for HDMI, by minimp3. `radio`: who is heard of Bluetooth LE. `update`, `gowin`: new programs for the card's chips. Portable C99 that is also C++17; no allocation, no system calls |
+| `core/` | `cardmcu`: one request in, one answer out. `seal`: a cipher and a MAC in one. `cardlink`: the frames and events on the wire. `sha`, `aes`: what they need. `phys`: a world of things that fall, by Chipmunk. `mp3`: MP3 made into samples, or into sound for HDMI, by minimp3. `radio`: who is heard of Bluetooth LE. `tls`: one TLS session, by Mbed TLS, on a stack of its own (`co.h`). `update`, `gowin`: new programs for the card's chips. Portable C99 that is also C++17; no allocation, no system calls |
 | `monocypher/` | X25519, Ed25519, ChaCha20 and Poly1305: Monocypher 4.0.3, unchanged |
 | `chipmunk/` | Boxes, balls and joints: Chipmunk2D 7, commit f2f3d662, its files unchanged; `config.h` is ours, and `onefile.py` |
 | `minimp3/` | The MP3 decoder: lieff/minimp3, commit 0dd168c4, CC0, unchanged |
+| `mbedtls/` | What a TLS client needs of Mbed TLS 3.6.5, with a look at the clock added in five files; Apache-2.0 |
 | `host/` | `cardmcud`, which serves a serial port from a Mac or a Linux PC |
 | `bl616/` | Firmware around the same core for the Tang Nano 20K's BL616 |
 | `test/` | The tests |
 
 [PROTOCOL.md](PROTOCOL.md) says what can be asked. Requests from `$80` up are
-protocol 2: complete in themselves, with a second check, and safe to send again.
+protocol 2: complete in themselves but for a few that say so, with a second check, and
+safe to send again.
 The ones below are protocol 1, for programs that have not moved yet.
 
 Everything here is MIT licensed, `chipmunk/` by its own `LICENSE.txt`, but
@@ -47,7 +49,8 @@ The SDK's `make flash`, `ram`, `efuse` and `whole` know nothing of this, so
 
 **From version 0.4 it can write the flash itself**: the two programs of the card come
 over the mailbox (PROTOCOL.md, "New programs for the card"). It writes its own new
-version where it was started from, `0x40000` or, from version 0.5, 0; it never writes
+version, of 512 KB at most (256 before 0.26: [INSTALL.md](INSTALL.md), "Newer programs"),
+where it was started from, `0x40000` or, from version 0.5, 0; it never writes
 Sipeed's firmware, nor its settings at `0x200000`. `make firmware` in `bl616/` builds it
 and then refuses the result if
 
@@ -86,6 +89,10 @@ as C++17. `test_update` writes new programs into a model of the FPGA and both fl
 chips, and `test_cuts` cuts the power at every write and erase. Then it runs `cardmcud` on one side of a pty and a client on the
 other, and compares random requests with Python's hashlib and the system's
 `openssl`.
+
+`test_tls.py` has whole TLS sessions with `openssl s_server`, every request sent twice.
+`test/tls_on_qemu.py`, which `make test` leaves out, has them with real servers, in the
+processor's own code: how long a handshake is, and what it uses.
 
 It is developed on a Mac. The Linux side of `cardmcud` has not been compiled.
 

@@ -36,11 +36,13 @@
 #define idle()          radio_work()
 #else
 #include "phys.h"
+#include "tls.h"
 #include "mp3.h"
 #include "usb.h"
 #include "usb_io.h"
-#define NAME            "BL616 cardmcu 0.25"
-#define idle()          (void)(phys_work(), mp3_work(), usb_io_work(), tell())
+#define NAME            "BL616 cardmcu 0.27"
+#define idle()          (void)(phys_work(), mp3_work(), usb_io_work(), tell(), \
+                            tls_work())
 #endif
 #include "update_io.h"
 
@@ -285,6 +287,34 @@ tell(void)
 }
 #endif
 
+#ifndef CARDMCU_RADIO
+static uint32_t
+millis(void)
+{
+        return (uint32_t)bflb_mtimer_get_time_ms();
+}
+
+static uint32_t
+cycles(void)
+{
+        uint32_t c;
+
+        __asm__ volatile("csrr %0, mcycle" : "=r"(c));
+        return c;
+}
+
+static int
+tls_random(uint8_t *p, size_t n)
+{
+        return trng(NULL, p, n);
+}
+
+static const struct tls_io tls_io = {
+        millis, cycles, 320000, tls_random,     /* 1 ms at 320 MHz */
+        phys_lend, phys_uses, phys_back
+};
+#endif
+
 static void
 serve(const uint8_t *req, size_t len)
 {
@@ -314,6 +344,8 @@ main(void)
         mcu.radio = radio_request;
 #else
         mcu.phys = phys_request;
+        tls_init(&tls_io);
+        mcu.tls = tls_request;
         mcu.mp3 = mp3_request;
         usb_init(usb_io_start);
         mcu.usb = usb_request;

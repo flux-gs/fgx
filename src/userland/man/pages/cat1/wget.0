@@ -1,15 +1,74 @@
 WGET(1)                     General Commands Manual                    WGET(1)
 
 NNAAMMEE
-       wget - Fetch an HTTP response, including headers, to stdout
+     wwggeett - fetch a file by http or https
 
 SSYYNNOOPPSSIISS
-       wwggeett host port /path
+     wwggeett [--kkqq] [--OO _f_i_l_e] _u_r_l
+     wwggeett _h_o_s_t _p_o_r_t _/_p_a_t_h
 
 DDEESSCCRRIIPPTTIIOONN
-       Write the complete HTTP/1.0 response, including headers, to standard
-       output. For example, wget pdp1173.com 80 /dpak/INDEX. Binary bodies are
-       copied unchanged. HTTP error responses are also copied; the exit status
-       reports transport errors. HTTPS and redirect following are unavailable.
+     wwggeett fetches what is at _u_r_l, http://host/path or https://host/path, into
+     a file of the name that the path ends with, or _i_n_d_e_x_._h_t_m_l.  A port goes
+     behind the host, as in http://host:8080/path; without http:// in front it
+     is http.  The file gets its name when all of it is there; one that had it
+     before stays until then.
 
-                                                                       WGET(1)
+     --OO _f_i_l_e  Call it _f_i_l_e.  - is standard output.
+
+     --kk       Take any certificate, and go on from https to http when the
+              server says so.  What comes is encrypted, but anybody can have
+              sent it.
+
+     --qq       Say nothing but what went wrong.
+
+     When the server says that the file is somewhere else, wwggeett goes there, 10
+     times at most.
+
+     The second form writes the server's whole answer, with its headers, to
+     standard output, whatever it is.  It has no https.
+
+   hhttttppss
+     The A2FPGA card does it, crypto(4): its microcontroller needs program
+     0.27 or later, which cardflash(8) says and puts in.  There is one session
+     at a time, and none while a game has the card's world of things, as
+     tumble(1) does, or for 10 seconds after it; wwggeett waits for up to 12.  Nor
+     can such a game begin until the session is over.
+
+     The server's certificate has to be signed, in the end, by one of those in
+     _/_e_t_c_/_s_s_l_/_r_o_o_t_s, for the name in the _u_r_l, and in date.  A clock that is
+     wrong makes good ones look bad: date(1), ntpd(8).
+
+FFIILLEESS
+     _/_e_t_c_/_s_s_l_/_r_o_o_t_s  Mozilla's list of whom to believe, as _t_o_o_l_s_/_m_k_r_o_o_t_s_._p_y in
+                     FGX's source tree makes it of curl's _c_a_c_e_r_t_._p_e_m.
+
+EEXXIITT SSTTAATTUUSS
+     0 if the file is there, 1 if not, 2 if the arguments make no sense.  A
+     file that is shorter than the server said, or whose connection broke off
+     before its end, is not there.  In the second form 0 says only that there
+     was an answer.
+
+EEXXAAMMPPLLEESS
+           wget https://raw.githubusercontent.com/flux-gs/fgx/main/README.md
+           wget -q -O - http://example.com/ | more
+           wget localhost 80 /index.html
+
+SSEEEE AALLSSOO
+     ftp(1), crypto(4), httpd(8)
+
+HHIISSTTOORRYY
+     The second form is wwggeett of davepl's pdpsrc for 2.11BSD.
+
+BBUUGGSS
+     Not GNU's: there are few options, no proxies, no passwords and no going
+     on with half a file.
+
+     A session whose program was killed outright keeps the card for 30
+     seconds.
+
+     A server that gives neither a length nor chunks, and ends by breaking
+     off, looks like one that was cut off; by https that is an error, and by
+     http it cannot be told.
+
+FGX                            December 27, 2026                       WGET(1)

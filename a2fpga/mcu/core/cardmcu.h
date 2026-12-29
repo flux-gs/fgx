@@ -86,8 +86,8 @@ typedef int cardmcu_random_fn(void *ctx, uint8_t *buf, size_t n);
 
 struct update;
 
-/* phys.h's phys_request(), mp3.h's mp3_request(), radio.h's radio_request() and usb.h's
- * usb_request(). */
+/* phys.h's phys_request(), mp3.h's mp3_request(), radio.h's radio_request(), usb.h's
+ * usb_request() and tls.h's tls_request(). */
 typedef int cardmcu_phys_fn(int op, const uint8_t *p, size_t n, uint8_t *out,
     size_t max, size_t *len);
 
@@ -97,6 +97,7 @@ struct cardmcu {
         cardmcu_phys_fn *mp3;           /* NULL: it decodes no MP3 */
         cardmcu_phys_fn *radio;         /* NULL: its radio is off for good */
         cardmcu_phys_fn *usb;           /* NULL: its USB port is nobody's host */
+        cardmcu_phys_fn *tls;           /* NULL: it has no TLS */
         cardmcu_random_fn *random;
         void *ctx;
         const char *name;
@@ -111,7 +112,8 @@ struct cardmcu {
  * ask for hours of work: a request for more than that many rounds fails.  They
  * count again for each digest's length of output, and SHA-512's count three
  * times, which is what they cost on a 32-bit processor.  0 is no limit.
- * c->up, c->phys, c->mp3, c->radio and c->usb are NULL afterwards, and the caller's to set.
+ * c->up, c->phys, c->mp3, c->radio, c->usb and c->tls are NULL afterwards, and the
+ * caller's to set.
  */
 void cardmcu_init(struct cardmcu *c, const char *name,
     cardmcu_random_fn *random, void *ctx, uint32_t max_rounds);

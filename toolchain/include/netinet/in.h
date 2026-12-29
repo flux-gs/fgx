@@ -36,6 +36,7 @@
 #define IPPORT_USERRESERVED 5000
 #define INADDR_ANY        0x00000000
 #define INADDR_BROADCAST  0xFFFFFFFF
+#define INADDR_NONE       0xffffffffL    /* -1 return */
 #define INADDR_LOOPBACK   0x7F000001
 
 struct in_addr { u_long s_addr; };

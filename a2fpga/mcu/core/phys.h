@@ -70,6 +70,15 @@ void phys_work(void);
 /* The most of the store that has been in use, for tests. */
 size_t phys_used(void);
 
+/*
+ * The store for somebody else, n bytes of it, until phys_back(): there can be no new
+ * world meanwhile.  NULL if there is a world, unless anyway, and then that is gone; or
+ * if it is lent.  phys_uses() counts requests, for who wants to know if it is in use.
+ */
+uint8_t *phys_lend(size_t *n, int anyway);
+void phys_back(void);
+unsigned phys_uses(void);
+
 #ifdef __cplusplus
 }
 #endif
