@@ -43,6 +43,7 @@ extern long kern_time();    /* kern_time.c, apple/fgx#167 */
 extern int  bread();
 extern int  bwrite();
 extern int  vflushbuf();
+extern int  vinvalbuf();
 extern void brelse();
 extern void vrele();
 extern int  namei();     /* vfs_lookup.c -- getmdev's whole body is one */
@@ -550,6 +551,21 @@ int           forcibly;
      * AFTER the superblock write above, which still needs the device, and
      * before the reference goes. */
     ump->um_devvp->v_specflags &= ~SI_MOUNTEDON;
+
+    /* NOTHING OF THE DISK STAYS IN THE CACHE.  Reno closes the device here,
+     *
+     *      error = VOP_CLOSE(ump->um_devvp, !ronly, NOCRED);
+     *
+     * and the close of a block device writes and drops its blocks (spec_close).
+     * There is no open at the mount for it to end, so the drop alone is here.
+     *
+     * Without it the next reader of the device had blocks from before files
+     * were written: ufs_balloc reads a link of the free list through the
+     * device and then hands that very block out, as a directory say, which is
+     * cached and written under its own vnode.  fsck(8) of the block device,
+     * straight after the unmount, called such a directory corrupted. */
+    vflushbuf(ump->um_devvp, B_SYNC);
+    (void)vinvalbuf(ump->um_devvp, 1);
 
     vrele(ump->um_devvp);
     mp->mnt_data = (char *)0;

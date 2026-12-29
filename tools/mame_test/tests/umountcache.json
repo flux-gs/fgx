@@ -1,0 +1,32 @@
+{
+ "name": "umountcache",
+ "description": "NOTHING OF A DISK STAYS IN THE CACHE WHEN IT IS UNMOUNTED.  The free list is read through the block device, and each of its links is handed out as an ordinary block in its turn; what the cache held of it for the device was from before.  With no close of the device at the unmount, as Reno's ufs_unmount has one, fsck(8) of /dev/sd1 straight after it read that and called a good directory corrupted -- and with -p would have repaired it.  Sixty directories on a new file system take one such block.",
+ "timeout_s": 240,
+ "command": "sh /etc/umountcache.sh",
+ "extra_hards": [
+  "disk/ufsscratch.fs"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/umountcache.sh",
+   "prodos_dir": "/FGX/etc",
+   "name": "umountcache.sh"
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "62 files",
+   "UCDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "CORRUPTED",
+   "UNREF",
+   "BAD",
+   "DUP",
+   "MISSING",
+   "INCONSISTENCY"
+  ]
+ }
+}
