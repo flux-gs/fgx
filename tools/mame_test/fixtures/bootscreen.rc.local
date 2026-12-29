@@ -1,0 +1,9 @@
+# /etc/rc.local for test bootscreen: the harness's own, and then what the
+# card's lock says before and after the key that the manifest presses.  The
+# picture has the lock; bootscreen(8) gives it back with the screen at a key,
+# and runs on until rc ends it.
+/sbin/modload serial bpf sscon cda >/dev/console 2>&1
+/sbin/inetd
+echo BOOTKEY before: `test -f /tmp/LCK..card; echo $?` >/dev/console
+sleep 12
+echo BOOTKEY after: `test -f /tmp/LCK..card; echo $?` `ps -ax | grep bootscreen | grep -v grep | wc -l` >/dev/console

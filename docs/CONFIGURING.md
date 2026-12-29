@@ -68,6 +68,20 @@ still ask for a login in text, and are the way in when the desktop is not
 wanted.  On a machine without the card, or while another program has its
 screen, fdm is `getty(8)`: the console asks for a login in text.
 
+## A picture while the machine starts
+
+With an A2FPGA card, the lines that a starting system writes can stay under a
+picture: FGX's mark, the version, and a row of dots that move while the machine
+is alive.  `/etc/rc` shows it on a machine that has the file `/etc/bootscreen`,
+from the check of the disk to its own end:
+
+    touch /etc/bootscreen
+
+Any key takes the picture away and shows the lines, which are written all the
+same; `rm /etc/bootscreen` has them back for good.  With the login panel above
+on the console, the panel is what the picture gives way to.  See
+[`bootscreen(8)`](../src/userland/man/pages/cat8/bootscreen.0).
+
 ## The clock and the time zone
 
 **The IIgs clock keeps local time, and FGX keeps UTC.**  At boot, `/etc/rc`

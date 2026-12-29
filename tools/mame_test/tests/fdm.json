@@ -1,6 +1,6 @@
 {
  "name": "fdm",
- "description": "THE MACHINE COMES UP AT fdm(8)'S PANEL when /etc/ttys has it on the console line: no shell is there before somebody has logged in.  The first name and password are typed on the keyboard; the rest is watched, and typed, by a root script the staged /etc/rc.local leaves running.  The one who logs in has the workspace, the line, a record in utmp and login(1)'s environment, and init wrote no record for root; Log Out brings the panel back and the line is root's again; the panel's server hears root's programs and not another user's; a wrong password and root on a line that is not secure are both refused; and with the line's command a shell again, a SIGHUP to init ends fdm and its server, and what is then typed to that shell is shown.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "description": "THE MACHINE COMES UP AT fdm(8)'S PANEL when /etc/ttys has it on the console line: no shell is there before somebody has logged in.  /etc/bootscreen is there too, so the panel's window server takes the card from bootscreen(8), which /etc/rc has ended.  The first name and password are typed on the keyboard; the rest is watched, and typed, by a root script the staged /etc/rc.local leaves running.  The one who logs in has the workspace, the line, a record in utmp and login(1)'s environment, and init wrote no record for root; Log Out brings the panel back and the line is root's again; the panel's server hears root's programs and not another user's; a wrong password and root on a line that is not secure are both refused; and with the line's command a shell again, a SIGHUP to init ends fdm and its server, and what is then typed to that shell is shown.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
  "timeout_s": 125,
  "console_cols": 160,
  "command": "fgx",
@@ -18,6 +18,7 @@
   "1280x720"
  ],
  "png_snaps": {
+  "fdm_boot": -1800,
   "fdm_panel": -900,
   "fdm_name": 300,
   "fdm_session": 1300,
@@ -39,6 +40,11 @@
    "prodos_dir": "/FGX/etc",
    "name": "fdm.sh",
    "replace": true
+  },
+  {
+   "host": "tools/mame_test/fixtures/bootscreen",
+   "prodos_dir": "/FGX/ETC",
+   "name": "bootscreen"
   }
  ],
  "expect": {

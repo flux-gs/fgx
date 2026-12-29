@@ -72,7 +72,7 @@ FILES
      /etc/version                shown under the machine's name
 
 SEE ALSO
-     workspace(1), login(1), getty(8), init(8),
+     workspace(1), login(1), bootscreen(8), getty(8), init(8),
      ttys(5)
 
 BUGS

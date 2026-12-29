@@ -1146,6 +1146,10 @@
    "main": "src/userland/ws/fdm.c",
    "tu_list": "src/userland/ws/fdm.list",
    "libs": "util"
+  },
+  {
+   "name": "bootscreen",
+   "tu_list": "src/userland/bootscreen/tu.list"
   }
  ],
  "staging": [
@@ -2580,6 +2584,10 @@
   {
    "src": "bin/fdm.bin",
    "dst": "disk_src/usr/libexec/fdm"
+  },
+  {
+   "src": "bin/bootscreen.bin",
+   "dst": "disk_src/usr/libexec/bootscreen"
   }
  ],
  "derived": []
