@@ -141,7 +141,7 @@ void pad_plugged()
 	pad_is[33] = 0x80;
 	pad_is[53] = 0x17;
 	a2fpga_usb::usb_inputs[1] = { 0x054c, 0x0ce6, 4, 3, 0, 0, {} };
-	a2fpga_usb::pad_plug(1, 0x0446);
+	a2fpga_usb::pad_plug(1, 0x0ce6, 0x0446);
 	a2fpga_usb::usb_report(1, pad_is, sizeof pad_is);
 }
 
@@ -166,6 +166,49 @@ void pad_moves(u32 now)
 				out[1], out[2], out[4], out[3], out[45], out[46], out[47], out[44],
 				out[22], out[23], out[24], out[25], out[11], out[12], out[13], out[14]).c_str());
 }
+
+// A gamepad that is known by its report descriptor and a map, as an 8BitDo Lite 2 has it.  It is
+// plugged in after 12 seconds, does what is here, and is gone after 40.
+constexpr int LITE = 3;
+const u8 LITE_DESCRIPTOR[] = {
+	0x05, 0x01, 0x09, 0x05, 0xa1, 0x01, 0x85, 0x03,
+	0x15, 0x00, 0x25, 0x07, 0x09, 0x39, 0x75, 0x04, 0x95, 0x01, 0x81, 0x42, 0x81, 0x01,
+	0x09, 0x30, 0x09, 0x31, 0x09, 0x32, 0x09, 0x35, 0x26, 0xff, 0x00, 0x75, 0x08, 0x95, 0x04, 0x81, 0x02,
+	0x05, 0x02, 0x09, 0xc4, 0x09, 0xc5, 0x95, 0x02, 0x81, 0x02,
+	0x05, 0x09, 0x19, 0x01, 0x29, 0x0f, 0x25, 0x01, 0x75, 0x01, 0x95, 0x0f, 0x81, 0x02, 0x95, 0x01, 0x81, 0x01, 0xc0 };
+const pad_does LITE_DOES[] = {
+	{ 12000, PLUG, 1 },
+	{ 14000, 8, 0x02 }, { 14400, 8, 0 },                        // A
+	{ 15000, 1, 6 }, { 15000, 2, 0 }, { 15000, 6, 0xff },       // the cross and the stick left, RT
+	{ 15400, 1, 15 }, { 15400, 2, 0x80 }, { 15400, 6, 0 },
+	{ 16000, 8, 0x01 }, { 16400, 8, 0 },                        // B
+	{ 40000, PLUG, 0 } };
+unsigned lite_next = std::size(LITE_DOES);
+u8 lite_is[10];
+
+void lite_moves(u32 now)
+{
+	while (lite_next < std::size(LITE_DOES) && now - mouse_from >= LITE_DOES[lite_next].when)
+	{
+		const pad_does &does = LITE_DOES[lite_next++];
+		if (does.at == PLUG && !does.is)
+		{
+			a2fpga_usb::usb_gone(LITE);
+			continue;
+		}
+		if (does.at == PLUG)
+		{
+			static const u8 REST[] = { 3, 15, 0x80, 0x80, 0x80, 0x80, 0, 0, 0, 0 };
+			std::copy(std::begin(REST), std::end(REST), lite_is);
+			a2fpga_usb::usb_inputs[LITE] = { 0x2dc8, 0x5112, 4, 2, 0, 0, {} };
+			a2fpga_usb::pad_plug_as(LITE, 3 /* PADIS_HID */, 0x2dc8, 0x5112, LITE_DESCRIPTOR, sizeof LITE_DESCRIPTOR);
+		}
+		else
+			lite_is[does.at] = does.is;
+		a2fpga_usb::usb_report(LITE, lite_is, sizeof lite_is);
+	}
+}
+
 bool port_event(u8 (&event)[8], u32 now)
 {
 	if (mouse_begins)
@@ -174,10 +217,13 @@ bool port_event(u8 (&event)[8], u32 now)
 		mouse_from = now;
 		mouse_next = 0;
 		pad_next = 0;
+		a2fpga_usb::usb_gone(LITE);
+		lite_next = 0;
 	}
 	while (mouse_next < std::size(MOUSE_DOES) && now - mouse_from >= MOUSE_DOES[mouse_next].when)
 		a2fpga_usb::usb_report(2, MOUSE_DOES[mouse_next++].report, 3);
 	pad_moves(now);
+	lite_moves(now);
 	return (event[0] = a2fpga_usb::usb_event(event + 1, now)) != 0;
 }
 

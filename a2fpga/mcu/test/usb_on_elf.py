@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""usb_on_elf.py cardmcu_bl616.elf [ms [late [away]]] -- the BL616's program itself, as it was linked,
+"""usb_on_elf.py cardmcu_bl616.elf [ms [late [away [who]]]] -- the BL616's program itself, as it was linked,
 asked for its USB port and run against a made-up EHCI port with a hub, a keyboard, a mouse,
 a DualSense and a card reader.  The DualSense's place for reports is its fourth, after three
 for sound; what the program tells it is looked at, and a rumble must end by itself.
@@ -12,6 +12,11 @@ not end.  The hub's first word of its ports is spoiled.  The hub is noticed `lat
 0 the driver forgets it.  From `away' ms on nobody looks at the port for half a minute, as while
 the FPGA gets a new program, and no interrupt is taken.  The end is good if all were found, what they sent came in, and
 the reader's card was only read.
+
+With `xbox' for who, the hub has an Xbox One's controller, which says nothing before it has been
+started, and is deaf for two seconds as one is that was plugged in when the card began, a 360's with all its four interfaces, a keyboard and a reader; with `hid', a gamepad that is
+known by its descriptor and a DualSense; with `odd', three that say of themselves what is not so,
+and that gamepad; with `straight', that gamepad with no hub, deaf for two seconds.
 """
 import sys, struct, ctypes
 from elftools.elf.elffile import ELFFile
@@ -19,6 +24,7 @@ from unicorn import *
 from unicorn.riscv_const import *
 elf = ELFFile(open(sys.argv[1], 'rb')); MS = int(sys.argv[2]) if len(sys.argv) > 2 else 6000; LATE = int(sys.argv[3]) if len(sys.argv) > 3 else 20
 AWAY = int(sys.argv[4]) if len(sys.argv) > 4 else MS
+WHO = sys.argv[5] if len(sys.argv) > 5 else ''
 sy = {}
 for s in elf.get_section_by_name('.symtab').iter_symbols():
     sy.setdefault(s.name, []).append((s['st_value'], s['st_size']))
@@ -87,7 +93,7 @@ class Dev:
     def __init__(s, name, speed, vid, pid, cls, conf, mps0=64, reports=()):
         s.name, s.speed, s.conf, s.reports = name, speed, conf, list(reports)
         s.dd = struct.pack('<BBHBBBBHHHBBBB', 18, 1, 0x200, cls, 0, 1 if cls == 9 else 0, mps0, vid, pid, 0x100, 0, 0, 0, 1); s.reset()
-    simple = False
+    simple = False; deaf = 0            # nothing answers before then, in us
     def reset(s): s.addr = 0; s.live = True; s.configured = 0; s.data = b''
     def setup(s, p):
         rt, rq, val, idx, ln = struct.unpack('<BBHHH', p); s.after = None; s.data = b''
@@ -121,6 +127,7 @@ class Hub(Dev):
             return b''
         if rt == 0x23 and rq == 1:
             if val >= 16: s.ch[idx] &= ~(1 << val - 16)
+            if val == 1 and k: s.st[idx] &= ~2; k.live = False
             return b''
         if rt == 0x20: return b''
     def intr(s, ep, n):
@@ -161,8 +168,47 @@ class Reader(Dev):
         s.q += ([r[:n]] if n else []) + [struct.pack('<IIIB', 0x53425355, tag, n - len(r[:n]), no)]
     def intr(s, ep, n): return s.q.pop(0) if s.q else None
 kids.append(Reader('reader', 2, 0x058f, 0x8468, 0, cfg([bytes([9, 4, 0, 0, 2, 8, 6, 0x50, 0, 7, 5, 1, 2, 0, 2, 0, 7, 5, 0x82, 2, 0, 2, 0])])))
+class One(Dev):
+    """Xbox One: GIP.  It says who it is, and what is pressed only after its start."""
+    told = []; seq = guest = 0
+    def intr(s, ep, n):
+        if ep != 1 or not s.configured: return None
+        if s.seq == 0: s.seq = 1; return bytes([2, 0x20, 1, 0x1c]) + bytes(28)
+        # In it is another, as in an Elite 2, that says who it is twice a second.
+        if us[0] - s.guest > 500000: s.guest = us[0]; return bytes([2, 0x21, 1, 0x1c]) + bytes(28)
+        if len(s.told) < 3: return None
+        return s.reports.pop(0) if s.reports else None
+    def out(s, ep, p): assert ep == 1, 'told %d' % ep; s.told = s.told + [p]; log('   the One is told ' + p.hex())
+class Old(Dev):
+    """Xbox 360."""
+    told = []
+    def intr(s, ep, n): return s.reports.pop(0) if ep == 1 and s.reports and s.configured else None
+    def out(s, ep, p): assert ep == 1, 'told %d' % ep; s.told = s.told + [p]; log('   the 360 is told ' + p.hex())
+class Lite(Dev):
+    """A gamepad, by its descriptor: as test_hidpad.c has it."""
+    DESC = bytes.fromhex('05010905a1018503150025073500463b016514093975049501814265007504950181010930093109320935' '26ff00750895048102' '050209c409c595028102' '05091901290f25017501950f81029501' '8101' '050809437508' '9102c0')
+    def own(s, rt, rq, val, idx, ln): return s.DESC if (rt, rq, val) == (0x81, 6, 0x2200) else Dev.own(s, rt, rq, val, idx, ln)
+ff = lambda n, alt, eps, sub, pro, *ep: bytes([9, 4, n, alt, eps, 0xff, sub, pro, 0]) + b''.join(bytes([7, 5, a, k, m & 255, m >> 8, i]) for a, k, m, i in ep)
+one = One('One', 0, 0x045e, 0x02dd, 0xff, cfg([ff(0, 0, 2, 0x47, 0xd0, (1, 3, 64, 4), (0x81, 3, 64, 4)), ff(1, 0, 0, 0x47, 0xd0) +
+    ff(1, 1, 2, 0x47, 0xd0, (2, 1, 228, 1), (0x83, 1, 64, 1)), ff(2, 0, 0, 0x47, 0xd0) + ff(2, 1, 2, 0x47, 0xd0, (4, 2, 64, 0), (0x84, 2, 64, 0))], 0xa0, 500), 64,
+    [bytes([0x20, 0, 2, 14, 0x10, 1, 255, 3, 0, 0, 255, 127, 0, 0, 0, 0, 0, 0]), bytes([7, 0x30, 0x55, 2, 1, 0x5b])])
+old = Old('360', 0, 0x045e, 0x028e, 0xff, cfg([ff(0, 0, 2, 0x5d, 1)[:9] + bytes([17, 0x21, 0, 1, 1, 0x25, 0x81, 0x14, 0, 0, 0, 0, 0x13, 1, 8, 0, 0]) + ff(0, 0, 0, 0, 0, (0x81, 3, 32, 4), (1, 3, 32, 8))[9:],
+    ff(1, 0, 4, 0x5d, 3)[:9] + bytes([27, 0x21]) + bytes(25) + ff(0, 0, 0, 0, 0, (0x82, 3, 32, 2), (2, 3, 32, 4), (0x83, 3, 32, 64), (3, 3, 32, 16))[9:],
+    ff(2, 0, 1, 0x5d, 2)[:9] + bytes([9, 0x21, 0, 1, 1, 0x22, 0x84, 7, 0]) + ff(0, 0, 0, 0, 0, (0x84, 3, 32, 16))[9:], ff(3, 0, 0, 0xfd, 0x13) + bytes([6, 0x41, 0, 1, 1, 3])], 0xa0, 500), 8,
+    [bytes([0, 20, 0x10, 0x20, 0, 255, 0, 0x80]) + bytes(12)])
+lite = Lite('lite', 0, 0x2dc8, 0x5112, 0, cfg([bytes([9, 4, 0, 0, 2, 3, 0, 0, 0, 9, 0x21, 0x11, 1, 0, 1, 0x22, len(Lite.DESC), 0, 7, 5, 0x81, 3, 64, 0, 4, 7, 5, 2, 3, 64, 0, 4])]), 64,
+    [bytes([3, 4, 0xff, 0x80, 0x80, 0x80, 0, 0, 2, 0])])
+if WHO == 'xbox': kids = [one, old, kids[0], kids[3]]; one.deaf = 3000000
+if WHO == 'hid': kids = [kids[0], lite, kids[2]]
+if WHO == 'odd':
+    # Interfaces that are said to be 255 and are one; that are numbered from 3; endpoints without
+    # an interface, and 40 of one that said it has 1.  Behind them one that is as it should be.
+    ep = bytes([7, 5, 0x81, 3, 8, 0, 10])
+    liar = lambda name, n, body: Dev(name, 0, 0x1234, n, 0, struct.pack('<BBHBBBBB', 9, 2, 9 + len(body), n, 1, 0, 0xa0, 50) + body)
+    kids = [liar('many', 255, hid(0, 0, 0x81, 8, 10)), liar('far', 1, bytes([9, 4, 3, 0, 1, 3, 0, 0, 0]) + ep), liar('loose', 1, ep * 3 + hid(0, 0, 0x81, 8, 10) + ep * 40), lite]
 hub = Hub(kids)
-def dev(addr): return next((d for d in [hub] + kids if d.live and d.addr == addr), None)
+if WHO == 'straight': hub, kids = lite, []; lite.speed = 2; lite.deaf = 3000000
+def dev(addr): return next((d for d in [hub] + kids if d.live and d.addr == addr and us[0] >= d.deaf), None)
 def log(s): print('%8.1f ms %s' % (us[0] / 1000 - 1000, s))
 def phys(a): return a
 def run_td(q, td, ep, d, periodic):
@@ -245,18 +291,19 @@ def said():
 print('usb_io_start:', call(sym('usb_io_start')))
 seen = {}; inp = sym('usb_inputs'); isz = next(z for v, z in sy['usb_inputs']) // 8; plugged = 0
 end = us[0] + MS * 1000; loops = 0
-pad = kids[2]; assert len(PADDED) == 64
+pad = next((k for k in kids if k.name == 'pad'), None); assert len(PADDED) == 64
 def feel(req):
     at = 0x23000200; uc.mem_write(at, req.ljust(18, b'\0')); r = call(sym('pad_request'), at, len(req.ljust(18, b'\0')), us[0] // 1000)
     if r: print('BAD: the pad may not be told that: %d' % r); sys.exit(1)
 MIDDLE = end - 2000000; buzzed = False
 while us[0] < end:
-    if us[0] > MIDDLE and not buzzed: buzzed = True; print('--- a rumble of half a second, and the right trigger snaps'); feel(bytes([0, 0x11, 200, 90, 30, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 6, 8]))
+    if us[0] > MIDDLE and not buzzed: buzzed = True; print('--- a rumble of half a second, and the right trigger snaps'); [feel(bytes([k, 1, 200, 90, 30])) for k in ((0,) if WHO in ('odd', 'straight') else (0, 1))] if WHO else feel(bytes([0, 0x11, 200, 90, 30, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 6, 8]))
     if us[0] > E.get('at', end): del E['at']; attach()
     if us[0] >= AWAY * 1000:
         AWAY = 1 << 40; end += 30000000
         for _ in range(3000): bus(); us[0] += 10000
     call(sym('usb_io_work')); bus()
+    if WHO == 'xbox' and loops % 200 == 0: call(sym('usb_event'), 0x23000300, us[0] // 1000)     # as the main loop does
     for _ in range(8):
         if E['sts'] & E['intr'] & 0x3f == 0: break
         call(sym('USBH_IRQ'), 37, 0)
@@ -266,6 +313,21 @@ while us[0] < end:
         b = bytes(uc.mem_read(inp + i * isz, isz))
         if seen.get(i) != b and any(b): seen[i] = b; print('   input %d: %s' % (i, b.hex(' ')[:120]))
 st, sz = next((v, z) for v, z in sy['stack'] if z >= 4096); b = bytes(uc.mem_read(st, sz)); EV = 0x23000100
+if WHO:
+    says = sorted({(k, bytes(uc.mem_read(EV, 7)).hex()) for i in range(12) for k in [call(sym('usb_event'), EV, us[0] // 1000 + 1000 + 5 * i)] if k})
+    print('the controllers say', says); print('thread stack: %d of %d bytes used' % (sz - next(i for i in range(sz) if b[i]), sz))
+    # The One is deaf at first, and so the second.
+    want = {'xbox': [(3, 'a511047f000000'), (3, 'a0202881000000'), (4, 'a1ff00ffffff0a'), (4, 'a000ffffffff0a')],
+            'hid': [(3, 'c012007f000000'), (4, 'c00000ffffff0a')], 'odd': [(3, 'c012007f000000')], 'straight': [(3, 'c012007f000000')]}[WHO]
+    bad = [w for w in want if w not in says]
+    if WHO == 'xbox':
+        t = [x.hex() for x in one.told]; o = [x.hex() for x in old.told]
+        if t[:3] != ['0520010100', '0a200203000114', '062003020100'] or '01205509000720020000000000' not in t: bad.append('the start of the One')
+        if len(one.told) != 6: bad.append('the One was told %d things' % len(one.told))
+        if [(x[8], x[9]) for x in one.told if x[0] == 9] != [(100, 45), (0, 0)]: bad.append("the One's rumble")
+        if o != ['010306', '000800c85a000000', '0008000000000000']: bad.append('what the 360 was told: %s' % o)
+    left = [k.name for k in kids if k.reports]
+    print('BAD: %s, nothing heard of %s' % (bad, left) if bad or left else 'good'); sys.exit(bool(bad or left))
 if not (call(sym('usb_event'), EV, us[0] // 1000 + 1000) == 2 and bytes(uc.mem_read(EV, 7)) == bytes([4, 1, 0xff, 0, 0, 0, 0])):
     print('BAD: the mouse has no event, or another: ' + bytes(uc.mem_read(EV, 7)).hex()); sys.exit(1)
 gone = [k.name for k in kids if k.reports or k.name in ('keyboard', 'mouse') and not k.simple] + ([] if b'type 0c, from 2048' in all_[0] and b'nothing in it' in all_[0] else ['reader'])

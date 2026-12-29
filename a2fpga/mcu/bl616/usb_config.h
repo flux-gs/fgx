@@ -7,6 +7,9 @@
 #define CHERRYUSB_CONFIG_H
 
 int usb_io_printf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+struct usbh_hub;
+/* Is what is plugged in there, and did not answer, to be tried again?  cherryusb_fix.cmake */
+int usb_io_again(struct usbh_hub *hub, int port, int there, int change);
 #define CONFIG_USB_PRINTF(...)                  usb_io_printf(__VA_ARGS__)
 #define CONFIG_USB_DBG_LEVEL                    USB_DBG_INFO
 
@@ -17,13 +20,13 @@ int usb_io_printf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 #define CONFIG_USBHOST_MAX_RHPORTS              1
 #define CONFIG_USBHOST_MAX_EXTHUBS              2       /* seven ports are often two of four */
 #define CONFIG_USBHOST_MAX_EHPORTS              7
-#define CONFIG_USBHOST_MAX_INTERFACES           6
+#define CONFIG_USBHOST_MAX_INTERFACES           6       /* what is over is left out: cherryusb_fix.cmake */
 #define CONFIG_USBHOST_MAX_INTF_ALTSETTINGS     2
 #define CONFIG_USBHOST_MAX_ENDPOINTS            3       /* one more than any may have */
-#define CONFIG_USBHOST_MAX_HID_CLASS            8       /* core/usb.h's USB_INPUTS */
+#define CONFIG_USBHOST_MAX_HID_CLASS            6       /* the last of USB_INPUTS are Xboxes' */
 #define CONFIG_USBHOST_MAX_MSC_CLASS            4
 #define CONFIG_USBHOST_MSC_TIMEOUT              5000
-#define CONFIG_USBHOST_DEV_NAMELEN              16
+#define CONFIG_USBHOST_DEV_NAMELEN              12      /* /dev/input5 */
 #define CONFIG_USBHOST_PSC_PRIO                 0
 #define CONFIG_USBHOST_PSC_STACKSIZE            4096    /* the interrupts run on it too */
 #define CONFIG_USBHOST_REQUEST_BUFFER_LEN       1024

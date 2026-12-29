@@ -155,9 +155,9 @@ and 5 above. Before that nothing is changed, whatever goes wrong.
 on FGX must say what `ls -l` and `cksum -o 1` (on a Mac) or `sum -r` (on Linux) say of the
 file you sent.
 
-### To 0.27, which has https
+### To 0.27 or later, for https and more game controllers
 
-0.27 is 361 KB. Programs before 0.26, and FGX's `cardflash` up to version 2.5.0, take no file
+0.27 has https; 0.28 also Xbox and other USB game controllers. They are larger than 256 KB. Programs before 0.26, and FGX's `cardflash` up to version 2.5.0, take no file
 over 256 KB. So it takes three steps, in this order:
 
 1. **Bring FGX up to date.** `reimage -u` does it over the network (`reimage(8)`), and
@@ -168,13 +168,13 @@ over 256 KB. So it takes three steps, in this order:
        cardflash
 
    The second must say `BL616 cardmcu 0.26`.
-3. **0.27**:
+3. **0.28**:
 
-       cardflash cardmcu_bl616-0.27.bin
+       cardflash cardmcu_bl616-0.28.bin
        cardflash
        cardcrypt
 
-   It must say `BL616 cardmcu 0.27`, and all of `cardcrypt`'s tests `ok`. Then switch the
+   It must say `BL616 cardmcu 0.28`, and all of `cardcrypt`'s tests `ok`. Then switch the
    machine off and on once, with no computer at the board's USB port, and ask again: only that
    shows that the program starts by itself.
 
