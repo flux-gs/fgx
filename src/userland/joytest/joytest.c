@@ -275,10 +275,10 @@ static struct step {
 	{ "the button in the middle (home)",	"guide", 1 },
 	{ "the left stick, pushed in",		"leftstick", 1 },
 	{ "the right stick, pushed in",		"rightstick", 1 },
-	{ "the left stick to the right",	"leftx", 2 },
-	{ "the left stick down",		"lefty", 2 },
-	{ "the right stick to the right",	"rightx", 2 },
-	{ "the right stick down",		"righty", 2 }
+	{ "the left stick, all the way right",	"leftx", 2 },
+	{ "the left stick, all the way down",		"lefty", 2 },
+	{ "the right stick, all the way right",	"rightx", 2 },
+	{ "the right stick, all the way down",		"righty", 2 }
 };
 #define NSTEP	(sizeof steps / sizeof steps[0])
 
@@ -388,7 +388,7 @@ one(unit, k)
 int unit, k;
 {
 	char other[8];
-	int c, same = 0;
+	int c, same = 0, told = 0;
 
 	printf("%-44s", steps[k].what);
 	fflush(stdout);
@@ -414,6 +414,12 @@ int unit, k;
 		if (moved(steps[k].kind, got[k]) &&
 		    same++ >= (steps[k].kind == 3 && got[k][0] == 'b' ? 20 : 3))
 			break;
+		if (steps[k].kind == 2 && !told && moved(1, other) &&
+		    (other[0] == 'b' || other[0] == 'h')) {
+			told = 1;
+			printf("(a stick, not a button) ");
+			fflush(stdout);
+		}
 	}
 	printf("%s\n", got[k]);
 	while (!stop && look(unit, &raw) == 0 && (moved(1, other) || moved(2, other)))
