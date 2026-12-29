@@ -23,6 +23,13 @@ DESCRIPTION
      sync finds little left to do.  Device nodes, whose times change with every
      read and write of a terminal, are left to the 30-second sync.
 
+     While the machine is busy update looks less often, after two
+     seconds, then four, then every eight, for waking it can cost
+     the program that runs some 20 ms.  So what a long computation
+     leaves dirty may take up to 12 seconds to be written once it
+     ends: a look that finds less than half of the time since the
+     last one idle waits for the next.
+
      Nothing else on a running machine calls sync(2).  A dirty
      buffer reaches the disk when something needs the buffer back,
      and a super block when its allocation batch fills; neither is
