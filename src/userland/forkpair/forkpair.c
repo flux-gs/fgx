@@ -15,6 +15,8 @@
  *                                                            FP LIM ok
  *   irq     a fork child and a vfork child each resume in user mode with
  *           interrupts enabled, as any syscall returns:     FP IRQ ok
+ *   group   a process number that is still the number of a group is not given
+ *           out:                                            FP GROUP ok
  * bytes and three also require that the parent ran while the others slept:
  * the parent creates a marker after its own sleeps, and the last sleeper
  * looks for it.  Every mode prints FP ... FAIL on a wrong answer. */
@@ -22,6 +24,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <fgx.h>
 
 int fork();
@@ -38,6 +41,8 @@ int open();
 int close();
 int unlink();
 int access();
+int setpgrp();
+int kill();
 
 int g;
 static struct procinfo plist[16];
@@ -295,6 +300,30 @@ main(int argc, char **argv)
         printf("FP HWM %s\n", ok ? "ok" : "FAIL");
         return 0;
     }
-    printf("usage: forkpair order|bytes|orphan|three|hwm|lim|limcell|irq\n");
+    if (strcmp(m, "group") == 0) {
+        pid = fork();                   /* leads a group, leaves a member in it, and goes */
+        if (pid == 0) {
+            setpgrp(0, getpid());
+            if (fork() == 0) {
+                sleep(60);
+                _exit(0);
+            }
+            _exit(0);
+        }
+        while (wait(&st) != pid)
+            ;
+        for (ok = 1, mine = 0; mine < 2 * NPROCREC; mine++) {      /* all the numbers, twice */
+            if ((kid = vfork()) == 0)
+                _exit(0);
+            if (kid == pid)
+                ok = 0;
+            wait(&st);
+        }
+        if (kill(-pid, SIGKILL) < 0)    /* the member was there all along */
+            ok = 0;
+        printf("FP GROUP %s\n", ok ? "ok" : "FAIL");
+        return 0;
+    }
+    printf("usage: forkpair order|bytes|orphan|three|hwm|lim|limcell|irq|group\n");
     return 2;
 }

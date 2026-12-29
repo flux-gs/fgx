@@ -106,18 +106,45 @@ Task_Alloc      ENT
                 BCC     @ta_inb
                 LDY     #0
 @ta_inb         TYA                             ; X = FGX_TASK_TBL_OFF + slot*64
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
+                XBA
+                LSR
+                LSR
                 CLC
                 ADC     #FGX_TASK_TBL_OFF
                 TAX
                 LDA:     TCB_Status,X            ; abs,X under DBR=kernel-bank
-                BEQ     @ta_found               ; TASK_UNUSED = 0
+                BNE     @ta_next                ; TASK_UNUSED = 0
+                ; Not a number that is still a group's: a new owner that founds
+                ; its own group, on another line, would be in that one, and a
+                ; hangup of either line would go to both:
+                ;     if (rpp->p_pid == mpid || rpp->p_pgrp == mpid)
+                ;               -- vendor/2.11BSD/usr/sys/sys/kern_fork.c:134
+                ; A zombie counts, as it does there.
+                PHX
                 INY
+                PHY                             ; 1,S = the number
+                LDX     #FGX_TASK_TBL_OFF
+                LDY     #SE_PGroup
+@ta_grp         LDA:    TCB_Status,X
+                BEQ     @ta_grpNx
+                LDA     [_schedTblPtr],Y
+                CMP     1,S
+                BEQ     @ta_grpEnd              ; C = 1 with it: it is a group's
+@ta_grpNx       TXA
+                CLC
+                ADC     #TCB_SIZE
+                TAX
+                TYA
+                ADC     #SE_SIZE                ; C=0: the table ends below $10000
+                TAY
+                CMP     #{NPROC*SE_SIZE}
+                BCC     @ta_grp
+                CLC
+@ta_grpEnd      PLY                             ; PLY and PLX leave C alone
+                DEY
+                PLX
+                BCC     @ta_found
+@ta_next        INY
                 DEC     _shTmp0
                 BNE     @ta_L
                 LDA     #EAGAIN
@@ -147,18 +174,17 @@ Task_Alloc      ENT
                 ; doesn't carry banks owned by the previous occupant.
                 ; _Sys_Exit walks this list to Bank_Free at task end —
                 ; stale entries would double-free.
-                LDA     #0
-                STA:     TCB_BankList+0,X
-                STA:     TCB_BankList+2,X
-                STA:     TCB_BankList+4,X
-                STA:     TCB_BankList+6,X
+                STZ:     TCB_BankList+0,X
+                STZ:     TCB_BankList+2,X
+                STZ:     TCB_BankList+4,X
+                STZ:     TCB_BankList+6,X
                 ; A new process starts with no CPU time charged, as 2.11BSD's
                 ; fork clears the child's u_ru.
-                STA:     TCB_Cpu,X
-                STA:     TCB_Utime,X
-                STA:     TCB_Utime+2,X
-                STA:     TCB_Stime,X
-                STA:     TCB_Stime+2,X
+                STZ:     TCB_Cpu,X
+                STZ:     TCB_Utime,X
+                STZ:     TCB_Utime+2,X
+                STZ:     TCB_Stime,X
+                STZ:     TCB_Stime+2,X
                 ; Clear this pid's signal ENTRY slot.  Stale on pid reuse;
                 ; the kernel now posts SIGCHLD at every child exit (2026-07-27), so
                 ; a recycled slot would deliver into the PREVIOUS occupant's
@@ -180,10 +206,12 @@ Task_Alloc      ENT
                                                 ;   exit still pulls
                 LDA     #0
                 STA     [_sigHndPtr],Y
-                ; + zero the 32-bit signal mask -- NOTE the different stride:
-                ; masks are (pid-1)*4 at SIGHND_MASK_OFF, not (pid-1)*2.  Same
-                ; pid-reuse hazard: a stale mask would silently suppress the
-                ; NEW occupant's signals.
+                ; + zero its 32-bit signal masks -- the one of the blocked
+                ; signals, SIG_IGN, CATCH and INTERRUPT, (pid-1)*4 in each of
+                ; four tables that are evenly apart (SIGHND_*_OFF).  The same
+                ; pid-reuse hazard: a stale one would suppress the new
+                ; occupant's signals, or have delivery jump to the ENTRY slot
+                ; for a signal it never installed.
                 LDA     _taskAllocCur           ; == pid (stored above)
                 DEC
                 ASL
@@ -191,45 +219,24 @@ Task_Alloc      ENT
                 CLC
                 ADC     #SIGHND_MASK_OFF
                 TAY
-                LDA     #0
+                LDX     #4
+@ta_mask        LDA     #0
                 STA     [_sigHndPtr],Y
                 INY
                 INY
                 STA     [_sigHndPtr],Y
-                ; + zero the 32-bit SIG_IGN mask (same (pid-1)*4 stride, table
-                ; at SIGHND_IGN_OFF = MASK_OFF+32): a recycled pid must not
-                ; inherit the previous occupant's ignored signals.
                 TYA
                 CLC
                 ADC     #SIGHND_IGN_OFF-SIGHND_MASK_OFF-2
                 TAY
-                LDA     #0
-                STA     [_sigHndPtr],Y
-                INY
-                INY
-                STA     [_sigHndPtr],Y
-                ; + zero the 32-bit CATCH mask (apple/fgx#58; same (pid-1)*4
-                ; stride, one 64 B table further on).  This is the one that
-                ; MUST be scrubbed: a stale bit would make delivery jump to the
-                ; ENTRY slot for a signal the new occupant never installed --
-                ; the pid-reuse hazard the five handler tables carried, now in
-                ; one place instead of five.
-                TYA
-                CLC
-                ADC     #SIGHND_CATCH_OFF-SIGHND_IGN_OFF-2
-                TAY
-                LDA     #0
-                STA     [_sigHndPtr],Y
-                INY
-                INY
-                STA     [_sigHndPtr],Y
+                DEX
+                BNE     @ta_mask
                 LDA     _taskAllocCur
                 DEC
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
+                XBA
+                LSR
+                LSR
+                LSR                             ; (pid-1)*32
                 CLC
                 ADC     #SE_PGroup
                 TAY
