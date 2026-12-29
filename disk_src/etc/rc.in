@@ -66,6 +66,9 @@ then
 fi
 
 rm -rf /var/run/*
+# nobody has the A2FPGA card or its microcontroller yet: a lock that is here
+# was left when the machine went down, and would keep them from everybody
+rm -f /tmp/LCK..*
 # a login that was open when the machine went down has left its line to its user
 chmod 666 /dev/tty[pqrs]*
 >/etc/utmp; chmod 644 /etc/utmp
