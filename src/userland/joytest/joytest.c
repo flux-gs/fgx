@@ -554,6 +554,7 @@ int argc;
 char **argv;
 {
 	static char dev[] = "/dev/joy0";
+	static struct sigaction sa;
 	struct timeval tick;
 	long until = 0;
 	int c, byline = 0, unit = 0, map = 0;
@@ -576,9 +577,10 @@ usage:
 		fprintf(stderr, "usage: joytest [-l] [-t seconds] [1 | 2]\n       joytest -m [1 | 2]\n");
 		return (1);
 	}
-	signal(SIGINT, stopped);
-	signal(SIGTERM, stopped);
-	signal(SIGHUP, stopped);
+	sa.sa_handler = stopped;		/* and no SA_RESTART: ^C ends a question too */
+	sigaction(SIGINT, &sa, (struct sigaction *)0);
+	sigaction(SIGTERM, &sa, (struct sigaction *)0);
+	sigaction(SIGHUP, &sa, (struct sigaction *)0);
 	if (map)
 		return (makemap(unit));
 	dev[8] += unit;
