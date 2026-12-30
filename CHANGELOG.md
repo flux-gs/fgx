@@ -4,6 +4,2772 @@ All notable changes to FGX, a port of 2.11BSD to the Apple IIgs.  Format:
 [Keep a Changelog](https://keepachangelog.com); versions:
 [SemVer](https://semver.org).  See docs/VERSIONING.md.
 
+## [2.6.0] - 2026-12-30
+
+This release adds a graphical login panel and a boot screen, USB game controllers (PlayStation 5, Xbox and most other gamepads), https for wget, and pictures, music, games and shows for the A2FPGA card, with a second disk for the shows. The A2FPGA card needs the firmware files of this release for all of that. Programs that were compiled for FGX 2.5 have to be compiled again: the ABI is now 3.
+
+### Build
+
+- The system disk is filled by one process, in 12 seconds for 231
+  make_ufsboot.sh ran fgxfs.py once for each of some 450 files, and each run
+  started Python and opened the image again. The commands are now collected and
+  given to `fgxfs.py batch`, which does them all to one open volume. The image is
+  the same but for the times of symbolic links.
+
+
+### Changed
+
+- fcc: denser code, and the bugs OpenTyrian found
+  Wrong code, each with a fixture in tests/M47: a struct local initialized
+  from an expression stored one word; sizeof *a of a multi-dimensional array
+  was the element's size; an unsigned char times or shifted by a constant
+  stayed unsigned; unsigned long literals were signed; #if had 32-bit
+  arithmetic.  libc: calloc's product and fread/fwrite's counts past 32767.
+
+- fgx_dyn: --order says where a packed program's functions go
+  A TransWarp GS holds one copy per address modulo 32 KB, so functions that
+  run every tick and share low address bits reload each other, at about 0.5 us
+  a miss on a real 10 MHz machine.  --order FILE, or "order" in a program's
+  manifest entry, names the functions that open each bank of a program linked
+  with --pack; the rest are packed after them by size.
+
+- fcc: sizeof a row of a 2-D member reached through a pointer to an array
+  `sizeof((*p)[0].text[0])' on `char text[90][37]' was 4, the pointer the row
+  decays to, where every other spelling gave 37.  The row's size is the step of
+  the subscript that names it.  OpenTyrian's data cubes had no room on a line
+  for a word of more than three letters.  846 tests pass, and one more.
+
+- libc: memcpy of more than 32 KB
+  Its count runs down in Y until Y is negative, so a copy that starts there
+  moved one word and stopped.  memset has done larger ones in two parts.
+
+- fcc: a byte member past 255 bytes of frame is stored where it is
+  The address of such a slot was worked out after A was made eight bits wide, so
+  its high half was lost and the byte went elsewhere in the frame, silently:
+  `struct r x = { p, n, 0 }' in a function with a large array left x's last
+  member as it was.  OpenTyrian took its saved games to be invalid.  Nothing in
+  libc or the static libraries was compiled that way.  848 tests pass.
+
+- fcc: sizeof an array reached through a parenthesized operand
+  `sizeof((s).buf)' was 4, the pointer the array decays to, and
+  `sizeof((p)->m[1])' an element: the operand was built as an expression, which
+  keeps neither.  A macro that parenthesizes its argument writes these, and
+  OpenTyrian's string type put its tag byte at [3] and looked for it at [15], so
+  its settings file came out as junk.  Such operands are now sized from their
+  declarations.  A row of a 2-D array parameter, `q[1]', was an element's size
+  with or without the parentheses; that too.  849 tests pass.
+
+- fcc: a struct-valued ?: with an arm `*p'
+  A struct value is its address, but the arm was built as a load, so
+  `x = c ? *p : a[i]' took the struct's first word for the address and copied
+  from there, silently; `c ? *p : *q' was refused.  The arm is the pointer now,
+  and arms of different struct types are an error.  OpenTyrian's fade to white
+  ended yellow.  850 tests pass.
+
+- fcc: a local array indexed by what a pointer points to
+  `small[p[x]]' took the element's bank from _fcc_ptr+2, where reading p[x] had
+  left p's, and read that bank instead of the stack's; `small[p[x]] += v' read
+  and wrote there.  The bank is staged again when the index has used the cell, as
+  it already was for a pointer base, and `*q' counts as using it.  OpenTyrian's
+  levels lost their backgrounds.  No other fixture's code changed.  851 tests
+  pass.
+
+- kernel: SYS_SOUND_TICK runs the DOC's owner on the 60 Hz tick
+  A program that plays music has to be called 50 or 60 times a second. ntpplay
+  sets a DOC oscillator to interrupt it, and each such interrupt goes through the
+  ROM's whole dispatch, about 750 cycles and as many bytes of code. The heartbeat
+  comes at that rate anyway: sound_tick (137) claims the DOC, as sound_claim (86)
+  does, and has the heartbeat call a routine of the caller's.
+  
+  The call is a far slot that is an RTL, or a JML to the routine: 17 cycles a
+  tick when there is none. The routine goes when its owner exits or is killed,
+  with the rest of what sound_claim undoes, and at an exec's commit, because the
+  bank it is in is freed then. The far bank's table had one slot left and has
+  eight more. The core had ten bytes left: the call sites are paid for by handlers
+  sharing the end that answers 0.
+  
+  Sound_StopDoc sets up the bell's oscillators and its wave again. It zeroed all
+  volumes and nothing set them after, so the bell was silent from the first
+  program that had claimed the DOC to the next boot.
+  
+  soundtick, in /testbin, counts the calls and execs and exits with it on.
+
+- fcc: a two-dimensional array is a pointer to its rows, in parameters too
+  K&R A.7.1 makes an array in an expression a pointer to its first element, and
+  A.8.6.2 says what that is for `long a[3][4]': "arrays are stored by rows".  So
+  `a + 1' is 16 bytes on, `*a' is the first row and `**a' its first long.  fcc
+  did that for `a[i][j]' and little else, and was silent about the rest:
+  
+    The name of such an array, or a member that is one, was a pointer to the
+    element.  `a + 1' was 4 bytes on, and `**a' read, and `**a = x' stored,
+    through whatever the array's first bytes made as a pointer.
+  
+    `*p', p a pointer to an array, was a load of the row's first bytes, with the
+    same end for `**p', `*(*(p + i) + j)' and `q = *p++'.
+  
+    A.10.1 makes a parameter declared as an array a pointer to its element, here
+    a row.  Old-style definitions forgot the inner dimensions, so `char p[][4]'
+    was a char *, and so was `A p[]', A an array typedef, in both styles.  An
+    ANSI `char p[][4]' was indexed rightly but `p + 1' was one byte on.
+  
+    `&sa[i].m[j]' and `&p->q->m[j]' were j elements on, not j rows.
+  
+    A member that is an array of pointers, one `->' away, was loaded and not
+    converted: `p->names + 1'.
+  
+    `unsigned p[][4]' as a parameter, and `p->s.u[i]', compared as signed.
+  
+  All of these now have the pointer to a row that `T (*p)[N]' has had, from one
+  rule (ast_ptr_to_array), and every way to write such a parameter goes through
+  one reader (parse_row_param).  `long p[][4]', `char *p[][4]' and
+  `T (*p)[N]' are new as parameters.  Rows of an odd number of bytes, which were
+  refused, have their own size.  Arrays of four dimensions and more are still
+  only indexed rightly, and docs/fcc-known-issues.md says so.
+  
+  No program, library or module of FGX's own compiles differently.  7,674
+  combinations of declaration, element type and operation give the right answer
+  on FGX; of the 2,691 that compiled in a first version of that list, 1,488 had
+  not.
+  
+  The runtime oracle also takes the five fixtures the last commits added.
+
+- fcc: no frame base in a function that never reads it
+  Every function pushed the caller's _fcc_fb, set it to its own frame and
+  pulled the old one back at each return: 26 clocks and 9 bytes a call.
+  Only `&local' reads it; locals and parameters are n,S. A pass over the
+  finished text now takes it out of a function that has no such read and
+  moves the parameters down by the two bytes no longer pushed.
+  
+  With nothing left that needs S in A, a frame of one or two words whose
+  stack guard is off is pushed with PHA and pulled with PLX, and the
+  callee-saved words come back through X. A keeps the return value, so
+  the TAY and TYA around the teardown go. A function with callee-saved
+  words and several returns frees its locals in the shared tail.
+  
+  A callee that leaves _fcc_fb alone preserves it, so objects from before
+  and after this change link and run together.
+  
+  stack_check.py follows the new shapes and checks more than it did: the
+  pushes of a prologue against FRAMESIZE, and at every return that what is
+  pulled is what was pushed, each band word into its own register.
+  
+  FCC_NO_FRAMES=1 leaves the frames as they were.
+
+- fcc: settle frame gates in the peephole, and four rules they had hidden
+  A parameter access and the stack guard are written as DO .. ELSE .. FIN
+  on the frame size, for the assembler to choose. The size is in the text
+  by the time the peephole runs, so the choice is made there, first, and
+  every pattern after it reads straight code.
+  
+  New rules:
+  - a constant that goes through a stride at run time, as the 0 of
+    player[0].x did, is folded, and LDA #n / CLC / ADC #sym with it
+  - an operand is used where it is, not copied to _fcc_tmp_b with A kept
+    in X meanwhile
+  - two operands that change places through _fcc_tmp_b do it in two
+    instructions
+  - x > 0 is BMI and BEQ, not a subtraction from 0 with its overflow
+  
+  A file with __asm in it gets the _fcc_tmp_b rules too: a block is judged
+  by whether it reads the cell before it writes it, not by its labels.
+  
+  824 of 824 scored fixtures give their exit codes on FGX in MAME.
+
+- stack_check: an __asm block may write a table through S
+  A table in bank 0 is written fastest with PHA and read fastest with PLA.
+  The line that moves S to it says `; fccstk away', the one that puts it
+  back `; fccstk back'. Between them pushes are not the frame's; an n,S
+  operand, a call, a return, or a branch to where S is the stack is an
+  error.
+
+- fcc, fgx_dyn: --dp, a program's busiest globals in the direct page
+  $10 to $6D of a task's direct page are free. A dynamic program can name
+  the globals that go there, one file for the compiler and the linker (a
+  manifest record's "dp"). They cost a byte and a clock less to name, and
+  a pointer is read through in place: p->x is LDY #n / LDA [p],Y with no
+  copy of p in a far-pointer register.
+  
+  fcc refuses what cannot live there: an array, a global whose address is
+  taken, one with an initialiser, or one of another size than its line.
+
+- fcc: --dp, an __asm label @x is not the global x
+- fcc: an object in the data bank is read without a pointer to it
+  A member of a global struct or of an element of a global array was
+  reached by building its 24-bit address in a far-pointer register, with
+  PHB / PHB / PLA for a bank the data bank register already holds. Where
+  the register does no more than that before it is free, a constant
+  address is now named (LDA player+216) and a computed one goes through X
+  (TAX / LDA: 2,X in place of 29 clocks and 12 bytes).
+  
+  The emitter says at each return of a function that gives back no pointer
+  that _fcc_fpr0 is free, which this and the pass over promoted pointers
+  both need to know.
+  
+  A function with no locals kept its frame base once the conditionals
+  around the stack guard were settled early: fixed, with a unit test.
+  
+  824 of 824 scored fixtures give their exit codes on FGX in MAME.
+
+- netprobe7: np7_jump takes a local's address again
+  Its setjmp test counts on the function that jumps having set _fcc_fb to
+  a frame of its own. The address of a parameter does not take that any
+  more, and a function with no other use for it now leaves _fcc_fb alone;
+  the address of a local does.
+
+- srcdepth_loud: the kill comes after =V246 now, not about =V205
+  bsh's frames are smaller, so a sourced script goes deeper before the
+  stack guard kills it, as loudly and by the same detector as before. The
+  marker the test looks for had scrolled off; it is =V23 now.
+
+- fcc: --dp, no direct-page global after an __asm block has moved D
+  Between TCD and PLD such a name is some other page's cell. OpenTyrian's
+  check of the Ensoniq had D on the I/O page and counted its errors there.
+
+- a2fpga, cardsound: the card counts what its Ensoniq copy does
+  The card plays a copy of the IIgs's DOC over HDMI from its own copy of
+  sound RAM in the card's SDRAM.  doc5503.sv now counts the wave-data
+  fetches it makes, the ones that miss their oscillator's slot and play
+  $80 in place of the sample (osc_handle_data's timeout), the scans of
+  the oscillators, and the scans whose left or right sum reaches the
+  output's limit after the GLU's doubling (|sum| of 2^17 and up).  With
+  sound_glu's existing count of dropped sound-RAM writes they are read
+  through the register file at $00E0-$00EF, low byte first; the card
+  holds a copy still while the index is in that range, so one pass reads
+  one moment.  MAME's model answers zero there, as for the build stamp.
+  
+  cardsound(1) reads them twice, the given seconds apart, and prints the
+  change and the totals.  It reads with card_get, interrupts off, so it
+  cannot come between the console driver's index and data accesses.
+  
+  Measured on an A2N20v2 card in a IIgs with a 15.4 MHz TransWarp GS,
+  ntpplay playing beyond2k.ntp, the console idle and then scrolling
+  ls -lR /usr: 22,156,830 fetches, 0 late, 0 dropped writes, 0 clipped
+  scans.  Logic 60% (12,334 of 20,736), BSRAM 24 of 46, timing met.
+
+- a2fpga: the Ensoniq copy follows the system volume, and starts notes as the DOC does
+  Four faults in the card's DOC copy, found by reading the sound path
+  against MAME's es5503.cpp and the IIgs Hardware Reference.
+  
+  The level.  The mix was the sum's bits 17:3, doubled again in the GLU,
+  so four oscillators at full volume and amplitude on one side reached
+  the 16-bit limit and were clipped flat, and the system volume, bits
+  3-0 of the Sound Control register ("$0 is low volume, $F is high
+  volume", Hardware Reference p. 105), did nothing: the code that used it
+  was commented out.  doc5503 now hands the scan's whole 24-bit sums to
+  the GLU, which scales them by (volume + 1) / 16 and shifts by 7 before
+  limiting, so at $F eight such oscillators reach the limit, at half the
+  old level.  MAME's apple2gs applies the volume to the speaker only;
+  the card follows the Hardware Reference.  The clip counter at $00E9
+  counts against the new limit at volume $F (|sum| of 2^18 and up).
+  
+  The speaker.  top.sv added the speaker's 4,096 and the Mockingboard to
+  the DOC copy in 16 bits, so a loud peak with the speaker on wrapped to
+  the opposite extreme, a crack.  The sum is now taken in 18 bits and
+  limited.
+  
+  Key on.  A CPU write to an oscillator's control register cleared its
+  accumulator whenever the halt bit was 0, so rewriting the control byte
+  of a playing note (its channel, its mode) restarted the waveform: a
+  click.  es5503.cpp clears it only when a halted oscillator is started,
+  `(control & 1) && !(data & 1)'; the card now does the same, comparing
+  with a copy of the 32 control registers kept from every write to them.
+  
+  A CPU halt in swap mode.  es5503.cpp runs halt_osc when the CPU halts
+  a running oscillator with mode bit 0 set, and halt_osc, for an
+  oscillator whose mode was swap, starts its partner: halt bit cleared,
+  accumulator zeroed.  The card ignored the case; it now does that, in
+  the next free cycle after the write.  ntpplay halts every oscillator
+  before it reprograms it, so it meets neither of the last two.
+  
+  On an A2N20v2 card in a IIgs (15.4 MHz TransWarp GS), ntpplay playing
+  beyond2k.ntp: 22,214,099 fetches, 0 late, 0 dropped, 0 clipped; the
+  console, crypto(4) and the SD root unchanged.  Logic 61% (12,518 of
+  20,736), BSRAM 24 of 46, timing met.
+
+- a2fpga: an Ensoniq oscillator at resolution 7 reaches the end of its table
+  The accumulator mask shifted 1 by (1'd1 + curr_res_w), whose width is
+  that of its widest operand, three bits: at resolution 7 the sum 8 wrapped
+  to 0 and the mask kept only the low 16 of the accumulator's 24 bits.  The
+  accumulator never reached its overflow bit (17 + resolution), so a
+  one-shot oscillator never halted and a free-running one looped a fraction
+  of its table.  Resolution 7 is the setting for a 32K table played a
+  sample per scan.
+  
+  The operands are now 9 and 4 bits.  iverilog, old against new, for
+  resolutions 0-7: 01ffff 03ffff ... 7fffff agree, and 7 gives ffffff where
+  it gave 00ffff.
+
+- doc128: play 128K from the A2FPGA card's Ensoniq
+  The card's DOC copy has two 64K banks of sound RAM, reached through its
+  own GLU window at $C0B8-$C0BB: control bit 4 picks the bank the CPU
+  writes, and bit 6 of an oscillator's table-size register the bank it
+  plays.  doc128 checks that the banks hold different bytes at one
+  address, fills both, and plays them as four 32K one-shot tables, each
+  on a left and a right oscillator (4-11), starting each when the one
+  before halts.  With no file it plays an eight-note scale, 16K a note,
+  notes 5-8 in the upper bank; a file is 8-bit unsigned samples at
+  26320 Hz, up to 128K.  -6 keeps everything in the lower bank, as a IIgs
+  must, and the scale plays notes 5-8 twice.  The bell's wave in page 0
+  and the oscillator count ($E1) are put back after.
+  
+  On the real card (firmware 40e0d8b1) the banks read $55 and $AA, all four
+  blocks halt, and the scale climbs eight notes; -6 repeats the top four.
+
+- a2fpga, cardsound: the Ensoniq copy is unified with the IIgs's or split
+  Bit 0 of the register file's $00F0 gates the native GLU window in
+  sound_glu.  Clear, the power-on state, the copy follows every write to
+  $C03C-$C03F and plays the IIgs's sound over HDMI, as before.  Set, it
+  ignores them and is a second DOC, reached only through the card's window
+  at $C0B8-$C0BB, while the IIgs's DOC plays through the motherboard's
+  outputs alone.  Apple Reset keeps the bit; switching copies no sound RAM.
+  
+  cardsound split and cardsound unified set it, and cardsound prints the
+  state.  The register-file testbench checks the bit's power-on value,
+  write, read-back, and survival of Apple Reset.  Logic 61% (12,495 of
+  20,736), BSRAM 24 of 46, timing met.
+
+- doc128: -s plays a stereo file, a side to each bank
+  The left samples go to the lower bank and the right to the upper, and the
+  two 32K blocks of each side play together on a left and a right
+  oscillator: 64K a side, 2.5 s at 26320 Hz.  With -6 the same 2.5 s must
+  fit one bank, as on a IIgs: each side is averaged to half the samples,
+  left at $0000 and right at $8000, and played at 13160 Hz (frequency 256).
+  
+  On the real card both play to the end: a car passing left to right
+  (-12 dB to +11 dB across the clip) and a ping-pong rally.
+
+- doc128: the DOC chains the blocks itself, and nothing else plays
+  Each side now plays its 32K blocks on a swap pair, oscillators 4/5 left
+  and 6/7 right.  When a block ends the DOC starts the partner on the next
+  at once; the program loads the block after that into the oscillator that
+  halted, as swap if another follows and one-shot if it is the last.  The
+  blocks had been started one by one from a polling loop, and the gap
+  between one halting and the next starting was heard as a click at each
+  32K boundary of a steady tone.
+  
+  Oscillators found running are halted first and left halted.  They had
+  been restored at the end, and one that had been running then played the
+  new sound RAM at its own pitch, heard as a high note after the last
+  block.
+  
+  On the real card a 440 Hz tone, stereo, stereo with -6, and the scale
+  all play to the end.
+
+- a2fpga: a testbench for two oscillators fetching from one table
+  Two one-shot oscillators, left and right, play the same 32K sine table a
+  byte a scan (frequency 512, resolution 7) from a memory that answers each
+  fetch after 3 to 17 clocks, varying.  Every scan's left and right sums
+  must be the table's next byte times the volume; one oscillator alone runs
+  first as a control.  doc5503 passes: 3,000 scans each, none wrong.
+
+- doc128: leave the oscillator count alone, and set the frequency from it
+  doc128 set $E1 to 32 oscillators, for a 26320 Hz scan and frequency 512,
+  and wrote the old value back at the end; on a card left at 18 ($E1 =
+  $22) that raised the scan rate from 26,320 to about 44,700 Hz at the last
+  moment.  It now reads $E1 and sets the frequency from the scan rate,
+  894886 Hz / (oscillators + 2): 512 at 32 oscillators, 301 at 18.  $E1 is
+  changed, and put back, only when fewer than 8 oscillators are enabled.
+
+- a2fpga: an HDMI audio sample is taken whole, after it has settled
+  The 44.1 kHz samples cross from the 27 MHz audio clock to the pixel
+  clock with a hold-and-toggle handshake, and the payload and the toggle
+  changed on the same audio edge.  The pixel side takes the payload
+  through the same two-flop chain as the toggle, so on seeing the toggle it
+  could take a word still in transition, some bits from the old sample and
+  some from the new.  The path is a false path, so nothing timed it; on the
+  real card it hit the right channel, heard as static and a lower level on
+  a steady tone.  The toggle now flips one audio clock after the payload.
+  
+  Located on the real card with temporary taps on the register file: the
+  sound block's left and right outputs and the samples handed to HDMI read
+  the same levels (peaks about +-3,100 on both sides), so the damage came
+  after them; and with left and right swapped at the HDMI word, the static
+  followed the right channel's data.  With this change the static is gone
+  and both channels sound equal.  Logic 61% (12,591 of 20,736), BSRAM 24
+  of 46, timing met.
+
+- doc128: set 32 oscillators again, for a sample a scan
+  With the oscillator count left as found (18 on this card) the frequency
+  was 301, not a whole number of samples a scan: the DOC repeated and
+  skipped samples unevenly, heard as high harmonics on a steady sine in
+  both channels.  doc128 again sets $E1 to 32 oscillators (26320 Hz) and
+  frequency 512, and puts $E1 back at the end.  This reverts 0618f611.
+
+- doc128: what follows a short file is silence, not the scale
+  load() chose between the generated scale and the file by fd < 0, and set
+  fd to -2 at the end of the file, so every chunk after the end was filled
+  with the scale instead of $80.  A 128,968-byte file left its last 2,104
+  samples, 80 ms, playing notes 7 and 8: heard as a short high note at the
+  end.  The choice is now made once, by whether a file was given.
+
+- ntpplay: play at the Control Panel's volume, not at $F
+  eng_doc_bringup wrote $0F to the firmware's System Volume at $E100CA,
+  replacing the Control Panel's setting until the next restart, and every
+  write to the GLU control register carried volume $F: master_vol was set
+  to $0F at song start, and nine writes used constants ($20, $2F, $6F,
+  $00), among them the sound interrupt's $00, which left the volume at 0
+  between ticks.  master_vol now starts from $E100CA's low nibble, and all
+  fifteen writes to $C03C carry it; the arrow keys still raise and lower it
+  from there.  A card that follows the volume, as the A2FPGA card's
+  Ensoniq copy does, had played every song at full level.
+
+- ensoniqplay: play at the Control Panel's volume, not at $F
+  eng_doc_bringup wrote $0F to the firmware's System Volume at $E100CA,
+  and all twenty writes to the GLU control register carried volume $F
+  (the CTL_RAM/CTL_REG_INC/CTL_REG constants and literal $2F/$6F, with $00
+  in the sound interrupt).  sys_vol now holds $E100CA's low nibble, the
+  constants are the mode bits alone, and every write ORs sys_vol in.
+  ensoniqplay, ensoniqplaystereo, ensoniqplaystream, ensoniqplaywav16 and
+  ensoniqplaybig pass in MAME.
+
+- ntpplay, ensoniqplay: the starting volume is the Control Panel's, from Battery RAM
+  The volume was read from $E100CA, which on a ROM 03 IIgs reads $00 under
+  FGX whatever the Control Panel says, so both players started silent.  It
+  is now Battery RAM parameter $1E, "User volume" (Toolbox Reference vol 1,
+  Table 14-3), read with ReadBParam (Misc Tool $0C03) as the kernel reads
+  $21 in sim.s; on the real IIgs, with the Control Panel at 0, it reads 0.
+  ensoniqplay's MAME tests (ensoniqplay, -stereo, -stream, -wav16, -big)
+  pass.
+
+- ntpplay, ensoniqplay: give the ROM's sound interrupt the volume in use
+  The ROM's sound interrupt dispatcher sets the GLU volume from the System
+  Volume at $E100CA before it calls the handler at $E1002C, and again when
+  the handler returns.  Both players took their volume from Battery RAM and
+  wrote it to $C03C alone, so where $E100CA held another value the volume
+  changed at every sound interrupt.  With $E100CA at 0 and the player at 8,
+  a streamed 440 Hz tone on the A2FPGA card's Ensoniq copy was nine times
+  louder for 1.8 ms at each refill, a harsh buzz.
+  
+  Both now write $E100CA with the volume they play at, and ntpplay's arrow
+  keys change it too.  Captured on an IIgs with $E100CA set to 0 first,
+  8,192 of 8,192 scans of the streamed tone equal the computed output.
+
+- a2fpga: a halted Ensoniq oscillator keeps its place, as the DOC's does
+  Measured on a IIgs's DOC, 12 trials of each: an oscillator halted with
+  $01 goes on from the byte it had reached when it is started again, and
+  one halted with $03 (halted, one-shot) starts at the first byte of its
+  table.  The card's copy cleared the accumulator at every start, as MAME
+  does.  Its oscillators then stood at other places than the DOC's, and a
+  player that refills a buffer on the DOC's interrupts wrote over the half
+  the card was still playing: distortion over HDMI and not from the IIgs.
+  
+  The start now leaves the accumulator alone; the scan already clears it
+  for an oscillator halted in one-shot mode.  doc_halt_position_tb checks
+  both halts, and doc_pair_fetch_tb halts with $03 to start its tables
+  from the top.
+
+- ntpplay, ensoniqplay: halt an oscillator with $03, so it starts from the top
+  The DOC keeps the place of an oscillator halted with $01, and the next
+  start goes on from there; a halt with $03 (halted, one-shot) clears it.
+  Both players halted with $01.  A streamed sound is two oscillators, one
+  playing a 512-byte buffer and a silent one that times its refills, and
+  they started out of step by whatever the last sound had left, so a
+  refill could write over the half still playing.
+  
+  haltreg and haltosc write $01 and then $03, and the loops over all 32
+  oscillators do the same.  Captured on an IIgs, a 440 Hz tone streamed by
+  ensoniqplay just after ntpplay had 971 of 8,192 scans wrong, each the
+  sample 512 places ahead; with the change none are.
+
+- ntpplay: stop a track's note before its buffer takes the next one
+  A streamed note begins by copying 512 bytes of its sample into the
+  track's buffer in sound RAM.  The track's last note went on playing from
+  that buffer during the copy, about 1.3 ms of the new sample at the old
+  note's pitch in front of each note.  Both of the track's oscillators are
+  now halted first.
+  
+  Seen on an IIgs with an A2FPGA card: captured from beatbox.ntp, every
+  scan before and after a note's start equals the sample data exactly, and
+  the 35 scans in front of it did not.
+
+- ntpplay, ensoniqplay: a signal stops the sound and returns its memory
+  SIGINT, SIGHUP and SIGTERM now end playback through the usual teardown.
+  Both players hold their samples in Memory Manager blocks from
+  SYS_MM_ALLOC, which the kernel does not free when a program dies, so
+  each one that was killed kept some 300 KB until the next restart; after
+  several, ntpplay could not load its samples and played silence.
+  
+  ntpplay also sleeps between ticks rather than yielding in a loop: its
+  song runs from the sound interrupt and the foreground only reads keys.
+  
+  In MAME, three songs stopped by SIGTERM each exit 0 and the next one
+  gets its memory.
+
+- ntpplay: stop a streamed note's sample oscillator when the note is over
+  A streamed note plays on two oscillators, a silent timer and the sample
+  beside it.  Two paths stopped only the timer, and the sample oscillator
+  went on repeating its 512-byte buffer as a low buzz until the track's next
+  streamed note:
+  
+  - a note placed in sound RAM, starting on a track whose last note was
+    streamed.  The oscillator count was overwritten before it was read, so
+    the old note's second oscillator was never stopped.
+  - a one-shot sample reaching its end.  The timer now runs on for the two
+    halves of the buffer still to be played, and then both are halted.
+  
+  NinjaTracker+ (interrupt_stream_noloop) stops only the timer at the end of
+  a one-shot; this differs from it on purpose.
+  
+  In beatbox.ntp the leftover sound was there 1 percent of the time on the
+  right at the start, and all of the time from about four minutes in.
+
+- ntpplay: refill a stream buffer in half the time
+  The refill runs in the sound interrupt with interrupts off, and a busy song
+  asks for about 300 a second.  The copy is now unrolled 32 bytes a pass and
+  stores through the direct page at $C000, as NinjaTracker+'s stream_copy
+  does (which unrolls all 256).
+  
+  One refill, stock 2.8 MHz in MAME: 2.1 ms before, 1.08 ms after.
+
+- ntpplay: a streamed one-shot does not run on into the next instrument
+  A refill always copies 256 bytes, so the last one of a one-shot sample also
+  took up to 255 bytes of the instrument after it, heard as a short burst at
+  the end of the note.  Each streamed instrument is now padded in the pool
+  with silence ($80) to a multiple of 256.  Looped instruments already carry
+  256 spare bytes after the loop in the file.
+
+- doc128(1): the program's name is plain text, not broken underlining
+- kernel: a sound player no longer keeps other programs from running
+  Programs can share bank-0 stack addresses: the scheduler parks a sleeper's
+  stack to run another program at the same place.  The task that owns the DOC
+  was never parked, because its sound interrupt writes its data bank.  So a
+  program placed over a player's stack did not run until the song ended, and
+  whoever waited for it waited too: with a song playing in the background, ps,
+  date or a login hung.
+  
+  A park moves only the bank-0 stack and direct page, which a sound interrupt
+  handler does not use; it runs on the firmware's stack.  The data banks move
+  only in Img_Swap, between a process and its fork's copy.  Uimg_Evictable now
+  refuses the DOC's owner only while another member of its image group has a
+  bank home (Img_Copied).
+  
+  Three redundant instruction sequences beside it are gone, which pays for the
+  test in the core bank: 57,167 bytes of 57,168.
+  
+  New test: ntpplaybg.
+
+- mame_test: capture entries carry the time, and do not touch the I/O space
+  An entry has "us", the emulated time; the frame number is 16.7 ms coarse.
+  
+  The snapshot of the direct page read 256 bytes at D.  With D at $C000 those
+  are the soft switches, and the read of $C0E9 turned a drive's motor on: the
+  machine ran at 1 MHz from then on, and the timings with it.
+
+- init, login: a shell starts with SIGTSTP ignored
+  A ^Z at the console stopped the Bourne shell with the command it was
+  waiting for.  That shell has no job control and init is its parent, so
+  nothing continued it: the console was dead until somebody sent it a
+  SIGCONT from another line.
+  
+  2.11BSD ignores the signal in both places: init for its console shell
+  (usr/sbin/init/init.c:295) and login(1) for every other
+  (usr/bin/login/login.c:428).  A shell with job control sets its own.
+
+- kernel: a continue drops a stop that is still pending
+  A process stopped twice needed two SIGCONTs: the second stop was pending
+  and took effect as soon as the first continue let it run.  2.11BSD's
+  psignal clears it, `if (prop & SA_CONT) p->p_sig &= ~stopsigmask'
+  (sys/kern_sig.c:240).
+  
+  _Kill_Apply sets the pending bit with an index instead of four copies of
+  the same three instructions; the core bank has 32 bytes free, from 1.
+  
+  New test: shsusp, for this and for init's half.
+
+- ntpplay: a second oscillator's interrupt is not lost with the ROM's
+  The ROM's sound interrupt handler reads the DOC's $E0 twice, to prime the
+  GLU's pipeline and for the value.  Where each read fetches, that takes two
+  oscillators' interrupts and passes on one; the other is still in the
+  pipeline, and the handler discarded it as its own priming read.  That voice
+  then missed a refill, and its next ones went into the half being played.
+  
+  The handler now looks at that value first, and serves it when it is another
+  oscillator's.  Where the GLU fetches once, the value is the ROM's again and
+  nothing changes.  MAME as released fetches twice; whether the IIgs does is
+  not established.
+  
+  beatbox.ntp's busy passages in MAME, 2.8 MHz: 3.9 to 5.9 percent of the
+  refills missed before, none after.
+
+- ntpplay: a note does not take the last one's refill for its own
+  A note that replaces a streamed one on the same track restarts the same
+  timer oscillator.  If the old note's interrupt was still pending -- the tick
+  that starts the notes runs in the sound interrupt, for up to 14 ms -- it was
+  served after the start: a refill went into the half being played, and the
+  halves were the wrong way round for the whole of the new note.
+  
+  trigger_stream now halts the oscillators, takes the track's job away and
+  serves what is pending, so the old request is dropped.  The other tracks'
+  refills are served there too and no longer wait for every note of the tick.
+  A tick that falls due meanwhile runs when the current one is over.
+  
+  Three busy passages of beatbox.ntp in MAME, 2.8 MHz, with the DOC's
+  interrupts acknowledged as a IIgs does: 5 of 201 streamed notes had their
+  first refill early before, none after.
+
+- ntpplay: a time counter, keys on any terminal, and ^Z stops the song
+  - While it plays, one line shows the time, the place in the order list and
+    the row.
+  - The keys are read from the standard input in CBREAK mode, without echo, so
+    q, Esc and the arrows work in a telnet or ssh session too; SYS_POLLKEY
+    answers a pty with no key.  A player that is not its terminal's foreground
+    job leaves the keys alone, also under a shell without job control, where &
+    gives it /dev/null.
+  - ^Z under a shell with job control halts the sound with the player, and fg
+    goes on from the same row.  Before, the interrupt played on.
+
+- ntpplay: the time counter runs at the engine's 50 ticks a second
+  The DOC has two slots a round besides its 32 oscillators, so oscillator 31
+  interrupts 50.0 times a second and not 51.5; the time was 3 percent slow.
+
+- ntpplay: a streamed note has its own instrument's volume, and more songs play
+  - A streamed note took its volume and finetune from the instrument with its
+    track's number.  A quiet instrument could play at full volume, or a little
+    out of tune.
+  - An instrument is streamed when its type says so (bit 3), not when its page
+    is 0: that is also the first page of sound RAM.
+  - A track's stream buffer is the two pages the file keeps for it.  They were
+    taken from the top down, and a track whose pages met a sample was silent;
+    that was so in one song of six in a collection of 4,241.
+  - A pattern of more than 9 tracks ran over the pattern buffer.  Up to 16 are
+    played now, and 64 instruments for 32; names up to 255 characters fit.
+  - Versions 0 and 1 of the format are refused; they were read as version 2.
+
+- ntpplay: a screen, a jukebox and a pause
+  - On a terminal the player shows the song's title and make-up, a meter for
+    each channel, a colored bar for each pitch, the instruments with those
+    that play lit, and the time and place.  It uses all of the A2FPGA card's
+    160x45 console and fits 80x24, telnet included.  -p, a pipe or the
+    background give the plain lines.
+  - More than one song, or a folder, is played in turn; n and p change the
+    song.  A song that cannot be played is passed over.
+  - Space pauses.  The volume carries over to the next song.
+  - ntpplay(1).
+  
+  The engine only leaves each note's number and instrument for the screen,
+  which is drawn in the foreground ten times a second, what changed of it.
+  At 2.8 MHz in MAME no refill came early or late with it, at 160 columns or
+  at 80.
+
+- ntpplay: a folder opens a file selector
+  `ntpplay /mnt' shows the folders and songs of /mnt.  Return opens a folder
+  or plays a song and those after it, the first line plays them all, the left
+  arrow goes to the folder above, and a letter to the next name with it.  The
+  title, tracks and size of the song under the bar stand beside the list.  q
+  in a song goes back to the list.  With -p or without a terminal a folder's
+  songs are played in order of name, as before.
+  
+  An instrument without a name is shown as "sound 3".
+
+- ensoniqplay test: a half-second tone is 29 or 30 ticks
+  It is 30.0 long, so where in a tick it starts decides which is counted.
+
+- ntpplaybg test: count the running player, not a word of the command
+- ntpplay: the progress bar stays in its place at the end of a song
+  After the last row the engine's position is one past the end, and the bar
+  was drawn that much too long: over the volume and the line below it in a
+  song of one position, where it was twice its length.
+  
+  A song whose jump goes past its end stops there.  It would have read a
+  position left over from the song before.
+
+- kernel: a SYS_SOUND_TICK routine goes when its task exits, whoever has the DOC
+  _Exit_Core took the routine off only if the dying task still owned the DOC.
+  SYS_SOUND_CLAIM gives the DOC to its caller and leaves the routine, so a
+  program that had one on, lost the DOC to another, and exited left the
+  heartbeat calling into banks it had given back, 60 times a second.
+  
+  Sound_Exit, in the far bank, now takes the dying task's routine off by its own
+  pid, and then silences the DOC if that is the task's too.  It has the whole of
+  the decision, which gives the core bank back 8 bytes.
+  
+  soundtick has the case: the claimer watches the count in the memory the
+  routine's task has left.  Without the change it sees 30 calls in 30 ticks.
+
+- fcc: a pointer kept over a safepoint, a comparison's skipped 0, and int results
+  A pointer register was kept through a loop's safepoint.  _fcc_safepoint was
+  taken for one of the runtime's helpers, which leave _fcc_fpr0..7 alone; it
+  yields, and a signal's handler runs there, C that may use them all.  So in
+  `while (n < 5) { sa[i].b += n; n++; }' the loop could go on reading and storing
+  through the handler's pointer.  signal_in_loop takes a SIGALRM in such a loop.
+  
+  `ca[p < q]', p and q long long or long double, had no index when the answer was
+  0: the 0 and the 1 were skipped to by `*+5', which the peephole does not see, so
+  it made the `LDA #1 / TAX' at the end an `LDX #1' for one path only.
+  `x + (p < q)' and `sa[p < q].b = v' went wrong the same way, and had before.
+  There are labels now.  Without the blind skips the peephole also finds a few
+  things to remove in 32 fixtures.
+  
+  The result of a comparison, && or || kept its operands' signedness, so
+  `long l = -(x && 4294967295UL)' was 65535.  K&R A.7.9: "The type of the result
+  is int"; A.7.10 has the same rules, and A.7.14 and A.7.15: "The result is int."
+  `-uc' and `~uc', uc an unsigned char, were widened as unsigned; A.7.4.5 and
+  A.7.4.6: "The type of the result is the type of the promoted operand."
+  
+  `#if -1 < 0xFFFF' was false.  0xFFFF is an unsigned int in an expression, but
+  A.12.5 has "each integer constant is considered to be suffixed with L, so that
+  all arithmetic is taken to be long or unsigned long".  Only a U suffix, or a
+  value no long long holds, makes one unsigned there.
+  
+  857 tests pass, and the 36 fixtures whose code changed or is new give the right
+  answer on FGX.
+
+- ABI 3: programs and libc.so agree on the direct page
+  The high words of a long long or long double operand, and _fcc_tmp_b, are in the
+  direct page at $6E-$77 now, and libc.so's arithmetic reads them there.  A program
+  of one compiler and a libc.so of the other bind by name and disagree: compiled
+  before, one that uses long long stops for want of _fcc_q2; compiled now, with an
+  older libc.so, it gets wrong answers and no error.  docs/userland-abi.md,
+  section 9, has the shared libraries' binding contract among the things that
+  change FGX_ABI_CURRENT.
+  
+  So it is 3.  The loader answers a program of ABI 2 with ENOEXEC, static ones
+  too, and fgx_ld refuses to link the two.  Every program has to be compiled again.
+  
+  The expected output of the fixtures changes in the FGX2_MODE line and nowhere
+  else.  The four programs the exec tests stage are stamped again, or they would be
+  refused for their ABI and not for what each is there to show.
+
+- a2fpga: sprites that shadow, average or recolour what is under them
+  Byte 7 of a sprite's entry is its mode: cover as before (0), halve the low
+  nibble of what is under it, average with it, or give it the entry's hue.
+  The compositor reads what is under from a copy of the line buffer, 4 more
+  block RAMs.
+  
+  card_layers_tb passes in Verilator at waits of 1, 2 and 14, and its new
+  tests fail with the forwarding taken out.  The bitstream builds with no
+  timing violations (clk_logic 74 MHz).  MAME's card does the same, all
+  230400 pixels of gxbench's picture.  OpenTyrian uses it on a real card.
+
+- mame_test: a slot card's screen beside each picture
+  png_snaps also saves a card's own screen, as NAME_card.png.  The pc sampler
+  falls back to one sample a frame when its coroutine never runs, where it
+  wrote a total of 0 without a word.
+
+- gxbench: what the A2FPGA card can draw in a frame
+  The measurements for the Genesis recompilation plan, with the report in
+  tools/gxbench/PHASE0.md, and the check of the sprite modes (gxbench m,
+  modes_check.py).  The figures are MAME's; the real-machine runs have not
+  been made.
+
+- a2fpga: three layers of 24x28 cells, a window, and 4,096 tiles
+  $0164 bit 0 makes the picture's layers of 24x28 cells: B, A and a third, C,
+  each from a map of 1,024 rows of 16, so a whole level is on the card and a
+  scroll is 4 bytes.  The layers and the sprites show only inside a window, and
+  a sprite can go behind B, A or C.  $0130 has targets for the maps and the
+  cells.  Without $0164 the picture is as it was.
+  
+  A sprite's tile number has a twelfth bit, for 2,048 more tiles that sprites
+  alone can use.  $0011 bit 7 says all this is there.
+  
+  The strip list is now a plain bit array asked for as block RAM: as an array
+  of structs Gowin made 4,600 registers of it and could not place them.
+  
+  card_layers_tb passes in Verilator at waits of 1, 2 and 14 (1,727 of a
+  line's 2,400 clocks at worst with cells), and a2fpga_register_file_tb and
+  picture_tb pass.  The bitstream builds with no timing violations (82 MHz
+  where 54 is needed).  MAME's card does the same.  OpenTyrian runs on it
+  and on a real card.
+
+- a2fpga: a recoloured sprite can be brighter too
+  Mode 3 gave a sprite another hue and kept its shades.  Tyrian's filter also
+  ORs a value into the shade: 9 for ice and for the zinglon's flash.  Bits 3
+  and 2 of the mode byte now OR in 8 and 1.
+  
+  card_layers_tb passes with random values of them, at waits of 1, 2 and 14.
+  The bitstream has no timing violations.  OpenTyrian uses it on a real card.
+
+- a2fpga: two register bytes in one 16-bit store
+  An accelerator waits for the IIgs's bus once a store: about 2 us on a
+  TransWarp GS, most of what it costs to send the sprite table.  An index
+  written with bit 14 set makes $C0BC a data port as well, until $C0B7 is next
+  written, so a 16-bit store to $C0BC is two registers in a row (feature bit
+  15).  $C0BE, the other neighbour of $C0BD, is the window's lock.
+  
+  The SD card's copy of the index knows of it.  The card in MAME has it too.
+
+- starfall(1): a flight to music, on the A2FPGA card's cells and sprite modes
+  A minute and eight seconds, and again: a title, rocks, squadrons, a space
+  station, a mothership and a jump.  It shows what the card's new gateware has:
+  three layers of 24x28 cells, one of which averages with what is under it;
+  sprites that darken, average, recolor and brighten; sprites behind the front
+  layer; the 2,048 further tiles; and the 16-bit store, which sends the sprites'
+  table two bytes at a time.
+  
+  The music is the IIgs's own Ensoniq's.  SYS_SOUND_TICK calls a short routine 60
+  times a second that hands the DOC the registers written down for that tick, and
+  its count is the clock the flight is drawn by.  Who is where at each tick, and
+  every shot's sound, are in starfall.dat with the pictures.  tools/mkstarfall.py
+  draws, composes and scripts all of it and uses no other source; it needs numpy
+  and Pillow, so the file is committed, as cardshow's pictures are.
+  
+  It shows 53.7 pictures a second on an Apple IIgs with a TransWarp GS and an
+  A2FPGA card.  In MAME that is 59.5 at 16 MHz, 54 at 7 and 28 at the stock speed;
+  the console comes back, and silence, after a kill and after a kill -9.
+
+- a2fpga: each row of the picture moves by its own rule, and has its own color
+  With LINES bit 0 set, a table of 8 bytes for each of the 360 rows says how much
+  of one number, pan, each cell layer moves across by there, how far down it
+  looks, and how much of a sine wave moves it.  A program stores the table once
+  and sends pan and the sine's phase each frame: five bytes for a floor in
+  perspective, a reflection, water or hot air.
+  
+  With bit 1 a pixel of index 0 shows its row's color, from a second table: a sky
+  of up to 360 colors that uses none of the palette's.
+  
+  CELLS bit 2 makes the layers' maps 512 rows of 32 cells, 768 pixels across, for
+  a picture that moves sideways.  $0012 bit 0 says that all of this is there.
+  
+  Where the layers are on a row is worked out while the bitmap is painted, about
+  60 clocks, and the same way with the effects off, in place of the counters.
+  card_layers_tb has rows moved by tables of any numbers, over the maps' corners
+  and with 64 strips of sprites on every line; none is late.  The build meets its
+  timing, with 68% of the logic and 32 of 46 block RAMs.  It has not been on a
+  card.  MAME's model does the same.
+
+- starfall: the player is cardplay, and twice as fast
+  What makes the sprites' table of the objects there are is assembly, and keeps a
+  straight one's place in place of working it out from its age.  At 7 MHz in MAME
+  starfall shows 59.9 pictures a second where it showed 54, with 65% of the time to
+  spare; -v says how much.
+  
+  The program plays the file that has its name, so that a second show needs none
+  of its own: how the layers move, the captions and what goes to the card when are
+  in the file with the rest.  tools/cardplay.py is what the scripts that make the
+  files share.
+
+- moonmere(1): a tale of a lake, made of the card's rows' effects
+  Sixty-seven seconds, and again: a castle whose lake is the far shore looked at
+  upside down, each row moved by a sine wave; meadows whose rows go by at
+  different speeds; a cave whose air shakes over the fire; and the lake again as
+  its sky, a color for each row, turns to day.  A dragon of 21 sprites on one path
+  goes through it, with its reflection.  The program sends the rows' effects as
+  five bytes a picture.
+  
+  It is another file for the player that starfall has.  tools/mkmoonmere.py draws,
+  composes and scripts it, and uses no other source.
+  
+  At 7 MHz in MAME it shows 59.6 pictures a second, with 52% of the time to spare.
+  It needs the firmware of two commits ago, which has not been on a card.
+
+- a2fpga: a layer that lives, and wires from the sound to the picture
+  With LAYERS bit 5 set, layer A's place is taken by 320x180 cells that follow
+  rules.  A cell is a byte: its hue is one of 16 materials, its shade how it looks
+  and how old it is.  Tables say what each material weighs, whether it moves,
+  slides and flows, what it ages into, and what any two that touch make of each
+  other; 16 sources put cells in.  The card works out four steps of all 57,600
+  cells a frame and is sent nothing: sand, water, fire and vines are a program's
+  tables, not the card's.
+  
+  With WIRES bit 0 set, 32 wires go from the card's copy of the Ensoniq to the
+  picture.  Each takes the loudest of the oscillators it is told to, and moves
+  something by it every frame: a hue's brightness, a cell layer, the rows' waves,
+  16 sprites or which picture they show, or how much a source of the living layer
+  gives.  LINES bit 2 moves the rows by the sound's own wave in place of a sine.
+  
+  The rows' pan and all else stay as the program set them; the wires' numbers are
+  added.  The palette is kept twice, as written and as shown, and the second made
+  anew in each vertical blank, so a color written shows from the next frame.  The
+  console's row map is in small RAMs now, and is written anew after a reset; that
+  freed 1,084 cells of logic, without which this did not route in 13 minutes.
+  
+  The arithmetic is one C file, a2fpga_effects.ipp, which MAME's model runs and
+  living_tb and sound_wires_tb hold the hardware to, bit for bit, with random
+  tables, grids and sounds.  In picture_tb, with the SDRAM controller and every port
+  busy, a pass over the living layer takes 417,000 of a frame's 900,000 clocks, at
+  the lowest priority, and no line is late.  The build meets its timing, with 81%
+  of the logic and 39 of 46 block RAMs.  It has not been on a card.
+
+- genesis(1) and tinband(1): a world that lives in the card, and a band it moves by ear
+  Genesis is the living layer: a mountain and a lake cut open, 320 by 180 grains.
+  The program sends the land and the rules once, and then some 30 times in 72
+  seconds which sources give what.  Rain fills the lake, trees grow and burn, lava
+  flows and cools, and the lake runs down into the fire and boils; none of it is
+  worked out beforehand.  The harp makes the rain and the drums the eruption, by
+  the wires from the sound.
+  
+  Tinband is the wires alone: four robots, their lamps, speakers and crowd, and two
+  arcs that are the bass's own wave.  A table of 32 wires, sent once, is all the
+  animation there is; after that the player sends captions and the fades.
+  
+  Both are files for cardplay.  It sends where the layers are, and shows the sprite
+  table anew, only when they are not as they were.  It keeps the living layer's beginning in memory to
+  put it back each time round, a file says what of the card it needs, and captions
+  have a dark color of the palette behind them, where the rows' colors showed
+  through.  The time to spare that -v gives no longer overflows.
+  
+  At 7 MHz in MAME genesis shows 4,390 pictures in 4,440 ticks with 76% of the time
+  to spare, and tinband 4,424 with 78%.  They need the firmware of the last commit,
+  which has not been on a card.
+
+- pinwheel(1): sprites that turn, from pictures drawn beforehand
+  The card does not turn a sprite.  Here every angle is a picture of its own: one
+  ship at 8, 16, 32 and 64 angles side by side, ships that point where they fly,
+  wheels and pinions of which an eighth and a quarter of a turn are drawn, a rock
+  that comes near in 80 steps, and coins.  It is a file for cardplay, and needs no
+  more of the card than starfall does.
+  
+  The player has room for 512 frames of animations, which were 400.
+  
+  At 7 MHz in MAME it shows 1,189 pictures in 1,200 ticks with 66% of the time to
+  spare.
+
+- a2fpga: sprites over the 1280x720 page, a page that scrolls, and a table for the blitter
+  The sprite table is shown over the 1280x720 page too, in all its modes.  A line
+  of that page has 1,200 clocks and its own reads take 520, so it shows 40 tile
+  rows of sprites where a 640x360 line shows 64: the longest comes to 1,013.
+  
+  In either format the page can be shown from any of its pixels on, round its
+  edges, so that scrolling is to draw what comes into view.  The rows below a given
+  one show the other page as it lies, and margins hide what is being drawn.
+  
+  The blitter's fourth command copies through a table of 256 bytes, which darkens
+  or tints a rectangle where it is.  A byte at a time, for one block RAM.
+  
+  With the SDRAM controller and its nine ports busy no line is late and no write is
+  lost.  The firmware builds with no setup or hold violation, 83% of the logic and
+  40 of 46 block RAMs.  It has not been on a card.
+
+- workspace(1): -s, a softer look
+  Windows have round corners at the top, cut out of what can be seen of them, so
+  that what is behind shows there.  The front window and the menus that are open
+  cast shadows, which are sprites over the page: nothing under one is drawn again,
+  and they go along when a window is dragged.  A menu that opens is glass: what it
+  covers, copied through the blitter's table.
+  
+  Without -s, or without firmware that has sprites at 1280x720, all is as before.
+
+- a2fpga: a panel below a page that scrolls can be without sprites
+  PAGE_AT bit 2 keeps sprites off the rows that show the other page, in both
+  formats.  A 1280x720 program has no window to clip them with, so that somebody at
+  the foot of the view was drawn over the panel.
+  
+  The firmware builds with no setup or hold violation, 82% of the logic.  It has not
+  been on a card.
+
+- workspace(1): a glass menu that can be read, and shadows that keep up
+  What is under a menu that opens is tinted three parts in four.  A window that
+  comes to the front has its shadow before it is drawn, not after.
+
+- drywell(1): a town seen at an angle, at 1280x720 and at 640x360
+  The beginning of a role-playing game, to compare the card's two formats: the same
+  town, people and view in both, and m goes from one to the other.  At 1280x720
+  there are four times the dots; at 640x360 a layer of dust that averages with all
+  of it.
+  
+  The view scrolls by the page's place.  What comes into it is drawn by the blitter
+  from pictures on the other page, some 2,000 to a whole view.  People are sprites,
+  and so is a wall while somebody is behind it.  Everything is modeled, lit and
+  drawn by tools/mkdrywell.py, once for both formats.
+  
+  cardplay's Ensoniq code is now tune.c, which both programs use; tune_hit() plays a
+  sound over the music.
+  
+  At 7 MHz in MAME it shows 2,791 pictures in 3,002 ticks, with the times it stops
+  to change the format, and 38% of the time to spare.
+
+- stack_check: PLP brings back the register widths
+  A PHP keeps M and X with the rest of the status, and the PLP that pulls it puts
+  them back.  The checker took the widths to be those of the last SEP, so that after
+  an __asm block that ends in PLP a 16-bit push counted for one byte, and the
+  function's end was reported as below its frame.  The new case of the self-test
+  fails without this.
+
+- workspace(1): a window with -s is dragged nearly as fast as one without
+  It moves as one rectangle, and the dots behind its round corners are put right
+  when it rests.  Its shadow goes along as it is, through the card's wide port, and
+  is worked out anew only when something is to be left out of it.  A window that is
+  in front already is not raised again.
+  
+  Nine drags of 20 steps in MAME at 7 MHz: 10.3 seconds before, 5.3 now, and 3.7
+  without -s.
+
+- a2fpga, /dev/crypto: things that move and collide, by the card's microcontroller
+  Chipmunk2D 7 (MIT license, commit f2f3d662, its files unchanged) runs on the BL616,
+  in single precision and 176 KB of its own.  Three requests: $A0 makes a new world,
+  $A1 adds bodies, shapes, joints and motors, and $A2 pushes, turns and moves them on by
+  up to 8 frames and answers with where each is, what broke and what hit hardest.  All
+  are numbered, so that one sent again does nothing twice.  With "answer first" the
+  card gives the last result at once and works on the next while the Apple draws.
+  ABOUT has a bit for it.  PROTOCOL.md describes all of it.
+  
+  CIOCCARD passes $A0 to $AF, and ABOUT, for anybody: a game need not be root's.  The
+  requests that write the card's programs stay the super-user's, and the driver's host
+  test now tries every other number as an ordinary user.
+  
+  That test also failed for 3 random seeds in 10, by its own doing: the answer it
+  means to lose could come late, or in time, and 8 spoiled in a row are a failure the
+  driver is right to report.  It loses the one, and never spoils 8 running.
+  
+  MAME's card has the same code, and takes 5 ms for a frame.  The program for the BL616
+  builds as 0.6 and passes check_firmware.sh; it has not run on a card.
+
+- tumble(1): a crane, a bridge, five dolls and a drum, with real weight
+  Four scenes for the card's Chipmunk2D: a crane's ball on a chain against a tower of
+  crates, a truck on springs over a bridge of planks that can break, dolls with joints
+  falling through turning paddles, and 50 shapes in a turning drum.  The arrows drive,
+  1 to 4 choose.  The card works out where things are, and the Apple moves the sprites,
+  which are drawn beforehand at 32 angles.
+  
+  tools/mktumble.py makes the scenes and pictures, and with --try runs a scene on
+  the computer it is on.
+  
+  In MAME at 7 MHz the scenes show 766 to 780 pictures in 780 ticks, the drum the
+  fewest, with 23% of the time to spare in it.
+
+- tumble(1): a bar while it loads, and how long the microcontroller takes
+  card_bar() in the programs' common card.c shows how much of something slow is done.
+  Tumble has one for all of its start, and one for each change of scene.
+  
+  -v says for each scene how many pictures there were in how many ticks, without the
+  loading, which it used to count.  -b times 600 steps of each scene with nothing
+  drawn: in MAME, where a step is taken to be 5 ms and the wire is modeled, 8.7 to
+  11.1 ms with the way there and back.
+
+- a2fpga/mcu: the BL616 runs the world of things from RAM
+  Chipmunk and phys.c are 50 KB, which ran from the flash through a cache of 32.  They
+  are in RAM now, with libm, and compiled with -O3 and the processor's own square
+  root.  126 KB of RAM is still free.  The program is 0.7.
+  
+  tumble -b on the IIgs, a step with the way there and back, 0.6 and 0.7: the yard
+  15.5 and 12.1 ms, the bridge 8.2 and 6.2, the dolls 9.7 and 8.7, the drum 14.2 and
+  11.8.  An empty request takes 1.8 in both.
+
+- a2fpga, /dev/crypto: MP3 made into samples by the card's microcontroller
+  minimp3 (CC0, commit 0dd168c4, unchanged) runs on the BL616 beside the world of
+  things.  $B0 begins, $B1 takes a piece of the MP3 and gives samples, 8 bits or 16,
+  one channel or both, all of the samples a second or fewer; the card goes on decoding
+  after the answer.  ABOUT has a bit for it, and CIOCCARD passes both for anybody.
+  
+  A second of 44,100 Hz stereo at 320 kbit takes 12 million instructions.  The program,
+  0.8, has 28 KB of stack in place of 8, and 50 KB of RAM are still free.  It passes
+  check_firmware.sh and has not run on a card.
+
+- mp3play(1): MP3 through the Ensoniq, decoded by the card
+  It gives the card the file a piece at a time and ensoniqplay(1) what comes back:
+  both channels in one, 8 bits, 22,050 samples a second for most files.  -b only times
+  the decoding.  /usr/fgx/lib/moonmere.mp3 is something to play.
+  
+  In MAME 30 seconds of music are decoded in 12.6 at 16 MHz, and play with no underrun;
+  at 7 MHz it takes 21.7, and the player runs dry 334 times.
+
+- mmc(4): the SD card's driver leaves the microcontroller's answers alone
+  Before each transfer it read two bytes at $C0B0 to see whether the card was locked.
+  The second is $C0B1, the next byte of the mailbox's answer, and the read took it.  An
+  answer that was waiting then failed its check, and was asked for again half a second
+  later; eight in a row and the program had "Device not configured".  All that uses
+  /dev/crypto beside the SD card had this, ssh too.  It reads the first byte alone.
+  
+  mp3sd plays an MP3 while cat reads the SD card, and fails without this.
+
+- sched: a program that yields gives whoever is next a whole quantum
+  The quantum ran on whatever a program did, so that one that yields once a picture,
+  with nothing to do until the display's blank, was made to again in the middle of
+  drawing, 15 times a second.  2.11BSD's roundrobin() has no such case: its programs
+  sleep, and here one waits for a blank by looking.
+
+- cardplay, drywell, tumble: others run while they wait, and while they load
+  card_blank() takes the place of the loop that each of them had: it yields before it
+  looks for the blank.  The loaders yield after each 4 KB.
+  
+  With a 320 kbit MP3 playing, from an SD card in MAME at 16 MHz, pinwheel shows 1,184
+  pictures in 1,200 ticks, 724 before, and there is no gap in the MP3 while a show loads.
+  
+  cardplay's tables for objects and steps are smaller, 960 and 480: the largest show has
+  912 and 416, and there is room for a heap again.
+
+- a2fpga: sound from the microcontroller, 16 bits and two channels, over HDMI
+  The BL616 sends blocks of 64 samples between its answers, and card_sound.sv asks for
+  each as it plays them, 1,024 ahead, so that the two clocks need not agree.  It is added
+  to the Ensoniq's past its filter.  It takes 178 of the wire's 200 KB a second.
+  
+  In the BL616's program, 0.9, what is sent goes out by interrupt, blocks from the
+  interrupt that asks for them.  $B0 with 16 plays an MP3 so, resampled to 44,100 if it
+  has to be, and as loud as is said.
+  
+  The FPGA's build: 0 violations, the least slack 0.73 ns with Route_Option 2, logic
+  84 percent, CLS 95, BSRAM 42 of 46.  Neither program has run on a card.
+
+- mp3play(1): over HDMI, and through the Ensoniq with -e
+  The IIgs only sends the MP3, up to 40 KB a second.  On the IIgs itself the Ensoniq's
+  way was too slow: 30 seconds of music took 47.
+  
+  In MAME what HDMI has is what the MP3 has, sample for sample, with drywell or pinwheel
+  and their own music at the same time.  By itself a 320 kbit MP3 takes 38 percent of a
+  16 MHz machine's time, and one of 128 kbit 15.
+
+- mkfs(8): make a file system, from 2.11BSD
+  The one on the image is made by the machine that builds it, and nothing on FGX could
+  make another, on the rest of an SD card for one.  2.11BSD's mkfs.c, with the kernel's
+  encoders for what goes to the disk.  It reads the last block before it writes any, for
+  there is no label to know the size from, and the root is refused as mounted.
+
+- mkfs(8): the manual's example is /data
+- kernel: mm_alloc takes memory back from the buffer cache
+  A program that read a few megabytes of its files and then asked for 64 KB was refused
+  with over a megabyte free at the prompt before it began: the buffer cache had grown into
+  what the Memory Manager had.  Bank_Alloc and _Kmalloc_Big ask the cache for a bank when
+  they are refused and try again; SYS_MM_ALLOC now does too, until the cache has none to
+  give.
+  
+  2.11BSD, sys/subr_rmap.c, malloc(): "else if (mp == coremap) { xuncore(size); goto
+  again; }".
+
+- run.py: a test's SD card can hold a second volume
+  "sd_card" takes the path of one in place of true; it is /dev/mmc0b.
+
+- mp3play(1): -s, to tell a program when the music is heard
+  A byte goes to the file descriptor named, so that what plays it can begin on the beat.
+
+- cardplay: an MP3 beside a show, more objects, and a bar while it loads
+  - A show may name the MP3 it was made to, and -m gives any of them one.  mp3play(1) plays
+    it over HDMI, and the show begins when it says that it is heard.
+  - Up to 10,920 objects, 112 at once: they are in banks of their own, not the program's.
+  - A bar shows how much of the file is in.
+  - The memory is malloc's, here and in tumble and drywell.  It is a bank to itself without
+    another 64 KB to find one in, and goes with the process however that ends; what
+    mm_alloc gives stays taken after an interrupt.
+  - "not enough memory" is said when that is what it is.
+
+- cardplay: say at the end why an MP3 was not heard
+  A show went on without its music and said nothing when mp3play(1) could not begin or
+  gave up; what mp3play said went under the picture.  It is read from the pipe that tells
+  when the music is heard, and printed when the console is back.
+
+- fcc: a static local pointer's initializer can be an address
+  `static struct step *s = steps;' was refused inside a function and taken outside of
+  one.  K&R A.7.19: "Initializers must evaluate either to a constant or to the address of
+  a previously declared external or static object plus or minus a constant", and A.8.7
+  speaks of a static object wherever it is declared.  Both scopes now read it with the
+  same function.  An automatic variable's address is still refused, and so is a global's
+  that such a variable hides.
+
+- fcc: p++->a
+  A member, or an element, of what a pointer pointed to before it moved was read only
+  with parentheses, (p++)->a, and (*p++).a not at all.  K&R A.7.3: "The operators in
+  postfix expressions group left to right", and postfix-expression ++ is one, so the
+  tokens are given the parentheses that change nothing, where the other equal spellings
+  are brought together.
+
+- cairn(1): a scene as the Infinity Engine's games have them, at 1280x720
+  A painted area, a party of three that is sent about with the mouse, somebody who asks a
+  riddle, and a fight with throws of the dice that can be stopped for orders.
+  
+  - The area is read from the engine's own kinds of files, a TIS, a WED and a search map,
+    and two of the figures from BAMs, by tools/iefiles.py: GemRB's demo has them, and they
+    are in vendor/gemrb-demo with their authors and license, CC BY-SA 4.0.
+  - All 1600x1008 dots of it are on the card's two pages in blocks.  To scroll is to have
+    the blitter change blocks about; nothing is read or sent for it.
+  - People are sprites, and the stones they are behind are sprites over them.
+  - Who goes somewhere he cannot see goes by points worked out beforehand.
+  
+  In MAME, playing by itself: 4,410 pictures in 4,500 ticks at 16 MHz, 2,669 in 3,601 at 7.
+
+- The card's microcontroller listens to Bluetooth LE
+  The BL616 has a radio, which no program for the card used.  "make radio" in
+  a2fpga/mcu/bl616 makes one that does: requests $B8 and $B9 start and stop it
+  and give the list of who is heard, with address, strength, maker and name
+  (PROTOCOL.md, "The radio").  It only listens, unless it is told to ask for
+  names.  MP3 and the world of things are not in it: with them it would not fit
+  into the 256 KB that the updater takes.  It has 248,752 bytes.
+  
+  Of the SDK it takes the link layer and the radio's own library, without the
+  Bluetooth host and without FreeRTOS: the controller handles one message at a
+  call, so the main loop does it, and the port's functions, which are weak
+  symbols, are ours.  The factory's trim values are read with plain loads from
+  the copy that the chip makes of its eFuses as it starts, so the SDK's eFuse
+  driver, which can write them, is not in the program.
+  
+  check_calls.py now refuses a program in which anything has the address of the
+  eFuses' controller, or stores to the copy; both are tried on a spoiled
+  listing each time.
+  
+  The radio is off until it is asked for, and goes off when nobody has asked for
+  the list for a minute.  Starting it takes longer than a request may, so the
+  main loop does it after the answer.
+  
+  core/radio.c is tested with two million malformed reports under the address
+  and undefined-behavior sanitizers.  MAME's card makes up three senders.  Not
+  run on a card yet.
+  
+  "make test" in a2fpga/mcu can run its tests side by side: 2 minutes 9 with
+  -j8, 7 minutes 35 before.
+
+- cardradio(1): who is heard of Bluetooth LE
+  It starts the radio of the A2FPGA card's microcontroller, listens for 20
+  seconds or as long as -t says, and lists the senders, the strongest first:
+  address and its kind, dBm, how often, the maker and the name.  -a asks for
+  names too; without it nothing is sent.  A name is any bytes that somebody
+  sends, so what does not print comes out as a dot.
+  
+  It needs the microcontroller's radio program, and says so without it.
+
+- The card's radio: keep the library's defaults, and get up again after a hang
+  The first try on a card stopped the microcontroller as the radio started, and
+  it did not answer until the power went.  wl_cfg_get() fills the parameters with
+  the library's defaults, for the strengths and the calibration among others,
+  and rf_start() cleared them all after it.  It does not any more.  That this
+  was the cause is not shown yet.
+  
+  So that the next one tells: while the radio is on, a timer looks whether the
+  main loop still comes by.  After four seconds without it, or at an exception,
+  which the libraries' assertions are too, the place is kept in memory that the
+  start does not clear, and the program starts again from its first instruction,
+  as after an update of itself.  The chip is not reset, so the FPGA goes on.
+  $B9 then answers with state 4 and the place, and cardradio(1) shows it.
+  
+  An update that is ordered turns the radio off first.
+
+- The card's radio: rand() and srand() without a heap
+  The Bluetooth controller's start calls srand(), and the C library's version
+  takes its state from malloc().  This program has no heap, so it stopped at the
+  library's assertion.  Two of our own take their place; nothing else in the
+  program asks for a heap.
+  
+  Seen on a card: the radio itself starts now (step e0), and the guard works. It
+  started the program again within seconds and cardradio(1) told where it had
+  stopped, while the IIgs went on.
+
+- The card's radio: it scans now
+  Three things kept it from that.  The Bluetooth library in use, m0 in its name
+  for no master, has no scanning at all; the one with it is 12 KB larger, and the
+  program has 259,536 bytes of the 262,144 that there may be.  A command that is
+  refused is an error at once now, not after two seconds.  And the controller asks
+  whether it is inside of an interrupt, to know if the main loop needs to be told
+  of work: the answer was always no.  It is the CPU's own interrupt level now.
+  
+  This chip has no factory value for its crystal's load.  The SDK's 36 is used, as
+  the SDK does then, in place of what the chip starts with.
+  
+  cardradio -v shows, for each second, how often the radio interrupted and how far
+  the receiver's samples spread, which tells a dead receiver from a quiet one;
+  and what came spoiled is counted.
+  
+  On a card without an antenna: all commands are taken, the three advertising
+  channels take turns, 34 interrupts a second, and the samples show bursts far
+  above the noise.  No packet has been heard yet.
+
+- cardmcu 0.10: an MP3 goes on while other programs run
+  With a show on the screen the music stopped, and mp3play(1) ended with "Device
+  not configured"; at any other activity it broke up.  Two faults in the
+  microcontroller's program:
+  
+  The interrupt of its line made up to 15 blocks of sound at once when the store
+  had run low.  Meanwhile the UART's 32 bytes filled up, 0.16 ms, and a request
+  that was coming in lost some of its bytes.  It makes one block at a time now.
+  
+  And what takes the card's asking for sound, $C3, out of what comes in followed
+  the frames by their length and never began anew.  After a loss it took the next
+  request for the rest of the last one, and then took every $C3 out of its data,
+  so the retries were spoiled as well.  With a real song and one loss, 9 of 100
+  came to nothing in all of the driver's eight tries, and nearly all others lost
+  the second as well.  After 2 ms without a byte it begins anew now, and the
+  second try is good in 20,000 of 20,000.  cardlink_sift() is in core/, with a
+  test that fails without this.
+  
+  The store for the MP3 is 44 KB in place of 24, 1.1 seconds of 320 kbit/s, and is
+  moved up only when there is no more room behind it.
+  
+  The loss was seen on a card: beside starfall(1) with its sound, one answer of
+  100 did not come, and none was ever wrong.  The new program has not run on one.
+
+- mp3sd: read one file four times, not all of them nine
+  There are more and larger files in /usr/fgx/lib than when the test was written,
+  and reading them took longer than it may.
+
+- cardmcu 0.11: sound goes on at full speed
+  After some ten seconds an MP3 went on at half its speed, at the right pitch, and
+  stayed so.  The card counts the blocks of sound that it has asked for and not
+  got.  When its asking is lost it waits for that block for good, and has one
+  less on order from then on; at nine or ten it runs dry with every request.  A
+  model of both ends has sound for 40 to 70 of 100 then, and never again more.
+  
+  They were lost here: begin_sound() read the clock, and an interrupt after that
+  could set the time of the last asking to one later than it.  The difference was
+  taken for a long silence, and what was wanted was set to one block.  It has
+  the interrupts off now while it decides.
+  
+  And whatever else may lose one: when the card has not asked for 4 ms it gets a
+  block all the same, and takes it for one that it waits for.  In the model the
+  sound goes on without a gap with 40 of them lost.  Blocks that were wanted
+  when there were none are sent as soon as there are, without waiting for the
+  next interrupt.
+  
+  That this was the cause on the card is not shown yet.
+
+- cardmcu 0.12: four seconds of an MP3 ahead
+  The microcontroller keeps 168 KB of the MP3 in place of 44.  64 of them are the
+  memory that the SDK sets aside for a radio's buffers, which this program does
+  not have, and 64 were the world of things': its store is 112 KB now, and the
+  fullest world of its test takes less than half of that.  The MP3 is in a ring of
+  two pieces, and what the decoder is at in a small one in front of it.
+  
+  The answer says that some is left to play as long as there is some of the MP3,
+  and not only of the samples.
+
+- crypto(4): CO_LATER, a request to the card that is not waited for
+  1,800 bytes are on their way to the microcontroller for 9 ms.  CIOCCARD waited
+  for the answer, and gave its turn away meanwhile, which beside a busy program
+  cost 67 ms.  With CO_LATER it returns when the request has gone, and gives the
+  answer of the last such.  The request stays with the driver until then, and
+  goes again if there is no good answer; whoever comes next, for anything, takes
+  the answer in first.  It is for an MP3's pieces, which the card knows by their
+  number and so takes once.
+  
+  The driver's test on the Mac sends 40,000 bytes so, with other requests between
+  them and one answer of four spoiled, and they arrive whole.
+
+- mp3play(1): 320 kbit/s beside other programs
+  Any ls or ps made it stutter.  Now a piece goes while the next is read, one after
+  the other until the card is full, and again when there is room for eight.
+  
+  In MAME at 16 MHz, 20 seconds of 320 kbit/s beside a program that never rests:
+  20.6 seconds, 35.8 before; at 7 MHz 31.2, and 43.6 before.  It takes 37 of 100
+  of the processor's time at 16 MHz, and its priority is everybody's.
+  
+  With a card or a kernel from before it does as it did.
+
+- cardmcu 0.13: an MP3 can be held back until the card is full
+  With a bit in a piece's second byte the sound does not begin until the store is
+  full, the last piece is there, or a piece comes without the bit.  The answer to a
+  new MP3 for HDMI says how many KB the store has, by which a program knows that
+  there is such a bit.
+
+- mp3play(1), shows: fill the card first, with a bar
+  mp3play sends what the card can hold, some 2 seconds' work, and then the music
+  begins.  A bar shows it on a terminal; from the background it is a line.  The
+  shows have their loading bar once more for it.
+  
+  Beside a show the pieces go one at a time and not in bursts, which made the
+  picture jerk.  In MAME at 16 MHz a show with music of 128 kbit/s has 1,118
+  pictures in 1,200 ticks, and 944 at 7 MHz.
+
+- telnetd(8) is in /usr/libexec, as in 2.11BSD
+  It was in /testbin, among the programs of the tests, though inetd(8) runs it on
+  every machine.
+
+- reimage.py: -u leaves the tests' files off the machine
+  /testbin and /testdata are 4 MB of a disk of 31, for the tests in the emulator
+  alone.  An update with -u does not send them, and removes them where they are;
+  -t sends them as before.
+
+- cardplay: load in pieces of 31 KB, straight to where they belong
+  The shows read their files 4 KB at a time and copied each piece once more in
+  the IIgs before it went to the card.  Now a piece goes from the file to its
+  place, or to a bank and from there to the card with the loop unrolled.  In
+  MAME at 16 MHz a show of 1.9 MB loads in 12.6 seconds from the disk and in 3.6 from
+  the cache, a second and a half less each.
+
+- a2n20v2-GS: sectors from the SD card straight to the card's memory
+  Command 8 of $0506 reads $0509's number of sectors, up to 256, and puts them
+  where writes to $C0B2 would go, four bytes at a time, without the IIgs.
+  $0012 bit 5 says that it is there.  A sector takes 0.2 ms, against 1.1 ms for
+  one that the IIgs fetches and as long again to send it back to the picture.
+  
+  The stream of reads goes on through it as it does from one ordinary read to
+  the next.  An error in what was read ahead only ends the stream; one in what
+  was asked for ends the command, and $0509 says how many sectors are missing.
+  
+  sd_card_tb.sv has it at a fast and at a slow memory, with an error ahead, a
+  spoiled sector, the end of the SD card and a finish in the middle;
+  picture_tb.sv has it coming in while everything is shown and the blitter
+  copies.  17,612 of 20,736 logic elements, no timing violations.
+
+- FIOCARD: a file's blocks from the SD card to the A2FPGA card's memory
+  ioctl(2) on a file of the root on the SD card, for whole kilobytes: ufs_ioctl
+  maps the blocks and mmc_io.s has the card fetch them by itself, to where the
+  picture's pointer is.  The structure moves on with what was read, so that a
+  program reads the rest with read(2) after an error, or on another disk, where
+  the answer is ENOTTY.
+  
+  4.3BSD-Reno's vn_ioctl (kern/vfs_vnops.c) knows FIONREAD and FIONBIO for a
+  regular file and answers ENOTTY to the rest; this one command goes on to the
+  file system instead.  It is ufs_read's transfer past the buffer cache with
+  another destination, and what the cache holds of the file is written first.
+
+- Shows, drywell, tumble: load straight from the SD card
+  card_load() puts a file's bytes into the card's memory: with FIOCARD where the
+  file is on the card's SD card, and through a bank in pieces of 31 KB anywhere
+  else.  The generators put every long chunk for the card at a multiple of 1,024
+  of the file.  In the emulator at 7 MHz a show of 1.9 MB is there after 1.9 seconds
+  instead of 12.6, and drywell after 2 instead of 15.
+  
+  drywell has a loading bar.
+
+- reimage(8): the shows' directory may be on another disk
+  The server says how much room the root needs and how much /usr/fgx/lib/shows
+  does.  When that is a link to another file system each has to have its own;
+  otherwise the root has to have both.
+
+- Shows: their data is in /usr/fgx/lib/shows
+  12.5 MB of pictures and music, by far the most of what is on the root, in one
+  directory that can be a link to another disk: mkfs(8) has the commands.
+  cairn no longer looks for a second copy in /data.
+
+- vfs: a path through a symbolic link keeps its end
+  lookup() took the slashes after a name off ni_pathlen before it knew whether
+  the name was a link.  nexpand() then copied that many bytes from ni_next,
+  which still points at the slash, and so left out the zero at the end: the
+  path went on into whatever the process's buffer held from before.  On a fresh
+  machine that is zeros.  After a longer path through a link it is the end of
+  that one, and mkdir or open made a file of the wrong name, failed with
+  ENAMETOOLONG, or the kernel panicked.
+  
+  4.3BSD-Reno (kern/vfs_lookup.c) takes them off at nextname, after the test for
+  a link and its `bcopy(ndp->ni_next, cp + linklen, ndp->ni_pathlen)'.  So it is
+  here now.
+
+- mkfs(8): the commands that move the shows stop when the copy fails
+- fsck: the last inode is one like the others
+  pass1 stopped one short of imax, and so did the test of a directory entry,
+  the search for lost+found, makeentry and allocino.  Passes 3 and 4, ginode()
+  and the kernel all count imax as an inode, and mkfs(8) puts it on the free
+  list.  With it in use, fsck called its directory corrupted and its blocks
+  missing, and offered to salvage both.  2.11BSD's fsck has the same bounds
+  (usr/sbin/fsck/pass1.c, dir.c, inode.c).
+
+- write(2): an error after part of the data is reported
+  A write that filled the disk half way returned the bytes that had fitted and
+  no errno, so cp(1) printed the errno of an earlier call: "No such file or
+  directory".  Now the count is preferred only to EINTR and EWOULDBLOCK, as in
+  4.3BSD-Reno's write() (kern/sys_generic.c) and in the setjmp arm of 2.11BSD's
+  rwuio(); any other error is the answer, whatever moved before it.
+
+- exec: arguments and the environment are limited by their bytes
+  An exec took 16 arguments and 16 variables at most, however short, so that rm
+  with 16 names said "Argument list too long".  And a program's start-up copied
+  the environment to 256 bytes of its own: what did not fit was left out without
+  a word.
+  
+  The kernel now lays far pointers into the frame on the new stack, and argv and
+  environ are the addresses of the two vectors there.  Nothing is copied and
+  nothing counts.  2.11BSD does the same (usr/sys/sys/kern_exec.c, "copy back
+  arglist"; usr/lib/libc/pdp/csu/crt0.s).  Strings and pointers together may take
+  NCARGS, which is 5120 as on 2.11BSD, where it counts the strings alone; past
+  that exec fails with E2BIG.  Each program's data is some 450 bytes smaller.
+  
+  main's arguments have their places where a caller pushes them, so crt0 leaves
+  room for them above the frame.
+  
+  execl(3) and execlp(3) pass their own arguments as the vector, as
+  usr/lib/libc/pdp/sys/execl.s does, and execvp(3)'s vector for a script is as
+  long as it has to be.  xargs(1) puts 320 arguments in a batch in place of 15.
+  
+  The start-up files in src/userland/lib were in no program and are gone.
+
+- cardusb(1), cardmcu 0.14: the card's USB port as a host
+  The BL616's USB port can be a host for keyboards, mice and pads, straight or
+  behind a hub.  It is off until a program asks for it; cardusb(1) does, and
+  shows what the port says of what is plugged in, and each device's last report.
+  Nothing uses them yet.  PROTOCOL.md has the requests, $BC to $BE.
+  
+  The host is the SDK's CherryUSB, without FreeRTOS: its one thread has a stack of
+  its own and goes on when the main loop has nothing else to do.  A new program for
+  the card stops the port first, for it writes to memory by itself.
+  
+  The memory comes from the world of things: its store is 68 KB in place of 112.
+  The fullest world of its test takes 52.
+  
+  MAME's card makes up a keyboard and a pad.  The program has not run on a card.
+
+- cardmcu 0.15: the USB port has its clocks
+  board_overlay.c stands in for the SDK's board.c, which turns on the USB
+  block's clock and the 480 MHz that the PLL makes for it.  Ours did neither,
+  so the first access to one of the port's registers never ended: request $BC
+  was answered, and nothing after it, until the card lost its power.
+  
+  usb_io_start() turns both on before the host starts, so they stay off until
+  the port is asked for.  check_firmware.sh refuses a program that has the USB
+  host and not its clock; it refuses 0.14.
+
+- cardmcu 0.16: the USB host needs no heap
+  CherryUSB asks for its queue and semaphores with malloc(), which in the SDK
+  has no memory until board.c registers a heap; board_overlay.c registers none.
+  So the host's thread was never made, and usb_io_work() went on with the stack
+  at address 0: the processor trapped after the first request $BC.  This is what
+  stopped 0.14 and 0.15 on the card; 0.15's clocks are needed after it.
+  
+  All that the host asks for is now static: a semaphore for each queue head, one
+  queue, and the one buffer for a configuration, which is given back before the
+  next device is read.  If there is no thread all the same, $BC says so.
+  check_firmware.sh refuses malloc() without a heap.
+  
+  test/usb_on_elf.py runs the linked program against a made-up EHCI port with a
+  hub, a keyboard, a mouse and a pad: 0.14 and 0.15 trap, 0.16 finds all of them.
+
+- cardmcu 0.17: what was plugged in before the USB port started is found
+  CherryUSB clears the EHCI's status after its reset and turns the interrupts on
+  later, so a device that the port has noticed by then is never heard of again.
+  look() asks the port every 100 ms, and tells the hub thread of a change that
+  nobody has seen to.  It also puts the port's status and OTG registers in
+  USBSAID's text whenever they change.
+  
+  test/usb_on_elf.py has the hub noticed at once, or later: 0.16 loses it.
+
+- cardmcu 0.18: disks on the USB port are recognized
+  CherryUSB's storage driver, for a look: how big a disk is, and its partitions
+  or the file system that its first block names, in USBSAID's text.  Nothing
+  writes to a disk: check_firmware.sh refuses a program with the driver's write
+  in it.  Only the first unit of a card reader is asked.
+  
+  test/usb_on_elf.py has a disk too, and the run ends if it is told to do
+  anything but be read.
+
+- cardusb(1): room for the largest answer
+  The microcontroller gives up to 2,048 bytes of the port's log at once, and an
+  answer that does not fit is EINVAL.  With 1,024 bytes of room cardusb ended
+  with "Invalid argument" as soon as a hub and two devices had been found.
+
+- cardmcu 0.20: every card in a reader, and hubs that go on being heard
+  A card reader is one device with a unit for each slot, and the storage driver
+  asks the first only.  disk() asks all of them, with commands of its own, waits
+  up to 5 seconds for a card that is not ready yet, and otherwise gives the
+  reader's reason.  The driver's own commands, the write among them, are not in
+  the program.
+  
+  CherryUSB asks a hub for its changed ports again only after a good answer.  On
+  the card the first one was spoiled now and then (error -12), and nothing
+  behind that hub was ever found.  look_at_hubs() has the thread look at the
+  ports of each hub once a second when it has nothing else to do, which has the
+  hub asked again as well.
+  
+  test/usb_on_elf.py has a reader with an empty slot and a slow card, and spoils
+  the hub's first answer: 0.19 finds nothing behind the hub.
+
+- cardmcu 0.21: mice on the USB port send events
+  The card's mailbox has always kept eight events for FGX, and the only one sent
+  was "I am here".  Event type 2 is now a mouse: what is held, and how far it
+  went, for all mice together, at most every 15 ms.  A keyboard or a mouse is
+  put into the boot protocol (HID 1.11, 7.2.6), whose reports are the same for
+  every one; CherryUSB's own call for it always means interface 0.
+  
+  Four counts of a USB mouse are one, for they have about 1,000 to the inch, and
+  FGX's speeds are made for the IIgs's 200; what is left over is kept.  The card
+  drops an event it has no room for, so each has all that is held, and after a
+  change of the buttons it is said once more.
+  
+  MAME's card keeps events too, and has a mouse that moves by a script.
+
+- /dev/mouse: the mice on the A2FPGA card's USB port
+  mouse.mod takes the card's events at the heartbeat, beside the ADB mouse's
+  samples, and adds both up as one mouse: a button is down when either has it
+  down.  The movement is the ADB mouse's seven bits, so mousespeed(1) holds for
+  both.  Whether there is a card with a mailbox is found out at the start, and
+  the registers are left alone while a2fcon(4) does not have the card.
+  
+  /etc/rc asks for the port with cardusb -s, which starts it and says nothing.
+
+- conmouse(4): copy and paste with the mouse on the console
+  While no program has /dev/mouse open its events are the console's.  mouse.mod
+  calls conmouse.mod for them at the drain, where no task is inside the console;
+  an open of the device calls it first, to put its pointer away.  There is no
+  process for it, so nothing waits for one to run.
+  
+  On the A2FPGA card the pointer is the card's own, an arrow that the card lays
+  over the text; on the SHR it is the cell it is in, inverted.  A drag, a word
+  with a second click and a row with a third are copied when the button comes
+  up; the middle or right button, or Option and a click, gives the copy to the
+  line that has the keyboard, through the pty's door (kc_ptcinput), which says
+  when there is no room and is asked again at the next tick.
+  
+  What is selected is in the pixels alone: Con_Mark turns a cell's attribute over
+  while it is drawn and puts it back, and draws only the cells that change.
+  Con_HideCursor, which every write goes through, takes the marks away first, so
+  none is ever scrolled.
+  
+  The module is in ufsdir's bank, which is always there and had 19 KB left.
+  Tests: conmouse and conmouse_drag on the card, conmouse_shr.
+
+- /dev/mouse: a USB mouse goes two speeds lower than the one that is set
+  At 5, where the machine starts, the pointer ran ahead of a USB mouse, and 3
+  was right for it.  So from 3 up a card's sample is scaled by the row two
+  below the one that mousespeed(1) has set, and never by less than that of 2;
+  1 and 2, which have no acceleration, are what they are.  The ADB mouse keeps
+  its speed.
+
+- a2fcon: the card's scroll origin is set when the driver loads
+  The card clears SCROLL_ORIGIN only at an Apple Reset, and reboot(2) is a jump to
+  the ROM's start with no reset of the slots.  So after a restart the register had
+  the last session's value while the driver counted from 0 and wrote the register
+  at its first scroll.  The rows drawn before that scroll were left out of place on
+  the screen, and text changed or went away when a cell was drawn again, which
+  marking it with the mouse does.
+  
+  The test a2fconwarm restarts a scrolled console, marks the whole screen and lets
+  it go: 23 rows of 45 changed before, none now.
+
+- ps(1): 2.11BSD's options and listings, and every process
+  ps has upstream's a, c, g, l, t, u, w, x and a process number, its rules for which
+  processes are shown and its order, by terminal and then by number
+  (vendor/2.11BSD/usr/bin/ps.c, main() and pscomp()).  Without options it shows the
+  user's own processes that have a terminal; `ps ax' shows all.  The columns come
+  from procs(2), which has had the owner, the terminal, the priority and the
+  processor time.  Arguments, flags and wait channels are not in it, and ps(1)'s BUGS
+  says so.
+  
+  The stack and heap figures ps has shown until now are `ps v', all of them `ps axv'.
+  
+  The list ended after 23 processes, of 32 there can be.  NPROCREC, the most procs()
+  has, moves from top(1) to <fgx.h> for both.
+
+- fsh(1): a small shell after zsh, the language
+  `fsh -c' and `fsh < file': pipes, redirection, && and ||, for, while, until, if,
+  ( ) and { }, variables, $( ), $(( )), braces, patterns, aliases, and the built-ins.
+  A line becomes steps once, and one loop with one stack of frames walks them, so
+  that nothing calls itself and the stack in bank 0 stays small.  Programs are
+  started with vfork(2).
+  
+  tools/fsh_test.py runs 313 lines through it and through `zsh -f' on the host, or
+  with --fgx through FGX's own fsh in MAME, and compares output and status.
+
+- fsh(1): the editor, history, ^R, completion and job control
+  A line editor with zsh's emacs keys, Up and Down by what is typed, ^R as zsh's,
+  Tab for commands, files and variables, prompt strings, ~/.fshrc, ~/.fsh_history, and
+  jobs: ^Z, &, fg, bg, jobs, kill %n, wait.  ^Z in a loop stops the whole loop; the
+  rest of it is a second shell's, which fg or bg lets go on.
+  
+  The shell takes the terminal as csh does (vendor/2.11BSD/usr/bin/csh/sh.c, main()).
+  tools/fsh_keys.py gives the same keys to zsh and to fsh on two terminals and
+  compares the screens after each.
+
+- linker: a program's empty arrays are not in its file
+  fgx_dyn moves the arrays of 32 bytes or more that a program starts with empty to the
+  end of its data segment, and fgx_ld counts the zeros at the end as bss, a field the
+  format and the loader have always had.  Over 286 programs that is 1.0 MB of 6.6: term
+  is 31 KB instead of 72, sed 38 instead of 69, vi 187 instead of 215.  The shared
+  libraries are as they were; ld.mod reads no bss.
+  
+  The loader clears bss 32 bytes a turn, a third of the time a word a turn took.
+
+- fsh(1): smaller, its page, and the figures beside tcsh
+  The parser keeps places in src[] instead of pointers, and shared code is shared: 91 KB
+  of code from 96.  tools/fsh_measure.py runs fsh, tcsh, zsh and sh in MAME at 7 MHz:
+  
+                                fsh    tcsh     zsh      sh
+    first start               1.6 s   5.2 s   7.0 s   0.2 s
+    start again               0.2 s   0.5 s   0.9 s   0.1 s
+    20 x /bin/true            1.6 s   2.9 s   8.5 s   2.3 s
+    a pipe of three, 5 times  2.0 s   3.0 s   7.6 s   2.7 s
+    100 turns of a loop       1.0 s   9.9 s   3.8 s
+    stack pages reserved         16      81      84      22
+  
+  tools/fsh_test.py also fails if a function of fsh calls itself.  /etc/shells has fsh.
+
+- mv(1), libc: replacing a protected file no longer stops the machine
+  mv onto an existing file its user may not write asks first, and passed the
+  mode, an int, through query()'s pointer parameters. An int is half a pointer
+  here, so the target's name was read from a wild address, by a strlen that
+  runs in the shared library and is never preempted: the whole machine stood
+  still, whatever the shell.
+  
+  mv now hands query() the mode as text, and prints an unknown file type with
+  fprintf itself. Its errors carry the reason again, as 2.11BSD's Perror2 does:
+  "mv: /tmp/mine: rename: Permission denied".
+  
+  The string functions that look for a NUL stop after one bank, which no string
+  is longer than, so that a wild pointer costs a wrong answer and not the
+  machine.
+
+- kernel, libc: setpgrp(0, 0) leaves the process in no group
+  As 2.11BSD's setpgrp() does (sys/kern_prot.c, "p->p_pgrp = uap->pgrp"). The
+  kernel took a group of 0 to mean the process's own number, which is POSIX's
+  setpgid(); that reading moves to libc's setpgid().
+  
+  A process takes the first terminal it opens as its controlling terminal only
+  when it is in no group, so a shell in a workspace window had none: ps showed
+  "?" for it and /dev/tty could not be opened there. The workspace test opens
+  /dev/tty in a window.
+
+- fsh(1): $status, zsh's other name for $?
+- accounts: root has sh, fgx has fsh, and fgxt is new, with tcsh
+  One account for each shell to try: fgx (fsh), fgxt (tcsh) and fgxz (zsh), all
+  in wheel and staff. Root's shell is sh, which the first console starts
+  without a login. The files read ahead at boot are fsh's instead of tcsh's.
+  
+  The dirperm test logs in as fgx: it answers the questions rm and mv ask about
+  a file their user may not write, and reads the console past its first screen.
+
+- kernel: 2.11BSD's scheduler, for a round robin
+  A program that computes no longer holds up one that waits for a key. As in
+  sys/kern_synch.c and sys/kern_clock.c: the heartbeat charges each tick to the
+  running process (p_cpu); the priority is PUSER + p_cpu/16 + p_nice; what was
+  used is forgotten by a share each second; and a process that a wakeup made
+  runnable goes before all that compute.
+  
+  An interrupt or a sleep that is over has the running program give way at once,
+  upstream's runrun. When the running program itself woke somebody, by writing to
+  a pipe, a terminal or a socket, it keeps the rest of its quantum, where
+  upstream has it give way too: a switch may move two stacks through bank 0 here,
+  and `dd | cat | wc` took 26.2 s so, for 15.9 before and 18.1 now.
+  
+  40 bytes sent to a program and back, beside one that computes: 60 ticks, 158
+  before; alone 51, 37 before.
+  
+  Nice values are kept as they are set, -20 to 20, where five made one level. ps
+  and top show them and the priority. _Vm_Loadav moves to the far bank with the
+  once-a-second work, and the write-only TCB_StackHandle goes, so the core bank
+  has 79 bytes free for 10.
+
+- workspace: the window server has its priority whoever starts it
+  It asked for nice -10, which the kernel refuses to anyone but root. It is
+  set-user-ID now, takes the priority and gives root up before it does anything
+  else. What it draws is all the windows', so to the scheduler it is a program
+  that computes, and beside a window that lists files it came last.
+  
+  A key and its echo beside seven other windows, one of them busy, started by an
+  ordinary user: 117 ms beside one that computes, 164 before; 171 ms beside one
+  that lists, 253 before. A window opens there in 215 and 225 ms, for 451 and
+  770. (MAME, 7 MHz.)
+
+- sshd(8): a program that ends at once does not hang its session
+  `ssh -t host tty` could stay for ever. The server closes its own descriptor of
+  the terminal after the fork; when the child had ended by then, that was the
+  last close, and the last close of a terminal waits until its output is read,
+  which was for the server to do. The child now starts when the server has closed
+  the terminal.
+
+- workspace: a terminal opens although a line is another user's
+  A login gives its terminal line to its user, mode 620, and gives it back at the
+  end. A machine that goes down in between comes up with the line still given
+  away. For an ordinary user a window that got such a line closed at once, and
+  every further one after it, since each took the first line that was free.
+  
+  /etc/rc gives the lines back, as 4.3BSD's does: chmod 666 /dev/tty[pqrs]*. And
+  term passes over a line it may not open, as 2.11BSD's script(1) does.
+  
+  The workspace test runs as an ordinary user, with one line given away.
+
+- ps(1), top(1): a nice value below 0 is shown as one
+  fcc takes `signed char' for signed with --explicit-signed-char only.
+
+- kernel: select(2) asks only the descriptors that may have news
+  It asked every descriptor, once before it slept and again when it woke, as
+  2.11BSD's selscan does, and a socket's answer comes through the whole network
+  entry. For the window server with eight windows that was 25 ms a call, a third
+  of the work of a typed key, and more with every window.
+  
+  What an object notes of the select that asked it, upstream's sb_sel, t_rsel and
+  pt_selr, names the descriptor now and not only the process, and the kernel keeps
+  a mark for each descriptor with such a note out: nothing to read, and it will
+  say so when that changes. select passes over these. The mark goes with the
+  wakeup, with another process's taking the note's place, and with the close. A
+  driver that keeps no note is asked each time, as before.
+  
+  So every change that makes something readable has to wake its note. Two did not:
+  TIOCSETN into CBREAK, by which an unfinished line can be read, and unp_drop of a
+  datagram socket.
+  
+  select looks at NOFILE descriptors, 30, where it stopped at 24.
+  
+  A key and its echo beside seven idle windows: 83 ms, 108 to 128 before, and as
+  with no other window; beside one that computes 84, 117 before. Nine sockets
+  asked 100 times: 13 ticks, 52 before. (MAME, 7 MHz.)
+
+- kernel: the C of the network, tty and far banks in cache order
+  An accelerator's cache is direct-mapped: 32 KB in one-byte lines on the
+  TransWarp GS, the slot given by the low 15 bits of the address.  Functions at
+  the same offset throw each other out, in whatever banks they lie.
+  
+  tools/order_code.py writes a bank's C into one file, its functions in the
+  order src/kernel/link/code_order.list names.  The order is the one with the
+  fewest misses, found by moving functions about over traces of typing with
+  eight windows open, of ls and of programs starting.
+  
+  Misses in a direct-mapped cache, from traces of the finished build in MAME:
+  
+                        32 KB        64 KB
+    typing             -16 %        -19 %
+    ls                  -1 %         -1 %
+    starting programs   -2 %         -2 %
+  
+  At 1.2 us a miss that is about 11 % of the time of a typed key.  With an empty
+  list the network banks are byte for byte what they were.
+  
+  fcc says `MX %00' once, at the top of a file, so a function moved to the front
+  of a bank would be assembled with the register width of the assembly before
+  it.  order_code.py says it before every function.
+
+- nohup(1), nice(1): 2.11BSD's
+  vendor/2.11BSD/usr/bin/nice.c and usr/usr.bin/nohup.sh.  nohup hands its
+  arguments on as they are, where upstream's $* takes them apart at their
+  blanks: nohup sh -c "a; b" &.
+
+- console: the keys that change it work while a program has the screen
+  Option-1 to Option-4 were dropped as long as a program had taken the screen
+  with screen_ctl(2): in the workspace, in every game, in fractal(1).  They work
+  now whatever is running, after FreeBSD's vt(4) (sys/dev/vt/vt_core.c), where a
+  program that has the screen is told, and is left anyhow when it does not
+  answer.
+  
+  A program that knows nothing of it sleeps at the end of its next system call
+  until its console is shown again (tty/screen.s, _Scr_Hold).  On the A2FPGA card
+  it finds another mode then and draws anew, which the games do already for the
+  Desk Manager (card_lost()); tumble learns it.  SIGSTOP is not used, since the
+  shell would see its job stopped and take the terminal.
+  
+  windowserver asks to be told, screen_ctl(4): SIGUSR1, and screen_ctl(5) when it
+  has stopped drawing.  So the programs in the windows go on, and a network
+  connection with them; what they draw is on the screen when the workspace is.
+  Without an answer in 2 seconds it sleeps like the others.  cardflash cannot be
+  left, screen_ctl(6).
+  
+  The card's pictures lie apart from its text and stay.  a2fcon sets the console's
+  mode and colors again (_A2_Take), which also ends the wrong colors after a card
+  program was killed with signal 9.  Without a card the console draws over the
+  picture, so the 32 KB of the SHR are kept in the console's bank, in the place of
+  the alternate screen, and come back.
+  
+  screen_ctl() returns the system call's answer.  The scanline handler no longer
+  counts its calls, for room in the core bank.
+
+- kernel: a program that was just woken does not wait for its place in bank 0
+  Two programs whose stacks lie at the same addresses take turns there, and one
+  that is READY kept them for three ticks at least, 50 ms, whoever wanted them.
+  So a key on its way through the window system waited for that at every program
+  that happened to lie where one computes.  The dwell is for two that compute
+  and would swap at every switch.  A program with a sleep's priority (PWAKE) goes
+  in at once; handing over copies the live bytes alone, one to four ms.
+  
+  A key and its echo beside a window that computes: 78 to 84 ms in six runs of
+  six, where it was 84 or 143 to 148 by where the stacks had come to lie.
+  dd | cat | wc: 16.0 s, 17.8 before.  (MAME, 7 MHz.)  Beside a window that lists
+  files there is no difference to be seen, 123 to 188 ms in either case.
+
+- update(8): no search through every file and buffer when nothing has changed
+  update wakes once a second and has one block written.  To find it the kernel
+  looked at every inode in memory, once for each UFS file system, and at every
+  buffer, also when there was nothing to write: 19 ms a file system each second
+  (MAME, 7 MHz).  One such step takes 3 ms now, 2.4 ms on an accelerated IIgs.
+  
+  2.11BSD's sync() passes over a file system whose fs_fmod is clear (sys/
+  ufs_subr.c).  MNT_TOUCHED is that for the inodes: giving up an inode's lock sets
+  it, and a step that finds nothing to write clears it.  bflush() counts the
+  delayed buffers and returns when there is none.  sync(2) itself, a shutdown's
+  and the one before a disk is taken away look at everything as before.
+
+- tcp: a reader's window opens again before it is all but closed
+  2.11BSD sends a window update when 35 % of the buffer has become free,
+  `100 * adv / so->so_rcv.sb_hiwat >= 35' (netinet/tcp_output.c).  100 * adv is out
+  of a 16-bit int's range from 328 bytes on, so the test said yes or no by chance
+  and the sender waited for the two-segment rule.  4.3BSD-Reno's test (7.21) fits:
+  `2 * adv >= so->so_rcv.sb_hiwat', half the buffer.
+
+- kernel: a key or a frame interrupts a program that computes
+  An interrupt that woke somebody made the running program give way only when it
+  came while the program ran its own code.  In the middle of a system call, or
+  when the work was left for the next safe point -- a terminal's echo, a received
+  Ethernet frame -- whoever had been woken waited for the end of the quantum.
+  Now a character for a terminal and a W5100's interrupt ask for the switch
+  themselves, and so does whom _Tty_DrainOutPend wakes.
+  
+  swtch clears the request before it picks, 2.11BSD's `runrun = 0' (sys/
+  kern_synch.c): one that was answered by the pick made the program chosen give
+  way again at its first system call, for nobody.
+  
+  The 3200-color mode's interrupt handler moves to the far bank, to make room in
+  the core bank.  Its picture is the same, pixel for pixel.
+
+- pipe: bytes that move wake select(2) only when one has looked at a pipe
+  Every read and write of a pipe woke every program asleep in select, which then
+  looked at all its descriptors and slept again: the window system's programs, at
+  each block of a pipeline somewhere else.  2.11BSD's sbwakeup() asks first, `if
+  (sb->sb_sel) { selwakeup(...); sb->sb_sel = 0; }' (sys/uipc_socket2.c).  One mark
+  serves all pipes here, since a pipe records no selector.
+
+- exec: a program whose code is in memory starts sooner
+  The load image that is kept with a cached text held the file's whole relocation
+  table, and each start went through it to skip the entries that patch the code,
+  which is most of them.  It holds only the others now.
+  
+  The stack of a new program is painted, and looked through at its end, to learn
+  how much of it was used.  That is every word of the guard page still, where one
+  touched word matters, and above it one word in 32 bytes.  ps(1)'s STK can be up
+  to 30 bytes short.
+  
+  MAME at 7 MHz: sh -c : 138 ms, 165 before; true | cat 240, 262 before; tcsh -f
+  -c : 540, 630 before; zsh -f -c : 1050, 1200 before.
+
+- kernel: the window server keeps its place in bank 0
+  When there is no room for a new program's stack, it is laid over that of a
+  program that sleeps, and the two copy their stacks at every turn.  The search
+  took the first sleeper from the top, and that is the window server, the first
+  large program there is.  So each key could cost 7 to 10 ms of copying, by where
+  the program typed into had come to lie.
+  
+  The first choice is now a sleeper that has not run for two seconds, which
+  2.11BSD's sched() does for swapping: it kicks out the dead wood first, "processes
+  asleep longer than maxslp+10" (sys/vm_sched.c).  swtch notes when a program was
+  last chosen (TCB_RanTick, a word that was free).
+  
+  A key to a program in a window, with seven more windows open: 21 ms, 34 before
+  (MAME, 7 MHz).
+
+- fcc: a name that is an object and a function is refused
+  `int turn; static void turn(int sig) { }' compiled, and what a later `turn' meant
+  hung on how it was used.  windowserver took a signal's handler for a variable
+  that way and died of the signal.  K&R 2nd ed., A.11.1: "Identifiers fall into
+  several name spaces that do not interfere with one another ...  These classes
+  are: objects, functions, typedef names, and enum constants; labels; tags ...".
+  A function known only from the signatures of other files does not count.
+  
+  top(1) had one, its table `procs' beside the call procs(2).
+
+- kernel: work done while no program runs is charged to none
+  ps(1) and top(1) showed update(8) with 5 % of the processor of a quiet machine.
+  It used 0.4 %.  The rest was the network's: 25 frames a second came in from a
+  home network, nearly all of them for others, and looking at one and dropping it
+  takes 2 ms.  The clock charged that to the program that had run last, which on a
+  quiet machine is update, and the scheduler counted it as use as well.
+  
+  A tick is charged to a program only while there is one, 2.11BSD's `if (!noproc)
+  u.u_ru.ru_stime++' (sys/kern_clock.c).  vmstat(8) shows such ticks as system
+  time.
+
+- a2fpga: a page that can lie anywhere in the card's memory
+  3.4 MB of the card's 8 are used by nothing, in any mode, and neither the
+  blitter nor the stream could reach them.  Now there is one more page, never
+  shown: $0131 says where it begins for what is read, $0132 for what is written,
+  in steps of 32 KB.  The blitter takes it for page 0 or 1 where bit 15 of a
+  packet's y is set, which was refused before; $C0B2 and the SD card's sectors go
+  there with STREAM_TARGET 8.  It has 819 rows of 1280 bytes, or 1,024 of 640.
+  $0012 bit 6 says that it is there.
+  
+  The bench for the blitter does 800 random rectangles at each size, among pages
+  0 and 1 and two places of the movable one.  The picture's bench streams to it, by
+  the bus and by the SD card, and copies out of it and into it while everything is
+  shown.  The register file's bench knows the third feature byte again.
+  
+  Logic 84 %, BSRAM 42 of 46, no timing violations.  The card for MAME has it too.
+
+- workspace: the card keeps what a covered window shows
+  What a program drew where its window was covered was lost, and it was asked for
+  it again when the window came out: a terminal drew its text anew, letter by
+  letter, or not at all while it was busy.
+  
+  Each window has a picture of its own now, in the card's memory that nothing else
+  uses (the movable page, $0012 bit 6): what a program draws goes there, and from
+  there to the screen as far as it can be seen.  A window that comes to the front, or
+  back from the dock, is copied.  There is room for nine or ten terminals of 80 by
+  24.  A window for which there is none, and all with a card that has no movable
+  page, are drawn as before.
+  
+  A covered terminal is whole 2 frames after the click, 14 before.  A key and its
+  echo take as long as they did; beside a window that lists files 45 and 103 ms for
+  88 and 130.  (MAME, 7 MHz.)
+
+- cairn: the cave
+  What the riddler guards can be gone into: the second area of GemRB's demo
+  (ar0110, CC BY-SA 4.0), 2624x1968 dots, with a camp, four who get up from their
+  benches, and what was there before the mountain.  A click on its mouth leads in,
+  one on the foot of the passage out again; the people of the area that is left stay
+  as they are.
+  
+  Both areas are on the card at the same time, 1,471 blocks of 64x48.  They lie on
+  page 1 and in the memory that nothing else uses, which the movable page reaches,
+  and page 0 has a copy of what is seen.  A step of scrolling is one copy a block and
+  no longer three.  The cave's blocks are read while the ring of stones is played, in
+  slices as long as what a frame has left; who comes to the cave sooner sees how far
+  that is.  Going in and out needs no loading then.
+  
+  At 16 MHz the game begins 10 s after the pictures' loading does and the cave is
+  there 53 s later, with 47 pictures a second meanwhile.  At 7 MHz the cave has 53 a
+  second.  (MAME.)
+  
+  cairn needs a card with the movable page ($0012 bit 6) now.  -c begins in the cave.
+  Places are unsigned: 2,624 dots in sixteenths are more than an int.
+
+- a2fpga: which sprites meet, and which one is at a place
+  A sprite can be of one of three groups now (bits 6:5 of its byte 6).  While the
+  painter reads what is under a dot it reads whose dot that is too, and when one of
+  another group covers it the pair is written down (sprite_hits.sv).  The list is
+  ready as the vertical blank begins: how many at $0138, the pairs at $3800.  A
+  sprite of no group, as in every table so far, is not there for it.
+  
+  The probe is one place of the screen ($0134-$0137), and $0139 says which sprite was
+  the front one there.  $0012 bit 7 says that the card can.
+  
+  The picture's bench has 12 scenes of 40 sprites against pairs worked out a dot at a
+  time.  Nothing is found that is not there; spread out, nothing is missed; in a heap
+  a pair that shares 6 dots or fewer can be.
+  
+  One block RAM more, 43 of 46; logic 87 %, no timing violations.  The card for MAME
+  has it too.
+
+- cardtiles: -c, balls that knock each other away
+  The card says which sprites have met, and card_hits() reads it, for any program.
+  Balls of three colors go on with each other's speed then; the fourth passes
+  through all.  Test: cardhits.
+
+- tail: a file of more than 32 KB has an end too
+  tail printed nothing of it.  2.11BSD's tail.c (usr/ucb) reads into 16 KB on the
+  PDP-11 and into 32 KB elsewhere, and read(2) returns an int: 32,768 is negative in
+  FGX's, as it would be in the PDP-11's, and was taken for the file's end.  FGX
+  takes the PDP-11's buffer.
+  
+  The text tools' test has a file of 45 KB, and what follows for find and patch.
+
+- find: -ls prints an inode number of 16 bits
+  The number is a short, as on the PDP-11, and was printed as a long, so that
+  everything after it on the line was wrong.
+
+- patch: the line numbers in its messages are right
+  say(), fatal() and ask() took three longs for whatever they were given and handed
+  them to printf: an int before a long came out as "Hunk #1 succeeded at 393216".
+  They take their arguments by varargs(3).
+
+- drywell: the dust goes on after nine minutes
+  The time since boot was cut to an int, which is negative from 9 to 18 minutes
+  after it and so on in turn.  The card was told of a dot 233 to 255 of a cell that
+  has 24, and the dust of 640x360 lay in the wrong places and jumped.  Now the time
+  goes round every 5,376 ticks, when the dust is where it was.
+
+- cardmcu 0.22: a new program for the FPGA leaves the USB port on
+  Every update stopped the USB port for good, and with it the mouse, until the card
+  had lost its power.  Only a new program for the microcontroller itself is a reason
+  to: the port writes to memory by itself.  That is where it is stopped now, and the
+  new program starts it again when it is asked.
+  
+  usb_on_elf.py can be away for half a minute, as while the FPGA is written.  At 0.2,
+  0.7, 1.3 and 2.2 seconds after the port's start everything is found all the same;
+  at 3.5 a card reader that was asked if it is ready says no.
+
+- workspace: the screen is black until the desktop is painted
+  The window server set the card's mode first and then read its letters and painted,
+  and for that second the screen had whatever was in the card's memory: another
+  program's last picture, in the wrong colors.  Before it, while the socket was made,
+  the card showed the IIgs's own screen.  The display is now the first thing it sees
+  to, and has no colors until all is painted.  The same goes for coming back from
+  another console.
+
+- card: a program that ends gives the colors back after the screen
+  card_close() put the console's colors back while the program's picture was still
+  there: it was seen in them for a frame or two.  The console has the screen a little
+  after screen_ctl(0) returns, so the colors wait for that, or half a second.
+
+- cardtiles, tumble: nothing is seen before the first picture
+  Both chose their mode while the card still held another program's picture.
+
+- SO_DIRECT: a connected UDP socket's datagrams straight to and from its card
+  A datagram's way through the network stack is a dozen functions in five banks.
+  On a IIgs with an accelerator most of its price is that code's cache misses, and
+  then the misses of the program whose code it put out.  OpenTyrian's network game
+  sends one datagram and takes one or two 35 times a second: by a model of the
+  TransWarp GS's cache, fitted to a real one, the stack took 16 ms of each 28.
+  
+  setsockopt(SO_DIRECT) on one connected UDP socket gives its send(2) and recv(2) a
+  routine of their own beside the W5100's driver.  It fills in a header made when
+  the option was set, and takes a frame that is the peer's out of the ring; what is
+  not, or is out of the ordinary, goes the stack's way as before.  In MAME at 16
+  MHz a send of 28 bytes is 0.3 ms for 2.2, an empty non-blocking receive 0.12 for
+  0.55; for the game above, by the same model, 1.7 ms of each 28.
+  
+  While a card has such a socket its receive interrupt is off, the kernel's handler
+  passes it by, and the drain leaves it alone as long as recv(2) looks in it and
+  finds only its own.
+  
+  w5input no longer asks for another drain for each IP frame: it runs in one, and
+  netintr looks at netisr when the cards' frames are in.
+  
+  It has run in MAME only, not on a card.
+
+- udpdirect: the test for SO_DIRECT
+  /testbin/udpdirect and its echo server on the host, tools/mame_test/udpecho.py.
+  It wants an Uthernet II, so it is not in the gate.
+
+- SO_DIRECT: select(2) asks the socket each time
+  select passes over a descriptor that has said it has nothing, until the object
+  wakes the note it was given.  Nobody wakes it for a datagram that waits in the
+  card with its interrupt off, so a program that polls with select heard of one at
+  the heartbeat's drain.  The mark is taken away again after the question.
+  
+  20 echoes that come late, looked for with a select that does not wait: 160 ticks
+  before, 83 now, and 66 by way of the stack.
+
+- kernel: 11 bytes of a message, for SO_DIRECT's cells
+  With main the core bank had 12 bytes free, and SO_DIRECT takes 15.
+
+- reimage(8): -u keeps the shows a machine has
+  The files of the shows are about to leave the system's image, and what an image no
+  longer has is removed.  A machine whose manifest names them has them on its root, or by
+  a link on another disk.  They stay, and what is new in the fgxshows.fs beside the image
+  is sent.  --self-test asks for each case.
+
+- The shows' files are on a disk of their own, and the tests' not on the published one
+  The root image is 32 MB, and of its 28 MB of files the pictures and music of the shows
+  were 13 and what only the tests use 4.  3 MB were free.
+  
+  disk/fgxshows.fs holds the shows' files.  /etc/rc looks for it on sd1 to sd3 and mmc0b
+  to d, knows it by /.fgxshows, and mounts it on /usr/fgx/lib/shows, read-only; where that
+  is a symbolic link nothing is looked for.  Without a second disk this takes 1.4 seconds
+  in MAME at 7 MHz.  A show that finds no file says where to read about it, shows(5).
+  
+  disk/fgxrelease.fs is the system without /testbin, /testdata and /root/big300.  CI
+  publishes both, as fgx-X.Y.Z.fs and fgx-shows-X.Y.Z.fs, and for a commit on main as
+  fgx-main-COMMIT.fs and fgx-shows-main-COMMIT.fs.  Free on the published system now:
+  20.7 MB.
+  
+  A leftover file of a show is removed from the staging tree, as leftovers elsewhere are.
+
+- cardmcu 0.23: game controllers on the USB port
+  The first two DualSense or DualSense Edge controllers on the port are the
+  players'.  What they do goes to FGX as events of two types, one with the
+  buttons and the sticks, one with the triggers, the touch pad and the
+  battery.  Each has all there is to say of its kind, goes when something
+  changes, at most every 15 ms, once more 0.1 s later, and once a second while
+  the controller is there: the card drops an event it has no room for, and FGX
+  may have started since.  A button that goes down and up between two events is
+  in the next one.
+  
+  A new request, $BF, says what a controller is to do: its two motors, its
+  light bar, the player's lights, the mute button's light, and how hard L2 and
+  R2 are to pull, where they give way, or that they buzz.  A rumble always ends
+  by itself, after 4.25 seconds at most.  PROTOCOL.md, "Game controllers", has
+  the bytes.
+  
+  Reports go to the controller by its interrupt endpoint, one at a time, and
+  three times if the port refuses one.  Its firmware's version, two bytes of its
+  feature report $20, says which of the two ways it has of being told to rumble.
+  What the reports mean is known from Linux's hid-playstation.c and, for the
+  triggers, from the comments of TriggerEffectGenerator.cs; the code is new.
+  
+  core/pad.c has no part of the chip in it.  test_pad runs 3,503 checks on it
+  under the address and undefined-behavior sanitizers, and usb_on_elf.py now has
+  a DualSense like the real one, at high speed and with its reports on the
+  fourth interface: the linked program finds it, asks its version once, and
+  stops a rumble of half a second after 500 ms.  MAME's card has one that does
+  things by a script and says what it is told.
+  
+  224,608 bytes of 262,144.  The program has not run on a card.
+
+- /dev/joy0 and joy1, joytest(1): the game controllers on the A2FPGA card
+  joy(4) is NetBSD's device, from vendor/netbsd-4/sys/dev/ic/joy.c (joyopen,
+  joyclose, joyread, joyioctl) and sys/sys/joystick.h: one open at a time, a
+  read(2) that never waits and gives struct joystick, and its six ioctls.  Two
+  ioctls are FGX's.  JOY_GETPAD has all of a controller, and with it the buttons
+  that went down since the last call, so that a program which looks once for each
+  picture misses none.  JOY_FEEL is the motors, the lights and the triggers.  The
+  last close puts a controller back as it was, so none is left with a stiff
+  trigger by a program that died.  An unknown ioctl is ENOTTY, 2.11BSD's, where
+  NetBSD has ENXIO.
+  
+  mouse.mod takes the card's events out of its mailbox, and keeps the
+  controllers' for cardmcu.mod, which has the devices.  One of which nothing is
+  heard for 4 seconds counts as gone and holds no button.
+  
+  joytest(1) shows a controller as it is used and tries what it can do; -l
+  prints a line for each change.  cardusb(1) says "controller" for one.
+  
+  The table of character devices has 44 places, for all 40 were taken.
+  cardmcu.mod is in ufsdir.mod's bank now and conmouse.mod in the shared one:
+  the shared bank had 2 KB left, and they have 6.5 and 7.2 now.
+  
+  The driver's test on the host, against the microcontroller's own code, takes a
+  controller's report through to struct joypad and a struct joyfeel to the
+  report that the controller gets, over a wire that spoils one answer in four.
+
+- tumble(1) takes a game controller, and its blows are felt
+  The cross of buttons or the left stick moves what the arrows move, which stops
+  when it is let go; cross kicks, L1 and R1 change the scene, triangle begins it
+  again and options ends it.  A blow of 100 or more of the microcontroller's
+  units is a rumble, the harder the longer and the stronger, no more than one in
+  8 ticks: 7 to 40 of them in 14 seconds, by the scene.
+  
+  src/userland/card/pad.c is for the other shows and for games: a look for each
+  picture, with the left stick as the cross too, rumble, and the light bar.
+
+- mknod(2) and mknod(8)
+  The filesystem could make a device since its write path came, and nothing
+  could ask it to: every device in /dev was made with the disk image.  The call
+  is 4.3BSD-Reno's mknod (kern/vfs_syscalls.c) at 2.11BSD's number, 14, and
+  refuses in upstream's order: not the super-user is EPERM, a name that is taken
+  EEXIST, and a type that is not S_IFCHR or S_IFBLK EINVAL.  badsect(8)'s S_IFMT
+  is not taken.
+  
+  It goes into the kernel by mkdir(2)'s way, whose mode now has its type in it:
+  _Sys_Mkdir says S_IFDIR and falls into _Sys_Mknod, and vfs_mkdir makes what the
+  type says.  With S_IFDIR mknod(2) therefore makes a whole directory, where
+  2.11BSD leaves out . and .. .  mkdir's handler and unlink's share their end, so
+  the core bank is one byte larger.
+  
+  mknod(8) is 2.11BSD's, and exits 1 when it fails.
+
+- reimage(8): -u makes the devices that a newer image has
+  A new device in /dev meant writing the whole disk, with every setting on it.
+  The server now sends a line for one, and -u makes it with mknod(2), in place of
+  an old one if there was.  The client says that it can, by a header.  A system
+  without mknod(2) is sent everything else, with a line for the person that says
+  which devices wait: the next -u, on the new system, brings them.
+  
+  Tried from the published image of the commit before to this one: 206 files and a
+  restart, then the two devices; a third time there is nothing to do, and an
+  edited /etc/motd is as it was.
+
+- cardmcu 0.24: the world of things has room for tumble(1) again
+  Since 0.14 three of tumble's four worlds ran out of memory on the card, in
+  their first or second frame, and tumble ended with "Invalid argument".  0.14
+  had cut the store from 112 to 68 KB for the USB port, and the worlds take 109,
+  67, 77 and 113: the figure it went by came from a 64-bit machine with twice the
+  store, where the same worlds take no more than 1.36 times as much.
+  
+  They take less now.  Pieces to 512 bytes are of every 16, where they were of a
+  power of 2 or half as much again, and Chipmunk takes its lists a KB at a time
+  in place of 4.  That makes 85, 40, 46 and 86 KB, and it stays there for 28
+  minutes of play with keys at random.  The store is 96 KB, and the MP3 has 28
+  less: 3.4 seconds of the densest in place of 4.1.
+  
+  test_phys has tumble's four worlds, and a 64-bit machine, MAME's card too, a
+  store of 4/3 the BL616's: with the old size in that proportion it fails.
+  test/phys_on_elf.py runs the same worlds in the program as it was linked: 0.23
+  refuses the first, third and fourth, and 0.24 none.
+
+- cardmcu 0.25: a mouse is found after a DualSense
+  A mouse, a disk or a card reader that the port came to after a DualSense was
+  refused: "Interface num 51 overflow", "enumerate fail".  CherryUSB's
+  parse_config_descriptor() goes on for up to 9 bytes behind the end of what a
+  device says of itself, for it adds up the length of the next piece and not of
+  the one it has read, and all devices say it into one buffer.  A DualSense
+  leaves the description of its loudspeaker there, and 34 bytes in, behind a
+  mouse's 34 or a disk's 32, that is an interface 51.
+  
+  The buffer is cleared before every question to a device, in the lock that the
+  library takes for each, which is ours.  A new program for the microcontroller
+  met it at once, for the memory is as the old one left it; plugging a mouse in
+  beside the controller would have too.
+  
+  usb_on_elf.py's DualSense says what the real one does of its loudspeaker, and
+  the card reader behind it fails with 0.24.
+
+- cardflash(8): the USB port goes on after an update of the microcontroller
+  A new program for the card's microcontroller starts with its USB port off, as
+  every start does, and only /etc/rc asked for it: the mouse was gone until the
+  machine or cardusb(1) was started again.
+
+- sh: continue goes on with the loop
+  continue ended the loop, as break does.  sh/xec.c keeps what is to happen to
+  the loops in execbrk: break stores loopcnt, continue -loopcnt, and the loops
+  ask `execbrk<0` (TFOR, and TWH and TUN).  execbrk is a BOOL, which mode.h makes
+  a char, signed on the PDP-11.  K&R 2.2: "Whether plain chars are signed or
+  unsigned is machine-dependent, but printable characters are always positive."
+  fcc's are unsigned, so that was never true.  defs.h: it is an INT; no other
+  BOOL is compared so.
+  
+  /etc/rc looks for the disk of shows(5) with such a loop, and gave up at the first
+  disk that could not be mounted.
+
+- select(2): a blocked or an ignored signal does not end it
+  A signal that was pending made select return EINTR, whether the program could be
+  told of it or not.  One that was blocked made every select return at once, for
+  ever.  2.11BSD's select1() sleeps with PCATCH (usr/sys/sys/sys_generic.c), and
+  tsleep() asks CURSIG, which is `(p)->p_sig & ~(p)->p_sigmask'
+  (usr/sys/h/signalvar.h).  _Sig_PendingActionable is that here, and read(2) and
+  wait(2) ask it already.
+
+- libc: a signal that sigprocmask lets in does not stay blocked after it
+  A signal that came while it was blocked is delivered at the exit of the sigprocmask(2)
+  that lets it in.  The handler's way out put back the mask that libc had written down,
+  and sigprocmask writes the new one down after the call: so the kernel got the old one
+  again, and the signal was blocked for good.
+  
+  The mask that is put back is now the kernel's own from before the handler, as
+  2.11BSD's postsig() has it: `returnmask = p->p_sigmask' (usr/sys/sys/kern_sig.c).
+  The call that asks for it blocks the handler's sa_mask as well, so a handler with one
+  takes no more system calls than before, and any other one more.
+  
+  syslogd(8) blocks its alarm around every line it logs.  When the alarm came just
+  then it was pending for good, there were no more -- MARK -- lines, and with select(2)
+  returning at once syslogd took half of the processor.
+  
+  /testbin/sigmask has the cases: let in by SIG_SETMASK, SIG_UNBLOCK and sigsetmask, two at
+  once with an sa_mask, and select with a blocked, an ignored and a caught signal.
+
+- ninja: a tyrian target, and where its functions go
+  OpenTyrian for FGX.  Its sources are not in this repository: they are looked
+  for at vendor/opentyrian, and where that is missing gen.py leaves the target
+  out and everything else builds as before.
+  
+  As it stands the target draws in software.  The game for the A2FPGA card is the
+  same target with the flags that the port's fgx/harness/build_card.sh adds.
+  
+  link.order keeps the functions that run every tick from sharing addresses
+  modulo 32 KB, for a TransWarp GS's cache.  It is a generated file: the port's
+  fgx/harness/cache/relayout.sh searches for it from traces of the five demos, and
+  any change to the game's code wants it searched again.
+
+- tyrian: its busiest globals in the direct page, and a new link order
+  dp.list has the 94 bytes of globals that cost most in a profile of the
+  five demos. link.order is searched again for the code as it is now: a
+  tick misses the TransWarp's cache 8,700 to 14,400 times, by demo, in the
+  model of it, where it was 12,400 to 19,200.
+  
+  The address tables are regenerated for the compiler as it is now.
+
+- tyrian: the network game, and the layout for main as it is now
+  -DWITH_NETWORK and two more files: the game's packets, by SO_DIRECT, and the
+  scripted flight its tests use.  The link order is searched again with them,
+  main's libraries and the effects of the card's new gateware in it.
+
+- tyrian: the layout again, with the loading from the SD card in it
+- tyrian: the target builds the version for the card
+  It drew in software, too slowly to play, and the card's flags came from a
+  script in the port's repository. The program is the same as that script's,
+  byte for byte. tu.list names the branch that is public, fgx-port.
+
+- cardmcu 0.26, cardflash(8): the card's microcontroller can have a program of 512 KB
+  It was 256.  In the BL616's flash nothing lies between the end of that and STAGE,
+  at $100000.  A program refuses a file over its own limit, so one that is larger
+  than 256 KB goes in only where 0.26 or later runs.
+
+- cardmcu 0.27: TLS on the card
+  One TLS session, the client's end, in the requests $B4 to $B7: 1.2 and 1.3, by
+  Mbed TLS 3.6.5.  Whoever asks has the connection and carries the bytes; the card
+  has the keys, the handshake and the certificates, and asks for a root by its name
+  when it needs one.  A connection that breaks off is a failure and not an end.
+  
+  A handshake is 55 to 306 million instructions, some 0.2 to 1.2 seconds by count, and a
+  request has 0.3.  So the session has a stack of its own, and Mbed TLS looks at the
+  clock in its loops and goes back to the main loop every millisecond: the longest
+  that it stayed away was 4.1 ms, counted in QEMU with seven servers.  Neither has
+  been timed on the BL616.
+  
+  The memory, 96 KB, is that of the world of things, which only one of the two can
+  have.  A world that nobody has asked for in 10 seconds gives way.  A session ends
+  by itself after 30.
+  
+  The program is 360,720 bytes and wants 0.26 on the card before it.  The one with the
+  radio has no TLS.
+  
+  test_tls.c has the memory, and sessions dropped in 400 places; test_tls.py whole
+  ones with openssl's server, every request sent twice, and over a link that loses
+  answers; tls_on_qemu.py the BL616's own code against real servers.
+
+- a2fpga (MAME): the card's TLS is cardmcud's
+  With A2FPGA_TLS=socket in the environment, requests $B4 to $B7 go to cardmcud -u socket
+  and its answers are the card's, so that Mbed TLS need not be in MAME.
+  A2FPGA_MCU_LOSS spoils them as it does the others.
+
+- wget(1): URLs, and https by the A2FPGA card
+  wget https://host/path fetches into a file, which gets its name once all of it is
+  there; -O names it, and - is standard output.  It follows redirects, 10 at most, and
+  from https to http only with -k; it reads chunks, and asks for 1.1 because there are
+  servers that end a file of 1.0's by breaking off.  A file shorter than the server
+  said, or a TLS session that ends without the server's saying so, is an error.
+  wget host port /path does what it did.
+  
+  https needs the card's microcontroller with program 0.27.  ftls.c carries the bytes
+  between the connection and the card, and looks up the roots that it asks for in
+  /etc/ssl/roots, which tools/mkroots.py makes of curl's cacert.pem: Mozilla's 113 of
+  December 3, 2026.  The certificate has to be for the host's name and in date;
+  -k takes any.  The kernel is as it was.
+  
+  On an Apple IIgs a small page takes 2 to 4 seconds and 1,111,402 bytes 112.
+  
+  tumble(1) says so when https has the memory for its world.
+  
+  <netinet/in.h> has INADDR_NONE, as 2.11BSD's usr/sys/netinet/in.h does.
+  
+  tools/mame_test/https.sh has 12 cases with a server on the host, and the same over a
+  link that spoils one of the card's answers in 15.
+
+- wget(1): https waits for a card that is busy
+  The card takes a game to be over 10 seconds after it was last heard of, and wget
+  said "busy" and gave up in that time.  It asks again every 2 seconds, for 12.
+
+- a2fpga: a read is answered at the start of phi0
+  The bridge drives the Apple's data bus from soon after phi0 begins, with
+  the byte it was given last.  The byte that is read was given to it 10 clocks
+  into phi0, which with the filter on the phase clock is about 400 ns after
+  phi0 rises, of 489.  Until then the bus had the read before's.  On an
+  AppleSqueezer GS the signature A2FG was read as 41 73 76 47: each byte with
+  the bits of the one before it.
+  
+  It is given at once now, some 240 ns after phi0 rises.  A byte that is not
+  ready by then, as one of the sound memory, still comes at the old time, and
+  only if it is another one.
+  
+  apple_bus_tb looks at the bus 260 ns after phi0 rises: 400 of its checks fail
+  without the early answer, none with it.  0 timing violations, 89 % logic, 43
+  of 46 BSRAM.
+
+- fdm(8): a login panel on the card, for the console line of /etc/ttys
+  A machine with an A2FPGA card can come up at a panel that asks for a name and
+  a password, and give whoever logs in the desktop of workspace(1).  Until now
+  the desktop was a command that somebody already logged in typed at a shell.
+  
+  fdm is what /etc/ttys names on the console's line in place of /bin/sh.  FGX's
+  init is 2.11BSD's and has no run levels: what a line runs is what that file
+  says, and a SIGHUP tells init that it has changed.  fdm starts a window server
+  of its own and draws the panel in it.  A name is checked as login(1) checks
+  it: root only on a line that is secure, and no account without a password.
+  Then it writes the login to /etc/utmp, gives the line to the user, ends its
+  server and becomes workspace, so init waits on one process and Log Out brings
+  the panel back.  Without the card, or when its server does not come up, it
+  becomes getty(8) and the console asks for a login in text.
+  
+  Two changes that it needed:
+  
+  windowserver -p makes /tmp/.ws its user's alone.  The password is typed to a
+  window, and whoever could open one over it would be given it.
+  
+  init starts the console's command as a login shell -- the `-' before its
+  name, SIGTSTP ignored, a record for root in /etc/utmp, /root -- only when
+  the command is a shell that /etc/shells lists.  It did that for whatever the
+  line named, so with fdm or getty(8) there, root was logged in before anybody
+  had typed a name.  libc has no getusershell(); the file is read as
+  initshells() in vendor/dropbear-2026.95/src/compat.c reads it, and without
+  the file the shells are that file's /bin/sh and /bin/csh.
+  
+  Tests fdm and fdmnocard need a MAME with the card and are not in the gate.
+
+- bootscreen(8): a picture on the card while /etc/rc runs
+  On a machine that has the file /etc/bootscreen, rc starts bootscreen once the
+  root file system can be written, and ends it at its own end.  In between the
+  A2FPGA card shows FGX's mark, the version and a row of dots that move while
+  the machine is alive.  The lines of a starting system are written under the
+  picture all the same, and a key shows them for the rest of that start.  There
+  is no picture during reimage(8), which says how far it is, and none without
+  the card.  With fdm(8) on the console the panel is what comes next.
+  
+  Three things about it that are not plain from the source:
+  
+  bootscreen never ends before rc ends it, a key or not.  rc ends it by its
+  process id, and on a starting machine that number is soon another program's.
+  
+  rc then waits for the card's lock to go, a second at a time, and not with
+  `wait': sh's waits for every job in the background, and /etc/rc.local may
+  have left some that never end.
+  
+  While the picture is up, bootscreen puts the console back to keys that come
+  one at a time, four times a second.  When another program opens the console
+  the line is as it was at boot again, where a key is shown and waits for
+  RETURN, and rc opens it for each line that it writes; a key did nothing
+  before this.  That is the kernel's to put right for every program that has
+  the card, and this change does not.
+  
+  Test bootscreen needs a MAME with the card and is not in the gate.  Test fdm
+  has /etc/bootscreen now, and its panel takes the card from the picture.
+
+- rc: a lock on the card that outlived the machine is removed
+  /tmp/LCK..card and /tmp/LCK..cardmcu hold the process id of the program that
+  has the A2FPGA card or its microcontroller.  card_lock() takes over a lock
+  whose process is gone, and refuses one whose number is a running program's
+  or that it cannot read.  A machine switched off while a program had the card
+  leaves the file behind, and at the next start either can be so: the few
+  process ids of a starting machine are soon in use again, and a file that did
+  not reach the disk whole is empty.  The window server then said "another
+  program has the card", and so would cardshow(1) and the rest.  With fdm(8)
+  on the console, which has the card whenever nobody is logged in, that meant
+  a login in text until somebody removed the file.
+  
+  rc removes the locks where it empties /var/run, before any program can have
+  one.
+  
+  Test fdmreboot leaves an empty lock behind over a reboot and looks for the
+  panel after it; without this change the console says "another program has
+  the card" and asks for a login in text.  It needs a MAME with the card and
+  is not in the gate.
+
+- fdm(8): Console Login, Restart and Shut Down at the panel's foot
+  With fdm on the console there was no login in text on that line, and no
+  way to restart or stop the machine without logging in first, short of
+  its switch.
+  
+  Three words in gray under a line at the panel's foot.  Console Login is
+  getty(8) in fdm's place, so init starts the panel again when that login
+  has ended.  Restart and Shut Down are reboot(8) and halt, run in fdm's
+  place once its server has ended.  The first click on either writes
+  "Click Restart again to restart the machine." where "Login incorrect"
+  goes, and a key or a click elsewhere takes that back.  Nobody logs in
+  for them: the panel is on the machine's own screen, and whoever sits
+  there has the switch too.
+  
+  The panel is 30 dots taller, and its top is where it was.
+  
+  Test fdmfoot: Console Login leaves getty on the console and neither
+  fdm nor its server, a user typed on the keyboard logs in there, and
+  exit brings the panel back; Restart does nothing on one click, nor on
+  a click, a key and a click, and restarts the machine on two; Shut
+  Down, twice, halts it.
+
+- needconsole(8): a card program started in a window says where to go
+  A program that draws on the A2FPGA card by itself, as a game does,
+  cannot run in a window of the workspace: the window server has the
+  card, and the workspace and its windows have memory that a large game
+  wants.  Started in a terminal there it wrote "no A2FPGA card console
+  here" and ended; started from Files, its terminal closed with it and
+  nothing was seen.  fdm's Console Login is where such a program is
+  started, and nothing said so.
+  
+  needconsole opens a window that does: "name needs a console login",
+  and Log Out, then Console Login at the panel where /etc/ttys has fdm
+  on the console, or the shell that the workspace was started from
+  where it has not.  It shows that only in a window of the workspace,
+  and ends with 1 anywhere else.
+  
+  workspace puts WORKSPACE, its process id, in the environment of what
+  it starts; that is how a program knows that it is in a window.  A
+  login from another machine is not, and is told in text alone.
+  
+  card_open() runs needconsole when it finds no card console, or the
+  card with another program, and WORKSPACE is set.  It does not wait:
+  the program ends as before, with the same line and status, and the
+  window stays, also when the program's own terminal has closed.  Every
+  program built with the card library has this without a change.
+  
+  Test needconsole.  Console Login, a card program from that login's
+  shell and its status of 0 were run once by hand in MAME, not as a
+  test.
+
+- tty: a line that is open keeps its modes when it is opened again
+  Every open of /dev/console or /dev/ttyv* set the line's modes to those of
+  boot: echo on, a line at a time.  A program that had turned echo off to
+  read a password had it turned on by anything that wrote to the console.
+  At fdm(8)'s panel, one line written to /dev/console left the name and the
+  password that were typed next in clear on the console behind the panel,
+  where Console Login then showed them, and the panel showed no key before
+  RETURN.
+  
+  The modes are set when nobody has the line open, as 2.11BSD's cnopen does
+  (usr/sys/pdp/cons.c: `if ((tp->t_state&TS_ISOPEN) == 0)').  _Chardev_Open
+  hands the driver's open the number of live opens, and _Con_Open and
+  _Ttyv_Open read it.
+  
+  syslogd(8) has the console open for as long as it runs, so a program that
+  dies there in raw mode leaves the line raw.  getty(8) and fdm(8) set the
+  line up themselves; init(8) now does so for a bare shell.  It also makes
+  the line root's again, which stayed with the user that fdm or login(1) had
+  given it to.
+  
+  bootscreen(8) no longer sets its modes again four times a second.
+  
+  What another program writes to a console whose line is raw, as under the
+  window server, has no carriage returns put in.  That is 2.11BSD's raw mode.
+
+- card: a program refused in a window starts needconsole(8) by vfork(2)
+  fork(2) copied the program's banks for a child that only calls execl().
+  Five starts of cairn that end this way take 1.9 s in place of 3.4, in MAME
+  with 8 MB.
+
+- ttysprobe: /etc/ttys has twelve lines
+  It has four more pty lines than the probe expected.
+
+- update(8): a busy machine is asked less often whether it is idle
+  update woke every second to see whether the machine had been idle, and
+  on one that computes the answer is no each time.  The waking is not
+  cheap there.  A large program's stack is laid over sleepers' when bank 0
+  has no free run for it, and with the daemons of a release image, a
+  program of 83 pages lies over update: each second its live stack, 8 KB
+  for Tyrian, was copied out and back, 17 to 30 ms on a 9.8 MHz machine, a
+  hitch a second in a game.
+  
+  After a busy look it now waits two seconds, then four, then eight, and an
+  idle one sets it back to one.  The full sync keeps its thirty seconds.
+
+- update(8): the page has the longest wait after a busy stretch right
+  It is up to 12 seconds, not eight.  A program that ends a little past the
+  middle of an eight-second wait leaves less than half of it idle, so that look
+  still finds the machine busy, and the next is eight seconds later.
+
+- ufs: an unmounted disk's blocks leave the cache
+  ufs_unmount left out Reno's close of the device, and with it the drop of
+  the blocks cached for it.  The free list is read through the device and
+  each of its links is then handed out as an ordinary block, cached under
+  the file's own vnode, so what the device had of it was stale.  fsck(8) of
+  the block device straight after an unmount read that: on a new file system
+  with sixty directories it said MISSING '.' and '..' for one that was good,
+  and fsck -p would have repaired it.  An SD card has only a block device,
+  and reimage -b met it there.
+  
+  The test umountcache fails without this.
+
+- a2fpga/mcu: Xbox controllers and any USB gamepad, by maps; 0.28
+  The card's USB port knew the PlayStation 5's controllers and no others.
+  It now takes an Xbox 360's, One's and Series's, by the class of their
+  interface and whoever made them, and any HID device whose descriptor says
+  that it is a joystick or a gamepad.  The events to FGX are as they were,
+  with two bits more for whose controller it is.
+  
+  core/hidpad.c finds buttons, hats and axes in a report descriptor.  It
+  believes nothing in one: test_hidpad.c gives it 400,000 that are spoiled or
+  random, with reports of any length, under the sanitizers.  An Xbox One's
+  controller says nothing before it has been started, and repeats its middle
+  button until that is acknowledged; the packets are those of Linux's xpad.c.
+  An Elite Series 2 has a second device in it that says all the time who it is,
+  as another client of the same interface; it is left alone.
+  
+  What a button is, a map says: one that was sent (request $BB), or one of
+  the 479 in core/padmap.c, which tools/padmap.py makes from
+  SDL_GameControllerDB (zlib license), or a guess.  Request $BA gives a
+  controller before its map.  Rumble works on the Xbox ones too.
+  
+  CherryUSB's usbh_core.c believed what a device says of itself: more
+  endpoints than announced were written behind a table, fewer interfaces than
+  announced were read behind one, interfaces that are not numbered from 0
+  stopped the program for ever, and a device with an interface of more than two
+  endpoints, as an Xbox 360's controller has, was refused.  The build makes a
+  corrected copy (cherryusb_fix.cmake), in which what does not fit is left
+  out.  A new device was asked three times within milliseconds who it is and
+  then never again, which an Xbox's controller that is there when the program
+  begins can miss; it is now asked every two seconds, eight times, and the port
+  of one that does not answer is switched off meanwhile.  The SDK is not
+  changed.
+  
+  test/usb_on_elf.py has the new controllers, and three devices that say of
+  themselves what is not so.  MAME's card has a gamepad that is known by its
+  descriptor.
+
+- joy.map(5): the buttons of a game controller that FGX does not know
+  /etc/joy.map has a line for a controller, in the form of SDL's database, so
+  that one can be copied from there.  cardusb(1) gives it to the A2FPGA card's
+  microcontroller at every start, and with -m at any time.  joytest -m asks for
+  each button and stick in turn and writes the line.
+  
+  joytest names an Xbox's buttons as they are printed on it.  <sys/joystick.h>
+  has JP_A and so on as second names, for the buttons are places, and JPF_XBOX
+  and JPF_OTHER say whose controller it is.  struct joypad is as it was.
+  
+  With a program before 0.28 on the microcontroller all is as before.
+
+- kernel: a number that is still a process group's is not given out
+  A new process could get the number of a group whose leader had gone while
+  other members lived on.  If it then founded its own group on another line,
+  as telnetd does, the two were one group: a logout there hung up the other
+  line's shell and what it ran.  The console is where it shows, because its
+  line keeps its group from one login to the next while a daemon has it open.
+  
+  2.11BSD passes over such a number (usr/sys/sys/kern_fork.c, newproc):
+  
+      if (rpp->p_pid == mpid || rpp->p_pgrp == mpid) {
+              mpid++;
+  
+  and Task_Alloc does so now.  A slot that is free but named by a group is
+  not used until the group is gone; with no other slot the answer is EAGAIN.
+  
+  A recycled number's interrupt mask is cleared with its other three.
+  
+  forkpair group: the leader goes, a member stays, and 66 more processes come
+  and go without one of them getting the leader's number.
+
+- joytest -m: a stick question says that it wants a stick
+  The four questions about the sticks take only an axis, and said nothing when
+  a button or the cross was pressed.  They say "(a stick, not a button)" now,
+  and ask for the stick to go all the way.
+
+- joytest -m: a short tap counts
+  A button had to be seen down four times, some 70 ms, and a tap shorter than
+  that did nothing.  It counts as soon as it is seen now, and is let go when
+  nothing has moved for three looks, so that a contact that bounces does not
+  answer the next question too.
+  
+  A controller that is not plugged in was taken for a card whose program is too
+  old: the driver answers both with EINVAL, and the message names both.
+
+- joytest: ^C ends a question that waits for a line
+  signal(3) has an interrupted read restarted, as in BSD, so at the list of
+  joytest -m and at its last question ^C was noted and nothing came of it.  The
+  handlers are set by sigaction(2) without SA_RESTART now.
+
+- workspace: a logo drawn for each size, and letters that are whole
+  The boot screen, fdm(8)'s panel and the Info window had the dock's icon, 48
+  dots square and made of fgxfetch(1)'s blocks, enlarged two and four times.
+  FGX's logo is three SVGs now (src/userland/ws/logo), and tools/mkwsart.py
+  draws each place's picture from them at its own size: striped with gaps on
+  the boot screen, solid in the panel and the window, tall in the dock.  The
+  text console keeps the blocks.
+  
+  The six stripes are the 1977 Apple's, which the console's palette has not.
+  It has ten grays twice.  While the window server has the screen the second
+  of each is a color of the logo, and a terminal that asks for one by number
+  gets the first.  The boot screen, which shows little else, has 96.
+  
+  The interface's letters were cut off at the edge of their places, so that a
+  bold f had no hook, and the bold was the regular smeared sideways.  They are
+  Adobe's Helvetica for X11 now, medium and bold at 12 dots, and mkwsart.py
+  stops if a dot of a letter is lost.  The notice that goes with them is
+  /usr/fgx/lib/ws/license.
+
+- windowserver: whose end is the server's own
+  It was the first program that connected.  Another one that asked as the
+  server came up, and went again, could be that, and the panel or the
+  workspace then lost its server: fdm(8) gave the line to getty(8).  It is the
+  first with a menu, or a window that takes the keyboard, now.  Test fdmfoot,
+  whose scripted hand asks each second whether the panel is up, met it in one
+  run of five and passes in 24 of 24.
+
+- fdm(8): every part of the panel is about its middle
+  The logo is larger, with the machine's name and the time under it, and what
+  there is to say has the time's place.  The fields have their names over them
+  and not beside them, and Log In is under them.  Console Login, Restart and
+  Shut Down are buttons of one width.  Each of these is in the middle by
+  itself, and the margins over and under it all are the same.  The logo's
+  middle is its letters', without the shadow.
+  
+  The words at the foot and the clock were gray, which said that they could
+  not be used.  The system's version is not there any more: the boot screen,
+  the Info window and fgxfetch(1) have it.  The pointer starts under the panel.
+
+
+### Documentation
+
+- The card's guides and cardflash(8) warn that a flash can brick it
+  a2fpga/README.md's notice gains a card left unusable ("bricked") among
+  the damage nobody is liable for, and a paragraph on how a flash bricks
+  a card: the wrong file, another board's file, the cable or the power
+  lost during the write.  Flashing again over USB from the backup usually
+  brings it back; nothing guarantees it.
+  
+  a2fpga/mcu/INSTALL.md had the AS IS notice but no liability sentence:
+  it has the README's now, and a paragraph on bricking the board through
+  the microcontroller, which is also its USB programmer.
+  
+  cardflash(8) gains a WARNING section: either program it writes can
+  brick the card, no warranty, no liability, and where the guides are.
+
+- Screen_ctl(2)'s orders in the table of system calls
+  The table is made from include/loader.s, so the text is there.
+
+- The A2FPGA card's features, https, and the way to program 0.27
+  The card's README lists what its microcontroller does for FGX, each with
+  the program version it needs.
+  
+  INSTALL.md has a new section, "Newer programs", for a card that has FGX's
+  program already.  0.27, which has https, is 361 KB.  Programs before 0.26,
+  and cardflash to version 2.5.0, take no file over 256 KB, so the order is:
+  FGX, then 0.26, then 0.27.  A table gives the message each missed step
+  ends with.  Someone installing over USB for the first time is sent to 0.26.
+  
+  CONFIGURING.md has a section on https: the clock, the list of roots, the
+  speed, and what cannot run beside it.  cardflash(8) states the 256 KB limit
+  and explains "the card did not take the order".
+
+- A guide to game controllers on the A2FPGA card
+
+### Tests
+
+- tests: top is read while it runs
+  The console brings back the screen from before a full-screen program when it ends,
+  so after the q the test typed there was nothing of top left to read.
+
+- tests: wslag measures how long a workspace window takes to answer
+  In /testbin. It times a key to the program in a window, a key with its echo,
+  opening and closing a window, and starting a program, and tells what share of
+  the processor a busy loop got meanwhile.
+
+- tests: execat sleeps until its time
+  Two that waited for their time in a loop shared the processor, so which one had
+  it when its time came was chance, and execwrite's writer could come before the
+  load it was to interrupt.
+
+- tests: ntpplaybg reads what ps prints without options
+- tests: fdact sleeps until its time
+  It waited for its moment in a loop, so the scheduler had it come after the two
+  processes it was to catch at work, and the load was over.
+
+- tests: a sound of 29.9 ticks may be seen as 29
+  The five ensoniqplay tests wanted 30 to 39 ticks, or 60 to 69, where the
+  sample lasts 29.9 or 59.8, so they failed when the poll fell a little
+  early.  screen_contains takes a list now, met by any one of its strings.
+
+
 ## [2.5.0] - 2026-12-22
 
 This release makes the A2FPGA card FGX's display: a 160x45 console in 256 colors over HDMI, its SD slot as a disk to start from, its microcontroller's encryption for ssh and sshd, and a window system, workspace(1). FGX also gets its logo.
