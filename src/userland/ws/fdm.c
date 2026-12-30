@@ -57,8 +57,6 @@
 #define H	246
 #define FOOT	30			/* of that, the words under a line */
 #define WORDY	(H - FOOT - 2)
-#define ICON	48
-#define LOGO	(2 * ICON)		/* the dock's first icon, each dot four */
 #define TX	144			/* what is beside it begins here */
 #define FX	222			/* a field: its left, how wide and how high */
 #define FW	234
@@ -93,7 +91,7 @@ char note[48];				/* why not */
 char *words[3] = { "Console Login", "Restart", "Shut Down" };
 int wordx[3];
 char host[32], version[48];
-unsigned char small[ICON * ICON], logo[LOGO * LOGO];
+unsigned char logo[WS_LOGOW * WS_LOGOH];
 
 int secure = 1;				/* root may log in on this line */
 char term[20] = "vt100";
@@ -215,7 +213,7 @@ void draw()
 	int k;
 
 	ws_bevel(win, 0, 0, W, H, 0);
-	ws_bits(win, 24, 24, LOGO, LOGO, logo);
+	ws_bits(win, 24, 24, WS_LOGOW, WS_LOGOH, logo);
 	ws_text(win, TX, 26, F_BOLDG, 0, host, strlen(host));
 	ws_text(win, TX, 46, F_UIG, 0, version, strlen(version));
 	label("Name", fields[0].y);
@@ -535,7 +533,7 @@ int stop;
 
 void titles()
 {
-	int fd, n, x, y;
+	int fd, n;
 
 	strcpy(host, "FGX");
 	gethostname(host, sizeof host - 1);
@@ -549,11 +547,8 @@ void titles()
 	memset((char *)logo, C_LIGHT, sizeof logo);
 	if ((fd = open(WS_ART, O_RDONLY, 0)) < 0)
 		return;
-	lseek(fd, 4L + 190 + 6L * 20480, 0);
-	if (read(fd, (char *)small, sizeof small) == sizeof small)
-		for (y = 0; y < LOGO; y++)
-			for (x = 0; x < LOGO; x++)
-				logo[y * LOGO + x] = small[(y >> 1) * ICON + (x >> 1)];
+	lseek(fd, WS_LOGO, 0);
+	read(fd, (char *)logo, sizeof logo);
 	close(fd);
 }
 

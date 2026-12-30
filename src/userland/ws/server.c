@@ -93,6 +93,7 @@ int stale;				/* the lists are of before the drag's last step */
 
 unsigned char width[2][95];
 int startx[2][96];
+int inks[2 * WS_NINK];			/* the logo's colors: an index and a color each */
 int mouse = -1, mx = 640, my = 360, button, gx, gy;
 long clicked;				/* when, and how many */
 int clicks, cx, cy;
@@ -1905,6 +1906,8 @@ int letters(void)
 		card_stream(at, n);
 		at += 1280;
 	}
+	lseek(fd, WS_INKS, 0);
+	read(fd, (char *)inks, sizeof inks);
 	close(fd);
 	drawpage(0);
 	return 0;
@@ -1931,10 +1934,18 @@ static int dark;
 
 static void blank(int on)
 {
+	int k;
+
 	dark = on;
 	if (on)
 		memset((char *)card_buf, 0, 512);
 	card_palette(on);
+	if (on)
+		return;
+	/* The console's, and in place of the grays that it has twice the logo's. */
+	for (k = 0; k < 2 * WS_NINK; k += 2)
+		((int *)card_buf)[inks[k]] = inks[k + 1];
+	card_palette(1);
 }
 
 void begin(void)

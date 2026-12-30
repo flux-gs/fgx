@@ -863,9 +863,13 @@ loops, marked `FGX`; `SHA256SUMS` there has them all as they were released.
 
 ## The window system's letters (`src/userland/ws/art`)
 
-Made by `tools/mkwsart.py`: the interface's are Aileron (Sora Sagano; CC0), from
-the copy Pillow carries, and a terminal's are Spleen (below `vendor/spleen/`,
-under "Fonts").  The icons are drawn by the script.
+Made by `tools/mkwsart.py`: the interface's are Adobe's Helvetica for X11, medium and
+bold at 12 dots, and a terminal's are Spleen (below `vendor/spleen/`, under "Fonts").
+`vendor/adobe-helvetica/` has `helvR12.bdf`, `helvB12.bdf` and `COPYING` verbatim from
+X.Org's `font-adobe-75dpi-1.0.4.tar.xz`, sha256
+`1281a62dbeded169e495cae1a5b487e1f336f2b4d971d92911c59c103999b911`.  Its notice, which
+has to go with every copy, is on the disk as `/usr/fgx/lib/ws/license`.  The icons are
+drawn by the script, and the logo is FGX's own: `src/userland/ws/logo/`.
 
 ## Adding a new port
 

@@ -179,6 +179,15 @@ int n;
 	return n < 48 ? 0 : n < 115 ? 1 : lim((n - 35) / 40, 2, 5);
 }
 
+/* One of the 256.  Ten of the grays are there twice, and the second is the logo's. */
+int plain(n)
+int n;
+{
+	n &= 255;
+	return n == 232 ? C_BLACK : n == 235 || n == 237 || n == 240 || n == 242 || n == 245 ||
+	    n == 247 || n == 249 || n == 252 || n == 254 ? n - 1 : n;
+}
+
 void sgr()
 {
 	int i, k, n;
@@ -217,9 +226,9 @@ void sgr()
 			bg = ansi[n - 92];
 		else if ((n == 38 || n == 48) && i + 2 < npar && par[i + 1] == 5) {
 			if (n == 38)
-				fg = par[i + 2] & 255;
+				fg = plain(par[i + 2]);
 			else
-				bg = par[i + 2] & 255;
+				bg = plain(par[i + 2]);
 			i += 2;
 		} else if ((n == 38 || n == 48) && i + 4 < npar && par[i + 1] == 2) {
 			k = 16 + 36 * sixth(par[i + 2]) + 6 * sixth(par[i + 3]) + sixth(par[i + 4]);

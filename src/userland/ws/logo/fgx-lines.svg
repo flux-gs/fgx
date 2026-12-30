@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 490.8 220.0" role="img" aria-label="FGX">
+<!-- FGX's logo, large: the six stripes have gaps.  tools/mkwsart.py draws the boot screen's from it. -->
+<defs>
+<clipPath id="l" clipPathUnits="userSpaceOnUse">
+<path d="M0 0H112V28H40V56H96V84H40V168H0Z" transform="translate(0)"/>
+<path d="M124 56V42A42 42 0 0 0 82 0H42A42 42 0 0 0 0 42V126A42 42 0 0 0 42 168H82A42 42 0 0 0 124 126V84H64V112H84V126A14 14 0 0 1 70 140H54A14 14 0 0 1 40 126V42A14 14 0 0 1 54 28H70A14 14 0 0 1 84 42V56Z" transform="translate(128)"/>
+<path d="M0 0H48L132 168H84Z" transform="translate(268)"/>
+<path d="M84 0H132L48 168H0Z" transform="translate(268)"/></clipPath>
+<filter id="s" x="-20%" y="-20%" width="150%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dx="9" dy="9"/><feComponentTransfer result="d"><feFuncA type="linear" slope="0.45"/></feComponentTransfer><feMerge><feMergeNode in="d"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#s)"><g transform="translate(64.79 26) scale(1 1) translate(-38.791 0) matrix(1 0 -0.2309 1 38.791 0)"><g clip-path="url(#l)">
+<rect x="-10" y="-1" width="420" height="26.5" fill="#61bb46"/>
+<rect x="-10" y="30.5" width="420" height="23" fill="#fdb827"/>
+<rect x="-10" y="58.5" width="420" height="23" fill="#f5821f"/>
+<rect x="-10" y="86.5" width="420" height="23" fill="#e03a3e"/>
+<rect x="-10" y="114.5" width="420" height="23" fill="#963d97"/>
+<rect x="-10" y="142.5" width="420" height="26.5" fill="#009ddc"/></g></g></g></svg>

@@ -2596,6 +2596,14 @@
    "dst": "disk_src/usr/fgx/lib/ws/art"
   },
   {
+   "src": "src/userland/ws/boot",
+   "dst": "disk_src/usr/fgx/lib/ws/boot"
+  },
+  {
+   "src": "vendor/adobe-helvetica/COPYING",
+   "dst": "disk_src/usr/fgx/lib/ws/license"
+  },
+  {
    "src": "src/userland/ws/remote.sh",
    "dst": "disk_src/usr/fgx/lib/ws/remote"
   },

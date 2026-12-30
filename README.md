@@ -1,4 +1,4 @@
-<p align="center"><img src=".github/fgx-logo.svg" alt="FGX" width="320"></p>
+<p align="center"><img src="src/userland/ws/logo/fgx-lines.svg" alt="FGX" width="320"></p>
 
 # FGX — Flux's GS uniX
 
