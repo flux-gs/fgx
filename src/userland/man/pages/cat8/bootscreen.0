@@ -13,7 +13,7 @@ DESCRIPTION
      starts bootscreen once the root file system has been checked
      and can be written, and ends it when rc itself is at its
      end, /etc/rc.local included.  In between the card shows
-     FGX's mark, the system's version under it, and a row of dots
+     FGX's logo, the system's version under it, and a row of dots
      that move while the machine is alive, in place of the lines
      a starting system writes.
 
@@ -44,7 +44,7 @@ DESCRIPTION
 FILES
      /etc/bootscreen         says that the picture is wanted
      /etc/rc                 starts bootscreen, and ends it
-     /usr/fgx/lib/ws/art     the mark
+     /usr/fgx/lib/ws/boot    the logo
      /etc/version            the line under it
 
 SEE ALSO

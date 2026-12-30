@@ -8,6 +8,15 @@
  */
 #define WS_SOCKET	"/tmp/.ws"
 #define WS_ART		"/usr/fgx/lib/ws/art"
+#define WS_ICONS	(4L + 190 + 6L * 20480)	/* there: the icons, */
+#define WS_LOGO		(WS_ICONS + 8L * 48 * 48)	/*   the logo, on light gray, */
+#define WS_LOGOW	112
+#define WS_LOGOH	48
+#define WS_LARGE	(WS_LOGO + WS_LOGOW * WS_LOGOH)	/*   larger, */
+#define WS_LARGEW	184
+#define WS_LARGEH	76
+#define WS_INKS		(WS_LARGE + (long)WS_LARGEW * WS_LARGEH)	/* and its colors: pairs of an */
+#define WS_NINK		10			/*   index and what it is to be */
 #define WS_MAX		1400		/* the longest message */
 #define WS_HEAD		6		/* its length, op and win */
 
@@ -57,7 +66,7 @@
 #define F_DIMG		5	/* gray on gray */
 #define F_BOLD		6	/* bold, on white */
 #define F_STRIP(f)	((f) == 0 ? 0 : 3 + ((f) - 1) / 2)
-#define F_X(f)		((f) != 0 && !((f) & 1) ? 608 : 0)
+#define F_X(f)		((f) != 0 && !((f) & 1) ? 623 : 0)
 #define F_ISBOLD(f)	(!((f) & 1))
 
 /* Colors, of the console's palette. */

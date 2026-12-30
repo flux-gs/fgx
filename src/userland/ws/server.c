@@ -93,10 +93,12 @@ int stale;				/* the lists are of before the drag's last step */
 
 unsigned char width[2][95];
 int startx[2][96];
+int inks[2 * WS_NINK];			/* the logo's colors: an index and a color each */
 int mouse = -1, mx = 640, my = 360, button, gx, gy;
 long clicked;				/* when, and how many */
 int clicks, cx, cy;
-int leader = -1;			/* the first program; its end is ours */
+int leader = -1;			/* the first with a menu, or a window that takes keys:
+					 * its end is ours */
 int listener, quitting;
 int hand = -1;				/* the program that plays the mouse */
 int turn;				/* the one last heard in a drag, */
@@ -1707,6 +1709,8 @@ void request(int c, int *m)
 
 	n = m[0] - WS_HEAD;
 	((char *)m)[m[0]] = 0;			/* a string's end, if it has none */
+	if (leader < 0 && (m[1] == WS_MENU || (m[1] == WS_OPEN && n >= 11 && !(a[4] & WF_NOKEY))))
+		leader = c;
 	switch (m[1]) {
 	case WS_OPEN:
 		if (n < 11 || m[2] <= 0 || find(c, m[2]))
@@ -1872,8 +1876,6 @@ void greet(void)
 	cls[c].fd = fd;
 	cls[c].n = cls[c].more = 0;
 	cls[c].menu = 0;
-	if (leader < 0)
-		leader = c;
 }
 
 /* ---- the start ---- */
@@ -1905,6 +1907,8 @@ int letters(void)
 		card_stream(at, n);
 		at += 1280;
 	}
+	lseek(fd, WS_INKS, 0);
+	read(fd, (char *)inks, sizeof inks);
 	close(fd);
 	drawpage(0);
 	return 0;
@@ -1931,10 +1935,18 @@ static int dark;
 
 static void blank(int on)
 {
+	int k;
+
 	dark = on;
 	if (on)
 		memset((char *)card_buf, 0, 512);
 	card_palette(on);
+	if (on)
+		return;
+	/* The console's, and in place of the grays that it has twice the logo's. */
+	for (k = 0; k < 2 * WS_NINK; k += 2)
+		((int *)card_buf)[inks[k]] = inks[k + 1];
+	card_palette(1);
 }
 
 void begin(void)
@@ -2034,7 +2046,7 @@ int main(int argc, char **argv)
 		if (strcmp(argv[i], "-s") == 0)
 			soft = 1;
 		else if (strcmp(argv[i], "-p") == 0)
-			alone = 1;
+			alone = 1, my = 620;	/* not on the panel */
 	if (card_open("windowserver") < 0)	/* first: another's socket is not ours */
 		return 1;
 	if (soft && (card_get(0x12) & 0x18) != 0x18)

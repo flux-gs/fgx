@@ -40,6 +40,7 @@ struct tile {
 #define TILES	8
 
 unsigned char *icons;
+unsigned char logo[WS_LOGOW * WS_LOGOH];
 int dock, info, full, server, lit = -1;
 
 void run(a, b, c, d, e, f, g)
@@ -125,10 +126,10 @@ void drawinfo()
 		s[strcspn(s, "\n")] = 0;
 		close(fd);
 	}
-	ws_bits(info, 24, 24, ICON, ICON, icons);
-	ws_text(info, 96, 24, F_BOLDG, 0, "FGX Workspace", 13);
-	ws_text(info, 96, 46, F_UIG, 0, s, strlen(s));
-	ws_text(info, 96, 64, F_UIG, 0, "on an Apple IIgs, with an A2FPGA card", 37);
+	ws_bits(info, 24, 24, WS_LOGOW, WS_LOGOH, logo);
+	ws_text(info, 152, 24, F_BOLDG, 0, "FGX Workspace", 13);
+	ws_text(info, 152, 46, F_UIG, 0, s, strlen(s));
+	ws_text(info, 152, 64, F_UIG, 0, "on an Apple IIgs, with an A2FPGA card", 37);
 	ws_fill(info, 24, 96, 352, 1, C_DARK);
 	ws_fill(info, 24, 97, 352, 1, C_WHITE);
 	ws_text(info, 24, 108, F_UIG, 0, "Click a window to type in it.  Drag it by its title.", 52);
@@ -177,8 +178,9 @@ char **argv;
 	}
 	if ((icons = malloc(8 * ICON * ICON)) == 0 || (fd = open(WS_ART, O_RDONLY, 0)) < 0)
 		return 1;
-	lseek(fd, 4L + 190 + 6L * 20480, 0);
+	lseek(fd, WS_ICONS, 0);
 	read(fd, (char *)icons, 8 * ICON * ICON);
+	read(fd, (char *)logo, sizeof logo);
 	close(fd);
 	ws_menu("0 Workspace\n0 Info\n1iInfo Panel\n0 Programs\n1tTerminal\n1fFiles\n1eEdit\n1sSecure Shell\n1pProcesses\n0qLog Out\n");
 	dock = ws_open(1280 - TILE - 2, 2, TILE, TILES * TILE, WF_TOP | WF_BARE | WF_NOKEY | WF_GRAY, "Dock");

@@ -45,7 +45,7 @@ DESCRIPTION
      that /etc/ttys does not call secure, as login(1) refuses it.
      An account without a password cannot log in.
 
-     Three words at the foot of the panel need no name.  Console
+     Three buttons at the foot of the panel need no name.  Console
      Login gives the line to getty(8), which asks in text; when
      whoever logs in there has logged out, the panel is back.
      That login is where a program that wants the card and the
@@ -81,7 +81,6 @@ FILES
      /usr/libexec/windowserver   draws the panel
      /bin/getty                  the login without the card
      /sbin/reboot, /sbin/halt    Restart and Shut Down
-     /etc/version                shown under the machine's name
 
 SEE ALSO
      workspace(1), login(1), bootscreen(8), getty(8), init(8),

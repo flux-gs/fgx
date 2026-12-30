@@ -7,7 +7,7 @@
  * write goes to the console as it always does, under the picture; any key gives
  * the screen back to those lines.
  *
- * The picture is the window system's desk with its mark in the middle, so that
+ * The picture is the window system's desk with FGX's logo in the middle, so that
  * fdm(8)'s panel, if that is what comes next, comes up on the same field.
  *
  * It does not end by itself while rc is there, card or no card, key or no key:
@@ -26,16 +26,13 @@
 #include <fgx.h>
 #include "../card/card.h"
 
-#define ART	"/usr/fgx/lib/ws/art"	/* the window system's letters and icons */
-#define MARK	(4L + 190 + 6L * 20480)	/* its first icon */
-#define ICON	48
-#define BIG	4			/* each of its dots, this many */
+#define LOGO	"/usr/fgx/lib/ws/boot"	/* made by tools/mkwsart.py, which has its form */
+#define INKS	128			/* the most colors of its own */
 #define DESK	RGB(1, 1, 2)		/* the window system's */
 #define DIM	RGB(2, 2, 3)
 #define WHITE	231
-#define MX	((1280 - ICON * BIG) / 2)
-#define MY	204
-#define ROW	26			/* of the 45, for the line under the mark */
+#define MIDDLE	296			/* of the logo, and of 720 */
+#define ROW	26			/* of the 45, for the line under the logo */
 #define DOTS	5			/* and under that, what shows it is alive */
 #define DW	8
 #define DGAP	16
@@ -46,7 +43,8 @@ int over;				/* rc is done: SIGTERM */
 int key;				/* an interrupt key counts as one */
 int shown;				/* the picture has the screen */
 int at;					/* the dot that is lit */
-unsigned char mark[ICON * ICON];
+int head[4];				/* the logo's: what it is, w, h and how many colors */
+int inks[2 * INKS];			/*   and those, an index and a color each */
 char line[64];
 
 void onover(sig)
@@ -70,28 +68,28 @@ int n, c;
 /* All of it, under black until it is whole. */
 void picture()
 {
-	int x, y, k;
-	unsigned char *p;
+	int fd, y, k;
 
 	memset((char *)card_buf, 0, 512);
 	card_palette(1);
 	card_mode(CARD_1280);
 	card_target(CT_PAGE);
 	card_fill(0, 0, 1280, 720, DESK);
-	for (y = 0; y < ICON; y++) {
-		p = card_buf;
-		for (x = 0; x < ICON; x++)
-			for (k = 0; k < BIG; k++)
-				*p++ = mark[y * ICON + x];
-		for (k = 0; k < BIG; k++)
-			card_stream((long)(MY + y * BIG + k) * 1280 + MX, ICON * BIG);
+	if (head[3] && (fd = open(LOGO, O_RDONLY, 0)) >= 0) {
+		lseek(fd, (long)sizeof head + 4 * head[3], 0);
+		for (y = 0; y < head[2] && read(fd, (char *)card_buf, head[1]) == head[1]; y++)
+			card_stream((long)(MIDDLE - head[2] / 2 + y) * 1280 + (1280 - head[1]) / 2, head[1]);
+		close(fd);
 	}
 	card_textover();
 	card_text((160 - strlen(line)) / 2, ROW, WHITE, DESK, CF_CLEAR, line);
 	for (k = 0; k < DOTS; k++)
 		dot(k, k == at ? WHITE : DIM);
 	card_wait();
-	card_palette(0);
+	card_palette(0);		/* the console's, with the logo's own in it */
+	for (k = 0; k < 2 * head[3]; k += 2)
+		((int *)card_buf)[inks[k] & 255] = inks[k + 1];
+	card_palette(1);
 }
 
 void hide()
@@ -101,21 +99,17 @@ void hide()
 	shown = 0;
 }
 
-/* The mark, on the desk and not on the dock's gray, and the line under it. */
+/* What there is to know of the logo, and the line under it. */
 void things()
 {
-	int fd, n, i;
+	int fd, n;
 
-	memset((char *)mark, DESK, sizeof mark);
-	if ((fd = open(ART, O_RDONLY, 0)) >= 0) {
-		lseek(fd, MARK, 0);
-		if (read(fd, (char *)mark, sizeof mark) == sizeof mark) {
-			n = mark[0];
-			for (i = 0; i < sizeof mark; i++)
-				if (mark[i] == n)
-					mark[i] = DESK;
-		} else
-			memset((char *)mark, DESK, sizeof mark);
+	if ((fd = open(LOGO, O_RDONLY, 0)) >= 0) {
+		if (read(fd, (char *)head, sizeof head) != sizeof head || head[0] != ('L' << 8 | 'B') ||
+		    head[1] < 1 || head[1] > 1280 || head[2] < 1 || head[2] > 400 ||
+		    head[3] < 1 || head[3] > INKS ||
+		    read(fd, (char *)inks, 4 * head[3]) != 4 * head[3])
+			head[3] = 0;		/* no logo */
 		close(fd);
 	}
 	strcpy(line, "FGX ");
