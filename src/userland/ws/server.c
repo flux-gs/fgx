@@ -97,7 +97,8 @@ int inks[2 * WS_NINK];			/* the logo's colors: an index and a color each */
 int mouse = -1, mx = 640, my = 360, button, gx, gy;
 long clicked;				/* when, and how many */
 int clicks, cx, cy;
-int leader = -1;			/* the first program; its end is ours */
+int leader = -1;			/* the first with a menu, or a window that takes keys:
+					 * its end is ours */
 int listener, quitting;
 int hand = -1;				/* the program that plays the mouse */
 int turn;				/* the one last heard in a drag, */
@@ -1708,6 +1709,8 @@ void request(int c, int *m)
 
 	n = m[0] - WS_HEAD;
 	((char *)m)[m[0]] = 0;			/* a string's end, if it has none */
+	if (leader < 0 && (m[1] == WS_MENU || (m[1] == WS_OPEN && n >= 11 && !(a[4] & WF_NOKEY))))
+		leader = c;
 	switch (m[1]) {
 	case WS_OPEN:
 		if (n < 11 || m[2] <= 0 || find(c, m[2]))
@@ -1873,8 +1876,6 @@ void greet(void)
 	cls[c].fd = fd;
 	cls[c].n = cls[c].more = 0;
 	cls[c].menu = 0;
-	if (leader < 0)
-		leader = c;
 }
 
 /* ---- the start ---- */
