@@ -12,7 +12,10 @@
 #define WS_LOGO		(WS_ICONS + 8L * 48 * 48)	/*   the logo, on light gray, */
 #define WS_LOGOW	112
 #define WS_LOGOH	48
-#define WS_INKS		(WS_LOGO + WS_LOGOW * WS_LOGOH)	/* and its colors: pairs of an */
+#define WS_LARGE	(WS_LOGO + WS_LOGOW * WS_LOGOH)	/*   larger, */
+#define WS_LARGEW	184
+#define WS_LARGEH	76
+#define WS_INKS		(WS_LARGE + (long)WS_LARGEW * WS_LARGEH)	/* and its colors: pairs of an */
 #define WS_NINK		10			/*   index and what it is to be */
 #define WS_MAX		1400		/* the longest message */
 #define WS_HEAD		6		/* its length, op and win */

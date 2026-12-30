@@ -2046,7 +2046,7 @@ int main(int argc, char **argv)
 		if (strcmp(argv[i], "-s") == 0)
 			soft = 1;
 		else if (strcmp(argv[i], "-p") == 0)
-			alone = 1;
+			alone = 1, my = 620;	/* not on the panel */
 	if (card_open("windowserver") < 0)	/* first: another's socket is not ours */
 		return 1;
 	if (soft && (card_get(0x12) & 0x18) != 0x18)

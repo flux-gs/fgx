@@ -10,6 +10,6 @@ done
 echo a line from a daemon >/dev/console
 # the manifest types a name and a password; then Console Login
 sleep 28
-wsfake click 464 450
+wsfake click 520 504
 sleep 10
 echo FDMQUIETDONE >/dev/console

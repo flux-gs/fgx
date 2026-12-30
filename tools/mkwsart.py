@@ -12,7 +12,7 @@ first:
     for each font, regular and bold: 95 widths, of space to ~
     the strips: 1280x16 pixels each, the font cache as it goes on the card
     the icons: 48x48 pixels each
-    the logo: 112x48 pixels
+    the logo: 112x48 pixels, and 184x76 for fdm(8)'s panel
     INKS pairs: an index of the palette, and the color it is to have
 
 A pixel is an index of the console's palette (src/userland/card/card.c), which has
@@ -170,10 +170,12 @@ def drawn(name, w, h, ground):
                        check=True, capture_output=True)
         im = Image.open(png).convert("RGBA")
     im = im.crop(im.getbbox())
-    k = min(w / im.size[0], h / im.size[1])
+    k = min((w - 4) / im.size[0], (h - 4) / im.size[1])     # room to move
     im = im.resize((round(im.size[0] * k), round(im.size[1] * k)), Image.HAMMING)
+    # its middle is the letters': the shadow is to one side
+    l, t, r, b = im.getchannel("A").point(lambda v: 255 * (v > 250)).getbbox()
     out = Image.new("RGB", (w, h), ground)
-    out.paste(im, ((w - im.size[0]) // 2, (h - im.size[1]) // 2), im)
+    out.paste(im, (round((w - l - r) / 2), round((h - t - b) / 2)), im)
     b = out.tobytes()
     return [tuple(round(v / 17) for v in b[k:k + 3]) for k in range(0, len(b), 3)]
 
@@ -288,13 +290,15 @@ def main(out):
         bake(s, BOLDX, *b)
         strips.append(s)
     dock, logo = drawn("fgx-tall", 48, 48, LIGHT), drawn("fgx", 112, 48, LIGHT)
-    inks = dict(zip(TWINS, STRIPES + blends([dock, logo], STRIPES, len(TWINS) - len(STRIPES))))
+    large = drawn("fgx", 184, 76, LIGHT)
+    inks = dict(zip(TWINS, STRIPES + blends([dock, logo, large], STRIPES, len(TWINS) - len(STRIPES))))
     colors = {**CONSOLE, **inks}
     icons = [pixels(dock, colors)] + [icon(i) for i in ICONS]
     f = b"WS" + bytes([len(strips), len(icons)])
     for font in (ui, bold):
         f += bytes(w for w, _ in font)
-    f += b"".join(bytes(s) for s in strips) + b"".join(icons) + pixels(logo, colors) + pairs(inks)
+    f += b"".join(bytes(s) for s in strips) + b"".join(icons) + pixels(logo, colors)
+    f += pixels(large, colors) + pairs(inks)
     open(out, "wb").write(f)
     boot = bootlogo(360)
     open(os.path.join(os.path.dirname(out), "boot"), "wb").write(boot)

@@ -27,15 +27,15 @@ then
 	CR=`echo x | tr x '\015'`
 	(cat $OUT; echo FDMFOOTDONE) | sed "s/\$/$CR/" >/dev/console
 	sync
-	wsfake click 617 450
+	wsfake click 760 504
 	sleep 2
-	wsfake click 617 450
+	wsfake click 760 504
 	sleep 30
 	echo FDMFOOT the machine is still running >/dev/console
 	exit 1
 fi
 >$OUT
-wsfake click 464 450			# Console Login
+wsfake click 520 504			# Console Login
 sleep 5
 echo 1 text: fdm `ps -ax | grep -c 'fdm$'` server `ps -ax | grep -c '[w]indowserver'` getty on the console `ps -ax | grep -c ' co .*getty'` >>$OUT
 n=0
@@ -56,13 +56,13 @@ do
 done
 sleep 2
 echo 3 panel again: fdm `ps -ax | grep -c 'fdm$'` logged in `who | grep -c console` >>$OUT
-wsfake click 546 450			# Restart, once: it asks
+wsfake click 640 504			# Restart, once: it asks
 sleep 3
 echo 4 once: fdm `ps -ax | grep -c 'fdm$'` >>$OUT
 wsfake key 'x^U'			# a key: nothing is asked any more
-wsfake click 546 450			# so this is once again
+wsfake click 640 504			# so this is once again
 sleep 3
 echo 5 a key between: fdm `ps -ax | grep -c 'fdm$'` >>$OUT
 >/etc/fdmfoot.once
 sync
-wsfake click 546 450			# twice
+wsfake click 640 504			# twice
