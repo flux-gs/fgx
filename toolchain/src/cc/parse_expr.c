@@ -7253,7 +7253,7 @@ build_logic_or(void)
 /* A ?: arm's value, converted to the node's type as it leaves the arm, so
  * both paths reach the join holding the same width (A.7.16).  Only a long,
  * long long or float result converts anything; an int result leaves A as it
- * is. */
+ * is, and is the node's int, not the arm's. */
 static void
 ternary_arm_conv(int n)
 {
@@ -7271,7 +7271,7 @@ ternary_arm_conv(int n)
             emit_float_to_long();
         else if (g_expr_type != LT_LONG)
             emit_promote_a_to_long();
-    } else
+    } else if (r != LT_INT)
         return;
     g_expr_type = r;
     g_expr_unsigned = g_ast[n].is_unsigned;
@@ -7398,8 +7398,9 @@ build_ternary(void)
          * type of the result."  Typed by the else arm, `c ? f : 1' was an int
          * and `c ? big : 1' read only the long's low word when the float or
          * long arm ran.  The walker converts each arm to this type as it
-         * leaves it.  Only a long or float arm changes the answer: two int or
-         * char arms stay as they were. */
+         * leaves it.  Of two int or char arms the common type is int, unsigned
+         * if either is (A.6.5), and only two chars stay chars: typed by the
+         * else arm, `c ? 0xC000 : 0x6000' widened to a long with its sign. */
         if (!tp && !ep &&
             (g_ast[then_n].type == LT_LONG || g_ast[then_n].type == LT_FLOAT ||
              IS_QUAD(g_ast[then_n].type) ||
@@ -7414,6 +7415,12 @@ build_ternary(void)
             ast_type_scalar_binop(n, 0,
                                   g_ast[then_n].type, g_ast[then_n].is_unsigned,
                                   g_ast[else_n].type, g_ast[else_n].is_unsigned);
+        else if (ti && ei && (g_ast[then_n].type == LT_INT || g_ast[else_n].type == LT_INT)) {
+            g_ast[n].type = LT_INT;
+            g_ast[n].is_unsigned =
+                arith_unsigned(g_ast[then_n].type, g_ast[then_n].is_unsigned,
+                               g_ast[else_n].type, g_ast[else_n].is_unsigned);
+        }
         return n;
     }
     return cond;
