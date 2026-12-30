@@ -823,6 +823,7 @@
   "array_rows": 42,
   "array_row_params": 42,
   "cond_unsigned": 255,
+  "memcmp_words": 42,
   "signal_in_loop": 42,
   "wide_compare_index": 42,
   "result_is_int": 42,
