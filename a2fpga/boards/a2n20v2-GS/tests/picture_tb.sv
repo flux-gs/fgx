@@ -82,7 +82,7 @@ module picture_tb;
   task automatic at(input int a); w(16'hC0B3, a[7:0]); w(16'hC0B4, a[15:8]); w(16'hC0B6, {4'h0, a[19:16]}); endtask
 
   // What the program asked for, for the reference picture.
-  bit scrolled = 0; bit wide = 0, page = 0, over = 0, tpage = 0, words = 0; logic [5:0] layers = 1; int gain [0:15]; bit moving = 0; int ax = 0, ay = 0, bx = 0, by = 0, mx = 0, my = 0; bit mshow = 0, mshape = 0;
+  bit scrolled = 0, near = 0; bit wide = 0, page = 0, over = 0, tpage = 0, words = 0; logic [5:0] layers = 1; int gain [0:15]; bit moving = 0; int ax = 0, ay = 0, bx = 0, by = 0, mx = 0, my = 0; bit mshow = 0, mshape = 0;
   logic [7:0] tab [0:2047], shape [0:2047], font [0:4095]; logic [11:0] pal [0:255];
   function automatic logic [7:0] m8(input int word, input int n); return model.mem[word + n/4][8*(n % 4) +: 8]; endfunction
   function automatic logic [7:0] tile_px(input int t, input int x, input int y); return m8('h0C0000 + t*64, y*16 + x); endfunction
@@ -117,7 +117,7 @@ module picture_tb;
       if (layers[3]) begin c = sprite_px(x, y, 0); if (c != 0) return c; end
       return m8((page || scrolled ? 'h080000 : 'h040000) + y*320, x);
     end
-    x /= 2; y /= 2;
+    if (near) begin x = (x + 320)/3; y = 60 + y/3; end else begin x /= 2; y /= 2; end
     if (layers[3]) begin c = sprite_px(x, y, 0); if (c != 0) return c; end
     if (layers[5]) begin c = m8('h160000 + y/2*80, x/2); if (c != 0) return c; end else if (layers[2]) begin c = layer_px('h0E0000, x + ax, y + ay); if (c != 0) return c; end
     if (layers[3]) begin c = sprite_px(x, y, 1); if (c != 0) return c; end
@@ -128,7 +128,7 @@ module picture_tb;
   int wrong = 0, errors = 0; bit cmp = 0; logic [7:0] at4 [0:7];
   always @(negedge cpx) begin
     automatic int x = cx >= 1648 ? cx - 1648 : cx + 2, y = cx >= 1648 ? (cy == 749 ? 0 : cy + 1) : cy;
-    if (cmp && x < 1280 && y < 720 && ((x + y/2) % 2 == 0 || x < 40)) begin
+    if (cmp && x < 1280 && y < 720 && ((x + y/2) % 2 == 0 || x < 40 || near)) begin
       automatic logic [11:0] c = pal[want(x, y)];
       automatic logic [23:0] e; automatic int hue = int'(want(x, y))/16;
       for (int k = 0; k < 3; k++) begin automatic int v = int'({c[4*k +: 4], c[4*k + 2 +: 2]})*(64 + gain[hue]) >> 6; if (v > 63) v = 63; e[8*k +: 8] = 8'({6'(v), 2'(v >> 2)}); end
@@ -207,6 +207,8 @@ module picture_tb;
     for (int n = 0; n < 256; n++) begin automatic int sx = (n % 16)*40 - 14, sy = (n/16)*23 - 5, t = $urandom % 2048;
       {tab[n*8 + 1], tab[n*8]} = 16'(sx); {tab[n*8 + 3], tab[n*8 + 2]} = 16'(sy); tab[n*8 + 4] = 8'(t); tab[n*8 + 5] = 8'(t >> 8) | 8'h80 | (8'($urandom) & 8'h70); tab[n*8 + 6] = 8'(n % 16 == 0 ? 10 : 0); tab[n*8 + 7] = 0; end
     ri(16'h3000); for (int k = 0; k < 2048; k++) w(16'hC0BD, tab[k]); rw(16'h0149, 0); show_layers(6'b001111); check("256 sprites as well");
+    rw(16'h017E, 8); near = 1; check("three times as large, the text and the pointer as they were");
+    blit(0, 0, 640, 360, 0, 0, 0, 8'h32); check("and while the blitter copies"); while (dout_busy()) @(posedge c54); rw(16'h017E, 0); near = 0; check("twice again");
     for (int k = 0; k < 6; k++) meets("sprites that meet at 640x360", k < 3, k % 3 == 2);
     // The SD card's, into tiles that nothing shows, while everything is shown and the blitter copies; and past the end.
     rw(16'h0130, 1); at('h7F000); blit(0, 0, 640, 360, 0, 0, 0, 8'h32); at('h7F000);
@@ -237,7 +239,8 @@ module picture_tb;
     begin automatic longint t = $time; while (dout_busy()) @(posedge c54); t = $time;
       blit(0, 0, 640, 360, 0, 0, 0, 8'h22); while (dout_busy()) @(posedge c54); $display("a 640x360 copy with everything shown: %0d ms", ($time - t)/1000000);
       t = $time; blit(0, 0, 640, 360, 0, 0, 0, 8'h21); while (dout_busy()) @(posedge c54); $display("a 640x360 fill: %0d ms", ($time - t)/1000000); end
-    // The format change puts the layers, the text and the pointer away.
+    // The format change puts the layers, the text and the pointer away, and the size.
+    rw(16'h017E, 8);
     rw(16'h010A, 9); w(16'hC0B0, 8'h8F); wide = 1; over = 0; mshow = 0; layers = 1; check("the 1280x720 page");
     at(1280*719 + 1279); w(16'hC0B2, 8'h77); pointer(640, 360, 1, 0); rw(16'h010D, 1); over = 1; repeat (300) @(posedge c54); check("with text and a pointer");
     if (m8('h040000 + 719*320, 1279) !== 8'h77) begin errors++; $display("bad: the last pixel of 1280x720"); end

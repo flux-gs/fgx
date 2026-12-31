@@ -278,7 +278,8 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$00E0-$00EF` | R | The DOC copy's counters, low byte first (below; zero under MAME) |
 | `$00F0` | R/W | Bit 0: the DOC copy is split from the native GLU (below) |
 | `$0012` | R | Third feature byte: 0 the rows' effects and maps of 32 columns, 1 the wires from the sound, 2 the living layer, 3 the page's place and sprites at 1280x720, 4 the blitter's table, 5 the SD card's sectors straight to the card's memory, 6 the movable page, 7 which sprites meet |
-| `$0013-$0017` | R | Reserved, `$00` |
+| `$0013` | R | Fourth feature byte: 0 the middle of the picture three times as large |
+| `$0014-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |
 | `$0100` | R/W | `CURSOR_COL`, screen column |
@@ -313,7 +314,7 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$0173` | W | The sound's picture: bits 2:0 how large, 7:4 how many turns of the oscillators to a sample, less one |
 | `$0174-$0177` | W | The oscillators in it, a bit each, low byte first |
 | `$0178-$017D` | W | The page's place: across, down, and the first row below, each low byte then high |
-| `$017E` | R/W | `PAGE_AT`: bit 0 the page is shown from that place, 1 the page shown below, 2 no sprites there, 7:4 the margins in 8 pixels. Writing it takes `$0178-$017D` |
+| `$017E` | R/W | `PAGE_AT`: bit 0 the page is shown from that place, 1 the page shown below, 2 no sprites there, 3 the middle of the picture three times as large, 7:4 the margins in 8 pixels. Writing it takes `$0178-$017D` |
 | `$0600-$06FF` | W | The blitter's table: entry b is what byte b becomes |
 | `$0180-$01FF` | W | The living layer's materials, 8 bytes each (below) |
 | `$0800-$0FFF` | W | The pointer's two shapes: `shape*1024 + row*32 + column` |
@@ -414,6 +415,19 @@ page-0 upload, set the pointer to zero, write 230400 pixel indices through
 `$C0B2`, drain the queue, then write `$88` to reveal the page. To draw page 1
 while page 0 remains visible use `$98`; after the upload drains, flip to page 1
 with `$A8`.
+
+**Three times as large** (`$0013` bit 0). With `PAGE_AT` bit 3 set, whatever its
+other bits say, every pixel of the 640x360 picture is shown three times across and
+down, not twice, and of the picture only the middle: rows 60 to 299, and columns
+107 to 532, with one pixel of a column more at each side. A 320x200 picture in the
+middle of the page is 960x600 on the screen in place of 640x400. Nothing else
+changes: the page, the layers, the sprites and the windows keep their places, and
+the painter has half as much time again for a line. It is taken in vertical
+blanking and put away, as the rest of `$0178-$017E` is, by a change of format. On
+a card that cannot do it the bit reads back as 0. The text over the picture and the
+pointer are as large as ever; the probe's place is still twice the picture's own,
+and the rows' colors go by the lines of the screen, two to a color. At 1280x720 the
+bit does nothing.
 
 ### 1280x720 mode
 

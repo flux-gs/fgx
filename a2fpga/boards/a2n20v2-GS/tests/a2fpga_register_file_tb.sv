@@ -53,7 +53,7 @@ module a2fpga_register_file_tb;
     wire [1:0] pointer_ctl;
     wire [39:0] scrolls;
     wire [5:0] layers;
-    wire [37:0] page_at; wire color_we; int color_bytes = 0, color_sum = 0;
+    wire [38:0] page_at; wire color_we; int color_bytes = 0, color_sum = 0;
     wire live, wires, mat_we, react_we, emit_we, wire_we; wire [7:0] live_edge; wire [39:0] wave;
     wire [39:0] window;
     wire [74:0] cell_at;
@@ -253,8 +253,9 @@ module a2fpga_register_file_tb;
                 8'h06,                            // entry size
                 8'hFF,                            // second feature byte
                 8'hFF,                            // third feature byte
-                8'h00, 8'h00,                     // reserved $13-$17
-                8'h00, 8'h00, 8'h00,
+                8'h01,                            // fourth feature byte
+                8'h00, 8'h00,                     // reserved $14-$17
+                8'h00, 8'h00,
                 // extended mode 8, 160x45 in 8x16 cells
                 8'h08, 8'd160, 8'd45, 8'd8, 8'd16, 8'h07,
                 8'h00                             // past the table
@@ -673,9 +674,18 @@ module a2fpga_register_file_tb;
             // The page's place, all six at its commit; and the blitter's table.
             set_index(16'h0178);
             bus_write(16'hC0BD, 8'hFE); bus_write(16'hC0BD, 8'h04); bus_write(16'hC0BD, 8'hC5); bus_write(16'hC0BD, 8'h02); bus_write(16'hC0BD, 8'h67); bus_write(16'hC0BD, 8'h02);
-            @(negedge clk) check(page_at === 38'd0, "the page moved before its commit");
+            @(negedge clk) check(page_at === 39'd0, "the page moved before its commit");
             bus_write(16'hC0BD, 8'h4F);
-            @(negedge clk) check(page_at === {1'b1, 4'h4, 2'b11, 10'h267, 10'h2C5, 11'h4FE}, "the page's place");
+            @(negedge clk) check(page_at === {2'b11, 4'h4, 2'b11, 10'h267, 10'h2C5, 11'h4FE}, "the page's place, three times as large");
+            begin
+                logic [7:0] v;
+                set_index(16'h017E); bus_read(16'hC0BD, v); check(v === 8'h4F, "PAGE_AT does not read back");
+                set_index(16'h0013); bus_read(16'hC0BD, v); check(v === 8'h01, "the fourth feature byte");
+                set_index(16'h017E); bus_write(16'hC0BD, 8'h47);
+                @(negedge clk) check(page_at === {2'b01, 4'h4, 2'b11, 10'h267, 10'h2C5, 11'h4FE}, "and not");
+                set_index(16'h017E); bus_write(16'hC0BD, 8'h08);
+                @(negedge clk) check(page_at === {2'b10, 4'h0, 2'b00, 10'h267, 10'h2C5, 11'h4FE}, "alone");
+            end
             set_index(16'h0600); for (int k = 0; k < 256; k++) bus_write(16'hC0BD, 8'(k == 0 ? 3 : k == 255 ? 1 : 0));
             bus_write(16'hC0BD, 8'h55);
             repeat (2) @(negedge clk);
@@ -711,7 +721,7 @@ module a2fpga_register_file_tb;
             end
             @(negedge clk) format_reset = 1'b1;
             @(negedge clk) format_reset = 1'b0;
-            check(page_at === 38'd0, "the page's place after a format change");
+            check(page_at === 39'd0, "the page's place after a format change");
             check({text_over, stream_target, places, pointer_ctl, scrolls, layers, window, cell_at, cells, line_at, lines, live, live_edge, wires, wave} === {3'd0, 4'd0, 16'd0, 2'd0, 40'd0, 6'd1, 204'd0}, "a new format did not put them away");
         end
     endtask
