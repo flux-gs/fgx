@@ -21,274 +21,681 @@
  * (vendor/2.11BSD/usr/lib/libc/pdp/stdio/ffltpr.s) does for a program with no
  * fltused.
  *
- * The layout and the flags are upstream's.  The digits are made as 2.11BSD's
- * are (pdp/stdio/doprnt.s, compute): one loop for every base, by division,
- * the division in assembly.
- * A number is up to four 16-bit words, lowest first, as the caller pushed
- * them, so one path serves int, long and long long.
+ * It is assembly, as 2.11BSD's _doprnt is (pdp/stdio/doprnt.s), in a C
+ * function so that the compiler makes the frame.  The flags and the layout of
+ * a field are upstream's.  The digits come from one loop for every base, by
+ * division, as 2.11BSD's do (compute).  A number is up to four 16-bit words,
+ * lowest first, as the caller pushed them, so one path serves int, long and
+ * long long.
+ *
+ * The state is in the callee-saved band of the direct page, $78-$97, which
+ * _flsbuf preserves; w keeps the caller's.  The number being converted is in
+ * $C0-$CD, which no call has to survive.
  */
 #include <stdio.h>
 #include <stdarg.h>
 
 /* The runtime's cells that carry values into and out of an __asm(). */
-extern unsigned __asm_w0, __asm_w1, __asm_w2;
-
-#define	LONGINT		0x01		/* long integer */
-#define	ALT		0x08		/* alternate form */
-#define	LADJUST		0x10		/* left adjustment */
-#define	ZEROPAD		0x20		/* zero (as opposed to blank) pad */
-#define	QUADINT		0x80		/* %qd, %lld */
-
-#define	todigit(c)	((c) - '0')
-#define	is_digit(c)	((unsigned)todigit(c) <= 9)
-
-/* n bytes from t, or n of the byte at t when `step' is 0. */
-static void
-out(FILE *fp, char *t, int n, int step)
-{
-	while (--n >= 0) {
-		putc(*t, fp);
-		t += step;
-	}
-}
+extern char *__asm_p0, *__asm_p1;
+extern int __asm_w0;
 
 int
 _doprnt(char *fmt, va_list argp, FILE *fp)
 {
-	char *t;		/* what to print */
-	int ch;			/* character from fmt */
-	int cnt;		/* return value accumulator */
-	int n;			/* random handy integer */
-	int base;		/* 8, 10 or 16; 0 for no number */
-	int dprec;		/* zeroes a precision adds to a number */
-	int flags;
-	int prec;		/* precision, or -1 */
-	int size;		/* size of converted field or string */
-	int top;		/* a number's highest word */
-	int width;
-	unsigned r;		/* a division's remainder */
-	unsigned num[4];
-	char pre[2];		/* the sign or the 0x */
-	char buf[24];		/* a long long in octal is 22 digits */
+	char w[56];	/* 24 for the digits, the last of them at 23 (a long
+			 * long in octal is 22, and a 0), then 32 for the
+			 * caller's band */
 
-	if (fp->_flag & _IORW) {
-		fp->_flag |= _IOWRT;
-		fp->_flag &= ~(_IOEOF|_IOREAD);
-	}
-	if ((fp->_flag & _IOWRT) == 0)
-		return (EOF);
+	__asm_p0 = (char *)&fmt;	/* fmt, argp and fp are together */
+	__asm_p1 = w;
+	__asm(
+	    "@sd_fmt EQU $78",
+	    "@sd_argp EQU $7C",
+	    "@sd_fp EQU $80",
+	    "@sd_t EQU $84",	/* what to print */
+	    "@sd_cnt EQU $88",	/* characters so far */
+	    "@sd_size EQU $8A",	/* how many at sd_t */
+	    "@sd_width EQU $8C",
+	    "@sd_prec EQU $8E",	/* the precision, or $FFFF */
+	    "@sd_flags EQU $90",	/* 1 l, 2 q or ll, 8 #, $10 -, $20 0 */
+	    "@sd_zeroes EQU $92",	/* zeroes a precision adds to a number */
+	    "@sd_pre EQU $94",	/* the sign, or the 0 and the x */
+	    "@sd_w EQU $96",
+	    "@sd_num EQU $C0",	/* four words, the lowest first */
+	    "@sd_base EQU $C8",
+	    "@sd_last EQU $CA",	/* index of the last word the caller pushed */
+	    "@sd_hex EQU $CC",	/* what makes a digit past 9 a letter */
+	    "LDA __asm_p1",
+	    "STA _fcc_fpr0",
+	    "STZ _fcc_fpr0+2",
+	    "LDX #30",
+	    "@sd_save",
+	    "TXA",
+	    "CLC",
+	    "ADC #24",
+	    "TAY",
+	    "LDA @sd_fmt,X",
+	    "STA [_fcc_fpr0],Y",
+	    "DEX",
+	    "DEX",
+	    "BPL @sd_save",
+	    "LDA __asm_p1",
+	    "STA @sd_w",
+	    "LDA __asm_p0",
+	    "STA _fcc_fpr0",
+	    "LDY #10",
+	    "@sd_args",
+	    "TYX",
+	    "LDA [_fcc_fpr0],Y",
+	    "STA @sd_fmt,X",
+	    "DEY",
+	    "DEY",
+	    "BPL @sd_args",
+	    "LDA #$FFFF",
+	    "STA @sd_cnt",
+	    "LDY #12",
+	    "LDA [@sd_fp],Y",
+	    "BIT #$0100",	/* _IORW: writing now */
+	    "BEQ @sd_rw",
+	    "AND #$FFEE",	/* not _IOREAD, not _IOEOF */
+	    "ORA #2",
+	    "STA [@sd_fp],Y",
+	    "@sd_rw",
+	    "AND #2",	/* _IOWRT */
+	    "BEQ @sd_j1",
+	    "STZ @sd_cnt",
 
-	for (cnt = 0;; ++fmt) {
-		for (t = fmt; (ch = *fmt) && ch != '%'; ++fmt)
-			/* void */;
-		n = fmt - t;
-		out(fp, t, n, 1);
-		cnt += n;
-		if (!ch)
-			return (cnt);
+	    /* ordinary characters, to the % or the end */
+	    "@sd_top",
+	    "LDA [@sd_fmt]",
+	    "AND #$00FF",
+	    "BNE @sd_j2",
+	    "@sd_j1",
+	    "BRL @sd_done",
+	    "@sd_j2",
+	    "CMP #$25",
+	    "BEQ @sd_spec",
+	    "JSR @sd_put",
+	    "INC @sd_cnt",
+	    "INC @sd_fmt",
+	    "BRA @sd_top",
 
-		flags = base = dprec = width = 0;
-		prec = -1;
-		pre[0] = pre[1] = '\0';
-		t = buf;
-		size = 1;
+	    "@sd_spec",
+	    "STZ @sd_flags",
+	    "STZ @sd_width",
+	    "STZ @sd_zeroes",
+	    "STZ @sd_pre",
+	    "LDA #$FFFF",
+	    "STA @sd_prec",
+	    "LDA #1",
+	    "STA @sd_size",
+	    "LDA @sd_w",
+	    "STA @sd_t",
+	    "STZ @sd_t+2",	/* w is on the stack, in bank 0 */
+	    "@sd_next",
+	    "INC @sd_fmt",
+	    "LDA [@sd_fmt]",
+	    "AND #$00FF",
+	    "BEQ @sd_j1",
+	    "CMP #$2D",	/* - */
+	    "BNE @sd_c1",
+	    "@sd_minus",
+	    "LDA #$10",
+	    "@sd_flag",
+	    "TSB @sd_flags",
+	    "BRA @sd_next",
+	    "@sd_c1",
+	    "CMP #$30",	/* 0 */
+	    "BNE @sd_c2",
+	    "LDA #$20",
+	    "BRA @sd_flag",
+	    "@sd_c2",
+	    "CMP #$23",	/* # */
+	    "BNE @sd_c3",
+	    "LDA #8",
+	    "BRA @sd_flag",
+	    "@sd_c3",
+	    "CMP #$6C",	/* l, and ll is q */
+	    "BNE @sd_c4",
+	    "LDA @sd_flags",
+	    "AND #1",
+	    "ASL",
+	    "INC",
+	    "BRA @sd_flag",
+	    "@sd_c4",
+	    "CMP #$71",	/* q */
+	    "BNE @sd_c5",
+	    "LDA #2",
+	    "BRA @sd_flag",
+	    "@sd_c5",
+	    "CMP #$68",	/* h: a short is an int */
+	    "BEQ @sd_next",
+	    "CMP #$4C",	/* L */
+	    "BEQ @sd_next",
+	    "CMP #$2B",	/* + */
+	    "BEQ @sd_sign",
+	    "CMP #$20",	/* a blank, unless there is a + */
+	    "BNE @sd_c6",
+	    "LDY @sd_pre",
+	    "BNE @sd_next",
+	    "@sd_sign",
+	    "STA @sd_pre",
+	    "BRA @sd_next",
+	    "@sd_c6",
+	    "CMP #$2A",	/* * */
+	    "BNE @sd_c7",
+	    "JSR @sd_arg",
+	    "STA @sd_width",
+	    "BPL @sd_next",
+	    "EOR #$FFFF",	/* negative is a - and the width */
+	    "INC",
+	    "STA @sd_width",
+	    "BRA @sd_minus",
+	    "@sd_c7",
+	    "CMP #$2E",	/* . */
+	    "BNE @sd_c8",
+	    "INC @sd_fmt",
+	    "LDA [@sd_fmt]",
+	    "AND #$00FF",
+	    "CMP #$2A",
+	    "BEQ @sd_pstar",
+	    "JSR @sd_dec",
+	    "BRA @sd_pset",
+	    "@sd_pstar",
+	    "JSR @sd_arg",
+	    "BPL @sd_pset",
+	    "LDA #$FFFF",
+	    "@sd_pset",
+	    "STA @sd_prec",
+	    "@sd_again",
+	    "BRL @sd_next",
+	    "@sd_c8",
+	    "CMP #$31",	/* 1 to 9 */
+	    "BCS @sd_j4",
+	    "BRL @sd_other",
+	    "@sd_j4",
+	    "CMP #$3A",
+	    "BCS @sd_c9",
+	    "JSR @sd_dec",
+	    "STA @sd_width",
+	    "BRA @sd_again",
 
-rflag:		switch (ch = *++fmt) {
-		case '\0':
-			return (cnt);
-		case ' ':
-			if (!pre[0])
-				pre[0] = ' ';
-			goto rflag;
-		case '+':
-			pre[0] = '+';
-			goto rflag;
-		case '#':
-			flags |= ALT;
-			goto rflag;
-		case '0':
-			flags |= ZEROPAD;
-			goto rflag;
-		case '*':
-			if ((width = va_arg(argp, int)) >= 0)
-				goto rflag;
-			width = -width;
-			/* FALLTHROUGH */
-		case '-':
-			flags |= LADJUST;
-			goto rflag;
-		case '.':
-			if (fmt[1] == '*') {
-				++fmt;
-				n = va_arg(argp, int);
-				prec = n < 0 ? -1 : n;
-				goto rflag;
-			}
-			prec = 0;
-			while (is_digit(fmt[1]))
-				prec = 10 * prec + todigit(*++fmt);
-			goto rflag;
-		case '1': case '2': case '3': case '4':
-		case '5': case '6': case '7': case '8': case '9':
-			width = todigit(ch);
-			while (is_digit(fmt[1]))
-				width = 10 * width + todigit(*++fmt);
-			goto rflag;
-		case 'l':
-			if (flags & LONGINT)
-				flags |= QUADINT;
-			flags |= LONGINT;
-			/* FALLTHROUGH */
-		case 'h':		/* a short is an int */
-		case 'L':
-			goto rflag;
-		case 'q':
-			flags |= QUADINT;
-			goto rflag;
-		case 'c':
-			buf[0] = va_arg(argp, int);
-			pre[0] = '\0';
-			break;
-		case 's':
-			if (!(t = va_arg(argp, char *)))
-				t = "(null)";
-			for (size = 0; size != prec && t[size]; ++size)
-				/* void */;
-			pre[0] = '\0';
-			break;
-		case 'e': case 'E': case 'f': case 'g': case 'G':
-			for (n = 0; n < 4; n++)
-				(void)va_arg(argp, unsigned);
-			buf[0] = '?';
-			break;
-		case 'n':
-			if (flags & LONGINT)
-				*va_arg(argp, long *) = cnt;
-			else
-				*va_arg(argp, int *) = cnt;
-			continue;
-		case 'D':
-			flags |= LONGINT;
-			/* FALLTHROUGH */
-		case 'd':
-		case 'i':
-			base = -10;	/* signed */
-			break;
-		case 'U':
-			flags |= LONGINT;
-			/* FALLTHROUGH */
-		case 'u':
-			base = 10;
-			break;
-		case 'O':
-			flags |= LONGINT;
-			/* FALLTHROUGH */
-		case 'o':
-			base = 8;
-			break;
-		case 'p':
-			flags = flags & ~(ALT|QUADINT) | LONGINT;
-			/* FALLTHROUGH */
-		case 'x':
-		case 'X':
-			base = 16;
-			break;
-		default:	/* "%?" prints ? */
-			buf[0] = ch;
-			pre[0] = '\0';
-			width = 0;
-			break;
-		}
+	    "@sd_c9",
+	    "CMP #$44",	/* D, O and U are ld, lo and lu */
+	    "BEQ @sd_long",
+	    "CMP #$4F",
+	    "BEQ @sd_long",
+	    "CMP #$55",
+	    "BNE @sd_c10",
+	    "@sd_long",
+	    "ORA #$20",
+	    "TAY",
+	    "LDA #1",
+	    "TSB @sd_flags",
+	    "TYA",
+	    "@sd_c10",
+	    "LDX #$26",	/* past 9: a to f */
+	    "CMP #$64",	/* d */
+	    "BNE @sd_j3",
+	    "BRL @sd_d",
+	    "@sd_j3",
+	    "CMP #$69",	/* i */
+	    "BNE @sd_j5",
+	    "BRL @sd_d",
+	    "@sd_j5",
+	    "LDY #10",
+	    "CMP #$75",	/* u */
+	    "BEQ @sd_uns",
+	    "LDY #8",
+	    "CMP #$6F",	/* o */
+	    "BEQ @sd_uns",
+	    "LDY #16",
+	    "CMP #$78",	/* x */
+	    "BEQ @sd_uns",
+	    "CMP #$70",	/* p */
+	    "BNE @sd_j6",
+	    "BRL @sd_p",
+	    "@sd_j6",
+	    "CMP #$58",	/* X */
+	    "BNE @sd_c11",
+	    "LDX #6",	/* past 9: A to F */
+	    "@sd_uns",
+	    "BRL @sd_unsign",
+	    "@sd_c11",
+	    "CMP #$73",	/* s */
+	    "BEQ @sd_s",
+	    "CMP #$63",	/* c */
+	    "BEQ @sd_c",
+	    "CMP #$6E",	/* n */
+	    "BEQ @sd_n",
+	    "CMP #$65",	/* e, f and g, E and G */
+	    "BCC @sd_c12",
+	    "CMP #$68",
+	    "BCC @sd_float",
+	    "@sd_c12",
+	    "CMP #$45",
+	    "BEQ @sd_float",
+	    "CMP #$47",
+	    "BEQ @sd_float",
 
-		if (base) {
-			top = flags & QUADINT ? 3 : flags & LONGINT ? 1 : 0;
-			for (n = 0; n <= top; n++)
-				num[n] = va_arg(argp, unsigned);
-			if (ch == 'p')		/* a pointer is 24 bits */
-				num[1] &= 0xff;
-			if (base > 0)
-				pre[0] = '\0';
-			else {
-				base = 10;
-				if (num[top] & 0x8000) {	/* negate */
-					pre[0] = '-';
-					r = 1;
-					for (n = 0; n <= top; n++)
-						if ((num[n] = ~num[n] + r) != 0)
-							r = 0;
-				}
-			}
-			while (top && num[top] == 0)
-				top--;
-			if (prec >= 0)
-				flags &= ~ZEROPAD;
-			t = buf + sizeof(buf);
-			/* no digits for a zero with a precision of zero */
-			if (top || num[0] || prec) {
-				/* leading 0x/X only if non-zero */
-				if (base == 16 && flags & ALT &&
-				    (top || num[0])) {
-					pre[0] = '0';
-					pre[1] = ch;
-				}
-				do {
-					r = 0;
-					/* r:num[n] / base: r is below base, so
-					 * 16 shifts and subtractions do it. */
-					for (n = top; n >= 0; n--) {
-						__asm_w0 = num[n];
-						__asm_w1 = r;
-						__asm_w2 = base;
-						__asm(
-						    "LDA __asm_w1",
-						    "LDX #16",
-						    "@sd_div",
-						    "ASL __asm_w0",
-						    "ROL",
-						    "CMP __asm_w2",
-						    "BCC @sd_bit",
-						    "SBC __asm_w2",
-						    "INC __asm_w0",
-						    "@sd_bit",
-						    "DEX",
-						    "BNE @sd_div",
-						    "STA __asm_w1"
-						);
-						num[n] = __asm_w0;
-						r = __asm_w1;
-					}
-					if (top && num[top] == 0)
-						top--;
-					*--t = r < 10 ? r + '0' :
-					    r - 10 + (ch == 'X' ? 'A' : 'a');
-				} while (top || num[0]);
-				if (base == 8 && flags & ALT && *t != '0')
-					*--t = '0';
-			}
-			size = buf + sizeof(buf) - t;
-			if ((dprec = prec - size) < 0)
-				dprec = 0;
-		}
+	    "@sd_other",	/* "%?" prints ? */
+	    "STZ @sd_width",
+	    "BRA @sd_char",
+	    "@sd_c",
+	    "JSR @sd_arg",
+	    "@sd_char",
+	    "STZ @sd_pre",
+	    "BRA @sd_one",
+	    "@sd_float",
+	    "LDA @sd_argp",
+	    "CLC",
+	    "ADC #8",
+	    "STA @sd_argp",
+	    "LDA #$3F",
+	    "@sd_one",
+	    "STA [@sd_t]",
+	    "BRL @sd_field",
 
-		/*
-		 * Blanks, the prefix, zeroes, the zeroes of a precision, the
-		 * string or number proper, blanks.
-		 */
-		n = pre[0] == 0 ? 0 : pre[1] == 0 ? 1 : 2;
-		width -= n + dprec + size;
-		if (width < 0)
-			width = 0;
-		cnt += n + dprec + size + width;
-		if (width && (flags & (LADJUST|ZEROPAD)) == 0)
-			out(fp, " ", width, 0);
-		if (n)
-			out(fp, pre, n, 1);
-		if (width && (flags & (LADJUST|ZEROPAD)) == ZEROPAD)
-			out(fp, "0", width, 0);
-		if (dprec)
-			out(fp, "0", dprec, 0);
-		out(fp, t, size, 1);
-		if (width && flags & LADJUST)
-			out(fp, " ", width, 0);
-	}
+	    "@sd_n",
+	    "JSR @sd_ptr",
+	    "LDA @sd_cnt",
+	    "STA [_fcc_fpr0]",
+	    "LSR @sd_flags",
+	    "BCC @sd_n1",
+	    "LDA #0",
+	    "LDY #2",
+	    "STA [_fcc_fpr0],Y",
+	    "@sd_n1",
+	    "INC @sd_fmt",
+	    "BRL @sd_top",
+
+	    "@sd_s",
+	    "STZ @sd_pre",
+	    "JSR @sd_ptr",
+	    "ORA _fcc_fpr0",
+	    "BNE @sd_s1",
+	    "LDA #$6E28",	/* (null) */
+	    "STA [@sd_t]",
+	    "LDY #2",
+	    "LDA #$6C75",
+	    "STA [@sd_t],Y",
+	    "LDY #4",
+	    "LDA #$296C",
+	    "STA [@sd_t],Y",
+	    "LDY #6",
+	    "LDA #0",
+	    "STA [@sd_t],Y",
+	    "BRA @sd_s2",
+	    "@sd_s1",
+	    "LDA _fcc_fpr0",
+	    "STA @sd_t",
+	    "LDA _fcc_fpr0+2",
+	    "STA @sd_t+2",
+	    "@sd_s2",
+	    "LDY #0",
+	    "@sd_s3",
+	    "CPY @sd_prec",
+	    "BEQ @sd_s4",
+	    "LDA [@sd_t],Y",
+	    "AND #$00FF",
+	    "BEQ @sd_s4",
+	    "INY",
+	    "BRA @sd_s3",
+	    "@sd_s4",
+	    "STY @sd_size",
+	    "BRL @sd_field",
+
+	    "@sd_d",
+	    "LDY #10",
+	    "JSR @sd_get",
+	    "BPL @sd_conv",
+	    "LDA #$2D",
+	    "STA @sd_pre",
+	    "LDA @sd_last",	/* negate the words there are */
+	    "LSR",
+	    "TAY",
+	    "LDX #0",
+	    "SEC",
+	    "@sd_neg",
+	    "LDA #0",
+	    "SBC @sd_num,X",
+	    "STA @sd_num,X",
+	    "INX",
+	    "INX",
+	    "DEY",
+	    "BPL @sd_neg",
+	    "BRA @sd_conv",
+
+	    "@sd_p",
+	    "LDA #8",	/* no 0x */
+	    "TRB @sd_flags",
+	    "LDA #1",
+	    "TSB @sd_flags",
+	    "JSR @sd_get",
+	    "LDA #$FF00",	/* a pointer is 24 bits */
+	    "TRB @sd_num+2",
+	    "STZ @sd_pre",
+	    "BRA @sd_conv",
+
+	    "@sd_unsign",
+	    "JSR @sd_get",
+	    "STZ @sd_pre",
+
+	    /* the digits, last first, down from w+24 */
+	    "@sd_conv",
+	    "STZ @sd_size",
+	    "LDA @sd_prec",
+	    "BMI @sd_v1",
+	    "LDA #$20",	/* a precision turns the 0 flag off */
+	    "TRB @sd_flags",
+	    "@sd_v1",
+	    "LDA @sd_w",
+	    "CLC",
+	    "ADC #24",
+	    "STA @sd_t",
+	    "JSR @sd_any",
+	    "BEQ @sd_v2",
+	    "LDY @sd_base",
+	    "CPY #16",
+	    "BNE @sd_dig",
+	    "LDA #8",
+	    "AND @sd_flags",
+	    "BEQ @sd_dig",
+	    "LDA [@sd_fmt]",	/* 0x, or 0X */
+	    "XBA",
+	    "AND #$FF00",
+	    "ORA #$30",
+	    "STA @sd_pre",
+	    "BRA @sd_dig",
+	    "@sd_v2",
+	    "LDA @sd_prec",	/* no digits for a zero with a precision of zero */
+	    "BEQ @sd_field",
+	    "@sd_dig",
+	    "LDX #6",
+	    "LDA #0",	/* A the remainder */
+	    "@sd_word",
+	    "TAY",
+	    "ORA @sd_num,X",
+	    "BEQ @sd_nil",	/* nothing here and nothing carried */
+	    "TYA",
+	    "LDY #16",
+	    "@sd_bit",
+	    "ASL @sd_num,X",
+	    "ROL",
+	    "CMP @sd_base",
+	    "BCC @sd_low",
+	    "SBC @sd_base",
+	    "INC @sd_num,X",
+	    "@sd_low",
+	    "DEY",
+	    "BNE @sd_bit",
+	    "@sd_nil",
+	    "DEX",
+	    "DEX",
+	    "BPL @sd_word",
+	    "CMP #10",
+	    "BCC @sd_v3",
+	    "ADC @sd_hex",
+	    "@sd_v3",
+	    "CLC",
+	    "ADC #$30",
+	    "JSR @sd_back",
+	    "JSR @sd_any",
+	    "BNE @sd_dig",
+	    "LDA @sd_base",
+	    "CMP #8",
+	    "BNE @sd_v4",
+	    "AND @sd_flags",	/* # is 8 too: a leading 0 */
+	    "BEQ @sd_v4",
+	    "LDA [@sd_t]",
+	    "AND #$00FF",
+	    "CMP #$30",
+	    "BEQ @sd_v4",
+	    "LDA #$30",
+	    "JSR @sd_back",
+	    "@sd_v4",
+	    "LDA @sd_prec",
+	    "SEC",
+	    "SBC @sd_size",
+	    "BMI @sd_field",
+	    "STA @sd_zeroes",
+
+	    /* blanks, the prefix, zeroes, the zeroes of a precision, the string or */
+	    /* number proper, blanks */
+	    "@sd_field",
+	    "LDA @sd_pre",
+	    "BEQ @sd_f1",
+	    "CMP #$0100",
+	    "LDA #1",
+	    "ADC #0",
+	    "@sd_f1",
+	    "CLC",
+	    "ADC @sd_size",
+	    "CLC",
+	    "ADC @sd_zeroes",
+	    "TAY",
+	    "EOR #$FFFF",
+	    "SEC",
+	    "ADC @sd_width",
+	    "BPL @sd_f2",
+	    "LDA #0",
+	    "@sd_f2",
+	    "STA @sd_width",
+	    "TYA",
+	    "CLC",
+	    "ADC @sd_width",
+	    "CLC",
+	    "ADC @sd_cnt",
+	    "STA @sd_cnt",
+	    "LDA @sd_flags",
+	    "AND #$30",
+	    "BNE @sd_f3",
+	    "LDA #$20",
+	    "JSR @sd_pad",
+	    "@sd_f3",
+	    "LDA @sd_pre",
+	    "JSR @sd_put0",
+	    "LDA @sd_pre+1",
+	    "JSR @sd_put0",
+	    "LDA @sd_flags",
+	    "AND #$30",
+	    "CMP #$20",
+	    "BNE @sd_f4",
+	    "LDA #$30",
+	    "JSR @sd_pad",
+	    "@sd_f4",
+	    "LDY @sd_zeroes",
+	    "LDA #$30",
+	    "JSR @sd_padn",
+	    "@sd_body",
+	    "DEC @sd_size",
+	    "BMI @sd_f5",
+	    "LDA [@sd_t]",
+	    "INC @sd_t",
+	    "JSR @sd_put",
+	    "BRA @sd_body",
+	    "@sd_f5",
+	    "LDA @sd_flags",
+	    "AND #$10",
+	    "BEQ @sd_f6",
+	    "LDA #$20",
+	    "JSR @sd_pad",
+	    "@sd_f6",
+	    "INC @sd_fmt",
+	    "BRL @sd_top",
+
+	    /* A the next word of the arguments */
+	    "@sd_arg",
+	    "LDA [@sd_argp]",
+	    "INC @sd_argp",
+	    "INC @sd_argp",
+	    "ORA #0",
+	    "RTS",
+
+	    /* _fcc_fpr0 the next pointer, A its bank */
+	    "@sd_ptr",
+	    "JSR @sd_arg",
+	    "STA _fcc_fpr0",
+	    "JSR @sd_arg",
+	    "STA _fcc_fpr0+2",
+	    "RTS",
+
+	    /* A the number at sd_fmt, which is left at its last digit */
+	    "@sd_dec",
+	    "STZ @sd_num",
+	    "@sd_dec1",
+	    "LDA [@sd_fmt]",
+	    "AND #$00FF",
+	    "SEC",
+	    "SBC #$30",
+	    "CMP #10",
+	    "BCS @sd_dec2",
+	    "STA @sd_num+2",
+	    "LDA @sd_num",
+	    "ASL",
+	    "ASL",
+	    "ADC @sd_num",
+	    "ASL",
+	    "ADC @sd_num+2",
+	    "STA @sd_num",
+	    "INC @sd_fmt",
+	    "BRA @sd_dec1",
+	    "@sd_dec2",
+	    "DEC @sd_fmt",
+	    "LDA @sd_num",
+	    "RTS",
+
+	    /* the number: Y its base, X for sd_hex; A its highest word */
+	    "@sd_get",
+	    "STY @sd_base",
+	    "STX @sd_hex",
+	    "STZ @sd_num",
+	    "STZ @sd_num+2",
+	    "STZ @sd_num+4",
+	    "STZ @sd_num+6",
+	    "LDX #0",
+	    "LDA @sd_flags",
+	    "LSR",
+	    "BCC @sd_g1",
+	    "LDX #2",
+	    "@sd_g1",
+	    "LSR",
+	    "BCC @sd_g2",
+	    "LDX #6",
+	    "@sd_g2",
+	    "STX @sd_last",
+	    "LDX #0",
+	    "@sd_g3",
+	    "JSR @sd_arg",
+	    "STA @sd_num,X",
+	    "CPX @sd_last",
+	    "BEQ @sd_g4",
+	    "INX",
+	    "INX",
+	    "BRA @sd_g3",
+	    "@sd_g4",
+	    "ORA #0",
+	    "RTS",
+
+	    /* is any of the number left? */
+	    "@sd_any",
+	    "LDA @sd_num",
+	    "ORA @sd_num+2",
+	    "ORA @sd_num+4",
+	    "ORA @sd_num+6",
+	    "RTS",
+
+	    /* the character in A before the ones at sd_t */
+	    "@sd_back",
+	    "DEC @sd_t",
+	    "INC @sd_size",
+	    "SEP #$20",
+	    "MX %10",
+	    "STA [@sd_t]",
+	    "REP #$20",
+	    "MX %00",
+	    "RTS",
+
+	    /* A, sd_width or Y times */
+	    "@sd_pad",
+	    "LDY @sd_width",
+	    "@sd_padn",
+	    "DEY",
+	    "BMI @sd_ret",
+	    "PHY",
+	    "PHA",
+	    "JSR @sd_put",
+	    "PLA",
+	    "PLY",
+	    "BRA @sd_padn",
+
+	    /* putc (<stdio.h>), of A; sd_put0 not of a zero */
+	    "@sd_put0",
+	    "AND #$00FF",
+	    "BEQ @sd_ret",
+	    "@sd_put",
+	    "AND #$00FF",
+	    "TAX",
+	    "LDA [@sd_fp]",
+	    "DEC",
+	    "STA [@sd_fp]",
+	    "BPL @sd_store",
+	    "EOR #$FFFF",	/* a line-buffered stream counts down from zero */
+	    "INC",
+	    "LDY #10",
+	    "SEC",
+	    "SBC [@sd_fp],Y",	/* _bufsiz */
+	    "BPL @sd_flush",
+	    "LDY #12",
+	    "LDA [@sd_fp],Y",
+	    "AND #$80",	/* _IOLBF */
+	    "BEQ @sd_flush",
+	    "CPX #10",
+	    "BEQ @sd_flush",
+	    "@sd_store",
+	    "LDY #4",
+	    "LDA [@sd_fp],Y",
+	    "STA _fcc_fpr0+2",
+	    "LDY #2",
+	    "LDA [@sd_fp],Y",
+	    "STA _fcc_fpr0",
+	    "INC",
+	    "STA [@sd_fp],Y",
+	    "TXA",
+	    "SEP #$20",
+	    "MX %10",
+	    "STA [_fcc_fpr0]",
+	    "REP #$20",
+	    "MX %00",
+	    "@sd_ret",
+	    "RTS",
+	    "@sd_flush",
+	    "PEI @sd_fp+2",
+	    "PEI @sd_fp",
+	    "PHX",
+	    "FGX2_FARCALL _flsbuf",
+	    "PLY",
+	    "PLY",
+	    "PLY",
+	    "RTS",
+
+	    "@sd_done",
+	    "LDA @sd_cnt",
+	    "STA __asm_w0",
+	    "LDA @sd_w",
+	    "STA _fcc_fpr0",
+	    "STZ _fcc_fpr0+2",
+	    "LDX #30",
+	    "@sd_rest",
+	    "TXA",
+	    "CLC",
+	    "ADC #24",
+	    "TAY",
+	    "LDA [_fcc_fpr0],Y",
+	    "STA @sd_fmt,X",
+	    "DEX",
+	    "DEX",
+	    "BPL @sd_rest"
+	);
+	return (__asm_w0);
 }
