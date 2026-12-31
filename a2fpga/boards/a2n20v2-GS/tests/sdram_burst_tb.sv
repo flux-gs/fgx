@@ -74,6 +74,21 @@ module sdram_burst_tb;
         .nwe(nwe), .ba(ba), .a(sa), .dqm(dqm), .dq(dq)
     );
 
+    // The controller's pins drive from a whole clock before a write's command on,
+    // and never while the SDRAM's do.
+    int  drive_errors = 0, writes_seen = 0;
+    logic drove = 1'b0;
+    always @(posedge clk) begin
+        if (init_complete && !ncs && nras && !ncas && !nwe) begin
+            writes_seen++;
+            if (!drove) begin drive_errors++; $display("FAIL: DQ was not driven a clock before a write"); end
+        end
+        drove <= dut.dq_output;
+    end
+    always @(negedge clk) if (dut.dq_output && model.driving) begin
+        drive_errors++; $display("FAIL: both ends drive DQ");
+    end
+
     // ---------------------------------------------------------------- trace
     integer trace_fd;
     int chain_left = 0;
@@ -239,6 +254,8 @@ module sdram_burst_tb;
         if ($test$plusargs("misaligned")) do_read(0, addr(2, 0, 4), 8, 0, 1);
 
         $fclose(trace_fd);
+        errors += drive_errors;
+        if (writes_seen == 0) errors++;
         if (errors == 0 && model.errors == 0)
             $display("PASS: %0d cycles, controller and model agree (%0d margin warnings)",
                      cycle, model.margin_warnings);
