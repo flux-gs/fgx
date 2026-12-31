@@ -29,6 +29,8 @@
  sleep 3
  wsfake key 'echo WS smaller >> /tmp/wsok^M'
  sleep 3
+ wsfake key 'echo WS a long line >> /tmp/wsok # longer than one message to a window, longer than one message to a window, longer than one message to a window, longer than one message to a window, longer than one message to a window^M'
+ sleep 3
  wsfake click 1246 482) &		# Log Out
 workspace $1
 echo WS out $?

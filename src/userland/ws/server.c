@@ -1621,15 +1621,18 @@ void mice(void)
 
 void typed(char *s, int n)
 {
-	int m[40];
+	int m[40], k;
 
-	if (focus == 0 || n <= 0)
+	if (focus == 0)
 		return;
-	m[0] = WS_HEAD + n;
-	m[1] = WE_KEY;
-	m[2] = focus->id;
-	memcpy((char *)(m + 3), s, n);
-	write(cls[focus->cl].fd, (char *)m, m[0]);
+	for (; n > 0; n -= k, s += k) {
+		k = min(n, (int)sizeof m - WS_HEAD);
+		m[0] = WS_HEAD + k;
+		m[1] = WE_KEY;
+		m[2] = focus->id;
+		memcpy((char *)(m + 3), s, k);
+		write(cls[focus->cl].fd, (char *)m, m[0]);
+	}
 }
 
 /* ---- the programs ---- */

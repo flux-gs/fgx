@@ -39,7 +39,7 @@ int main(argc, argv)
 int argc;
 char **argv;
 {
-	int x, y, i, n, m[40];
+	int x, y, i, n, m[128];
 	char *p, *q;
 
 	if (ws_connect() < 0)
@@ -67,7 +67,7 @@ char **argv;
 		}
 		if (strcmp(p, "key") == 0) {
 			q = (char *)(m + 1);
-			for (p = *++argv; *p && q < (char *)(m + 39); p++)
+			for (p = *++argv; *p && q < (char *)(m + 127); p++)
 				*q++ = *p == '^' ? *++p & 31 : *p;
 			argc--;
 			n = q - (char *)m;
