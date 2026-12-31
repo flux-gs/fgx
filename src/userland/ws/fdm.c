@@ -26,6 +26,10 @@
  * getty(8) in this program's place, so init has the panel back when that login
  * has ended; Restart and Shut Down are reboot(8) and halt(8), and are to be
  * clicked twice.  Whoever sits at this line has the machine's switch too.
+ *
+ * Over them is a button for each game on the games' disk, games(5), which wants
+ * the card and the machine's memory to itself and no name either.  play(6) is
+ * then in this program's place, as the user `games' and never as root.
  */
 #include <errno.h>
 #include <stdio.h>
@@ -41,6 +45,7 @@
 #include <unistd.h>
 #include <utmp.h>
 #include <sys/types.h>
+#include <sys/dir.h>
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -52,9 +57,14 @@
 #define GETTY	"/bin/getty"
 #define REBOOT	"/sbin/reboot"
 #define HALT	"/sbin/halt"
+#define GAMES	"/usr/fgx/lib/games"
+#define PLAY	"/usr/fgx/bin/play"
+#define PLAYER	"games"			/* the user that they run as, */
+#define PLAYERU	7			/*   and in an /etc/passwd that has no such name */
+#define PLAYERG	13
 
 #define W	420			/* the panel: every part of it is about its middle */
-#define H	360
+#define H	360			/*   with no games */
 #define FX	36			/* the fields: their left, how wide and how high */
 #define FW	(W - 2 * FX)
 #define FH	22
@@ -69,8 +79,11 @@
 #define BX	((W - BW) / 2)
 #define BY	250
 #define LINEY	292
-#define FOOTY	312			/*   and three under a line, as wide as the fields */
-#define FOOTX(k)	(FX + (k) * (FW - BW) / 2)
+#define FOOTY	(312 + more)		/*   and three under a line, as wide as the fields */
+#define STEPX	((FW - BW) / 2)
+#define GAMEY	318			/* the games: rows of three, under a line of their own */
+#define ROW	32
+#define NGAME	6
 #define DOTS	((FW - 12) / 8)		/* of a password, those that fit */
 
 extern char **environ;
@@ -88,12 +101,16 @@ int at;					/* the field that is typed in */
 int lit, cx;				/* its caret is on; where that is */
 int held;				/* 1: the button is down; 2 and up: one at the foot is */
 int armed;				/* the one clicked once that wants two, or 0 */
-int want;				/* the one at the foot that was chosen, from 1; 0 a login */
+int want;				/* the one that was chosen, from 1; 0 a login */
 int esc;				/* in the middle of an arrow key */
 int hup;				/* init has another use for the line */
 int minute = -1;
 char note[48];				/* why not */
-char *words[3] = { "Console Login", "Restart", "Shut Down" };
+/* the foot's three, and after them the games' titles */
+char *words[3 + NGAME] = { "Console Login", "Restart", "Shut Down" };
+char *games[NGAME];			/* their directories in GAMES */
+int ngame;
+int more;				/* how much higher the panel is for them */
 char host[32];
 unsigned char logo[WS_LARGEW * WS_LARGEH];
 
@@ -181,10 +198,32 @@ void drawbutton()
 	button(BX, BY, held == 1, 1, "Log In");
 }
 
+/* Where word k is.  A row of games that is not full is in the middle. */
+int wordx(k)
+int k;
+{
+	int n = 3;
+
+	if (k >= 3) {
+		k -= 3;
+		n = ngame - k / 3 * 3;
+		if (n > 3)
+			n = 3;
+		k %= 3;
+	}
+	return (W - BW - (n - 1) * STEPX) / 2 + k * STEPX;
+}
+
+int wordy(k)
+int k;
+{
+	return k < 3 ? FOOTY : GAMEY + (k - 3) / 3 * ROW;
+}
+
 void drawword(k)
 int k;
 {
-	button(FOOTX(k), FOOTY, held == 2 + k, 0, words[k]);
+	button(wordx(k), wordy(k), held == 2 + k, 0, words[k]);
 }
 
 /* The word at (x, y), or -1. */
@@ -193,10 +232,17 @@ int x, y;
 {
 	int k;
 
-	for (k = 0; k < 3; k++)
-		if (x >= FOOTX(k) && x < FOOTX(k) + BW && y >= FOOTY && y < FOOTY + BH)
+	for (k = 0; k < 3 + ngame; k++)
+		if (x >= wordx(k) && x < wordx(k) + BW && y >= wordy(k) && y < wordy(k) + BH)
 			return k;
 	return -1;
+}
+
+void rule(y)
+int y;
+{
+	ws_fill(win, FX, y, FW, 1, C_DARK);
+	ws_fill(win, FX, y + 1, FW, 1, C_WHITE);
 }
 
 /* Nothing is half asked for any more. */
@@ -213,7 +259,7 @@ void draw()
 {
 	int k;
 
-	ws_bevel(win, 0, 0, W, H, 0);
+	ws_bevel(win, 0, 0, W, H + more, 0);
 	ws_bits(win, (W - WS_LARGEW) / 2, LOGOY, WS_LARGEW, WS_LARGEH, logo);
 	center(0, HOSTY, W, F_BOLDG, host);
 	center(0, FIELDY - NAMEUP, W, F_UIG, "Name");
@@ -224,9 +270,12 @@ void draw()
 	}
 	drawnote();
 	drawbutton();
-	ws_fill(win, FX, LINEY, FW, 1, C_DARK);
-	ws_fill(win, FX, LINEY + 1, FW, 1, C_WHITE);
-	for (k = 0; k < 3; k++)
+	rule(LINEY);
+	if (ngame > 0) {
+		center(0, LINEY + 6, W, F_UIG, "Games");
+		rule(LINEY + more);
+	}
+	for (k = 0; k < 3 + ngame; k++)
 		drawword(k);
 }
 
@@ -273,6 +322,26 @@ struct passwd *whois()
 		go(1);
 	}
 	return pw;
+}
+
+/* Whom a game runs as: never root, and 0 when there is nobody.  Somebody's own
+ * /etc/passwd from before there was such an account comes along to a new system,
+ * reimage(8); that has the account's home all the same, by its numbers. */
+struct passwd *player()
+{
+	static struct passwd by;
+	struct passwd *pw;
+
+	if ((pw = getpwnam(PLAYER)) != 0)
+		return pw->pw_uid != 0 ? pw : 0;
+	if (getpwuid(PLAYERU) != 0)		/* somebody else's number there */
+		return 0;
+	by.pw_name = PLAYER;
+	by.pw_uid = PLAYERU;
+	by.pw_gid = PLAYERG;
+	by.pw_dir = "/home/games";
+	by.pw_shell = "/bin/sh";
+	return &by;
 }
 
 /* A key.  1: both fields are filled in. */
@@ -327,7 +396,7 @@ struct passwd *greet()
 	time_t now;
 	int i, k, in, sent;
 
-	win = ws_open((1280 - W) / 2, (720 - H) / 2, W, H, WF_BARE | WF_GRAY, "Login");
+	win = ws_open((1280 - W) / 2, (720 - H - more) / 2, W, H + more, WF_BARE | WF_GRAY, "Login");
 	while (!hup) {
 		time(&now);
 		if ((int)(now / 60 % 60) != minute) {
@@ -354,7 +423,7 @@ struct passwd *greet()
 		case WE_EXPOSE:
 			ws_clip(win, e.a[0], e.a[1], e.a[2], e.a[3]);
 			draw();
-			ws_clip(win, 0, 0, W, H);
+			ws_clip(win, 0, 0, W, H + more);
 			break;
 		case WE_KEY:
 			for (i = 0; i < e.n && !sent; i++)
@@ -390,7 +459,13 @@ struct passwd *greet()
 			drawword(k);
 			if (word(e.a[0], e.a[1]) != k)
 				break;
-			if (k == 0 || armed == k) {
+			if (k >= 3 && player() == 0) {
+				armed = 0;
+				sprintf(note, "There is no account for %s.", PLAYER);
+				drawnote();
+				break;
+			}
+			if (k == 0 || k >= 3 || armed == k) {
 				want = 1 + k;
 				return 0;
 			}
@@ -540,20 +615,75 @@ void titles()
 	close(fd);
 }
 
-/* The workspace of the one who logged in, in this program's place.  The record,
- * the line and the login name go first, while this is still root. */
-void session(pw)
+/* The first line of a file, no longer than a button is wide; 0: there is none. */
+char *title(name)
+char *name;
+{
+	char s[40];
+	int fd, n;
+
+	if ((fd = open(name, O_RDONLY, 0)) < 0)
+		return 0;
+	n = read(fd, s, sizeof s - 1);
+	close(fd);
+	s[n > 0 ? n : 0] = 0;
+	s[strcspn(s, "\r\n")] = 0;
+	for (n = strlen(s); n > 0 && ws_textw(F_UIG, s, n) > BW - 8; n--)
+		;
+	s[n] = 0;
+	return n > 0 ? strdup(s) : 0;
+}
+
+/* The games there are, in the order of their directories' names: each has a
+ * `title' and a `start', games(5). */
+void findgames()
+{
+	DIR *d;
+	struct direct *e;
+	char path[sizeof GAMES + 80], *t, *g;
+	int k;
+
+	if ((d = opendir(GAMES)) == 0)
+		return;
+	while (ngame < NGAME && (e = readdir(d)) != 0) {
+		if (e->d_name[0] == '.' || strlen(e->d_name) > 64)
+			continue;
+		sprintf(path, "%s/%s/start", GAMES, e->d_name);
+		if (access(path, R_OK) < 0)
+			continue;
+		sprintf(path, "%s/%s/title", GAMES, e->d_name);
+		if ((t = title(path)) == 0 || (g = strdup(e->d_name)) == 0)
+			continue;
+		for (k = ngame++; k > 0 && strcmp(games[k - 1], g) > 0; k--) {
+			games[k] = games[k - 1];
+			words[3 + k] = words[2 + k];
+		}
+		games[k] = g;
+		words[3 + k] = t;
+	}
+	closedir(d);
+	if (ngame > 0)
+		more = GAMEY - LINEY + (ngame + 2) / 3 * ROW + 4;
+}
+
+/* This process and the line are the user's from here on.  The record, the line
+ * and the login name go first, while this is still root.  Somebody who plays has
+ * not logged in: no record. */
+void become(pw, record)
 struct passwd *pw;
+int record;
 {
 	struct group *gr;
 	char *shell;
 
 	if (dev[0]) {
-		memset((char *)&ut, 0, sizeof ut);
-		ut.ut_time = time((time_t *)0);
-		strncpy(ut.ut_name, pw->pw_name, UT_NAMESIZE);
-		strncpy(ut.ut_line, line, UT_LINESIZE);
-		login(&ut);
+		if (record) {
+			memset((char *)&ut, 0, sizeof ut);
+			ut.ut_time = time((time_t *)0);
+			strncpy(ut.ut_name, pw->pw_name, UT_NAMESIZE);
+			strncpy(ut.ut_line, line, UT_LINESIZE);
+			login(&ut);
+		}
 		chown(dev, pw->pw_uid, (gr = getgrnam("tty")) != 0 ? gr->gr_gid : pw->pw_gid);
 		chmod(dev, 0620);
 	}
@@ -571,10 +701,31 @@ struct passwd *pw;
 	setenv("USER", pw->pw_name, 1);
 	setenv("PATH", ":/bin:/usr/bin:/sbin:/usr/fgx/bin", 1);
 	defaults();
-	if (hup)				/* a hangup now would be the workspace's own */
+	if (hup)				/* a hangup now would be the next program's own */
 		exit(0);
+}
+
+/* The workspace of the one who logged in, in this program's place. */
+void session(pw)
+struct passwd *pw;
+{
+	become(pw, 1);
 	execl(SESSION, "workspace", (char *)0);
 	perror(SESSION);
+	exit(1);
+}
+
+/* A game, in this program's place.  It is a script that starts it, play(6). */
+void game(name)
+char *name;
+{
+	struct passwd *pw;
+
+	if ((pw = player()) == 0)
+		text();
+	become(pw, 0);
+	execl("/bin/sh", "sh", PLAY, "-w", name, (char *)0);
+	perror("/bin/sh");
 	exit(1);
 }
 
@@ -615,6 +766,7 @@ char **argv;
 	fields[1].most = 63;
 	fields[1].secret = 1;
 	titles();
+	findgames();
 	if ((pw = greet()) == 0 && !hup && !want) {	/* the server is gone */
 		waitpid(server, &st, WNOHANG);
 		text();
@@ -624,6 +776,8 @@ char **argv;
 	while (waitpid(server, &st, 0) < 0 && errno == EINTR)
 		;
 	close(ws_fd);
+	if (want > 3 && !hup)
+		game(games[want - 4]);
 	if (want > 1 && !hup)
 		power(want == 3);
 	if (pw == 0 || hup)			/* the line is wanted, by init or for a login in text */

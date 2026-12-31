@@ -1,0 +1,70 @@
+{
+ "name": "fdmgames",
+ "description": "THE GAMES' BUTTONS ON fdm(8)'S PANEL, and play(6), which they run.  /etc/rc.local puts three games where /etc/rc mounts the games' disk, and a directory that is none.  One button starts a game in fdm's place: the panel's server is gone, the game is the user games in its own directory, with that user's home, the line and what /etc/games.conf says, and not root; when it ends the panel is back and nobody was logged in.  A game that ends with an error leaves what it said on the screen until RETURN, which the manifest types.  An /etc/passwd without the account gives the game the account's number, and one with somebody else at that number is told on the panel, which stays.  play alone lists the games.  The hand is a root script that the staged /etc/rc.local leaves running, with wsfake(1).  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 200,
+ "console_cols": 160,
+ "command": "",
+ "post_commands": [],
+ "post_gap_frames": 600,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "png_snaps": {
+  "fdmgames_panel": -550,
+  "fdmgames_error": 600
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/fdm.ttys",
+   "prodos_dir": "/FGX/ETC",
+   "name": "ttys"
+  },
+  {
+   "host": "tools/mame_test/fixtures/fdmgames.rc.local",
+   "prodos_dir": "/FGX/ETC",
+   "name": "rc.local"
+  },
+  {
+   "host": "tools/mame_test/fixtures/fdmgames.sh",
+   "prodos_dir": "/FGX/etc",
+   "name": "fdmgames.sh",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "core dumped",
+   "no panel"
+  ],
+  "screen_contains": [
+   "1 fdm 0 server 0 user uid=7(games) gid=13(games) groups=13(games) home /home/games in /usr/fgx/lib/games/alpha slot <4> with <>",
+   "2 line crw--w---- 1 games",
+   "3 saved -rw-r--r-- 1 games",
+   "4 etc is not its own",
+   "5 panel again: fdm 1 logged in 0 crw------- 1 root",
+   "6 the error stays: fdm 0 kept beta: there is no such card",
+   "7 panel again: fdm 1 left 0",
+   "8 somebody else: fdm 1",
+   "8 no name: fdm 0 user uid=7 gid=13(games)",
+   "9 alpha:Alpha;beta:Beta;gamma:Gamma, with a title that no button holds;",
+   "play: there is no game delta in /usr/fgx/lib/games",
+   "FDMGAMESDONE"
+  ],
+  "card_screen_min": 1
+ },
+ "raw_inject": [
+  [
+   6000,
+   13,
+   0
+  ]
+ ]
+}

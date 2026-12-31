@@ -83,6 +83,14 @@ login panel that is **Console Login**, at the panel's foot, and the panel is
 back when that login has ended. Without the panel it is the shell that
 `workspace` was typed at, which Log Out gives back.
 
+Games made for it need no login at all: with a games disk, each is a button on
+the login panel, and the panel is back when the game ends. The disk is the
+machine's second one, or a partition of the card's SD card, and FGX looks for it
+at every start. From a shell on the console, `play` lists the games and `play
+NAME` starts one. A SNES MAX card's slot goes into `/etc/games.conf`. See
+`play(6)`, and `games(5)` for how to make such a disk: FGX has no game of its own
+that comes on one.
+
 A program started in a window all the same ends at once, and a window says where
 it is to be started: `needconsole(8)`. Programs that use FGX's card library do
 that with no change; one that takes the screen by other means can run

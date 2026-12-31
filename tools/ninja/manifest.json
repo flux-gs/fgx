@@ -2608,6 +2608,10 @@
    "dst": "disk_src/usr/fgx/lib/ws/remote"
   },
   {
+   "src": "src/userland/ws/play.sh",
+   "dst": "disk_src/usr/fgx/bin/play"
+  },
+  {
    "src": "bin/viewer.bin",
    "dst": "disk_src/usr/fgx/bin/viewer"
   },
