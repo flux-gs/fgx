@@ -372,7 +372,7 @@ constexpr u8 REG_IDENTITY[] = {
 	0x41, 0x32, 0x46, 0x47, 0x01, 0x18,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	u8(REG_FEATURES), u8(REG_FEATURES >> 8), 1, 6,
-	REG_FEATURES2, 0xff, 0, 0, 0, 0, 0,
+	REG_FEATURES2, 0xff, 0x01, 0, 0, 0, 0,
 	// Mode 8 and up are extended: write the number to $010A, then enable
 	// format 111.
 	0x08, 160, 45, 8, 16, 0x07,
@@ -1263,7 +1263,7 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 	case REG_WIRES: m_over.wires = data & 0x01; break;
 	case REG_PAGE_CTL:
 		m_over.page_at = m_page_at;
-		m_over.page_ctl = data & 0xf7;
+		m_over.page_ctl = data;
 		break;
 	case REG_WAVE: case REG_WAVE + 1: case REG_WAVE + 2: case REG_WAVE + 3: case REG_WAVE + 4:
 		m_over.wave[m_reg_index - REG_WAVE] = data;
@@ -2509,10 +2509,13 @@ void a2bus_a2fpga_device::render_card(
 		}
 		else
 		{
-			if (drawn != (y >> 1))
-				draw_picture_line(drawn = y >> 1, picture.data());
+			// $017E bit 3: rows 60 on, three times as large, the middle of each.
+			const bool near = BIT(m_display_over.page_ctl, 3);
+			const int row = near ? 60 + y / 3 : y >> 1;
+			if (drawn != row)
+				draw_picture_line(drawn = row, picture.data());
 			for (int x = 0; x < 1280; x++)
-				output[x] = picture[x >> 1];
+				output[x] = picture[near ? (x + 320) / 3 : x >> 1];
 		}
 		if (!BIT(m_display_control, 6) && (text || BIT(m_display_over.text, 0)))
 			draw_console_line(y, output.data());
