@@ -44,7 +44,8 @@ CRT0 = os.path.join(LIB, "crt0_lib.s")
 BLK = re.compile(r"^_libc_blk_(\w+)$")
 # Every file build() and Merlin32 write in the program's link directory.
 OUTPUT = re.compile(r"^(?:(?:seg\d+|inits|bank\d+|m\d+|ovn|lits|rt_head|seg1_layout|end|"
-                    r"libc|libc\.data|libs|libs\.data)(?:\.s|\.link\.s|_Output\.txt)?|static\.json|move|"
+                    r"libc|libc\.data|libs|"
+                    r"prog\.data|zero\.data)(?:\.s|\.link\.s|_Output\.txt)?|static\.json|move|"
                     r"error_output\.txt|_FileInformation\.txt)$")
 SEG0_EQUS = fgx_libso.CODE_EQUS
 # ffltpr (toolchain/lib/ffltpr.c), compiled as program source by ninja.
@@ -242,11 +243,15 @@ def build(name, d, code, data, out, bank_cap=None, squeeze=False, libs=(),
         lcode += pruned(units[c], c, live)
         ldata += pruned(units[dt], dt, live)
     if libs:
-        for fn, rows in (("libs.s", lcode), ("libs.data.s", ldata)):
-            with open(os.path.join(d, fn), "w") as f:
-                f.write("\n".join(rows) + "\n")
+        with open(os.path.join(d, "libs.s"), "w") as f:
+            f.write("\n".join(lcode) + "\n")
     lseg0 = ["libs.s"] if libs else []
-    lseg1 = ["libs.data.s"] if libs else []
+    # The empty arrays last, but for `end': fgx_ld makes them bss.
+    prog, zero = fgx_libso.split_zero(sum((files[p] for p in data), []) + ldata)
+    for fn, rows in (("prog.data.s", prog), ("zero.data.s", zero)):
+        with open(os.path.join(d, fn), "w") as f:
+            f.write("\n".join(rows) + "\n")
+    lseg1 = ["prog.data.s", "zero.data.s"]
     end = end_rows(sum((files[p] for p in code + xcode), []),
                    sum((files[p] for p in data), []), die)
     if end:
@@ -274,7 +279,7 @@ def build(name, d, code, data, out, bank_cap=None, squeeze=False, libs=(),
     link = fgx_libso.write_link(d, "seg1", 0, fgx_libso.DATA_EQUS,
                                 [fgx_libso.MACROS] + fgx_libso.DATA
                                 + [os.path.join(LIB, "crt0_lib_data.s"), "libc.data.s"]
-                                + data + lseg1, pad=256)
+                                + lseg1, pad=256)
     seg1 = fgx_libso.run_merlin(d, link)
     if seg1 is None:
         die("the data segment is over 64 KB")
@@ -311,7 +316,7 @@ def build(name, d, code, data, out, bank_cap=None, squeeze=False, libs=(),
     if seg0 is None:
         die("segment 0 (crt0, the program, libc's hand-written code) is over 64 KB")
     segs = [{"bin": "seg0", "listing": "seg0_Output.txt", "kind": "CODE", "bss": 0},
-            {"bin": "seg1", "listing": "seg1_Output.txt", "kind": "DATA", "bss": 0}]
+            {"bin": "seg1", "listing": "seg1_Output.txt", "kind": "DATA", "bss": "tail"}]
 
     def placeable(seg, offs):
         if offs is not None:

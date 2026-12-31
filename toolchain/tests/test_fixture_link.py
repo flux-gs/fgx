@@ -37,6 +37,22 @@ def stage(tmp, mdir, name):
     shutil.copy(src + ".expected.data.s", os.path.join(tmp, name + ".data.s"))
 
 
+def empty_array(tmp):
+    """An array that starts empty is bss, with data behind it or not."""
+    stage(tmp, "M0", "return_42")
+    with open(os.path.join(tmp, "return_42.data.s"), "a") as f:
+        f.write("%-15s DS      4096\n%-15s DA      1\n" % ("tl_empty", "tl_after"))
+    out = os.path.join(tmp, "empty.bin")
+    ok, log = fixture_link.link(tmp, os.path.join(tmp, "ld"), ["return_42.s"],
+                                ["return_42.data.s"], out)
+    check(ok, "a program with an empty array links", log[-300:])
+    if not ok:
+        return
+    data = open(out, "rb").read()
+    bss = struct.unpack_from("<HH", data, 16 + 8 * data[7])[1]
+    check(bss >= 4096, "its 4,096 bytes are bss, not in the file", "bss %d" % bss)
+
+
 def plain(tmp):
     stage(tmp, "M0", "return_42")
     out = os.path.join(tmp, "r42.bin")
@@ -190,7 +206,7 @@ def oracle_flags(tmp):
 
 tmp = tempfile.mkdtemp(prefix="fixture_link.")
 try:
-    for t in (plain, recipe, bad_key, fltpr, oracle_flags):
+    for t in (plain, empty_array, recipe, bad_key, fltpr, oracle_flags):
         t(tmp)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)

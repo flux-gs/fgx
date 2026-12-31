@@ -401,6 +401,26 @@ OUTPUT = re.compile(r"^(?:(?:bank\d+|m\d+|ov0|ovn|core|tmpl|lits|rt_head|pre0|co
                     r"shift|scratch\.so|error_output\.txt|_FileInformation\.txt)$")
 
 
+DS_ROW = re.compile(r"^(\w+)\s+DS\s+(\d+)\s*$")
+
+
+def split_zero(rows, least=32):
+    """(rows, zero rows): the arrays of `least' bytes or more that a program starts
+    with empty, taken out to stand last in the data segment, where fgx_ld turns
+    them into bss: bytes the loader clears and the file does not have.  A row
+    right after a bare label stays, since the label may be its name too."""
+    keep, zero = [], []
+    for r in rows:
+        m = DS_ROW.match(r)
+        prev = keep[-1].split(";")[0].rstrip() if keep else ""
+        if (m and int(m[2]) >= least
+                and not re.match(r"^[\w:\]@]+$", prev)):
+            zero.append(r)
+        else:
+            keep.append(r)
+    return keep, zero
+
+
 def clear_outputs(d, pattern=OUTPUT):
     """Remove the driver's previous outputs from d, refusing a directory that
     holds anything else (it is not the driver's)."""
@@ -1032,6 +1052,12 @@ def self_test():
     finally:
         sys.argv, sys.stdout = old_argv, old_stdout
     assert out_s.getvalue().splitlines() == DATA, out_s.getvalue()
+    # Empty arrays go last; a small one, one with a second name and one with bytes stay.
+    keep, zero = split_zero(["a               DS      2", "big             DS      64",
+                             "name", "named           DS      64", "s               HEX     00",
+                             "                FGX2_EXPORT x", "x               DS      32"])
+    assert zero == ["big             DS      64", "x               DS      32"], zero
+    assert len(keep) == 5 and keep[2] == "named           DS      64", keep
     print("fgx_libso: self-test OK")
 
 
