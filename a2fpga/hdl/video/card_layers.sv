@@ -48,6 +48,10 @@
 // one on can show the other page, or the same, as it lies; and above them a
 // margin at each side is left dark, which hides what is being drawn.
 //
+// Or the middle of the 640x360 picture is shown, three times as large and not
+// twice: 240 rows from the 60th on, and what is 427 pixels wide from the 106th.
+// All else is as it was, and a line then has 3,600 clocks.
+//
 // Pixels come from the SDRAM 8 words at a time on two ports turn about, two
 // reads ahead of the painter on each.  The painter puts down four pixels a
 // clock at any x: the line buffer is four RAMs, one to a column of four.
@@ -77,8 +81,9 @@ module card_layers #(
     input  logic        wide_i,         // the 1280x720 page
     input  logic        page_i,
     input  logic [5:0]  layers_i,       // bitmap, B, A, sprites, C, living for A
-    input  logic [37:0] page_at_i,      // no sprites below, the margin / 8, the page
-                                        // below, on, the first row below, down, across
+    input  logic [38:0] page_at_i,      // three times as large, no sprites below, the
+                                        // margin / 8, the page below, on, the first
+                                        // row below, down, across
     input  logic [9:0]  a_x_i, a_y_i, b_x_i, b_y_i,
     input  logic        cells_i,        // 24x28 cells and the window
     input  logic        a_average_i,    // layer A's cells average, as a sprite can
@@ -163,6 +168,7 @@ module card_layers #(
     // What the frame shows.
 
     logic        wide_r, page_r;
+    logic        near_r;                // three times as large
     logic [5:0]  layers_r;
     logic        cells_r, a_average_r, wide_map_r, lines_r, sounding_r, still_r;
     logic [31:0] line_at_r;
@@ -175,6 +181,7 @@ module card_layers #(
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             {wide_r, page_r, layers_r} <= 8'b0;
+            near_r   <= 1'b0;
             page_at_r <= 38'b0;
             {cells_r, a_average_r, wide_map_r, lines_r, sounding_r, still_r} <= 6'b0;
             line_at_r <= 32'b0;
@@ -183,9 +190,10 @@ module card_layers #(
             {a_x_r, a_y_r, b_x_r, b_y_r} <= 40'b0;
         end else if (frame_w) begin
             wide_r   <= wide_i;
+            near_r   <= page_at_i[38] && !wide_i;
             page_r   <= page_i;
             layers_r <= wide_i ? {2'b00, layers_i[3], 3'b001} : layers_i;
-            page_at_r <= page_at_i;
+            page_at_r <= page_at_i[37:0];
             cells_r  <= cells_i && !wide_i;
             a_average_r <= a_average_i;
             wide_map_r <= wide_map_i;
@@ -228,11 +236,27 @@ module card_layers #(
     end
 
     // After line c a 1280x720 row is started for line c + 2, a 640x360 row
-    // after every odd line, for lines c + 3 and c + 4.
+    // after every odd line, for lines c + 3 and c + 4.  Three lines to a row, it is
+    // after every third: row 60 + k is on lines 3k to 3k + 2, and starts after 3k - 4.
     logic       ready_r, start_r;       // row_r is known; and where its page is
     logic [9:0] row_r;
     wire  [9:0] next_wide_w = line_r >= 10'd748 ? line_r - 10'd748 : line_r + 10'd2;
     wire  [9:0] after3_w = line_r >= 10'd747 ? line_r - 10'd747 : line_r + 10'd3;
+    logic [1:0] third_r;                // line_r modulo 3
+    logic [8:0] near_row_r;             // the row that starts after the next third line
+    wire        third_w = third_r == 2'd2;
+    wire  [8:0] near_next_w = line_r == 10'd743 ? 9'd60 : near_row_r + 9'd1;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            third_r    <= 2'd0;
+            near_row_r <= 9'd0;
+        end else if (ask_r) begin
+            third_r <= line_r == 10'd749 || third_w ? 2'd0 : third_r + 2'd1;
+            if (third_w) near_row_r <= near_next_w;
+        end
+    end
+    wire        step_w = wide_r || (near_r ? third_w : line_r[0]);
+    wire  [9:0] starts_w = wide_r ? next_wide_w : near_r ? {1'b0, near_row_r} : {1'b0, after3_w[9:1]};
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             ready_r <= 1'b0;
@@ -241,14 +265,9 @@ module card_layers #(
         end else begin
             ready_r <= 1'b0;
             start_r <= ready_r;
-            if (ask_r && enable_i) begin
-                if (wide_r) begin
-                    ready_r <= next_wide_w < 10'd720;
-                    row_r   <= next_wide_w;
-                end else if (line_r[0]) begin
-                    ready_r <= after3_w < 10'd720;
-                    row_r   <= {1'b0, after3_w[9:1]};
-                end
+            if (ask_r && enable_i && step_w) begin
+                ready_r <= starts_w < (wide_r ? 10'd720 : near_r ? 10'd300 : 10'd360);
+                row_r   <= starts_w;
             end
         end
     end
@@ -374,8 +393,8 @@ module card_layers #(
                                 (wide_r && count_r[scan_bank_w][5] && count_r[scan_bank_w][3]);
     wire        strip_we_w = scan_r == S_STRIPS && strip_seen_w && !strips_full_w;
     // The row after the one that starts now.
-    wire  [9:0] starts_w = wide_r ? next_wide_w : {1'b0, after3_w[9:1]};
-    wire  [9:0] after_it_w = starts_w == (wide_r ? 10'd749 : 10'd374) ? 10'd0 : starts_w + 10'd1;
+    wire  [9:0] after_it_w = near_r ? {1'b0, near_next_w} :
+                             starts_w == (wide_r ? 10'd749 : 10'd374) ? 10'd0 : starts_w + 10'd1;
 
     always_ff @(posedge clk) begin
         if (strip_we_w) strips[{scan_bank_w, count_r[scan_bank_w][5:0]}] <= strip_w;
@@ -395,7 +414,7 @@ module card_layers #(
             behind_r[1] <= 3'b0;
             down_r     <= 17'd0;
             within_r   <= 6'd0;
-        end else if (ask_r && (wide_r || line_r[0])) begin
+        end else if (ask_r && step_w) begin
             scan_row_r <= after_it_w;
             count_r[after_it_w[0]]  <= 7'd0;
             behind_r[after_it_w[0]] <= 3'b0;
@@ -1097,9 +1116,24 @@ module card_layers #(
     wire         wrap_w = hdmi_cx >= 11'd1640;
     wire  [9:0]  y_w = !wrap_w ? hdmi_cy : hdmi_cy == 10'd749 ? 10'd0 : hdmi_cy + 10'd1;
     wire  [10:0] ahead_w = wrap_w ? hdmi_cx - 11'd1640 : hdmi_cx + 11'd10;
+    // Three times as large: pixel (x + 320) / 3 of row 60 + y / 3, by counting.
+    logic [1:0]  third_x_px_r, third_y_px_r;
+    logic        odd_px_r;                      // the row is
+    logic        turn_px_r, first_px_r;         // at hdmi_cx 1639, the last before y_w is
+                                                // the next line's, and at 1640, for pixel 0
     always_ff @(posedge clk_pixel) begin
-        x_px_r    <= wide_r ? ahead_w : {1'b0, ahead_w[10:1]};
-        bank_px_r <= wide_r ? y_w[0] : y_w[1];
+        turn_px_r  <= hdmi_cx == 11'd1638;
+        first_px_r <= turn_px_r;
+        if (turn_px_r) begin
+            third_y_px_r <= hdmi_cy == 10'd749 || third_y_px_r == 2'd2 ? 2'd0 : third_y_px_r + 2'd1;
+            odd_px_r     <= hdmi_cy != 10'd749 && odd_px_r ^ (third_y_px_r == 2'd2);
+        end
+        third_x_px_r <= first_px_r ? 2'd2 : third_x_px_r == 2'd2 ? 2'd0 : third_x_px_r + 2'd1;
+        if (near_r)
+            x_px_r <= first_px_r ? 11'd106 : x_px_r + {10'd0, third_x_px_r == 2'd2};
+        else
+            x_px_r <= wide_r ? ahead_w : {1'b0, ahead_w[10:1]};
+        bank_px_r <= wide_r ? y_w[0] : near_r ? odd_px_r : y_w[1];
         q0_r <= buffer0[{bank_px_r, x_px_r[10:2]}];
         q1_r <= buffer1[{bank_px_r, x_px_r[10:2]}];
         q2_r <= buffer2[{bank_px_r, x_px_r[10:2]}];

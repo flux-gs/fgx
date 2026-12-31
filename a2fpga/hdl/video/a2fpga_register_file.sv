@@ -131,7 +131,7 @@ module a2fpga_register_file #(
     output logic [1:0]  pointer_ctl_o,
     output logic [39:0] scrolls_o,         // A's y and x, B's y and x
     output logic [5:0]  layers_o,
-    output logic [37:0] page_at_o,         // $0178-$017E (card_layers.sv)
+    output logic [38:0] page_at_o,         // $0178-$017E (card_layers.sv)
     output logic [39:0] window_o,          // bottom, top, right, left
     output logic [74:0] cell_at_o,         // C, A, B
     output logic [2:0]  cells_o,
@@ -196,6 +196,8 @@ module a2fpga_register_file #(
     // the page's place, and sprites at 1280x720; the blitter's table; the SD card's sectors
     // straight to the card's memory; the movable page; which sprites meet.
     localparam logic [7:0]  FEATURES3         = 8'hFF;
+    // The middle of the picture three times as large.
+    localparam logic [7:0]  FEATURES4         = 8'h01;
     // The font, write-only: a write is a visible bitmap row with the
     // leftmost pixel in bit 7, the order bitmap fonts are kept in; the font
     // RAM stores rows active-low with the leftmost pixel in bit 0 (the IIgs
@@ -233,6 +235,7 @@ module a2fpga_register_file #(
             8'h10: return 8'd6;    // mode entry size
             8'h11: return FEATURES2;
             8'h12: return FEATURES3;
+            8'h13: return FEATURES4;
             // mode, columns, rows, cell width, cell height, mode flags.
             // Mode 8 and up are extended: write the number to $010A, then
             // enable format 111.
@@ -280,7 +283,7 @@ module a2fpga_register_file #(
             REG_LINES:         reg_read_w = {4'd0, lines_o};
             REG_LIVE:          reg_read_w = {7'd0, live_o};
             REG_WIRES:         reg_read_w = {7'd0, wires_o};
-            REG_PAGE_AT:       reg_read_w = {page_at_o[36:33], 1'b0, page_at_o[37], page_at_o[32:31]};
+            REG_PAGE_AT:       reg_read_w = {page_at_o[36:33], page_at_o[38:37], page_at_o[32:31]};
             16'h00F0:          reg_read_w = {7'd0, sound_split_o};
             16'h00E0, 16'h00E1, 16'h00E2, 16'h00E3, 16'h00E4, 16'h00E5,
             16'h00E6, 16'h00E7, 16'h00E8, 16'h00E9, 16'h00EA, 16'h00EB,
@@ -394,7 +397,7 @@ module a2fpga_register_file #(
             line_at_r <= 32'd0;
             lines_o <= 4'd0;
             {live_o, live_edge_o, wires_o, wave_o} <= 50'd0;
-            {page_at_o, page_at_r} <= 86'd0;
+            {page_at_o, page_at_r} <= 87'd0;
             sprite_commit_o <= 1'b0;
             pointer_we_o <= 1'b0;
             sprite_we_o <= 1'b0;
@@ -448,7 +451,7 @@ module a2fpga_register_file #(
             line_at_r <= 32'd0;
             lines_o <= 4'd0;
             {live_o, live_edge_o, wires_o, wave_o} <= 50'd0;
-            {page_at_o, page_at_r} <= 86'd0;
+            {page_at_o, page_at_r} <= 87'd0;
             sprite_commit_o <= 1'b0;
             pointer_we_o <= 1'b0;
             sprite_we_o <= 1'b0;
@@ -487,7 +490,7 @@ module a2fpga_register_file #(
             line_at_r <= 32'd0;
             lines_o <= 4'd0;
             {live_o, live_edge_o, wires_o, wave_o} <= 50'd0;
-            {page_at_o, page_at_r} <= 86'd0;
+            {page_at_o, page_at_r} <= 87'd0;
             end
 
             // Advance one clock after the commit so cell_col_o names the
@@ -568,7 +571,7 @@ module a2fpga_register_file #(
                     REG_LIVE_EDGE:     live_edge_o <= data_i;
                     REG_WIRES:         wires_o <= data_i[0];
                     REG_PAGE_AT:
-                        page_at_o <= {data_i[2], data_i[7:4], data_i[1:0], page_at_r[41:32], page_at_r[25:16], page_at_r[10:0]};
+                        page_at_o <= {data_i[3:2], data_i[7:4], data_i[1:0], page_at_r[41:32], page_at_r[25:16], page_at_r[10:0]};
                     16'h0173:          wave_o[39:32] <= data_i;
                     16'h0174:          wave_o[7:0] <= data_i;
                     16'h0175:          wave_o[15:8] <= data_i;

@@ -27,12 +27,12 @@ module card_layers_tb;
   // The rows' table as it was written, and what moves with it.
   logic wmap = 0, lines = 0, lwe = 0; logic [8:0] la = 0; logic [47:0] ld = 0, ltab [0:511]; int pan = 0, phase = 0, step = 0;
   // The page's place.
-  int pox = 0, poy = 0, below = 0, marg = 0; bit pon = 0, plow = 0, bare = 0;
+  int pox = 0, poy = 0, below = 0, marg = 0; bit pon = 0, plow = 0, bare = 0, near = 0;
   // What the wires add, by number, and the sound's picture.
   logic snd = 0, still = 0, awe = 0; logic [6:0] aa = 0; logic signed [11:0] ad = 0; logic [7:0] wa; logic signed [7:0] wq, wram [0:255]; int aim [0:127];
   always @(posedge clk) wq <= wram[wa];
   mem_port_if #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32)) m0(), m1();
-  card_layers dut(.clk(clk), .clk_pixel(px), .rst_n(rst_n), .enable_i(en), .wide_i(wide), .page_i(page), .layers_i(layers), .page_at_i({bare, 4'(marg), plow, pon, 10'(below), 10'(poy), 11'(pox)}),
+  card_layers dut(.clk(clk), .clk_pixel(px), .rst_n(rst_n), .enable_i(en), .wide_i(wide), .page_i(page), .layers_i(layers), .page_at_i({near, bare, 4'(marg), plow, pon, 10'(below), 10'(poy), 11'(pox)}),
     .a_x_i(ax), .a_y_i(ay), .b_x_i(bx), .b_y_i(by), .cells_i(cells), .a_average_i(aver), .window_i(window), .cell_at_i(cell_at), .wide_map_i(wmap), .lines_i(lines), .line_at_i({8'(step), 8'(phase), 16'(pan)}), .sounding_i(snd), .still_i(still), .wave_addr_o(wa), .wave_i(wq), .aim_we_i(awe), .aim_addr_i(aa), .aim_data_i(ad), .frame_o(), .line_we_i(lwe), .line_addr_i(la), .line_data_i(ld), .sprite_we_i(we), .sprite_addr_i(sa), .sprite_data_i(sd), .sprite_commit_i(commit),
     .read0_if(m0), .read1_if(m1), .hdmi_cx(cx), .hdmi_cy(cy), .index_o(index), .late_lines_o(late), .idle_o(idle), .probe_i(21'd0), .probe_o(), .hits_addr_i(9'd0), .hits_data_o(), .hits_count_o());
 
@@ -122,7 +122,7 @@ module card_layers_tb;
   endfunction
   function automatic logic [7:0] want(input int x, input int y);
     automatic int w = wide ? 1280 : 640;
-    if (!wide) begin x /= 2; y /= 2; end
+    if (near && !wide) begin x = (x + 320)/3; y = 60 + y/3; end else if (!wide) begin x /= 2; y /= 2; end
     if (pon && y < below && (x < marg*8 || x >= w - marg*8)) return 0;
     if (wide) return layers[3] && !(bare && pon && y >= below) ? sprites_over(page_px(x, y), x, y, 0) : page_px(x, y);
     return painted(x, y);
@@ -152,7 +152,7 @@ module card_layers_tb;
   always @(negedge px) begin
     automatic int x = cx >= 1643 ? cx - 1643 : cx + 7, y = cx >= 1643 ? (cy == 749 ? 0 : cy + 1) : cy;
     // Every pixel of a 1280 row; every second one of a 640 row, on both lines.
-    if (cmp && x < 1280 && y < 720 && (wide || x % 2 == y / 2 % 2) && index !== want(x, y)) begin
+    if (cmp && x < 1280 && y < 720 && (wide || near || x % 2 == y / 2 % 2) && index !== want(x, y)) begin
       if (wrong < 4) $display("  at %0d,%0d: %h, not %h", x, y, index, want(x, y)); wrong++; end
   end
   task automatic blank; @(posedge px iff (cy == 726 && cx == 0)); endtask
@@ -162,7 +162,7 @@ module card_layers_tb;
     blank(); if (checks++ % parts != part) return;
     longest = 0; wrong = 0; @(posedge px iff (cy == 749 && cx == 1640)); cmp = 1; blank(); cmp = 0;
     if (wrong != 0 || late != l) begin errors++; $display("bad: %s: %0d pixels, %0d late lines", s, wrong, late - l); end
-    else $display("ok   %s (longest line %0d of %0d clocks)", s, longest, wide ? 1200 : 2400);
+    else $display("ok   %s (longest line %0d of %0d clocks)", s, longest, wide ? 1200 : near ? 3600 : 2400);
   endtask
   task automatic wired(input int n, input int v); @(posedge clk); awe <= 1; aa <= 7'(n); ad <= 12'(v); aim[n] = v; @(posedge clk); awe <= 0; endtask
   task automatic sprites(input bit send);
@@ -255,6 +255,7 @@ module card_layers_tb;
     pan = 32768; check("the same from the maps' corners");
     layers = 6'b011111; aver = 1; wmap = 1; wl = 31; wr = 611; wt0 = 17; wb = 333; pan = 777; phase = 40; step = 9;
     sprites(1); check("effects, a window, and 64 strips on every line"); aver = 0; lines = 0; wmap = 0;
+    near = 1; check("three times as large: effects, a window, and 64 strips on every line"); near = 0; check("and twice again");
     // The living layer in A's place, under everything else there is.
     wl = 0; wr = 640; wt0 = 0; wb = 360; layers = 6'b100000; check("the living layer alone");
     layers = 6'b111111; check("among the cells, with 64 strips on every line"); aver = 1; wl = 77; wr = 501; check("averaged, in a window"); aver = 0; wl = 0; wr = 640;
@@ -274,7 +275,14 @@ module card_layers_tb;
     for (int s = 0; s < 256; s++) one(s, s, 100, 7, 0, 4, 4);
     sprites(1); longest = 0; blank(); blank(); if (late != 0) begin errors++; $display("bad: too many sprites made %0d lines late", late); end else $display("ok   1,024 strips on a line: longest %0d", longest);
     // The page from any pixel on, and the other below it.
-    foreach (tab[k]) tab[k] = 0; sprites(1); layers = 1; pon = 1;
+    foreach (tab[k]) tab[k] = 0; sprites(1); layers = 1;
+    near = 1; check("three times as large: the page"); page = 1; check("its second page"); page = 0;
+    layers = 7; ax = 333; ay = 77; bx = 14; by = 9; check("both tile layers");
+    for (int s = 0; s < 256; s++) begin one(s, (s % 16)*37 + 3, (s/16)*64, $urandom % 4096, int'($urandom & 'h70), 4, 4); tab[s*8 + 7] = 8'(($urandom & 'hFC) | s % 4); end
+    sprites(1); layers = 15; check("64 strips on every line, in all modes");
+    pon = 1; below = 200; pox = 639; poy = 359; plow = 1; marg = 15; check("a scrolled page with margins, another below"); bare = 1; check("and no sprites there"); bare = 0;
+    wide = 1; layers = 1; check("not at 1280x720"); wide = 0; layers = 15; check("and three times again"); near = 0; check("twice");
+    marg = 0; plow = 0; foreach (tab[k]) tab[k] = 0; sprites(1); layers = 1; pon = 1;
     for (int n = 0; n < 2; n++) begin
       wide = n[0]; below = wide ? 616 : 300; pox = wide ? 1279 : 639; poy = wide ? 719 : 359; check("the page from its last pixel on");
       pox = 32; poy = 1; plow = 1; marg = 4; check("from its second read on, margins, another page below");
