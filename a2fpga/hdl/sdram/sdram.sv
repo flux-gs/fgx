@@ -501,6 +501,15 @@ module sdram #(
                         state <= delay_state;
                         delay_state <= IDLE;
 
+                        // The pins drive from a clock before the write on.  Their
+                        // enable is one register's, routed to all 32 of them, and
+                        // reaches each at another time in every build; the SDC
+                        // knows nothing of it.  Given with the write it had
+                        // 0.02 ns left at bit 4 in one build, whose blanks came
+                        // out as 0s.  A row has just been opened, so nobody else
+                        // drives.
+                        if (delay_state == WRITE) dq_output <= 1;
+
                         if (delay_state == IDLE && current_io_operation != IO_NONE) begin
                             port_ready[active_port] <= 1;
                         end
@@ -524,8 +533,7 @@ module sdram #(
                     SDRAM_A <= '0;
                     SDRAM_A[PRECHARGE_BIT] <= 1'b1;
                     SDRAM_A[COL_WIDTH-1:0] <= active_port_entries.port_addr;
-                    // Enable DQ output
-                    dq_output <= 1;
+                    // DQ is driven already
                     sdram_data <= active_port_entries.port_data;
 
                     // Use byte enable from port
