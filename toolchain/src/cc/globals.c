@@ -102,7 +102,7 @@ int g_saw_signed_kw = 0;
 /* This translation unit passes a floating value where no parameter is
  * declared for it, as a printf call does: main.c then marks its output with
  * `]__lc_fltused'.  In a static link (fgx_static) the marker keeps libc's
- * float printer (fltpr.c); without it the link takes ffltpr's `?' printer.
+ * printf (doprnt.c, fltpr.c); without it the link takes lib/sdoprnt.c.
  * libc.so always has the real printer, so a dynamic link ignores it.
  * 2.11BSD's cc does the same with a reference to `fltused'
  * (libc/pdp/stdio/fltpr.s), for any floating point at all. */

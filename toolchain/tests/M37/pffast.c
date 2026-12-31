@@ -1,16 +1,34 @@
-/* _doprnt's assembly loop against its C: every format here is printed twice,
- * through snprintf, whose string the loop serves, and through a string
- * marked line buffered, which only the C engine serves, and the two must
- * agree in every byte and in the count returned -- with room to spare and
- * with room for 0, 1, 3 and 6 characters, where the loop has to stop at the
- * field that does not fit.  A newline is in no format: a line-buffered
- * string drops one.  No mismatch is 42. */
-#include <stdio.h>
-#include <stdarg.h>
+/* _doprnt's assembly loop and the small _doprnt (lib/sdoprnt.c) against
+ * _doprnt's C: every format here is printed three times -- through snprintf,
+ * whose string the loop serves; through a string marked line buffered, which
+ * only the C engine serves; and by sdoprnt -- and the three must agree in
+ * every byte and in the count returned, with room to spare and with room for
+ * 0, 1, 3 and 6 characters, where the loop has to stop at the field that does
+ * not fit.  A newline is in no format: a line-buffered string drops one.
+ * The %e marks this program, so its _doprnt is libc's.  No mismatch is 42. */
+#define _doprnt small_doprnt
+#include "../../lib/sdoprnt.c"
+#undef _doprnt
 #include <string.h>
 
-char a[80], b[80];
+char a[80], b[80], c[80];
 int bad;
+
+int small(char *buf, int sz, char *fmt, ...)
+{
+    FILE f;
+    va_list ap;
+    int r;
+
+    f._flag = _IOWRT + _IOSTRG;
+    f._ptr = buf;
+    f._cnt = sz - 1;
+    va_start(ap, fmt);
+    r = small_doprnt(fmt, ap, &f);
+    va_end(ap);
+    *f._ptr = 0;
+    return r;
+}
 
 int ref(char *buf, int sz, char *fmt, ...)
 {
@@ -30,13 +48,21 @@ int ref(char *buf, int sz, char *fmt, ...)
     return r;
 }
 
-void same(char *fmt, int r1, int r2)
+void same(char *fmt, int r1, int r2, int r3)
 {
+    if (r3 != r2 || strcmp(c, b) != 0) {
+        bad++;
+        printf("%s: small [%s] %d, C [%s] %d\n", fmt, c, r3, b, r2);
+    }
     if (r1 != r2 || strcmp(a, b) != 0) {
         bad++;
         printf("%s: [%s] %d, C [%s] %d\n", fmt, a, r1, b, r2);
     }
 }
+
+#define TRY1(f, x) \
+    (r1 = snprintf(a, sz, f, x), r2 = ref(b, sz, f, x), \
+     r3 = small(c, sz, f, x), same(f, r1, r2, r3))
 
 int sizes[5] = { 64, 1, 2, 4, 7 };
 
@@ -63,9 +89,28 @@ char *sfmt[12] = {
 };
 char *sval[4] = { "", "a", "hello", "abcdefghijklmnop" };
 
+char *xfmt[22] = {
+    "%x", "%X", "%#x", "%#X", "%o", "%#o", "%#08x", "%-#8x|", "%.6x", "%#.4o",
+    "%+d", "% d", "%+06d", "% -7d|", "%+.3d", "%hd", "%hu", "%04X", "%.0x",
+    "%#.0o", "%+c", "%+%"
+};
+char *Xfmt[14] = {
+    "%lx", "%lX", "%#lx", "%lo", "%#lo", "%D", "%O", "%U", "%p", "%+ld",
+    "% 12ld", "%#012lx", "%20.15ld", "%#20.12lo"
+};
+char *qfmt[12] = {
+    "%lld", "%llu", "%llx", "%llX", "%llo", "%qd", "%qu", "%#llx", "%#llo",
+    "%+24lld", "%-24lld|", "%030.22lld"
+};
+long long qval[12] = {
+    0LL, 1LL, -1LL, 65535LL, 65536LL, -65536LL, 4294967295LL, 4294967296LL,
+    281474976710656LL, 1000000000000000000LL, 9223372036854775807LL,
+    -9223372036854775807LL - 1
+};
+
 int main(void)
 {
-    int f, v, z, sz, r1, r2;
+    int f, v, z, sz, r1, r2, r3, n1, n2, n3;
 
     for (z = 0; z < 5; z++) {
         sz = sizes[z];
@@ -73,36 +118,54 @@ int main(void)
             for (v = 0; v < 15; v++) {
                 if (f >= 14 && f < 18 && ival[v] == '\n')
                     continue;           /* %c of a newline */
-                r1 = snprintf(a, sz, ifmt[f], ival[v]);
-                r2 = ref(b, sz, ifmt[f], ival[v]);
-                same(ifmt[f], r1, r2);
+                TRY1(ifmt[f], ival[v]);
             }
         for (f = 0; f < 11; f++)
             for (v = 0; v < 20; v++) {
-                r1 = snprintf(a, sz, lfmt[f], lval[v]);
-                r2 = ref(b, sz, lfmt[f], lval[v]);
-                same(lfmt[f], r1, r2);
+                TRY1(lfmt[f], lval[v]);
             }
+        for (f = 0; f < 22; f++)
+            for (v = 0; v < 15; v++)
+                if (f < 20 || ival[v] >= ' ')
+                    TRY1(xfmt[f], ival[v]);
+        for (f = 0; f < 14; f++)
+            for (v = 0; v < 20; v++)
+                TRY1(Xfmt[f], lval[v]);
+        for (f = 0; f < 12; f++)
+            for (v = 0; v < 12; v++)
+                TRY1(qfmt[f], qval[v]);
         for (f = 0; f < 12; f++)
             for (v = 0; v < 4; v++) {
-                r1 = snprintf(a, sz, sfmt[f], sval[v]);
-                r2 = ref(b, sz, sfmt[f], sval[v]);
-                same(sfmt[f], r1, r2);
+                TRY1(sfmt[f], sval[v]);
             }
     }
     for (sz = 1; sz < 60; sz += 3) {
         r1 = snprintf(a, sz, "a%db%xc%sd%+de%uf%ldg%ch", 5, 255, "s", 7, 9, 100000L, 'q');
         r2 = ref(b, sz, "a%db%xc%sd%+de%uf%ldg%ch", 5, 255, "s", 7, 9, 100000L, 'q');
-        same("mixed", r1, r2);
+        r3 = small(c, sz, "a%db%xc%sd%+de%uf%ldg%ch", 5, 255, "s", 7, 9, 100000L, 'q');
+        same("mixed", r1, r2, r3);
         r1 = snprintf(a, sz, "%3d,%4d %s%s%s|%-9.9s|%8ld|%5%|%%|%-6u|%.3d", -1, 22, "a", "", "bc", "longer than nine", -373120L, 65535, 7);
         r2 = ref(b, sz, "%3d,%4d %s%s%s|%-9.9s|%8ld|%5%|%%|%-6u|%.3d", -1, 22, "a", "", "bc", "longer than nine", -373120L, 65535, 7);
-        same("ls", r1, r2);
+        r3 = small(c, sz, "%3d,%4d %s%s%s|%-9.9s|%8ld|%5%|%%|%-6u|%.3d", -1, 22, "a", "", "bc", "longer than nine", -373120L, 65535, 7);
+        same("ls", r1, r2, r3);
         r1 = snprintf(a, sz, "%s|%s|%d|%lu|%c", (char *)0, "x", 3, 4000000000UL, 0101);
         r2 = ref(b, sz, "%s|%s|%d|%lu|%c", (char *)0, "x", 3, 4000000000UL, 0101);
-        same("null", r1, r2);
+        r3 = small(c, sz, "%s|%s|%d|%lu|%c", (char *)0, "x", 3, 4000000000UL, 0101);
+        same("null", r1, r2, r3);
         r1 = snprintf(a, sz, "%hd %lld %*d %-*d| %o %#x %e", 7, 123456789012LL, 4, 5, 4, 6, 8, 255, 1.5);
         r2 = ref(b, sz, "%hd %lld %*d %-*d| %o %#x %e", 7, 123456789012LL, 4, 5, 4, 6, 8, 255, 1.5);
-        same("others", r1, r2);
+        strcpy(c, b);                   /* sdoprnt prints a ? for %e */
+        same("float", r1, r2, r2);
+        n1 = n2 = n3 = 0;
+        r1 = snprintf(a, sz, "%hd %lld%n %*d %-*d| %.*s %o %#x %", 7, 123456789012LL, &n1, 4, 5, -4, 6, 2, "abc", 8, 255);
+        r2 = ref(b, sz, "%hd %lld%n %*d %-*d| %.*s %o %#x %", 7, 123456789012LL, &n2, 4, 5, -4, 6, 2, "abc", 8, 255);
+        r3 = small(c, sz, "%hd %lld%n %*d %-*d| %.*s %o %#x %", 7, 123456789012LL, &n3, 4, 5, -4, 6, 2, "abc", 8, 255);
+        same("others", r1, r2, r3);
+        if (n1 != 14 || n2 != 14 || n3 != 14)
+            bad++;
     }
+    small(c, 40, "[%5e|%-4.2f|%d]", 1.5, 2.5, 7);
+    if (strcmp(c, "[    ?|?   |7]") != 0)
+        bad++;
     return bad ? (bad > 40 ? 41 : bad) : 42;
 }

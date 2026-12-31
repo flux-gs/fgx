@@ -1095,8 +1095,8 @@ main(int argc, char **argv)
          * "fltused" to force loading of this portion of the doprnt support.
          * If fltused is not defined the references ... will be satisfied by
          * ffltpr.s (fake floating print)."  Here a static link (fgx_static)
-         * finds the name and keeps libc's fltpr for printf's %e/%f/%g;
-         * otherwise it links lib/ffltpr.c, which prints `?' as ffltpr.s does.
+         * finds the name and keeps libc's _doprnt with fltpr's %e/%f/%g;
+         * otherwise it links lib/sdoprnt.c, whose `?' is ffltpr.s's.
          *
          * NARROWER THAN BSD'S TRIGGER, and exact: a float reaches printf
          * only as an argument no parameter is declared for, and every such
