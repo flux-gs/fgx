@@ -1,0 +1,69 @@
+GAMES(5)             UNIX Programmer's Manual             GAMES(5)
+
+
+
+NAME
+     games - the disk with the games, and /etc/games.conf
+
+DESCRIPTION
+     Play(6) and the login panel, fdm(8), start the games that are
+     in /usr/fgx/lib/games.  Each is a directory there, with these
+     and whatever else the game wants:
+
+     title   A line: what the game is called.  On the panel it is
+             the button, which has room for some fourteen letters.
+
+     start   A script for sh(1) that starts the game.  Its
+             directory is the current one, and its arguments are
+             the game's options.  It need not be executable.
+
+     A directory without one of the two is no game.  The panel has
+     six buttons at most, in the order of the directories' names.
+
+     Games are larger than the system, so they have a disk of
+     their own, with those directories at its root and a file
+     .fgxgames by which the system knows it.  Put it on the
+     machine as its second disk, or on a partition of the A2FPGA
+     card's SD card.  At its start the system looks for it on
+     /dev/sd1, sd2 and sd3 and on /dev/mmc0b, c and d, and mounts
+     it, to be read only, on /usr/fgx/lib/games.  To have it there
+     without a start:
+
+          mount -r /dev/sd1 /usr/fgx/lib/games
+
+     The directories can also be in /usr/fgx/lib/games itself, on
+     a system's disk that has the room, or that can be a link to
+     where they are; with a link the system looks for no disk.
+
+     In the source tree,
+
+          tools/make_games.sh games.fs tyrian ...
+
+     makes such a disk of directories like these.
+
+     A game that is started at the panel runs as the user games
+     and not as root.  It cannot write in its own directory: what
+     it is to keep goes into $HOME, which is /home/games.
+
+     /etc/games.conf is read by sh(1) before a game starts.  It
+     sets
+
+     SNESMAX   the slot of a SNES MAX card with a pad in it, 1 to
+               7.  No program can find that card by itself.
+
+     which start has in its environment, empty when it is not set.
+     A controller on the A2FPGA card's USB port needs nothing
+     here, joy(4).
+
+FILES
+     /usr/fgx/lib/games     where the disk is mounted, or a link
+     .fgxgames              on it, by which /etc/rc knows it
+     /etc/games.conf        settings for all games
+     /home/games            what is saved by games from the panel
+
+SEE ALSO
+     play(6), shows(5), joy(4), mmc(4), fdm(8), mount(8)
+
+
+
+Printed 12/31/26                                                5

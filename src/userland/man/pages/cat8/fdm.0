@@ -45,6 +45,13 @@ DESCRIPTION
      that /etc/ttys does not call secure, as login(1) refuses it.
      An account without a password cannot log in.
 
+     On a machine with games, games(5), each of them is a button
+     under the word Games, and needs no name either.  The game has
+     the card and the machine to itself; when it ends, the panel
+     is back.  It runs as the user games, never as root, and
+     nobody is logged in meanwhile.  If it cannot start, the reason
+     stays on the screen until RETURN.  See play(6).
+
      Three buttons at the foot of the panel need no name.  Console
      Login gives the line to getty(8), which asks in text; when
      whoever logs in there has logged out, the panel is back.
@@ -80,11 +87,13 @@ FILES
      /usr/fgx/bin/workspace      what a login gets
      /usr/libexec/windowserver   draws the panel
      /bin/getty                  the login without the card
+     /usr/fgx/lib/games          the games
+     /usr/fgx/bin/play           starts one
      /sbin/reboot, /sbin/halt    Restart and Shut Down
 
 SEE ALSO
-     workspace(1), login(1), bootscreen(8), getty(8), init(8),
-     needconsole(8), reboot(8), ttys(5)
+     workspace(1), login(1), games(5), ttys(5), play(6),
+     bootscreen(8), getty(8), init(8), needconsole(8), reboot(8)
 
 BUGS
      Init starts a line's command without arguments, so the

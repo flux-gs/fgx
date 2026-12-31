@@ -807,6 +807,11 @@ def write_dev_nodes_list(path="build/dev_nodes.list"):
     out.append("o /home/fgxt 102 10")
     out.append("d /home/fgxz - -")
     out.append("o /home/fgxz 101 10")
+    # /home/games: the saved games of whoever plays from fdm(8)'s panel, games(5).
+    out.append("d /home/games - -")
+    out.append("o /home/games 7 13")
+    # Where /etc/rc mounts the games' disk.
+    out.append("d /usr/fgx/lib/games - -")
     out += [f"o /dev/{n} 0 2" for n in ("mem", "kmem")]   # group kmem
     write_if_changed(os.path.join(ROOT, path), "\n".join(out) + "\n")
 

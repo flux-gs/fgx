@@ -103,21 +103,42 @@ UFSPROBE=
 /sbin/mount_prodos -o write /dev/ram0 /ram5 >/dev/null 2>&1 &&
 	echo 'ram5: /dev/ram0 mounted on /ram5' >/dev/console 2>&1
 
-# the disk with the shows' pictures and music, when there is one: shows(5).  A link
-# is somebody's own place for them.
-if [ ! -h /usr/fgx/lib/shows ]
+# the disk with the shows' pictures and music, and the one with the games, when
+# there are any: shows(5), games(5).  A link is somebody's own place for them.  Most
+# machines have neither and wait for this, so each disk is mounted once to look at it,
+# and the shell does what it can by itself: [ is a program.
+SHOWS=/usr/fgx/lib/shows
+GAMES=/usr/fgx/lib/games
+if [ -h $SHOWS -o -h $GAMES ]
 then
-	for d in sd1 sd2 sd3 mmc0b mmc0c mmc0d
-	do
-		/sbin/mount -r /dev/$d /usr/fgx/lib/shows >/dev/null 2>&1 || continue
-		if [ -f /usr/fgx/lib/shows/.fgxshows ]
-		then
-			echo "shows: /dev/$d mounted on /usr/fgx/lib/shows" >/dev/console 2>&1
-			break
-		fi
-		/sbin/umount /usr/fgx/lib/shows
-	done
+	[ -h $SHOWS ] && SHOWS=
+	[ -h $GAMES ] && GAMES=
 fi
+for d in sd1 sd2 sd3 mmc0b mmc0c mmc0d
+do
+	case "$SHOWS$GAMES" in
+	'')	break ;;
+	esac
+	case "$SHOWS" in
+	'')	at=$GAMES ;;
+	*)	at=$SHOWS ;;
+	esac
+	/sbin/mount -r /dev/$d $at >/dev/null 2>&1 || continue
+	it=
+	for f in $at/.fgx*
+	do
+		case "$f" in
+		*/.fgxshows)	what=shows; it=$SHOWS; SHOWS= ;;
+		*/.fgxgames)	what=games; it=$GAMES; GAMES= ;;
+		esac
+	done
+	case "$it" in
+	$at)	;;
+	'')	/sbin/umount $at; continue ;;
+	*)	/sbin/umount $at; /sbin/mount -r /dev/$d $it ;;
+	esac
+	echo "$what: /dev/$d mounted on $it" >/dev/console 2>&1
+done
 
 # set hostname and INET, turn on network
 . /etc/netstart

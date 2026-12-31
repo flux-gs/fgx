@@ -1,0 +1,24 @@
+# /etc/rc.local for test fdmgames: three games, where the games' disk would be
+# mounted, and the hand on the panel's buttons
+/sbin/modload serial >/dev/console 2>&1
+cd /usr/fgx/lib/games
+mkdir alpha beta gamma empty
+echo Alpha >alpha/title
+echo Beta >beta/title
+echo 'Gamma, with a title that no button holds' >gamma/title
+cat >alpha/start <<'END'
+exec >/tmp/alpha.out
+echo user `id` home $HOME in `pwd` slot "<$SNESMAX>" with "<$*>"
+echo line `ls -l /dev/console`
+>$HOME/saved && echo saved `ls -l $HOME/saved`
+>/etc/hers 2>/dev/null || echo etc is not its own
+sleep 5
+END
+cat >beta/start <<'END'
+echo beta: there is no such card >&2
+exit 3
+END
+cp alpha/start gamma/start
+cd /
+echo SNESMAX=4 >/etc/games.conf
+sh /etc/fdmgames.sh >/tmp/fdmgames.out 2>&1 &

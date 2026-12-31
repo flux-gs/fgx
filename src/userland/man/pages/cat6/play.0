@@ -1,0 +1,48 @@
+PLAY(6)              UNIX Programmer's Manual              PLAY(6)
+
+
+
+NAME
+     play - start a game from the games' disk
+
+SYNOPSIS
+     play
+     play _g_a_m_e [ _o_p_t_i_o_n ... ]
+
+DESCRIPTION
+     Alone, play says which games this machine has: for each its
+     name and its title.  With a name it starts that game, and
+     what follows the name are the game's own options:
+
+          play tyrian -s
+
+     The games are on a disk of their own, games(5).  They draw on
+     the A2FPGA card by themselves, so play is for a login on the
+     card's console.  In a window of workspace(1) nothing is
+     started, and a window says where to go; see needconsole(8).
+
+     Nobody has to type this on a machine whose console has the
+     login panel, fdm(8): each game is a button there, and the
+     panel is back when the game has ended.
+
+     A game keeps what it saves in the home directory of whoever
+     plays.  From the panel that is the user games, whoever sits
+     there, and /home/games.
+
+FILES
+     /usr/fgx/lib/games     the games
+     /etc/games.conf        the slot of a SNES MAX
+
+DIAGNOSTICS
+     The exit status is the game's.  When that is not 0, play
+     writes the last lines the game wrote to its standard error.
+
+SEE ALSO
+     games(5), fdm(8), joytest(1), needconsole(8)
+
+BUGS
+     This command is FGX's; 2.11BSD has none like it.
+
+
+
+Printed 12/31/26                                                6
