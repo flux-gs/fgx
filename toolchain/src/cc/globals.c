@@ -178,7 +178,7 @@ int   g_str_pool_cap = 0;
 
 int  g_str_pool_used = 0;
 
-Global *g_globals = NULL;
+Global **g_globals = NULL;
 int     g_globals_cap = 0;
 
 int    g_n_globals = 0;

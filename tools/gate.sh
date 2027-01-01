@@ -560,6 +560,15 @@ else
         fail_out "fcc rejects: $(grep -cE '^FAIL ' "$REJ_LOG") case(s) fcc failed to refuse (see $REJ_LOG)"
     }
     note "  $(grep -E '^reject: ' "$REJ_LOG" | tail -1)"
+    # The same fixtures by an fcc whose growable tables move at every append:
+    # a pointer held into one is otherwise found by whichever program first has
+    # one name too many.
+    GROW_LOG=".gate/${SHA}.grow.log"
+    (cd toolchain && make -s test-grow) >"$GROW_LOG" 2>&1 || {
+        grep -E '^  FAIL' "$GROW_LOG" | head -5
+        fail_out "fcc with moving tables: see $GROW_LOG"
+    }
+    note "  $(tail -1 "$GROW_LOG")"
     # --sections (fgx_gc's units) marks every function and data item of the
     # library piles and changes nothing else: stripped of its markers, the
     # output is the plain output.

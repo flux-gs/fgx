@@ -11,9 +11,10 @@
  * fixed cap (why real compilers don't hit "too many X": their symbol tables
  * grow).  Reallocs (doubling) when (n) reaches (cap) and ZERO-FILLS the new
  * slots so callers keep the zero-init semantics the old static arrays had.
- * (arr) is a T*, (cap)/(n) are ints.  Indices stay valid across growth; only
- * element POINTERS held across an append would move — fcc never holds those
- * (it stores indices, e.g. init_values = tg - g_globals). */
+ * (arr) is a T*, (cap)/(n) are ints.  Indices stay valid across growth, and a
+ * POINTER to an element does not: a table whose elements are pointed at holds
+ * pointers itself, as g_globals does. */
+#ifndef FCC_GROW_MOVES
 #define FCC_GROW(arr, n, cap, T)                                            \
     do {                                                                    \
         if ((n) >= (cap)) {                                                 \
@@ -26,6 +27,22 @@
             memset((arr) + _oc, 0, (size_t)(_nc - _oc) * sizeof(T));        \
         }                                                                   \
     } while (0)
+#else
+/* tests/grow: a table moves at every append and nothing is left where it was,
+ * so that a pointer held into one is wrong at once and on every host. */
+#define FCC_GROW(arr, n, cap, T)                                            \
+    do {                                                                    \
+        if ((n) >= (cap)) {                                                 \
+            size_t _os = (size_t)(cap) * sizeof(T);                         \
+            T *_p = calloc((size_t)(cap) + 1, sizeof(T));                   \
+            if (!_p) { fprintf(stderr, "fcc: out of memory growing "        \
+                               #arr "\n"); exit(1); }                       \
+            if (_os) { memcpy(_p, (arr), _os); memset((arr), 0xA5, _os); }  \
+            free(arr);                                                      \
+            (arr) = _p; (cap)++;                                            \
+        }                                                                   \
+    } while (0)
+#endif
 
 typedef enum {
     TOK_EOF = 0,
@@ -327,6 +344,7 @@ typedef struct {
                                * tables (freq_finetune = 1788 words). */
 typedef struct {
     const char *name;      /* T2-1: canonical interned pointer (see Local) */
+    int        index;            /* this is g_globals[index] */
     LocalType  type;
     int        struct_id;        /* -1 unless type is LT_STRUCT* (M8) */
     int        fn_sig_id;        /* -1 unless type is LT_FN_PTR (M18) */
@@ -685,7 +703,11 @@ extern int  g_n_str_lits;
 extern char *g_str_pool;               /* dynamic */
 extern int  g_str_pool_cap;
 extern int  g_str_pool_used;
-extern Global *g_globals;              /* dynamic */
+/* Grows, and its entries stay where they are: each is allocated by itself.  The
+ * parsed function (Node.sym_gv) and the IR (IR_BINOP_MEM_GLOBAL) point at them,
+ * and a static local or an array's initializer image adds one with the function
+ * half parsed. */
+extern Global **g_globals;
 extern int    g_globals_cap;
 extern int    g_n_globals;
 extern Struct g_structs[MAX_STRUCTS];
@@ -940,7 +962,7 @@ typedef struct {
     const char *name;         /* interned symbol text (token vector arena) */
     int         name_len;
     /* resolved-symbol payloads (stable: static tables / per-function arrays
-     * that outlive the expression) */
+     * that outlive the expression, and g_globals, whose entries never move) */
     Local  *sym_lc;
     Global *sym_gv;
     Field  *sym_f;
