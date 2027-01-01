@@ -2437,7 +2437,7 @@ _Kern_LogForkFail ENT
                 LDA     #_K_ForkFailMsg
                 STA     _conStrPtr
                 JSR     Kern_LogStrNoEOL
-                LDA     3,S                         ; the errno pushed above
+                LDA     2,S                         ; the errno, under the flag byte
                 JSR     Kern_LogHex16
                 JSR     Kern_LogEOL
                 SEP     #$20
