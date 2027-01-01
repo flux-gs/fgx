@@ -46,10 +46,10 @@ instead of writing?").
 ## Things that bite ports
 
 - **Signal handlers.** BSD sources often `fprintf` and `longjmp` from a SIGINT
-  handler (`ed`'s `onintr`, `more`). libc and the runtime's direct-page scratch
-  are not reentrant, and delivery lands at a syscall exit where the
-  interrupted libc function's state is live. A handler that only sets a flag is
-  always safe; anything more is safe only if the interrupted code cannot be
+  handler (`ed`'s `onintr`, `more`). libc is not reentrant, and delivery lands
+  at a syscall exit where the interrupted libc function's state is live. A
+  handler that sets a flag or computes on the program's own data is always
+  safe; one that calls libc is safe only if the interrupted code cannot be
   inside libc. The contract is [userland-abi.md section 6A](userland-abi.md).
 - **Argument and environment limits.** Both together may take `NCARGS` = 5,120
   bytes, four a pointer included (userland-abi.md section 4.4).

@@ -72,10 +72,13 @@ INDIR_RE = re.compile(r"LDA\s+_fcc_fpr\d+\s*\n\s+DEC\s*\n\s+PHA", re.M)
 # never sizes it.  It is exactly a one-hop indirect dispatch (the trampoline
 # calls the handler by fn-ptr), so it earns the same allowance as INDIR_RE:
 # edge_overhead + maxfn (the handler is some non-entry fn; maxfn bounds its
-# subtree).  Runtime backstop for a nested/oversized handler = the _sig_tramp
-# floor check (B2), since small handler frames are UNGUARDED (STKGUARD=0).
+# subtree), and SIGNAL_SAVE for the registers _fcc_img0..15, which the
+# trampoline keeps on the stack while the handler runs.  Runtime backstop for a
+# nested/oversized handler = the trampoline's floor check (B2), since small
+# handler frames are UNGUARDED (STKGUARD=0).
 SIGNAL_RE = re.compile(
     r"^\s+(?:JSR|FGX2_FARCALL)\s+(?:signal|sigaction|sigvec)\b", re.M)
+SIGNAL_SAVE = 32
 
 # --- Per-call-site argument bytes (bank-0 stack campaign, increment 0.3) ------
 # The caller's argument pushes stay live for the whole callee, so they are part
@@ -555,12 +558,12 @@ def stack_pages(paths, pad=DEFAULT_PAD, max_pages=DEFAULT_MAX_PAGES,
         indirect_extra = edge_overhead + maxfn         # one fn-ptr hop
     # #45 Fix B: a signal handler stacks ON TOP of the live C frame at delivery,
     # invisible to worst=depth(main).  Reserve one more one-hop dispatch for it
-    # (edge + maxfn) — ADDITIVE to indirect_extra, since a signal can fire while
-    # an fn-ptr-dispatched subtree is live (over-estimation grows the stack, the
-    # safe direction).
+    # (edge + saved registers + maxfn) -- ADDITIVE to indirect_extra, since a
+    # signal can fire while an fn-ptr-dispatched subtree is live (over-estimation
+    # grows the stack, the safe direction).
     signal_extra = 0
     if has_signal:
-        signal_extra = edge_overhead + maxfn           # one signal-handler hop
+        signal_extra = edge_overhead + SIGNAL_SAVE + maxfn
     # CYCLE SIZING.  A cycle makes `worst` a FLOOR, not a bound -- the static sum
     # cannot know how many times the cycle turns -- so this used to size such a
     # binary straight to `max_pages`.  Simple, but it charges EVERY cyclic binary

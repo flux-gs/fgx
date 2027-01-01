@@ -9,6 +9,7 @@ _LS_DATA_DP     EQU     $B8                 ; DP byte: the task's data bank (fcc
 _LS_SETMASK     EQU     102                 ; SYS_SIGSETMASK
 _LS_PROCMASK    EQU     120                 ; SYS_SIGPROCMASK
 _LS_SIG_BLOCK   EQU     1                   ; <signal.h>
+_LS_ST_ROOM     EQU     32+2+6              ; _libc_sigtramp: the registers, signum, dispatch
 
 ;------------------------------------------------------------------------------
 ; _libc_start - fill libc's argument, environment and signal cells.
@@ -82,6 +83,14 @@ _libc_start     MX      %00
 ; _libc_sigtramp - the fcc signal-handler adapter, reached by JML from the
 ; program's segment-0 _sig_tramp (crt0_lib.s) with the kernel's delivery
 ; frame; _libc_start stashes the data bank in DP $B8 (_LS_DATA_DP).
+;
+; It keeps for the interrupted code what a C function may use freely, as
+; 2.11BSD's sendsig() keeps r0 and r1 in the sigcontext, "C routines save all
+; registers except r0 & r1 automatically" (usr/sys/pdp/machdep.c,
+; usr/lib/libc/pdp/sys/sigaction.s).  Here that is the system call's A, Y and
+; carry, and _fcc_img0.._fcc_img15: a loop with no calls keeps its variables
+; in them over its safepoint, and the handler runs there.  The runtime's
+; other cells hold nothing at a safepoint or over a system call.
 ;------------------------------------------------------------------------------
                 FGX2_EXPORT _libc_sigtramp
 
@@ -181,7 +190,6 @@ _libc_sigtramp  MX      %00
                 LDA     _ls_old
                 EOR     _ls_sigbit
                 PHA                                 ; saved: hi then lo
-                PHY                                 ; fcc int arg (signum)
                 ; #45 Fix B2: hard-floor tripwire before dispatching the C
                 ; handler.  The handler runs its (possibly UNGUARDED small-frame)
                 ; C subtree on top of the interrupted frame + this trampoline.
@@ -192,16 +200,36 @@ _libc_sigtramp  MX      %00
                 ; task.  Compare against StackBase, NOT _fcc_stkfloor: the pad
                 ; region [StackBase, floor) is LEGAL for non-C users (this
                 ; trampoline, IRQ/shim pushes), so a floor compare would false-
-                ; trap a normal signal delivered at deep C depth.  `-6` also
-                ; covers the 6 dispatch bytes still to be pushed (PHK/PEA/PHA/PHA)
-                ; before the RTL into the handler.  Real room = B1' sizing
-                ; (stack_measure signal one-hop reserve); this only backstops an
-                ; overrun.  (S+MARGIN can't wrap: task arenas are low bank 0.)
+                ; trap a normal signal delivered at deep C depth.  _LS_ST_ROOM
+                ; covers what is still to be pushed: the sixteen registers, the
+                ; signum and the 6 dispatch bytes (PHK/PEA/PHA/PHA) before the
+                ; RTL into the handler.  Real room = B1' sizing (stack_measure
+                ; signal one-hop reserve); this only backstops an overrun.
+                ; (S+MARGIN can't wrap: task arenas are low bank 0.)
                 TSC                                 ; A = S (MX %00; A dead here)
                 CLC
-                ADC     #128-6                      ; S + MARGIN - dispatch pushes
+                ADC     #128-_LS_ST_ROOM            ; S + MARGIN - what is to come
                 CMP     _fcc_stkfloor               ; vs StackBase+MARGIN (DP $B9)
-                BCC     @st_oflow                   ; below hard floor -> trap
+                BCS     @st_room
+                JMP     _fcc_stkoflow               ; this segment's copy: reports, exits 134
+@st_room
+                PEI     _fcc_img15
+                PEI     _fcc_img14
+                PEI     _fcc_img13
+                PEI     _fcc_img12
+                PEI     _fcc_img11
+                PEI     _fcc_img10
+                PEI     _fcc_img9
+                PEI     _fcc_img8
+                PEI     _fcc_img7
+                PEI     _fcc_img6
+                PEI     _fcc_img5
+                PEI     _fcc_img4
+                PEI     _fcc_img3
+                PEI     _fcc_img2
+                PEI     _fcc_img1
+                PEI     _fcc_img0
+                PHY                                 ; fcc int arg (signum)
                 ; Signum -> registered C handler cell.  This set MUST match the
                 ; kernel's catchable set (signal.s _SigHndBase) and libc's
                 ; signal() dispatch: the kernel schedules THIS trampoline for
@@ -230,7 +258,7 @@ _libc_sigtramp  MX      %00
                 TAY                                 ;   at bank:$0000 is a function
                 TXA                                 ;   (K&R A.6.6: a null pointer
                 AND     #$00FF                      ;   is unequal to any pointer
-                BEQ     @st_skip                    ;   to a function), not a raw
+                BEQ     @st_back                    ;   to a function), not a raw
                 TYA                                 ;   disposition
 @st_call        TAY                                 ; Y = handler offset
                 PHK                                 ; return frame: this bank
@@ -246,7 +274,41 @@ _libc_sigtramp  MX      %00
                 PHA                                 ; target offset-1
                 RTL                                 ; -> C handler (far-call shape)
 @st_back        PLA                                 ; pop the signum arg
+                PLA
+                STA     _fcc_img0
+                PLA
+                STA     _fcc_img1
+                PLA
+                STA     _fcc_img2
+                PLA
+                STA     _fcc_img3
+                PLA
+                STA     _fcc_img4
+                PLA
+                STA     _fcc_img5
+                PLA
+                STA     _fcc_img6
+                PLA
+                STA     _fcc_img7
+                PLA
+                STA     _fcc_img8
+                PLA
+                STA     _fcc_img9
+                PLA
+                STA     _fcc_img10
+                PLA
+                STA     _fcc_img11
+                PLA
+                STA     _fcc_img12
+                PLA
+                STA     _fcc_img13
+                PLA
+                STA     _fcc_img14
+                PLA
+                STA     _fcc_img15
                 ; --- #53: undo the handler block ---
+                ; (also when no handler ran: the kernel blocked the signal on
+                ; delivery, and it would stay blocked.)
                 ; Pop the pre-delivery mask (lo then hi -- pushed hi first),
                 ; write it back to libc's shadow, and reinstall it in the KERNEL.
                 ; The pop order leaves A = lo16 and X = hi16, which is exactly
@@ -270,33 +332,6 @@ _libc_sigtramp  MX      %00
                 PLP                                 ; syscall C (widths saved MX %00)
                 TXA                                 ; A = return value (sets N/Z)
                 RTL                                 ; pop user JSL frame -> resume
-@st_skip        PLA                                 ; pop the signum arg
-                ; No handler ran, but the kernel still blocked the signal on
-                ; delivery -- unwind it, or it stays blocked forever.
-                ; --- #53: undo the handler block ---
-                ; Pop the pre-delivery mask (lo then hi -- pushed hi first),
-                ; write it back to libc's shadow, and reinstall it in the KERNEL.
-                ; The pop order leaves A = lo16 and X = hi16, which is exactly
-                ; SYS_SIGSETMASK's convention.  A/X/Y are free here: the
-                ; interrupted context's registers are still deeper on the stack
-                ; and are pulled at @st_restore.
-                ;
-                ; This syscall's own exit may deliver a signal that was blocked
-                ; and is now pending -- nesting one more trampoline on top of
-                ; this one.  That is correct, and it is how a coalesced signal
-                ; finally runs.
-                PLA                                 ; saved mask lo
-                STA     _sig_curmask
-                PLX                                 ; saved mask hi
-                STX     _sig_curmask+2
-                JSL     SYS_TRAMP
-                DFB     _LS_SETMASK
-                PLB
-                BRA     @st_restore
-; #45 Fix B2 trap target: stack hit the hard floor before handler dispatch.
-; NEAR JMP into this segment's runtime copy of _fcc_stkoflow (same convention
-; as the fcc prologue STKGUARD), which reports + exits 134.
-@st_oflow       JMP     _fcc_stkoflow
 ;==============================================================================
 ; END libc_start.s
 ;==============================================================================

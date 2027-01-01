@@ -573,8 +573,9 @@ exit, or a loop safepoint:
   JSR _fcc_safepoint`; `_fcc_safepoint` (`toolchain/lib/fcc_runtime.s`) makes a
   `SYS_YIELD`, so a compute-bound loop still reaches a boundary and both
   quantum fairness and signal delivery (^C on a hung loop) happen there. It
-  saves nothing: it is emitted only where A and N/Z are dead; X/Y survive the
-  context switch.
+  saves nothing: it is emitted only where A, X and N/Z are dead. The loop's
+  variables are in `_fcc_img0..31`, which a signal's handler leaves as they
+  were (section 6A).
 - **Hand-assembly loops** that spin without syscalls should poll the mirror the
   same way, or they cannot be interrupted. `fcc_runtime.s` defines the
   `SYS_YIELD` and `KFGX_YIELD_MIRROR` EQUs; companion assembly linked with it
@@ -704,29 +705,38 @@ from DP `$B8`, calls the C handler as a normal far call with the signal number,
 and restores the interrupted syscall's A/Y/carry before resuming. Every signal
 except `SIGKILL` and `SIGSTOP` can be caught (`src/kernel/signal.s`).
 
-**THE LANDMINE -- libc and the runtime's DP scratch are NOT reentrant.** The
-trampoline preserves the syscall return registers and DBR, and nothing else.
-When a handler runs, the interrupted libc function may hold live state in the
-DP cells of section 6.4 and in libc's data cells (stdio buffers, the `FILE`
-table, static result buffers). A handler that touches them corrupts the
-interrupted call's result.
+**What the trampoline keeps.** A handler is a C function, and a C function may
+use some registers without putting them back. `_libc_sigtramp` keeps those that
+can hold something where a handler runs: the system call's A, Y and carry, DBR,
+and `_fcc_img0..15` (`$C0-$DF`), where a loop with no calls keeps its variables
+over its safepoint. The handler itself puts back the callee-saved band,
+`_fcc_img16..31`. The rest of the cells of section 6.4 hold nothing at a
+safepoint or over a system call. So a handler may have variables and loops of
+its own, and do pointer, `long` and floating arithmetic.
+
+**libc is NOT reentrant.** The interrupted code may be in the middle of a libc
+function, whose state is in libc's data: the stdio buffers, the `FILE` table,
+`malloc`'s lists, static result buffers. A handler that calls such a function
+corrupts the interrupted call, and the failure is silent.
 
 **The contract for handler bodies** (the classic BSD `sig_atomic_t`
 discipline):
 
-- **DO**: set a plain `int`/`char` file-scope global flag and return. The
-  runtime-verified shape is the multibank sweep's `c29_handler` fixture
-  (`toolchain/tests/multibank/`):
+- **DO**: set a file-scope flag and return. The runtime-verified shape is the
+  multibank sweep's `c29_handler` fixture (`toolchain/tests/multibank/`):
 
   ```c
   int got_sigint = 0;
   void trapint(int sig) { got_sigint = 1; }   /* poll the flag in main */
   ```
 
-- **DON'T**: call libc (printf, fopen, malloc, str*/mem*), do pointer /
-  `long` / float arithmetic (these use the DP scratch and the FPR band), or
-  call `exit()`. The failure is silent corruption of the interrupted call, not
-  a crash at the handler.
+- **DO**: compute on the program's own data. A handler runs at the top of a
+  loop or as a system call returns, never in the middle of an expression.
+- **DON'T**: call stdio, `malloc` or a function with a static result, or call
+  `exit()`, which flushes stdio.
+
+**Hand-written assembly** in a program may not keep anything in the cells of
+section 6.4 over a system call, other than in `_fcc_img0..31`.
 
 `longjmp` out of a handler restores the signal mask (section 3.6), which is
 what BSD's `onintr`-style handlers rely on; it is still subject to the
