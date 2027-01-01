@@ -1262,7 +1262,12 @@ _ktp108         JSL     KTTY_LD_FORK
                 ; handle).  No banks were claimed, so _Task_FreeBanks isn't
                 ; needed.
                 STA     _ps_savedErr
+                ; The stack range in the child's TCB is its parent's, copied
+                ; above, and the parent keeps it: Task_Free would give its
+                ; pages away under it.  _Sys_Exit disowns it the same way.
                 LDX     _vf_childTCB
+                STZ:    TCB_StackBase,X
+                STZ:    TCB_StackSize,X
                 JSR     Task_Free
                 LDA     _ps_savedErr
                 CLC
