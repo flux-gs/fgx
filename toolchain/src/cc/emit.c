@@ -6557,9 +6557,10 @@ emit_one_global(Global *g)
                  * mode: same-segment far pointer (assembly-resolved
                  * offset + bank reloc — works for extern targets in
                  * another TU).  Single-bank: baked address. */
-                Global *tg = g_globals[g->init_values[j] & 0xFFFF];
+                int null = g->init_values[j] == PTR_INIT_NULL;
+                Global *tg = null ? NULL : g_globals[g->init_values[j] & 0xFFFF];
                 int goff = (int)(short)(g->init_values[j] >> 16);
-                if (g->init_values[j] == PTR_INIT_NULL) {
+                if (null) {
                     fprintf(dst, "DA      $0000\n");
                     fprintf(dst, "                DA      $0000\n");
                 } else if (goff != 0)
