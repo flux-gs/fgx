@@ -1,55 +1,21 @@
-/* _doprnt's assembly loop and the small _doprnt (lib/sdoprnt.c) against
- * _doprnt's C: every format here is printed three times -- through snprintf,
- * whose string the loop serves; through a string marked line buffered, which
- * only the C engine serves; and by sdoprnt, into both kinds of string -- and
- * they must agree in every byte and in the count returned, with room to spare
- * and with room for 0, 1, 3 and 6 characters, where the loop has to stop at
- * the field that does not fit.  A line-buffered string drops a newline, so
- * the formats with one compare the line-buffered strings alone.
- * The %e marks this program, so its _doprnt is libc's.  No mismatch is 42. */
-#define _doprnt small_doprnt
-#include "../../lib/sdoprnt.c"
-#undef _doprnt
+/* _doprnt, which is assembly, against upstream's in C (doprnt_ref.h): every
+ * format here is printed three times -- by libc's through snprintf, by libc's
+ * into a string marked line buffered, and by the C -- and the three must agree
+ * in every byte and in the count returned, with room to spare and with room
+ * for 0, 1, 3 and 6 characters, where a field that does not fit goes out a
+ * character at a time.  A line-buffered string drops a newline, so the
+ * formats with one compare the line-buffered strings alone.  No mismatch is
+ * 42. */
+#include <stdio.h>
+#include <stdarg.h>
+#include <sys/types.h>
 #include <string.h>
+#include "doprnt_ref.h"
 
 char a[80], b[80], c[80];
 int bad;
 
-int smalll(char *buf, int sz, char *fmt, ...)    /* line buffered */
-{
-    FILE f;
-    va_list ap;
-    int r;
-
-    f._flag = _IOWRT + _IOSTRG + _IOLBF;
-    f._ptr = buf;
-    f._base = buf;
-    f._cnt = 0;
-    f._bufsiz = sz;
-    va_start(ap, fmt);
-    r = small_doprnt(fmt, ap, &f);
-    va_end(ap);
-    *f._ptr = 0;
-    return r;
-}
-
-int small(char *buf, int sz, char *fmt, ...)
-{
-    FILE f;
-    va_list ap;
-    int r;
-
-    f._flag = _IOWRT + _IOSTRG;
-    f._ptr = buf;
-    f._cnt = sz - 1;
-    va_start(ap, fmt);
-    r = small_doprnt(fmt, ap, &f);
-    va_end(ap);
-    *f._ptr = 0;
-    return r;
-}
-
-int ref(char *buf, int sz, char *fmt, ...)
+int line(char *buf, int sz, char *fmt, ...)     /* libc's, line buffered */
 {
     FILE f;
     va_list ap;
@@ -67,11 +33,29 @@ int ref(char *buf, int sz, char *fmt, ...)
     return r;
 }
 
+int ref(char *buf, int sz, char *fmt, ...)
+{
+    FILE f;
+    va_list ap;
+    int r;
+
+    f._flag = _IOWRT + _IOSTRG + _IOLBF;
+    f._ptr = buf;
+    f._base = buf;
+    f._cnt = 0;
+    f._bufsiz = sz;
+    va_start(ap, fmt);
+    r = ref_doprnt(fmt, ap, &f);
+    va_end(ap);
+    *f._ptr = 0;
+    return r;
+}
+
 int same(char *fmt, int r1, int r2, int r3)
 {
     if (r3 != r2 || strcmp(c, b) != 0) {
         bad++;
-        printf("%s: small [%s] %d, C [%s] %d\n", fmt, c, r3, b, r2);
+        printf("%s: line [%s] %d, C [%s] %d\n", fmt, c, r3, b, r2);
     }
     if (r1 != r2 || strcmp(a, b) != 0) {
         bad++;
@@ -82,9 +66,7 @@ int same(char *fmt, int r1, int r2, int r3)
 
 #define TRY1(f, x) \
     (r1 = snprintf(a, sz, f, x), r2 = ref(b, sz, f, x), \
-     r3 = small(c, sz, f, x), same(f, r1, r2, r3), \
-     (sz == 64 || sz == 4) && \
-     (r3 = smalll(c, sz, f, x), same(f, r1, r2, r3), 0))
+     r3 = line(c, sz, f, x), same(f, r1, r2, r3))
 
 int sizes[5] = { 64, 1, 2, 4, 7 };
 
@@ -130,6 +112,12 @@ long long qval[12] = {
     -9223372036854775807LL - 1
 };
 
+char *ffmt[14] = {
+    "%f", "%e", "%g", "%10.2f|", "%-12.3e|", "%+.1f", "% g", "%012.4f", "%.0f",
+    "%G", "%.45f", "%-+9.1f|", "%#.42g", "%E"
+};
+double fval[4] = { 0.0, -2.25, 123456.789, 3e-7 };
+
 int main(void)
 {
     int f, v, z, sz, r1, r2, r3, n1, n2, n3;
@@ -161,39 +149,40 @@ int main(void)
                 TRY1(sfmt[f], sval[v]);
             }
     }
+    for (sz = 79, z = 0; z < 1; z++)
+        for (f = 0; f < 14; f++)
+            for (v = 0; v < 4; v++)
+                TRY1(ffmt[f], fval[v]);
     for (sz = 1; sz < 60; sz += 3) {
         r1 = snprintf(a, sz, "a%db%xc%sd%+de%uf%ldg%ch", 5, 255, "s", 7, 9, 100000L, 'q');
         r2 = ref(b, sz, "a%db%xc%sd%+de%uf%ldg%ch", 5, 255, "s", 7, 9, 100000L, 'q');
-        r3 = small(c, sz, "a%db%xc%sd%+de%uf%ldg%ch", 5, 255, "s", 7, 9, 100000L, 'q');
+        r3 = line(c, sz, "a%db%xc%sd%+de%uf%ldg%ch", 5, 255, "s", 7, 9, 100000L, 'q');
         same("mixed", r1, r2, r3);
         r1 = snprintf(a, sz, "%3d,%4d %s%s%s|%-9.9s|%8ld|%5%|%%|%-6u|%.3d", -1, 22, "a", "", "bc", "longer than nine", -373120L, 65535, 7);
         r2 = ref(b, sz, "%3d,%4d %s%s%s|%-9.9s|%8ld|%5%|%%|%-6u|%.3d", -1, 22, "a", "", "bc", "longer than nine", -373120L, 65535, 7);
-        r3 = small(c, sz, "%3d,%4d %s%s%s|%-9.9s|%8ld|%5%|%%|%-6u|%.3d", -1, 22, "a", "", "bc", "longer than nine", -373120L, 65535, 7);
+        r3 = line(c, sz, "%3d,%4d %s%s%s|%-9.9s|%8ld|%5%|%%|%-6u|%.3d", -1, 22, "a", "", "bc", "longer than nine", -373120L, 65535, 7);
         same("ls", r1, r2, r3);
         r1 = snprintf(a, sz, "%s|%s|%d|%lu|%c", (char *)0, "x", 3, 4000000000UL, 0101);
         r2 = ref(b, sz, "%s|%s|%d|%lu|%c", (char *)0, "x", 3, 4000000000UL, 0101);
-        r3 = small(c, sz, "%s|%s|%d|%lu|%c", (char *)0, "x", 3, 4000000000UL, 0101);
+        r3 = line(c, sz, "%s|%s|%d|%lu|%c", (char *)0, "x", 3, 4000000000UL, 0101);
         same("null", r1, r2, r3);
         r1 = snprintf(a, sz, "%hd %lld %*d %-*d| %o %#x %e", 7, 123456789012LL, 4, 5, 4, 6, 8, 255, 1.5);
         r2 = ref(b, sz, "%hd %lld %*d %-*d| %o %#x %e", 7, 123456789012LL, 4, 5, 4, 6, 8, 255, 1.5);
-        strcpy(c, b);                   /* sdoprnt prints a ? for %e */
-        same("float", r1, r2, r2);
+        r3 = line(c, sz, "%hd %lld %*d %-*d| %o %#x %e", 7, 123456789012LL, 4, 5, 4, 6, 8, 255, 1.5);
+        same("float", r1, r2, r3);
         n1 = n2 = n3 = 0;
         r1 = snprintf(a, sz, "%hd %lld%n %*d %-*d| %.*s %o %#x %", 7, 123456789012LL, &n1, 4, 5, -4, 6, 2, "abc", 8, 255);
         r2 = ref(b, sz, "%hd %lld%n %*d %-*d| %.*s %o %#x %", 7, 123456789012LL, &n2, 4, 5, -4, 6, 2, "abc", 8, 255);
-        r3 = small(c, sz, "%hd %lld%n %*d %-*d| %.*s %o %#x %", 7, 123456789012LL, &n3, 4, 5, -4, 6, 2, "abc", 8, 255);
+        r3 = line(c, sz, "%hd %lld%n %*d %-*d| %.*s %o %#x %", 7, 123456789012LL, &n3, 4, 5, -4, 6, 2, "abc", 8, 255);
         same("others", r1, r2, r3);
         if (n1 != 14 || n2 != 14 || n3 != 14)
             bad++;
     }
     for (sz = 1; sz < 70; sz += 4) {
         r2 = ref(b, sz, "one\ntwo %s|%d\n\n%-9s\n%c%%\nlast", "li\nne\n", 7001, "\nab", '\n');
-        r3 = smalll(c, sz, "one\ntwo %s|%d\n\n%-9s\n%c%%\nlast", "li\nne\n", 7001, "\nab", '\n');
+        r3 = line(c, sz, "one\ntwo %s|%d\n\n%-9s\n%c%%\nlast", "li\nne\n", 7001, "\nab", '\n');
         strcpy(a, b);
         same("newlines", r2, r2, r3);
     }
-    small(c, 40, "[%5e|%-4.2f|%d]", 1.5, 2.5, 7);
-    if (strcmp(c, "[    ?|?   |7]") != 0)
-        bad++;
     return bad ? (bad > 40 ? 41 : bad) : 42;
 }

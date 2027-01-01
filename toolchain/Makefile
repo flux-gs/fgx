@@ -56,7 +56,7 @@ libc_c: lib/libc_c.s
 # FGX_AR_HAVE_fltpr: one libc serves every program, so its printf formats
 # floating point (%e, %f, %g) for all of them, as SunOS 4.1.3's shared libc
 # does.  A static link makes the fltused/ffltpr choice itself: fgx_static
-# links lib/sdoprnt.c over _doprnt for a program with no fltused marker.
+# links lib/ffltpr.c over fltpr for a program with no fltused marker.
 lib/libc_so.s: $(wildcard lib/libc_c/*.c) $(wildcard include/*.h) $(wildcard include/sys/*.h) $(wildcard include/arpa/*.h) $(wildcard include/netinet/*.h) lib/libc_c/core.list fcc
 	./fcc --libso --sections -DFGX_AR_HAVE_fltpr --core-list lib/libc_c/core.list --emit-blocks lib/libc_so.blocks.json lib/libc_c/libc_c.c -o lib/libc_so.s --data-segment lib/libc_so_data.s
 	python3 ../tools/check_libc_piles.py --write libc_so
