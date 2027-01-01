@@ -4,19 +4,314 @@
 ;---------------------------------------
 
                 MX      %00
-                FGX2_EXPORT small_doprnt
-small_doprnt            ENT
-                PEI     _fcc_fb
+                FGX2_EXPORT _pffast_ref_qdiv
+_pffast_ref_qdiv            ENT
                 TSC
                 SEC
-                SBC     #small_doprnt_FRAMESIZE
-small_doprnt_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                STZ     _fcc_ptr+2
+                SBC     #_pffast_ref_qdiv_FRAMESIZE
+_pffast_ref_qdiv_stkok        TCS
+                LDA     8+_pffast_ref_qdiv_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                STA     _fcc_img1
+                LDA     4+_pffast_ref_qdiv_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                STA     _fcc_img2
+                LDA     6+_pffast_ref_qdiv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_img3
+                LDA     #0
+                STA     _fcc_img4
+                TAY
+                JSR     _fcc_long_from_int
+                LDA     _fcc_long_hi
+                STA     _fcc_img5
+                TYA
+                LDA     #3
+                STA     _fcc_img0
+_pffast_L0
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img0
+                BPL     *+5
+                BRL     _pffast_L2
+                LDA     _fcc_img4
+                STA     _fcc_long_hi
+                LDA     #0
+                PEI     _fcc_long_hi
+                PHA
+                LDA     _fcc_img3
+                STA     _fcc_ptr+2
+                LDA     _fcc_img2
+                PHA
+                LDA     _fcc_img0
+                ASL
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                LDX     #0
+                STX     _fcc_long_hi
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                TYA
+                JSR     _fcc_long_or
+                STA     _fcc_img6
+                TAY
+                LDA     _fcc_long_hi
+                STA     _fcc_img7
+                TYA
+                LDA     _fcc_img3
+                STA     _fcc_ptr+2
+                LDA     _fcc_img2
+                PHA
+                LDA     _fcc_img0
+                ASL
+                CLC
+                ADC     1,S
+                TAY
+                PLA
+                TYA
+                TAY
+                LDA     _fcc_ptr+2
+                PHA
+                TYA
+                PHA
+                LDA     _fcc_img7
+                STA     _fcc_long_hi
+                LDA     _fcc_img6
+                TAY
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     _fcc_img1
+                JSR     _fcc_long_from_int
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                TYA
+                JSR     _fcc_long_divu
+                TAY
+                LDA     1,S
+                STA     _fcc_ptr
+                LDA     3,S
+                STA     _fcc_ptr+2
+                TYA
+                STA     [_fcc_ptr]
+                PLA
+                PLA
+                TYA
+                LDA     _fcc_img7
+                STA     _fcc_long_hi
+                LDA     _fcc_img6
+                TAY
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     _fcc_img1
+                JSR     _fcc_long_from_int
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                TYA
+                JSR     _fcc_long_modu
+                STA     _fcc_img4
+                TAY
+                LDA     _fcc_long_hi
+                STA     _fcc_img5
+                TYA
+_pffast_L1
+                DEC     _fcc_img0
+                BRL     _pffast_L0
+_pffast_L2
+                LDA     _fcc_img5
+                STA     _fcc_long_hi
+                LDA     _fcc_img4
+                TAY
                 TSC
                 CLC
-                ADC     #6+small_doprnt_FRAMESIZE
+                ADC     #_pffast_ref_qdiv_FRAMESIZE
+                TCS
+                TYA
+                RTL
+_pffast_ref_qdiv_FRAMESIZE   EQU     10
+_pffast_ref_qdiv_STKGUARD    EQU     0
+                FGX2_EXPORT ref_doprnt
+ref_doprnt            ENT
+                PEI     _fcc_fb
+                PEI     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img18
+                PEI     _fcc_img19
+                PEI     _fcc_img20
+                PEI     _fcc_img21
+                PEI     _fcc_img22
+                PEI     _fcc_img23
+                PEI     _fcc_img24
+                PEI     _fcc_img25
+                PEI     _fcc_img26
+                PEI     _fcc_img27
+                PEI     _fcc_img28
+                PEI     _fcc_img29
+                PEI     _fcc_img30
+                PEI     _fcc_img31
+                TSC
+                SEC
+                SBC     #ref_doprnt_FRAMESIZE-32
+                BCC     ref_doprnt_stkovf
+                CMP     _fcc_stkfloor
+                BCS     ref_doprnt_stkok
+ref_doprnt_stkovf       JMP     _fcc_stkoflow
+ref_doprnt_stkok        TCS
+                STA     _fcc_fb
+                INC     _fcc_fb
+                TSC
+                CLC
+                ADC     #6+ref_doprnt_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                STA     1,S   ; fccstk d=0 b=1
+                TSC
+                CLC
+                ADC     #8+ref_doprnt_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                STA     3,S   ; fccstk d=0 b=3
+                TSC
+                CLC
+                ADC     #10+ref_doprnt_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                STA     5,S   ; fccstk d=0 b=5
+                TSC
+                CLC
+                ADC     #12+ref_doprnt_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                STA     7,S   ; fccstk d=0 b=7
+                TSC
+                CLC
+                ADC     #14+ref_doprnt_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                STA     9,S   ; fccstk d=0 b=9
+                TSC
+                CLC
+                ADC     #16+ref_doprnt_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                STA     11,S   ; fccstk d=0 b=11
+                LDA     9,S   ; fccstk d=0 b=9
+                STA     _fcc_img16
+                LDA     11,S   ; fccstk d=0 b=11
+                STA     _fcc_img17
+                LDA     5,S   ; fccstk d=0 b=5
+                STA     _fcc_img18
+                LDA     7,S   ; fccstk d=0 b=7
+                STA     _fcc_img19
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                AND     #256
+                BEQ     _pffast_L3
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                ORA     #2
+                LDY     #12
+                STA     [_fcc_img16],Y
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                PHA
+                LDA     #16
+                ORA     #1
+                EOR     #$FFFF
+                STA     _fcc_tmp_b
+                PLA
+                AND     _fcc_tmp_b
+                LDY     #12
+                STA     [_fcc_img16],Y
+_pffast_L3
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                TAX
+                AND     #2
+                CMP     #0
+                BNE     _pffast_L4
+                LDA     #$FFFF
+                TAY
+                BRL     ref_doprnt_bandx
+_pffast_L4
+                LDA     3,S   ; fccstk d=0 b=3
+                STA     _fcc_fpr0+2
+                LDA     1,S   ; fccstk d=0 b=1
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img23
+                LDA     _fcc_fpr0
+                STA     _fcc_img22
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #_pffast_S0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     71,S   ; fccstk d=0 b=71
+                LDA     _fcc_fpr0
+                STA     69,S   ; fccstk d=0 b=69
+                LDA     #0
+                STA     19,S   ; fccstk d=0 b=19
+_pffast_L5
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img23
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img22
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img21
+                LDA     _fcc_fpr0
+                STA     _fcc_img20
+                LDA     17,S   ; fccstk d=0 b=17
+                STA     _fcc_img0
+_pffast_L8
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     [_fcc_img22]
+                AND     #$00FF
+                STA     _fcc_img0
+                BEQ     _pffast_L10
+                LDA     _fcc_img0
+                TAX
+                CMP     #37
+                BEQ     _pffast_L10
+_pffast_L9
+                LDA     _fcc_img23
+                STA     _fcc_ptr+2
+                LDA     _fcc_img22
+                CLC
+                ADC     #1
+                STA     _fcc_img22
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -25,1037 +320,4574 @@ small_doprnt_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA     _fcc_fpr0
-                STA     __asm_p0
-                LDA     _fcc_fpr0+2
-                STA     __asm_p0+2
-                STZ     _fcc_fpr0+2
-                LDA     _fcc_fb
+                BRA     _pffast_L8
+_pffast_L10
+                LDA     _fcc_img0
+                STA     17,S   ; fccstk d=0 b=17
+                LDA     _fcc_img21
+                STA     _fcc_fpr1+2
+                LDA     _fcc_img20
+                STA     _fcc_fpr1
+                LDA     _fcc_img22
+                SEC
+                SBC     _fcc_fpr1
+                STA     _fcc_img30
+                BNE     *+5
+                BRL     _pffast_L11
+                LDA     19,S   ; fccstk d=0 b=19
                 CLC
-                ADC     #0
+                ADC     _fcc_img30
+                STA     19,S   ; fccstk d=0 b=19
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                TAX
+                AND     #128
+                BEQ     _pffast_L13
+                LDA     [_fcc_img16]
+                SEC
+                SBC     _fcc_img30
+                EOR     #$FFFF
+                INC
+                PHA
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
                 STA     _fcc_fpr0
-                STA     __asm_p1
-                LDA     _fcc_fpr0+2
-                STA     __asm_p1+2
-;__ASM
-@sd_fmt EQU $78
-@sd_argp EQU $7C
-@sd_fp EQU $80
-@sd_t EQU $84
-@sd_cnt EQU $88
-@sd_size EQU $8A
-@sd_width EQU $8C
-@sd_prec EQU $8E
-@sd_flags EQU $90
-@sd_zeroes EQU $92
-@sd_pre EQU $94
-@sd_w EQU $96
-@sd_num EQU $C0
-@sd_tot EQU $C0
-@sd_base EQU $C8
-@sd_lim EQU $CA
-@sd_did EQU $C8
-@sd_last EQU $CA
-@sd_hex EQU $CC
-                PEI @sd_fmt
-                PEI @sd_fmt+2
-                PEI @sd_argp
-                PEI @sd_argp+2
-                PEI @sd_fp
-                PEI @sd_fp+2
-                PEI @sd_t
-                PEI @sd_t+2
-                PEI @sd_cnt
-                PEI @sd_size
-                PEI @sd_width
-                PEI @sd_prec
-                PEI @sd_flags
-                PEI @sd_zeroes
-                PEI @sd_pre
-                PEI @sd_w
-                LDA __asm_p1
-                STA @sd_w
-                LDA __asm_p0
-                STA _fcc_fpr0
-                LDY #10
-@sd_args
-                TYX
-                LDA [_fcc_fpr0],Y
-                STA @sd_fmt,X
-                DEY
-                DEY
-                BPL @sd_args
-                LDA #$FFFF
-                STA @sd_cnt
-                LDY #12
-                LDA [@sd_fp],Y
-                BIT #$0100
-                BEQ @sd_rw
-                AND #$FFEE
-                ORA #2
-                STA [@sd_fp],Y
-@sd_rw
-                AND #2
-                BEQ @sd_j1
-                STZ @sd_cnt
-@sd_top
-                LDA [@sd_fmt]
-                AND #$00FF
-                BNE @sd_j2
-@sd_j1
-                BRL @sd_done
-@sd_j2
-                CMP #$25
-                BEQ @sd_spec
-                JSR @sd_room
-                LDY #0
-                SEP #$20
-                MX %10
-@sd_text
-                CPY @sd_lim
-                BEQ @sd_t1
-                LDA [@sd_fmt],Y
-                BEQ @sd_t1
-                CMP #$25
-                BEQ @sd_t1
-                CMP #10
-                BEQ @sd_t1
-                STA [_fcc_fpr0],Y
-                INY
-                BRA @sd_text
-@sd_t1
-                REP #$20
-                MX %00
-                TYA
-                BEQ @sd_t2
-                JSR @sd_took
-                CLC
-                ADC @sd_fmt
-                STA @sd_fmt
-                LDA @sd_did
-                CLC
-                ADC @sd_cnt
-                STA @sd_cnt
-                BRA @sd_top
-@sd_t2
-                LDA [@sd_fmt]
-                JSR @sd_put
-                INC @sd_cnt
-                INC @sd_fmt
-                BRA @sd_top
-@sd_spec
-                STZ @sd_flags
-                STZ @sd_width
-                STZ @sd_zeroes
-                STZ @sd_pre
-                STZ @sd_base
-                LDA #$FFFF
-                STA @sd_prec
-                LDA #1
-                STA @sd_size
-                LDA @sd_w
-                STA @sd_t
-                STZ @sd_t+2
-@sd_next
-                INC @sd_fmt
-                LDA [@sd_fmt]
-                AND #$00FF
-                BEQ @sd_j1
-                CMP #$73
-                BNE @sd_j7
-                BRL @sd_s
-@sd_j7
-                CMP #$64
-                BNE @sd_j8
-                BRL @sd_d
-@sd_j8
-                CMP #$3A
-                BCS @sd_c0
-                CMP #$31
-                BCC @sd_j11
-                BRL @sd_wid
-@sd_j11
-@sd_c0
-                CMP #$2D
-                BNE @sd_c1
-@sd_minus
-                LDA #$10
-@sd_flag
-                TSB @sd_flags
-                BRA @sd_next
-@sd_c1
-                CMP #$30
-                BNE @sd_c2
-                LDA #$20
-                BRA @sd_flag
-@sd_c2
-                CMP #$23
-                BNE @sd_c3
-                LDA #8
-                BRA @sd_flag
-@sd_c3
-                CMP #$6C
-                BNE @sd_c4
-                LDA @sd_flags
-                AND #1
-                ASL
-                INC
-                BRA @sd_flag
-@sd_c4
-                CMP #$71
-                BNE @sd_c5
-                LDA #2
-                BRA @sd_flag
-@sd_c5
-                CMP #$68
-                BEQ @sd_next
-                CMP #$4C
-                BEQ @sd_next
-                CMP #$2B
-                BEQ @sd_sign
-                CMP #$20
-                BNE @sd_c6
-                LDY @sd_pre
-                BNE @sd_next
-@sd_sign
-                STA @sd_pre
-                BRA @sd_next
-@sd_c6
-                CMP #$2A
-                BNE @sd_c7
-                JSR @sd_arg
-                STA @sd_width
-                BMI @sd_j12
-                BRL @sd_next
-@sd_j12
-                EOR #$FFFF
-                INC
-                STA @sd_width
-                BRA @sd_minus
-@sd_c7
-                CMP #$2E
-                BNE @sd_c8
-                INC @sd_fmt
-                LDA [@sd_fmt]
-                AND #$00FF
-                CMP #$2A
-                BEQ @sd_pstar
-                JSR @sd_dec
-                BRA @sd_pset
-@sd_pstar
-                JSR @sd_arg
-                BPL @sd_pset
-                LDA #$FFFF
-@sd_pset
-                STA @sd_prec
-@sd_again
-                BRL @sd_next
-@sd_c8
-                CMP #$3A
-                BCS @sd_c9
-                BRL @sd_other
-@sd_wid
-                JSR @sd_dec
-                STA @sd_width
-                BRA @sd_again
-@sd_c9
-                CMP #$44
-                BEQ @sd_long
-                CMP #$4F
-                BEQ @sd_long
-                CMP #$55
-                BNE @sd_c10
-@sd_long
-                ORA #$20
-                TAY
-                LDA #1
-                TSB @sd_flags
-                TYA
-@sd_c10
-                LDX #$26
-                CMP #$64
-                BNE @sd_j3
-                BRL @sd_d
-@sd_j3
-                CMP #$69
-                BNE @sd_j5
-                BRL @sd_d
-@sd_j5
-                LDY #10
-                CMP #$75
-                BEQ @sd_uns
-                LDY #8
-                CMP #$6F
-                BEQ @sd_uns
-                LDY #16
-                CMP #$78
-                BEQ @sd_uns
-                CMP #$70
-                BNE @sd_j6
-                BRL @sd_p
-@sd_j6
-                CMP #$58
-                BNE @sd_c11
-                LDX #6
-@sd_uns
-                BRL @sd_unsign
-@sd_c11
-                CMP #$73
-                BEQ @sd_s
-                CMP #$63
-                BEQ @sd_c
-                CMP #$6E
-                BEQ @sd_n
-                CMP #$65
-                BCC @sd_c12
-                CMP #$68
-                BCC @sd_float
-@sd_c12
-                CMP #$45
-                BEQ @sd_float
-                CMP #$47
-                BEQ @sd_float
-@sd_other
-                STZ @sd_width
-                BRA @sd_char
-@sd_c
-                JSR @sd_arg
-@sd_char
-                STZ @sd_pre
-                BRA @sd_one
-@sd_float
-                LDA @sd_argp
-                CLC
-                ADC #8
-                STA @sd_argp
-                LDA #$3F
-@sd_one
-                STA [@sd_t]
-                BRL @sd_field
-@sd_n
-                JSR @sd_ptr
-                LDA @sd_cnt
-                STA [_fcc_fpr0]
-                LSR @sd_flags
-                BCC @sd_n1
-                LDA #0
-                LDY #2
-                STA [_fcc_fpr0],Y
-@sd_n1
-                INC @sd_fmt
-                BRL @sd_top
-@sd_s
-                STZ @sd_pre
-                JSR @sd_ptr
-                ORA _fcc_fpr0
-                BNE @sd_s1
-                LDA #$6E28
-                STA [@sd_t]
-                LDY #2
-                LDA #$6C75
-                STA [@sd_t],Y
-                LDY #4
-                LDA #$296C
-                STA [@sd_t],Y
-                LDY #6
-                LDA #0
-                STA [@sd_t],Y
-                BRA @sd_s2
-@sd_s1
-                LDA _fcc_fpr0
-                STA @sd_t
-                LDA _fcc_fpr0+2
-                STA @sd_t+2
-@sd_s2
-                LDY #0
-                SEP #$20
-                MX %10
-@sd_s3
-                CPY @sd_prec
-                BEQ @sd_s4
-                LDA [@sd_t],Y
-                BEQ @sd_s4
-                INY
-                BRA @sd_s3
-@sd_s4
-                REP #$20
-                MX %00
-                STY @sd_size
-                BRL @sd_field
-@sd_d
-                LDY #10
-                LDX #$26
-                JSR @sd_get
-                BPL @sd_conv
-                LDA #$2D
-                STA @sd_pre
-                LDA @sd_last
-                LSR
-                TAY
-                LDX #0
-                SEC
-@sd_neg
-                LDA #0
-                SBC @sd_num,X
-                STA @sd_num,X
-                INX
-                INX
-                DEY
-                BPL @sd_neg
-                BRA @sd_conv
-@sd_p
-                LDA #8
-                TRB @sd_flags
-                LDA #1
-                TSB @sd_flags
-                JSR @sd_get
-                LDA #$FF00
-                TRB @sd_num+2
-                STZ @sd_pre
-                BRA @sd_conv
-@sd_unsign
-                JSR @sd_get
-                STZ @sd_pre
-@sd_conv
-                STZ @sd_size
-                LDA @sd_prec
-                BMI @sd_v1
-                LDA #$20
-                TRB @sd_flags
-@sd_v1
-                LDA @sd_w
-                CLC
-                ADC #24
-                STA @sd_t
-                JSR @sd_any
-                BEQ @sd_v2
-                LDY @sd_base
-                CPY #10
-                BEQ @sd_ten
-                CPY #16
-                BNE @sd_dig
-                LDA #8
-                AND @sd_flags
-                BEQ @sd_dig
-                LDA [@sd_fmt]
-                XBA
-                AND #$FF00
-                ORA #$30
-                STA @sd_pre
-                BRA @sd_dig
-@sd_v2
-                LDA @sd_prec
-                BNE @sd_j9
-                BRL @sd_field
-@sd_j9
-                LDA @sd_base
-                CMP #10
-                BEQ @sd_ten
-@sd_dig
-                LDA @sd_base
-                DEC
-                AND @sd_num
-                PHA
-                LDY #3
-                LDA @sd_base
-                CMP #16
-                BNE @sd_shift
-                INY
-@sd_shift
-                LSR @sd_num+6
-                ROR @sd_num+4
-                ROR @sd_num+2
-                ROR @sd_num
-                DEY
-                BNE @sd_shift
+                LDY     #10
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_tmp_b
                 PLA
-                CMP #10
-                BCC @sd_v3
-                ADC @sd_hex
-@sd_v3
-                CLC
-                ADC #$30
-                JSR @sd_back
-                JSR @sd_any
-                BNE @sd_dig
-                LDA @sd_base
-                CMP #8
-                BNE @sd_v4
-                AND @sd_flags
-                BEQ @sd_v4
-                LDA [@sd_t]
-                AND #$00FF
-                CMP #$30
-                BEQ @sd_v4
-                LDA #$30
-                JSR @sd_back
-                BRA @sd_v4
-@sd_ten
-                LDA #10000
-                STA @sd_base
-                BRA @sd_ten2
-@sd_ten1
-                JSR @sd_div
-                JSR @sd_four
-@sd_ten2
-                LDA @sd_num+2
-                ORA @sd_num+4
-                ORA @sd_num+6
-                BNE @sd_ten1
-                LDA @sd_num
-                LDY #1
-                CMP #10
-                BCC @sd_ten4
-                INY
-                CMP #100
-                BCC @sd_ten4
-                INY
-                CMP #1000
-                BCC @sd_ten4
-                INY
-                CMP #10000
-                BCC @sd_ten4
-                INY
-@sd_ten4
-                STY @sd_did
-                LDA @sd_t
+                JSR     _fcc_lts16
+                BRA     _pffast_L14
+_pffast_L13
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
                 SEC
-                SBC @sd_did
-                STA @sd_t
-                LDY #0
-                JSR @sd_word10
-                LDA @sd_w
-                CLC
-                ADC #24
-                SEC
-                SBC @sd_t
-                STA @sd_size
-@sd_v4
-                LDA @sd_prec
-                SEC
-                SBC @sd_size
-                BMI @sd_field
-                STA @sd_zeroes
-@sd_field
-                LDA @sd_pre
-                BEQ @sd_f1
-                CMP #$0100
-                LDA #1
-                ADC #0
-@sd_f1
-                CLC
-                ADC @sd_size
-                CLC
-                ADC @sd_zeroes
-                TAY
-                EOR #$FFFF
-                SEC
-                ADC @sd_width
-                BPL @sd_f2
-                LDA #0
-@sd_f2
-                STA @sd_width
-                TYA
-                CLC
-                ADC @sd_width
-                STA @sd_tot
-                CLC
-                ADC @sd_cnt
-                STA @sd_cnt
-                JSR @sd_room
-                LDA @sd_lim
-                CMP @sd_tot
-                BCS @sd_j10
-                BRL @sd_slow
-@sd_j10
-                LDA @sd_base
-                BNE @sd_fits
-                LDA [@sd_fp]
-                BMI @sd_slow
-@sd_fits
-                LDY @sd_width
-                BEQ @sd_g5
-                LDA @sd_flags
-                AND #$30
-                BNE @sd_g5
-                LDA #$20
-                JSR @sd_fill
-@sd_g5
-                LDA @sd_pre
-                AND #$00FF
-                BEQ @sd_g7
-                LDY #1
-                JSR @sd_fill
-                LDA @sd_pre+1
-                AND #$00FF
-                BEQ @sd_g7
-                LDY #1
-                JSR @sd_fill
-@sd_g7
-                LDA @sd_flags
-                AND #$30
-                CMP #$20
-                BNE @sd_g8
-                LDY @sd_width
-                LDA #$30
-                JSR @sd_fill
-@sd_g8
-                LDY @sd_zeroes
-                BEQ @sd_g9
-                LDA #$30
-                JSR @sd_fill
-@sd_g9
-                LDY @sd_size
-                BEQ @sd_g11
-                DEY
-                SEP #$20
-                MX %10
-@sd_g10
-                LDA [@sd_t],Y
-                STA [_fcc_fpr0],Y
-                DEY
-                BPL @sd_g10
-                REP #$20
-                MX %00
-                LDA @sd_flags
-                AND #$10
-                BEQ @sd_g11
-                LDA @sd_size
-                CLC
-                ADC _fcc_fpr0
-                STA _fcc_fpr0
-@sd_g11
-                LDA @sd_flags
-                AND #$10
-                BEQ @sd_g12
-                LDY @sd_width
-                LDA #$20
-                JSR @sd_fill
-@sd_g12
-                LDA @sd_tot
-                JSR @sd_took
-                INC @sd_fmt
-                BRL @sd_top
-@sd_slow
-                LDA @sd_flags
-                AND #$30
-                BNE @sd_f3
-                LDA #$20
-                JSR @sd_pad
-@sd_f3
-                LDA @sd_pre
-                JSR @sd_put0
-                LDA @sd_pre+1
-                JSR @sd_put0
-                LDA @sd_flags
-                AND #$30
-                CMP #$20
-                BNE @sd_f4
-                LDA #$30
-                JSR @sd_pad
-@sd_f4
-                LDY @sd_zeroes
-                LDA #$30
-                JSR @sd_padn
-@sd_body
-                LDA @sd_size
-                BEQ @sd_f5
-                CMP #3
-                BCC @sd_b2
-                JSR @sd_room
-                LDA @sd_size
-                CMP @sd_lim
-                BCS @sd_b1
-                STA @sd_lim
-@sd_b1
-                LDY #0
-                CPY @sd_lim
-                BEQ @sd_b2
-                SEP #$20
-                MX %10
-@sd_copy
-                LDA [@sd_t],Y
-                CMP #10
-                BEQ @sd_b3
-                STA [_fcc_fpr0],Y
-                INY
-                CPY @sd_lim
-                BNE @sd_copy
-@sd_b3
-                REP #$20
-                MX %00
-                TYA
-                BEQ @sd_b2
-                JSR @sd_took
-                CLC
-                ADC @sd_t
-                STA @sd_t
-                LDA @sd_size
-                SEC
-                SBC @sd_did
-                STA @sd_size
-                BRA @sd_body
-@sd_b2
-                LDA [@sd_t]
-                INC @sd_t
-                DEC @sd_size
-                JSR @sd_put
-                BRA @sd_body
-@sd_f5
-                LDA @sd_flags
-                AND #$10
-                BEQ @sd_f6
-                LDA #$20
-                JSR @sd_pad
-@sd_f6
-                INC @sd_fmt
-                BRL @sd_top
-@sd_room
-                LDY #2
-                LDA [@sd_fp],Y
-                STA _fcc_fpr0
-                LDY #4
-                LDA [@sd_fp],Y
-                STA _fcc_fpr0+2
-                LDA [@sd_fp]
-                BPL @sd_r1
-                LDY #12
-                LDA [@sd_fp],Y
-                AND #$80
-                BEQ @sd_r1
-                LDY #10
-                LDA [@sd_fp],Y
-                DEC
-                CLC
-                ADC [@sd_fp]
-                BPL @sd_r1
-                LDA #0
-@sd_r1
-                STA @sd_lim
-                RTS
-@sd_fill
-                CPY #0
-                BEQ @sd_fill2
-                STY @sd_did
-                SEP #$20
-                MX %10
-@sd_fill1
-                DEY
-                STA [_fcc_fpr0],Y
-                BNE @sd_fill1
-                REP #$20
-                MX %00
-                LDA _fcc_fpr0
-                CLC
-                ADC @sd_did
-                STA _fcc_fpr0
-@sd_fill2
-                RTS
-@sd_took
-                STA @sd_did
-                LDA [@sd_fp]
-                SEC
-                SBC @sd_did
-                STA [@sd_fp]
-                LDY #2
-                LDA [@sd_fp],Y
-                CLC
-                ADC @sd_did
-                STA [@sd_fp],Y
-                LDA @sd_did
-                RTS
-@sd_div
-                LDX #6
-                LDA #0
-@sd_word
-                TAY
-                BNE @sd_step
-                LDA @sd_num,X
-                CMP @sd_base
-                BCS @sd_over
-                STZ @sd_num,X
-                BRA @sd_nil
-@sd_over
-                TYA
-@sd_step
-                LDY #16
-@sd_bit
-                ASL @sd_num,X
-                ROL
-                CMP @sd_base
-                BCC @sd_low
-                SBC @sd_base
-                INC @sd_num,X
-@sd_low
-                DEY
-                BNE @sd_bit
-@sd_nil
-                DEX
-                DEX
-                BPL @sd_word
-                RTS
-@sd_four
+                SBC     _fcc_img30
                 TAX
-                LDA @sd_t
-                SEC
-                SBC #4
-                STA @sd_t
-                LDY #0
+                STZ     _fcc_tmp_b
                 TXA
-                BRA @sd_d4
-@sd_word10
-                LDA @sd_num
-                CMP #10
-                BCC @sd_unit
-                CMP #100
-                BCC @sd_d2
-                CMP #1000
-                BCC @sd_d3
-                CMP #10000
-                BCC @sd_d4
-@sd_d5
-                LDX #$FFFF
-                SEC
-@sd_d5l
-                INX
-                SBC #10000
-                BCS @sd_d5l
-                ADC #10000
-                JSR @sd_digit
-@sd_d4
-                LDX #$FFFF
-                SEC
-@sd_d4l
-                INX
-                SBC #1000
-                BCS @sd_d4l
-                ADC #1000
-                JSR @sd_digit
-@sd_d3
-                LDX #$FFFF
-                SEC
-@sd_d3l
-                INX
-                SBC #100
-                BCS @sd_d3l
-                ADC #100
-                JSR @sd_digit
-@sd_d2
-                LDX #$FFFF
-                SEC
-@sd_d2l
-                INX
-                SBC #10
-                BCS @sd_d2l
-                ADC #10
-                JSR @sd_digit
-@sd_unit
-                TAX
-@sd_digit
+                JSR     _fcc_ges16
+_pffast_L14
+                CMP     #0
+                BEQ     _pffast_L12
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                AND     #128
+                CMP     #0
+                BEQ     _pffast_L15
+                LDA     _fcc_img30
                 PHA
-                TXA
-                ORA #$30
-                SEP #$20
-                MX %10
-                STA [@sd_t],Y
-                REP #$20
-                MX %00
-                INY
-                PLA
-                RTS
-@sd_arg
-                LDA [@sd_argp]
-                INC @sd_argp
-                INC @sd_argp
-                ORA #0
-                RTS
-@sd_ptr
-                JSR @sd_arg
-                STA _fcc_fpr0
-                JSR @sd_arg
-                STA _fcc_fpr0+2
-                RTS
-@sd_dec
-                STZ @sd_num
-@sd_dec1
-                LDA [@sd_fmt]
-                AND #$00FF
-                SEC
-                SBC #$30
-                CMP #10
-                BCS @sd_dec2
-                STA @sd_num+2
-                LDA @sd_num
-                ASL
-                ASL
-                ADC @sd_num
-                ASL
-                ADC @sd_num+2
-                STA @sd_num
-                INC @sd_fmt
-                BRA @sd_dec1
-@sd_dec2
-                DEC @sd_fmt
-                LDA @sd_num
-                RTS
-@sd_get
-                STY @sd_base
-                STX @sd_hex
-                STZ @sd_num
-                STZ @sd_num+2
-                STZ @sd_num+4
-                STZ @sd_num+6
-                LDX #0
-                LDA @sd_flags
-                LSR
-                BCC @sd_g1
-                LDX #2
-@sd_g1
-                LSR
-                BCC @sd_g2
-                LDX #6
-@sd_g2
-                STX @sd_last
-                LDX #0
-@sd_g3
-                JSR @sd_arg
-                STA @sd_num,X
-                CPX @sd_last
-                BEQ @sd_g4
-                INX
-                INX
-                BRA @sd_g3
-@sd_g4
-                ORA #0
-                RTS
-@sd_any
-                LDA @sd_num
-                ORA @sd_num+2
-                ORA @sd_num+4
-                ORA @sd_num+6
-                RTS
-@sd_back
-                DEC @sd_t
-                INC @sd_size
-                SEP #$20
-                MX %10
-                STA [@sd_t]
-                REP #$20
-                MX %00
-                RTS
-@sd_pad
-                LDY @sd_width
-@sd_padn
-                DEY
-                BMI @sd_ret
-                PHY
-                PHA
-                JSR @sd_put
-                PLA
+                PEA     10
+                LDA     _fcc_img20
+                PEI     _fcc_img21
+                PEI     _fcc_img20
+                FGX2_FARCALL memchr
                 PLY
-                BRA @sd_padn
-@sd_put0
-                AND #$00FF
-                BEQ @sd_ret
-@sd_put
-                AND #$00FF
-                TAX
-                LDA [@sd_fp]
-                DEC
-                STA [@sd_fp]
-                BPL @sd_store
-                EOR #$FFFF
-                INC
-                LDY #10
+                PLY
+                PLY
+                PLY
+                LDA     _fcc_fpr0+2
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _pffast_L12
+_pffast_L15
+                LDA     [_fcc_img16]
                 SEC
-                SBC [@sd_fp],Y
-                BPL @sd_flush
-                LDY #12
-                LDA [@sd_fp],Y
-                AND #$80
-                BEQ @sd_flush
-                CPX #10
-                BEQ @sd_flush
-@sd_store
-                LDY #4
-                LDA [@sd_fp],Y
-                STA _fcc_fpr0+2
-                LDY #2
-                LDA [@sd_fp],Y
-                STA _fcc_fpr0
+                SBC     _fcc_img30
+                STA     [_fcc_img16]
+                LDA     _fcc_img30
+                PHA
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                PEI     _fcc_fpr0+2
+                PHA
+                LDA     _fcc_img20
+                PEI     _fcc_img21
+                PEI     _fcc_img20
+                FGX2_FARCALL bcopy
+                TSC
+                CLC
+                ADC     #10
+                TCS
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                CLC
+                ADC     _fcc_img30
+                LDY     #2
+                STA     [_fcc_img16],Y
+                BRL     _pffast_L16
+_pffast_L12
+_pffast_L17
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img30
+                DEC
+                STA     _fcc_img30
+                BPL     *+5
+                BRL     _pffast_L18
+                LDA     [_fcc_img16]
+                DEC
+                STA     [_fcc_img16]
+                BMI     _pffast_L19
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                CLC
+                ADC     #1
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_img20]
+                INC     _fcc_img20
+                AND     #$00FF
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                BRL     _pffast_L20
+_pffast_L19
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                AND     #128
+                CMP     #0
+                BNE     *+5
+                BRL     _pffast_L21
+                LDA     [_fcc_img16]
+                EOR     #$FFFF
                 INC
-                STA [@sd_fp],Y
-                TXA
-                SEP #$20
-                MX %10
-                STA [_fcc_fpr0]
-                REP #$20
-                MX %00
-@sd_ret
-                RTS
-@sd_flush
-                PEI @sd_fp+2
-                PEI @sd_fp
-                PHX
+                PHA
+                LDY     #10
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                PLA
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L23
+                EOR     #$8000
+_pffast_L23
+                BPL     _pffast_L21
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_img20]
+                INC     _fcc_img20
+                AND     #$00FF
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                TAX
+                CMP     #10
+                BEQ     _pffast_L24
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                CLC
+                ADC     #1
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                BRA     _pffast_L25
+_pffast_L24
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                PHA
                 FGX2_FARCALL _flsbuf
                 PLY
                 PLY
                 PLY
-                RTS
-@sd_done
-                LDA @sd_cnt
-                STA __asm_w0
+_pffast_L25
+                BRA     _pffast_L22
+_pffast_L21
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDA     [_fcc_img20]
+                INC     _fcc_img20
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L22
+_pffast_L20
+                BRL     _pffast_L17
+_pffast_L18
+_pffast_L16
+_pffast_L11
+                LDA     17,S   ; fccstk d=0 b=17
+                BNE     _pffast_L26
+                LDA     19,S   ; fccstk d=0 b=19
+                TAY
+                BRL     ref_doprnt_bandx
+_pffast_L26
+                STZ     _fcc_img31
+                LDA     #0
+                STA     49,S   ; fccstk d=0 b=49
+                LDA     #0
+                STA     55,S   ; fccstk d=0 b=55
+                LDA     #0
+                STA     63,S   ; fccstk d=0 b=63
+                LDA     #$FFFF
+                STA     57,S   ; fccstk d=0 b=57
+                LDA     #0
+                STA     65,S   ; fccstk d=0 b=65
+ref_doprnt_uL_rflag
+                LDA     _fcc_img23
+                STA     _fcc_ptr+2
+                LDA     _fcc_img22
+                INC
+                STA     _fcc_img22
+                STA     _fcc_fpr0
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_ptr+2
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                CMP     #115
+                BNE     *+5
+                BRL     _pffast_L28
+                CMP     #68
+                BNE     *+5
+                BRL     _pffast_L29
+                CMP     #100
+                BNE     *+5
+                BRL     _pffast_L30
+                CMP     #105
+                BNE     *+5
+                BRL     _pffast_L31
+                CMP     #49
+                BNE     *+5
+                BRL     _pffast_L32
+                CMP     #50
+                BNE     *+5
+                BRL     _pffast_L33
+                CMP     #51
+                BNE     *+5
+                BRL     _pffast_L34
+                CMP     #52
+                BNE     *+5
+                BRL     _pffast_L35
+                CMP     #53
+                BNE     *+5
+                BRL     _pffast_L36
+                CMP     #54
+                BNE     *+5
+                BRL     _pffast_L37
+                CMP     #55
+                BNE     *+5
+                BRL     _pffast_L38
+                CMP     #56
+                BNE     *+5
+                BRL     _pffast_L39
+                CMP     #57
+                BNE     *+5
+                BRL     _pffast_L40
+                CMP     #42
+                BNE     *+5
+                BRL     _pffast_L41
+                CMP     #45
+                BNE     *+5
+                BRL     _pffast_L42
+                CMP     #46
+                BNE     *+5
+                BRL     _pffast_L43
+                CMP     #108
+                BNE     *+5
+                BRL     _pffast_L44
+                CMP     #85
+                BNE     *+5
+                BRL     _pffast_L45
+                CMP     #117
+                BNE     *+5
+                BRL     _pffast_L46
+                CMP     #99
+                BNE     *+5
+                BRL     _pffast_L47
+                CMP     #32
+                BNE     *+5
+                BRL     _pffast_L48
+                CMP     #35
+                BNE     *+5
+                BRL     _pffast_L49
+                CMP     #43
+                BNE     *+5
+                BRL     _pffast_L50
+                CMP     #48
+                BNE     *+5
+                BRL     _pffast_L51
+                CMP     #76
+                BNE     *+5
+                BRL     _pffast_L52
+                CMP     #104
+                BNE     *+5
+                BRL     _pffast_L53
+                CMP     #113
+                BNE     *+5
+                BRL     _pffast_L54
+                CMP     #101
+                BNE     *+5
+                BRL     _pffast_L55
+                CMP     #69
+                BNE     *+5
+                BRL     _pffast_L56
+                CMP     #102
+                BNE     *+5
+                BRL     _pffast_L57
+                CMP     #103
+                BNE     *+5
+                BRL     _pffast_L58
+                CMP     #71
+                BNE     *+5
+                BRL     _pffast_L59
+                CMP     #110
+                BNE     *+5
+                BRL     _pffast_L60
+                CMP     #79
+                BNE     *+5
+                BRL     _pffast_L61
+                CMP     #111
+                BNE     *+5
+                BRL     _pffast_L62
+                CMP     #112
+                BNE     *+5
+                BRL     _pffast_L63
+                CMP     #88
+                BNE     *+5
+                BRL     _pffast_L64
+                CMP     #120
+                BNE     *+5
+                BRL     _pffast_L65
+                CMP     #0
+                BNE     *+5
+                BRL     _pffast_L66
+                BRL     _pffast_L67
+_pffast_L28
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #4
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #4
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                PHA
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_fpr0+2
                 PLA
-                STA @sd_w
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img21
+                LDA     _fcc_fpr0
+                STA     _fcc_img20
+                LDA     _fcc_fpr0+2
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _pffast_L68
+                PHB
+                PHB
                 PLA
-                STA @sd_pre
+                STA     _fcc_fpr0+2
+                LDA     #_pffast_S1
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img21
+                LDA     _fcc_fpr0
+                STA     _fcc_img20
+_pffast_L68
+                LDA     57,S   ; fccstk d=0 b=57
+                BMI     _pffast_L69
+                LDA     57,S   ; fccstk d=0 b=57
+                PHA
+                LDA     #0
+                PHA
+                LDA     _fcc_img20
+                PEI     _fcc_img21
+                PEI     _fcc_img20
+                FGX2_FARCALL memchr
+                PLY
+                PLY
+                PLY
+                PLY
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img25
+                LDA     _fcc_fpr0
+                STA     _fcc_img24
+                LDA     _fcc_fpr0+2
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BEQ     _pffast_L70
+                LDA     _fcc_img25
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img24
+                STA     _fcc_fpr0
+                LDA     _fcc_img21
+                STA     _fcc_fpr1+2
+                LDA     _fcc_img20
+                STA     _fcc_fpr1
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_fpr1
+                STA     61,S   ; fccstk d=0 b=61
+                PHA
+                LDA     59,S   ; fccstk d=2 b=57
+                STA     _fcc_tmp_b
                 PLA
-                STA @sd_zeroes
+                LDX     _fcc_tmp_b
+                STA     _fcc_tmp_b
+                TXA
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L72
+                EOR     #$8000
+_pffast_L72
+                BPL     _pffast_L71
+                LDA     57,S   ; fccstk d=0 b=57
+                STA     61,S   ; fccstk d=0 b=61
+_pffast_L71
+                BRA     _pffast_L73
+_pffast_L70
+                LDA     57,S   ; fccstk d=0 b=57
+                STA     61,S   ; fccstk d=0 b=61
+_pffast_L73
+                BRA     _pffast_L74
+_pffast_L69
+                LDA     _fcc_img20
+                PEI     _fcc_img21
+                PEI     _fcc_img20
+                FGX2_FARCALL strlen
+                PLY
+                PLY
+                STA     61,S   ; fccstk d=0 b=61
+_pffast_L74
+                LDA     #0
+                STA     65,S   ; fccstk d=0 b=65
+                BRL     ref_doprnt_uL_pforw
+_pffast_L29
+                LDA     _fcc_img31
+                ORA     #1
+                STA     _fcc_img31
+_pffast_L30
+_pffast_L31
+                LDA     _fcc_img31
+                TAX
+                AND     #128
+                CMP     #0
+                BNE     *+5
+                BRL     _pffast_L75
+                LDA     #0
+                STA     _fcc_img30
+_pffast_L76
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img30
+                SEC
+                SBC     #4
+                BVC     _pffast_L79
+                EOR     #$8000
+_pffast_L79
+                BPL     _pffast_L78
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     _fcc_img30
+                ASL
+                CLC
+                ADC     1,S
+                TAY
                 PLA
-                STA @sd_flags
+                TYA
+                PHA
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #2
+                TAX
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                TAY
+                LDA     1,S
+                STA     _fcc_ptr
+                STZ     _fcc_ptr+2
+                TYA
+                STA     [_fcc_ptr]
                 PLA
-                STA @sd_prec
+_pffast_L77
+                INC     _fcc_img30
+                BRA     _pffast_L76
+_pffast_L78
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     #6
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
                 PLA
-                STA @sd_width
+                LDA     [_fcc_ptr]
+                TAX
+                AND     #32768
+                CMP     #0
+                BNE     *+5
+                BRL     _pffast_L80
+                LDA     #0
+                STA     _fcc_img30
+_pffast_L81
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img30
+                TAX
+                SEC
+                SBC     #4
+                BVC     _pffast_L84
+                EOR     #$8000
+_pffast_L84
+                BPL     _pffast_L83
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     _fcc_img30
+                ASL
+                CLC
+                ADC     1,S
+                TAY
                 PLA
-                STA @sd_size
+                TYA
+                PHA
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     _fcc_img30
+                ASL
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
                 PLA
-                STA @sd_cnt
+                LDA     [_fcc_ptr]
+                EOR     #$FFFF
+                TAY
+                LDA     1,S
+                STA     _fcc_ptr
+                STZ     _fcc_ptr+2
+                TYA
+                STA     [_fcc_ptr]
                 PLA
-                STA @sd_t+2
+_pffast_L82
+                INC     _fcc_img30
+                BRA     _pffast_L81
+_pffast_L83
+                LDA     #0
+                STA     _fcc_img30
+_pffast_L85
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img30
+                TAX
+                SEC
+                SBC     #4
+                BVC     _pffast_L88
+                EOR     #$8000
+_pffast_L88
+                BPL     _pffast_L87
+                STZ     _fcc_fpr0+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                STA     _fcc_fpr0
+                LDA     _fcc_img30
+                ASL
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                INC
+                STA     [_fcc_fpr0]
+                CMP     #0
+                BEQ     _pffast_L89
+                BRA     _pffast_L87
+_pffast_L89
+_pffast_L86
+                INC     _fcc_img30
+                BRA     _pffast_L85
+_pffast_L87
+                LDA     #45
+                STA     65,S   ; fccstk d=0 b=65
+_pffast_L80
+                BRL     _pffast_L90
+_pffast_L75
+                LDA     _fcc_img31
+                AND     #1
+                BEQ     _pffast_L91
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #4
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #4
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_long_hi
+                LDA     [_fcc_fpr0]
+                BRA     _pffast_L92
+_pffast_L91
+                LDA     _fcc_img31
+                AND     #4
+                BEQ     _pffast_L93
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #2
+                TAX
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                BRA     _pffast_L94
+_pffast_L93
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #2
+                TAX
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+_pffast_L94
+                JSR     _fcc_long_from_int
+_pffast_L92
+                STA     _fcc_img26
+                TAY
+                LDA     _fcc_long_hi
+                STA     _fcc_img27
+                TYA
+                LDA     _fcc_img27
+                STA     _fcc_long_hi
+                LDA     _fcc_img26
+                LDX     #0
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _pffast_L96
+                EOR     #$8000
+_pffast_L96
+                BPL     _pffast_L95
+                LDA     _fcc_img27
+                STA     _fcc_long_hi
+                LDA     _fcc_img26
+                JSR     _fcc_long_neg
+                STA     _fcc_img26
+                TAY
+                LDA     _fcc_long_hi
+                STA     _fcc_img27
+                TYA
+                LDA     #45
+                STA     65,S   ; fccstk d=0 b=65
+_pffast_L95
+_pffast_L90
+                LDA     #10
+                STA     47,S   ; fccstk d=0 b=47
+                BRL     ref_doprnt_uL_number
+_pffast_L32
+_pffast_L33
+_pffast_L34
+_pffast_L35
+_pffast_L36
+_pffast_L37
+_pffast_L38
+_pffast_L39
+_pffast_L40
+                LDA     #0
+                STA     _fcc_img30
+_pffast_L97
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img30
+                STA     _fcc_tmp_b
+                ASL
+                ASL
+                CLC
+                ADC     _fcc_tmp_b
+                ASL
+                PHA
+                LDA     [_fcc_img22]
+                AND     #$00FF
+                SEC
+                SBC     #48
+                STA     _fcc_tmp_b
                 PLA
-                STA @sd_t
+                CLC
+                ADC     _fcc_tmp_b
+                STA     _fcc_img30
+_pffast_L98
+                LDA     _fcc_img23
+                STA     _fcc_ptr+2
+                LDA     _fcc_img22
+                INC
+                STA     _fcc_img22
+                STA     _fcc_fpr0
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_ptr+2
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                SEC
+                SBC     #48
+                LDX     #9
+                STA     _fcc_tmp_b
+                TXA
+                CMP     _fcc_tmp_b
+                BCC     _pffast_L99
+                BRA     _pffast_L97
+_pffast_L99
+                LDA     _fcc_img30
+                STA     63,S   ; fccstk d=0 b=63
+                LDA     _fcc_img23
+                STA     _fcc_ptr+2
+                LDA     _fcc_img22
+                SEC
+                SBC     #1
+                STA     _fcc_img22
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                BRL     ref_doprnt_uL_rflag
+_pffast_L41
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #2
+                TAX
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                STA     63,S   ; fccstk d=0 b=63
+                CMP     #0
+                BMI     _pffast_L100
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                BRL     ref_doprnt_uL_rflag
+_pffast_L100
+                LDA     63,S   ; fccstk d=0 b=63
+                EOR     #$FFFF
+                INC
+                STA     63,S   ; fccstk d=0 b=63
+_pffast_L42
+                LDA     _fcc_img31
+                TAX
+                ORA     #16
+                STA     _fcc_img31
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                BRL     ref_doprnt_uL_rflag
+_pffast_L43
+                LDA     _fcc_img23
+                STA     _fcc_ptr+2
+                LDA     _fcc_img22
+                INC
+                STA     _fcc_img22
+                STA     _fcc_fpr0
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_ptr+2
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                TAX
+                CMP     #42
+                BNE     _pffast_L101
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #2
+                TAX
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                STA     _fcc_img30
+                BRA     _pffast_L102
+_pffast_L101
+                LDA     #0
+                STA     _fcc_img30
+_pffast_L103
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     [_fcc_img22]
+                AND     #$00FF
+                SEC
+                SBC     #48
+                LDX     #9
+                STA     _fcc_tmp_b
+                TXA
+                CMP     _fcc_tmp_b
+                BCC     _pffast_L104
+                LDA     _fcc_img30
+                STA     _fcc_tmp_b
+                ASL
+                ASL
+                CLC
+                ADC     _fcc_tmp_b
+                ASL
+                PHA
+                LDA     [_fcc_img22]
+                INC     _fcc_img22
+                AND     #$00FF
+                TAX
+                SEC
+                SBC     #48
+                STA     _fcc_tmp_b
                 PLA
-                STA @sd_fp+2
+                CLC
+                ADC     _fcc_tmp_b
+                STA     _fcc_img30
+                BRA     _pffast_L103
+_pffast_L104
+                LDA     _fcc_img23
+                STA     _fcc_ptr+2
+                DEC     _fcc_img22
+_pffast_L102
+                LDA     _fcc_img30
+                CMP     #0
+                BPL     _pffast_L105
+                LDA     #$FFFF
+                BRA     _pffast_L106
+_pffast_L105
+                LDA     _fcc_img30
+_pffast_L106
+                STA     57,S   ; fccstk d=0 b=57
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                BRL     ref_doprnt_uL_rflag
+_pffast_L44
+                LDA     _fcc_img31
+                AND     #1
+                CMP     #0
+                BEQ     _pffast_L107
+                LDA     _fcc_img31
+                ORA     #128
+                STA     _fcc_img31
+_pffast_L107
+                LDA     _fcc_img31
+                TAX
+                ORA     #1
+                STA     _fcc_img31
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                BRL     ref_doprnt_uL_rflag
+_pffast_L45
+                LDA     _fcc_img31
+                ORA     #1
+                STA     _fcc_img31
+_pffast_L46
+                LDA     _fcc_img31
+                TAX
+                AND     #128
+                CMP     #0
+                BEQ     _pffast_L108
+                LDA     #0
+                STA     _fcc_img30
+_pffast_L109
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img30
+                TAX
+                SEC
+                SBC     #4
+                BVC     _pffast_L112
+                EOR     #$8000
+_pffast_L112
+                BPL     _pffast_L111
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     _fcc_img30
+                ASL
+                CLC
+                ADC     1,S
+                TAY
                 PLA
-                STA @sd_fp
+                TYA
+                PHA
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #2
+                TAX
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                TAY
+                LDA     1,S
+                STA     _fcc_ptr
+                STZ     _fcc_ptr+2
+                TYA
+                STA     [_fcc_ptr]
                 PLA
-                STA @sd_argp+2
-                PLA
-                STA @sd_argp
-                PLA
-                STA @sd_fmt+2
-                PLA
-                STA @sd_fmt
-;__ASM_END
-                LDA     __asm_w0
+_pffast_L110
+                INC     _fcc_img30
+                BRA     _pffast_L109
+_pffast_L111
+                BRL     _pffast_L113
+_pffast_L108
+                LDA     _fcc_img31
+                AND     #1
+                BEQ     _pffast_L114
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #4
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #4
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_long_hi
+                LDA     [_fcc_fpr0]
+                BRA     _pffast_L115
+_pffast_L114
+                LDA     _fcc_img31
+                AND     #4
+                BEQ     _pffast_L116
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #2
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                BRA     _pffast_L117
+_pffast_L116
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #2
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+_pffast_L117
+                LDX     #0
+                STX     _fcc_long_hi
+_pffast_L115
+                STA     _fcc_img26
+                TAY
+                LDA     _fcc_long_hi
+                STA     _fcc_img27
+                TYA
+_pffast_L113
+                LDA     #10
+                STA     47,S   ; fccstk d=0 b=47
+                BRL     ref_doprnt_uL_nosign
+_pffast_L47
+                STZ     _fcc_fpr0+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #76
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img21
+                LDA     _fcc_fpr0
+                STA     _fcc_img20
+                LDA     _fcc_img19
+                STA     _fcc_fpr1+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr1
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr1
+                STA     _fcc_fpr1
+                LDA     _fcc_fpr1+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr1
+                STA     _fcc_img18
+                LDA     #2
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr1
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr1
+                LDA     [_fcc_fpr1]
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                LDA     #1
+                STA     61,S   ; fccstk d=0 b=61
+                LDA     #0
+                STA     65,S   ; fccstk d=0 b=65
+                BRL     ref_doprnt_uL_pforw
+_pffast_L48
+                LDA     65,S   ; fccstk d=0 b=65
+                AND     #$00FF
+                CMP     #0
+                BNE     _pffast_L118
+                LDA     #32
+                STA     65,S   ; fccstk d=0 b=65
+_pffast_L118
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                BRL     ref_doprnt_uL_rflag
+_pffast_L49
+                LDA     _fcc_img31
+                TAX
+                ORA     #8
+                STA     _fcc_img31
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                BRL     ref_doprnt_uL_rflag
+_pffast_L50
+                LDA     #43
+                STA     65,S   ; fccstk d=0 b=65
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                BRL     ref_doprnt_uL_rflag
+_pffast_L51
+                LDA     _fcc_img31
+                TAX
+                ORA     #32
+                STA     _fcc_img31
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                BRL     ref_doprnt_uL_rflag
+_pffast_L52
+                LDA     _fcc_img31
+                TAX
+                ORA     #2
+                STA     _fcc_img31
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                BRL     ref_doprnt_uL_rflag
+_pffast_L53
+                LDA     _fcc_img31
+                TAX
+                ORA     #4
+                STA     _fcc_img31
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                BRL     ref_doprnt_uL_rflag
+_pffast_L54
+                LDA     _fcc_img31
+                TAX
+                ORA     #128
+                STA     _fcc_img31
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                BRL     ref_doprnt_uL_rflag
+_pffast_L55
+_pffast_L56
+_pffast_L57
+_pffast_L58
+_pffast_L59
+                LDA     57,S   ; fccstk d=0 b=57
+                STA     _fcc_tmp_b
+                LDA     #39
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L120
+                EOR     #$8000
+_pffast_L120
+                BPL     _pffast_L119
+                LDA     [_fcc_img22]
+                AND     #$00FF
+                CMP     #103
+                BEQ     _pffast_L123
+                LDA     [_fcc_img22]
+                AND     #$00FF
+                CMP     #71
+                BNE     _pffast_L122
+_pffast_L123
+                LDA     _fcc_img31
+                AND     #8
+                BEQ     _pffast_L121
+_pffast_L122
+                LDA     57,S   ; fccstk d=0 b=57
+                SEC
+                SBC     #39
+                STA     55,S   ; fccstk d=0 b=55
+_pffast_L121
+                LDA     #39
+                STA     57,S   ; fccstk d=0 b=57
+                BRA     _pffast_L124
+_pffast_L119
+                LDA     57,S   ; fccstk d=0 b=57
+                CMP     #$FFFF
+                BNE     _pffast_L125
+                LDA     #6
+                STA     57,S   ; fccstk d=0 b=57
+_pffast_L125
+_pffast_L124
+                LDA     #0
+                STA     67,S   ; fccstk d=0 b=67
+                STZ     _fcc_fpr0+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #76
+                STA     _fcc_fpr0
+                LDA     #0
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                STZ     _fcc_fpr0+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #76
+                CLC
+                ADC     #348
+                PEI     _fcc_fpr0+2
+                PHA
+                STZ     _fcc_fpr0+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #76
+                PEI     _fcc_fpr0+2
+                PHA
+                LDA     [_fcc_img22]
+                AND     #$00FF
+                PHA
+                STZ     _fcc_fpr0+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #66
+                PEI     _fcc_fpr0+2
+                PHA
+                LDA     _fcc_img31
+                PHA
+                LDA     73,S   ; fccstk d=16 b=57
+                PHA
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #8
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #8
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDY     #6
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_q3
+                LDY     #4
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_q2
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_long_hi
+                LDY     #0
+                LDA     [_fcc_fpr0],Y
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                FGX2_FARCALL __lc_pf_cvt
                 TAY
                 TSC
                 CLC
-                ADC     #small_doprnt_FRAMESIZE
+                ADC     #26
                 TCS
+                TYA
+                STA     61,S   ; fccstk d=0 b=61
+                LDA     67,S   ; fccstk d=0 b=67
+                AND     #$00FF
+                BEQ     _pffast_L126
+                LDA     #45
+                STA     65,S   ; fccstk d=0 b=65
+_pffast_L126
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #76
+                PHA
+                LDA     #0
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                AND     #$00FF
+                BEQ     _pffast_L127
+                STZ     _fcc_fpr0+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #76
+                STA     _fcc_fpr0
+                BRA     _pffast_L128
+_pffast_L127
+                STZ     _fcc_fpr0+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #76
+                INC
+                STA     _fcc_fpr0
+_pffast_L128
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img21
+                LDA     _fcc_fpr0
+                STA     _fcc_img20
+                BRL     ref_doprnt_uL_pforw
+_pffast_L60
+                LDA     _fcc_img31
+                AND     #1
+                BEQ     _pffast_L129
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #4
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #4
+                TAX
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                PHA
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     19,S   ; fccstk d=0 b=19
+                JSR     _fcc_long_from_int
+                STA     [_fcc_fpr0]
+                TAX
+                LDA     _fcc_long_hi
+                LDY     #2
+                STA     [_fcc_fpr0],Y
+                TXA
+                BRL     _pffast_L130
+_pffast_L129
+                LDA     _fcc_img31
+                AND     #4
+                BEQ     _pffast_L131
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #4
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #4
+                TAX
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                PHA
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     19,S   ; fccstk d=0 b=19
+                STA     [_fcc_fpr0]
+                BRA     _pffast_L132
+_pffast_L131
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #4
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #4
+                TAX
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                PHA
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     19,S   ; fccstk d=0 b=19
+                STA     [_fcc_fpr0]
+_pffast_L132
+_pffast_L130
+                BRL     _pffast_L27
+_pffast_L61
+                LDA     _fcc_img31
+                ORA     #1
+                STA     _fcc_img31
+_pffast_L62
+                LDA     _fcc_img31
+                TAX
+                AND     #128
+                CMP     #0
+                BEQ     _pffast_L133
+                LDA     #0
+                STA     _fcc_img30
+_pffast_L134
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img30
+                TAX
+                SEC
+                SBC     #4
+                BVC     _pffast_L137
+                EOR     #$8000
+_pffast_L137
+                BPL     _pffast_L136
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     _fcc_img30
+                ASL
+                CLC
+                ADC     1,S
+                TAY
+                PLA
+                TYA
+                PHA
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #2
+                TAX
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                TAY
+                LDA     1,S
+                STA     _fcc_ptr
+                STZ     _fcc_ptr+2
+                TYA
+                STA     [_fcc_ptr]
+                PLA
+_pffast_L135
+                INC     _fcc_img30
+                BRA     _pffast_L134
+_pffast_L136
+                BRL     _pffast_L138
+_pffast_L133
+                LDA     _fcc_img31
+                AND     #1
+                BEQ     _pffast_L139
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #4
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #4
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_long_hi
+                LDA     [_fcc_fpr0]
+                BRA     _pffast_L140
+_pffast_L139
+                LDA     _fcc_img31
+                AND     #4
+                BEQ     _pffast_L141
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #2
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                BRA     _pffast_L142
+_pffast_L141
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #2
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+_pffast_L142
+                LDX     #0
+                STX     _fcc_long_hi
+_pffast_L140
+                STA     _fcc_img26
+                TAY
+                LDA     _fcc_long_hi
+                STA     _fcc_img27
+                TYA
+_pffast_L138
+                LDA     #8
+                STA     47,S   ; fccstk d=0 b=47
+                BRL     ref_doprnt_uL_nosign
+_pffast_L63
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #4
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #4
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                PHA
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                AND     #$00FF
+                STA     _fcc_long_hi
+                LDA     _fcc_fpr0
+                STA     _fcc_img26
+                TAY
+                LDA     _fcc_long_hi
+                STA     _fcc_img27
+                TYA
+                LDA     #16
+                STA     47,S   ; fccstk d=0 b=47
+                BRL     ref_doprnt_uL_nosign
+_pffast_L64
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #_pffast_S2
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     71,S   ; fccstk d=0 b=71
+                LDA     _fcc_fpr0
+                STA     69,S   ; fccstk d=0 b=69
+_pffast_L65
+                LDA     _fcc_img31
+                TAX
+                AND     #128
+                CMP     #0
+                BEQ     _pffast_L143
+                LDA     #0
+                STA     _fcc_img30
+_pffast_L144
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img30
+                SEC
+                SBC     #4
+                BVC     _pffast_L147
+                EOR     #$8000
+_pffast_L147
+                BPL     _pffast_L146
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     _fcc_img30
+                ASL
+                CLC
+                ADC     1,S
+                TAY
+                PLA
+                TYA
+                PHA
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #2
+                TAX
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                TAY
+                LDA     1,S
+                STA     _fcc_ptr
+                STZ     _fcc_ptr+2
+                TYA
+                STA     [_fcc_ptr]
+                PLA
+_pffast_L145
+                INC     _fcc_img30
+                BRA     _pffast_L144
+_pffast_L146
+                BRL     _pffast_L148
+_pffast_L143
+                LDA     _fcc_img31
+                AND     #1
+                BEQ     _pffast_L149
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #4
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #4
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_long_hi
+                LDA     [_fcc_fpr0]
+                BRA     _pffast_L150
+_pffast_L149
+                LDA     _fcc_img31
+                AND     #4
+                BEQ     _pffast_L151
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #2
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                BRA     _pffast_L152
+_pffast_L151
+                LDA     _fcc_img19
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img18
+                STA     _fcc_fpr0
+                LDA     #2
+                INC
+                AND     #65534
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     #2
+                INC
+                AND     #65534
+                STA     _fcc_tmp_b
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+_pffast_L152
+                LDX     #0
+                STX     _fcc_long_hi
+_pffast_L150
+                STA     _fcc_img26
+                TAY
+                LDA     _fcc_long_hi
+                STA     _fcc_img27
+                TYA
+_pffast_L148
+                LDA     #16
+                STA     47,S   ; fccstk d=0 b=47
+                LDA     _fcc_img31
+                AND     #8
+                BNE     *+5
+                BRL     _pffast_L153
+                LDA     _fcc_img31
+                AND     #128
+                BEQ     _pffast_L154
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     #0
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                PHA
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     #2
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                STA     _fcc_tmp_b
+                PLA
+                ORA     _fcc_tmp_b
+                PHA
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     #4
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                STA     _fcc_tmp_b
+                PLA
+                ORA     _fcc_tmp_b
+                PHA
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     #6
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                STA     _fcc_tmp_b
+                PLA
+                ORA     _fcc_tmp_b
+                LDX     #0
+                STX     _fcc_long_hi
+                BRA     _pffast_L155
+_pffast_L154
+                LDA     _fcc_img27
+                STA     _fcc_long_hi
+                LDA     _fcc_img26
+_pffast_L155
+                LDX     #0
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                BNE     _pffast_L156
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _pffast_L153
+_pffast_L156
+                LDA     _fcc_img31
+                ORA     #64
+                STA     _fcc_img31
+_pffast_L153
+ref_doprnt_uL_nosign
+                LDA     #0
+                STA     65,S   ; fccstk d=0 b=65
+ref_doprnt_uL_number
+                LDA     57,S   ; fccstk d=0 b=57
+                STA     49,S   ; fccstk d=0 b=49
+                BMI     _pffast_L157
+                LDA     _fcc_img31
+                AND     #65503
+                STA     _fcc_img31
+_pffast_L157
+                STZ     _fcc_fpr0+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #76
+                STA     _fcc_fpr0
+                LDA     #308
+                CLC
+                ADC     #39
+                INC
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img21
+                LDA     _fcc_fpr0
+                STA     _fcc_img20
+                LDA     _fcc_img31
+                TAX
+                AND     #128
+                BNE     *+5
+                BRL     _pffast_L158
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     #0
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                PHA
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     #2
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                STA     _fcc_tmp_b
+                PLA
+                ORA     _fcc_tmp_b
+                PHA
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     #4
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                STA     _fcc_tmp_b
+                PLA
+                ORA     _fcc_tmp_b
+                PHA
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     #6
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                STA     _fcc_tmp_b
+                PLA
+                ORA     _fcc_tmp_b
+                CMP     #0
+                BNE     _pffast_L160
+                LDA     57,S   ; fccstk d=0 b=57
+                CMP     #0
+                BNE     *+5
+                BRL     _pffast_L159
+_pffast_L160
+_pffast_L161
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img21
+                STA     _fcc_ptr+2
+                LDA     _fcc_img20
+                DEC
+                STA     _fcc_img20
+                STA     _fcc_fpr0
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_ptr+2
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     71,S   ; fccstk d=0 b=71
+                STA     _fcc_ptr+2
+                LDA     69,S   ; fccstk d=0 b=69
+                PHA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                LDA     53,S   ; fccstk d=6 b=47
+                PHA
+                STZ     _fcc_fpr1+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PEI     _fcc_fpr1+2
+                PHA
+                FGX2_FARCALL _pffast_ref_qdiv
+                PLY
+                PLY
+                PLY
+                TAY
+                PLA
+                STA     _fcc_fpr0
+                PLA
+                STA     _fcc_fpr0+2
+                TYA
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     71,S   ; fccstk d=0 b=71
+                STA     _fcc_ptr+2
+                LDA     [_fcc_ptr]
+                AND     #$00FF
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+_pffast_L162
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     #0
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                PHA
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     #2
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                STA     _fcc_tmp_b
+                PLA
+                ORA     _fcc_tmp_b
+                PHA
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     #4
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                STA     _fcc_tmp_b
+                PLA
+                ORA     _fcc_tmp_b
+                PHA
+                STZ     _fcc_ptr+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #38
+                PHA
+                LDA     #6
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                STA     _fcc_tmp_b
+                PLA
+                ORA     _fcc_tmp_b
+                CMP     #0
+                BEQ     _pffast_L163
+                BRL     _pffast_L161
+_pffast_L163
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #_pffast_S0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     71,S   ; fccstk d=0 b=71
+                LDA     _fcc_fpr0
+                STA     69,S   ; fccstk d=0 b=69
+                LDA     _fcc_img31
+                AND     #8
+                BEQ     _pffast_L164
+                LDA     47,S   ; fccstk d=0 b=47
+                CMP     #8
+                BNE     _pffast_L164
+                LDA     [_fcc_img20]
+                AND     #$00FF
+                CMP     #48
+                BEQ     _pffast_L164
+                LDA     _fcc_img21
+                STA     _fcc_ptr+2
+                LDA     _fcc_img20
+                DEC
+                STA     _fcc_img20
+                STA     _fcc_fpr0
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_ptr+2
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     #48
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+_pffast_L164
+_pffast_L159
+                BRL     _pffast_L165
+_pffast_L158
+                LDA     _fcc_img27
+                STA     _fcc_long_hi
+                LDA     _fcc_img26
+                LDX     #0
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                BNE     _pffast_L167
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _pffast_L167
+                LDA     57,S   ; fccstk d=0 b=57
+                BNE     *+5
+                BRL     _pffast_L166
+_pffast_L167
+                LDA     47,S   ; fccstk d=0 b=47
+                CMP     #8
+                BEQ     _pffast_L169
+                CMP     #10
+                BEQ     _pffast_L170
+                BRL     _pffast_L171
+_pffast_L169
+_pffast_L172
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img21
+                STA     _fcc_ptr+2
+                LDA     _fcc_img20
+                DEC
+                STA     _fcc_img20
+                STA     _fcc_fpr0
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_ptr+2
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     71,S   ; fccstk d=0 b=71
+                STA     _fcc_ptr+2
+                LDA     69,S   ; fccstk d=0 b=69
+                PHA
+                LDA     _fcc_img26
+                AND     #7
+                STZ     _fcc_long_hi
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                AND     #$00FF
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                LDA     _fcc_img27
+                STA     _fcc_long_hi
+                LDA     _fcc_img26
+                LDX     #3
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                JSR     _fcc_long_shru
+                STA     _fcc_img26
+                TAY
+                LDA     _fcc_long_hi
+                STA     _fcc_img27
+                TYA
+_pffast_L173
+                LDA     _fcc_img27
+                STA     _fcc_long_hi
+                LDA     _fcc_img26
+                ORA     _fcc_long_hi
+                BEQ     _pffast_L174
+                BRA     _pffast_L172
+_pffast_L174
+                BRL     _pffast_L168
+_pffast_L170
+_pffast_L175
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img27
+                STA     _fcc_long_hi
+                LDA     _fcc_img26
+                LDX     #65535
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BCC     *+5
+                BRL     _pffast_L176
+                LDA     _fcc_img27
+                STA     _fcc_long_hi
+                LDA     _fcc_img26
+                LDX     #10
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                JSR     _fcc_long_divu
+                STA     _fcc_img28
+                TAY
+                LDA     _fcc_long_hi
+                STA     _fcc_img29
+                TYA
+                LDA     _fcc_img21
+                STA     _fcc_ptr+2
+                LDA     _fcc_img20
+                DEC
+                STA     _fcc_img20
+                STA     _fcc_fpr0
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_ptr+2
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     _fcc_img27
+                STA     _fcc_long_hi
+                LDA     _fcc_img26
+                PEI     _fcc_long_hi
+                PHA
+                LDA     _fcc_img29
+                STA     _fcc_long_hi
+                LDA     _fcc_img28
+                ASL
+                ROL     _fcc_long_hi
+                ASL
+                ROL     _fcc_long_hi
+                ASL
+                ROL     _fcc_long_hi
+                PEI     _fcc_long_hi
+                PHA
+                LDA     _fcc_img29
+                STA     _fcc_long_hi
+                LDA     _fcc_img28
+                ASL
+                ROL     _fcc_long_hi
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                TYA
+                JSR     _fcc_long_add
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                TYA
+                JSR     _fcc_long_sub
+                TAX
+                CLC
+                ADC     #48
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                LDA     _fcc_img29
+                STA     _fcc_long_hi
+                LDA     _fcc_img28
+                STA     _fcc_img26
+                TAY
+                LDA     _fcc_long_hi
+                STA     _fcc_img27
+                TYA
+                BRL     _pffast_L175
+_pffast_L176
+                LDA     _fcc_img27
+                STA     _fcc_long_hi
+                LDA     _fcc_img26
+                STA     31,S   ; fccstk d=0 b=31
+                STA     _fcc_img1
+                LDA     37,S   ; fccstk d=0 b=37
+                STA     _fcc_img2
+_pffast_L177
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img1
+                TAX
+                CMP     #10
+                BCC     _pffast_L178
+                LDA     _fcc_img1
+                LDX     #10
+                STX     _fcc_tmp_b
+                JSR     _fcc_divu16
+                STA     _fcc_img2
+                LDA     _fcc_img21
+                STA     _fcc_ptr+2
+                LDA     _fcc_img20
+                DEC
+                STA     _fcc_img20
+                STA     _fcc_fpr0
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_ptr+2
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDX     _fcc_img1
+                LDA     _fcc_img2
+                ASL
+                ASL
+                ASL
+                TAY
+                LDA     _fcc_img2
+                ASL
+                STA     _fcc_tmp_b
+                TYA
+                CLC
+                ADC     _fcc_tmp_b
+                STA     _fcc_tmp_b
+                TXA
+                SEC
+                SBC     _fcc_tmp_b
+                TAX
+                CLC
+                ADC     #48
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                LDA     _fcc_img2
+                STA     _fcc_img1
+                BRA     _pffast_L177
+_pffast_L178
+                LDA     _fcc_img1
+                STA     31,S   ; fccstk d=0 b=31
+                LDA     _fcc_img2
+                STA     37,S   ; fccstk d=0 b=37
+                LDA     _fcc_img21
+                STA     _fcc_ptr+2
+                LDA     _fcc_img20
+                DEC
+                STA     _fcc_img20
+                STA     _fcc_fpr0
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_ptr+2
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     31,S   ; fccstk d=0 b=31
+                CLC
+                ADC     #48
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                BRA     _pffast_L168
+_pffast_L171
+_pffast_L179
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img21
+                STA     _fcc_ptr+2
+                LDA     _fcc_img20
+                DEC
+                STA     _fcc_img20
+                STA     _fcc_fpr0
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_ptr+2
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     71,S   ; fccstk d=0 b=71
+                STA     _fcc_ptr+2
+                LDA     69,S   ; fccstk d=0 b=69
+                PHA
+                LDA     _fcc_img26
+                AND     #15
+                STZ     _fcc_long_hi
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                AND     #$00FF
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                LDA     _fcc_img27
+                STA     _fcc_long_hi
+                LDA     _fcc_img26
+                LDX     #4
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                JSR     _fcc_long_shru
+                STA     _fcc_img26
+                TAY
+                LDA     _fcc_long_hi
+                STA     _fcc_img27
+                TYA
+_pffast_L180
+                LDA     _fcc_img27
+                STA     _fcc_long_hi
+                LDA     _fcc_img26
+                ORA     _fcc_long_hi
+                BEQ     _pffast_L181
+                BRA     _pffast_L179
+_pffast_L181
+_pffast_L168
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #_pffast_S0
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     71,S   ; fccstk d=0 b=71
+                LDA     _fcc_fpr0
+                STA     69,S   ; fccstk d=0 b=69
+                LDA     _fcc_img31
+                AND     #8
+                BEQ     _pffast_L182
+                LDA     47,S   ; fccstk d=0 b=47
+                CMP     #8
+                BNE     _pffast_L182
+                LDA     [_fcc_img20]
+                AND     #$00FF
+                CMP     #48
+                BEQ     _pffast_L182
+                LDA     _fcc_img21
+                STA     _fcc_ptr+2
+                LDA     _fcc_img20
+                DEC
+                STA     _fcc_img20
+                STA     _fcc_fpr0
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_ptr+2
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     #48
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+_pffast_L182
+_pffast_L166
+_pffast_L165
+                STZ     _fcc_fpr0+2
+                LDA     _fcc_fb
+                CLC
+                ADC     #76
+                STA     _fcc_fpr0
+                LDA     #308
+                CLC
+                ADC     #39
+                INC
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     _fcc_img21
+                STA     _fcc_fpr1+2
+                LDA     _fcc_img20
+                STA     _fcc_fpr1
+                LDA     _fcc_fpr0
+                SEC
+                SBC     _fcc_fpr1
+                STA     61,S   ; fccstk d=0 b=61
+ref_doprnt_uL_pforw
+                LDA     61,S   ; fccstk d=0 b=61
+                CLC
+                ADC     55,S   ; fccstk d=0 b=55
+                STA     51,S   ; fccstk d=0 b=51
+                LDA     65,S   ; fccstk d=0 b=65
+                AND     #$00FF
+                BEQ     _pffast_L183
+                LDA     51,S   ; fccstk d=0 b=51
+                INC
+                STA     51,S   ; fccstk d=0 b=51
+_pffast_L183
+                LDA     _fcc_img31
+                AND     #64
+                BEQ     _pffast_L184
+                LDA     51,S   ; fccstk d=0 b=51
+                INC
+                INC
+                STA     51,S   ; fccstk d=0 b=51
+_pffast_L184
+                LDA     49,S   ; fccstk d=0 b=49
+                STA     _fcc_tmp_b
+                LDA     61,S   ; fccstk d=0 b=61
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L187
+                EOR     #$8000
+_pffast_L187
+                BPL     _pffast_L185
+                LDA     49,S   ; fccstk d=0 b=49
+                SEC
+                SBC     61,S   ; fccstk d=0 b=61
+                BRA     _pffast_L186
+_pffast_L185
+                LDA     #0
+_pffast_L186
+                STA     49,S   ; fccstk d=0 b=49
+                LDA     51,S   ; fccstk d=0 b=51
+                CLC
+                ADC     49,S   ; fccstk d=0 b=49
+                STA     59,S   ; fccstk d=0 b=59
+                LDA     _fcc_img31
+                PHA
+                LDA     #16
+                ORA     #32
+                STA     _fcc_tmp_b
+                PLA
+                AND     _fcc_tmp_b
+                BEQ     *+5
+                BRL     _pffast_L188
+                LDA     63,S   ; fccstk d=0 b=63
+                SEC
+                SBC     59,S   ; fccstk d=0 b=59
+                STA     _fcc_img30
+                STA     _fcc_tmp_b
+                LDA     #0
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L190
+                EOR     #$8000
+_pffast_L190
+                BMI     *+5
+                BRL     _pffast_L189
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                TAX
+                AND     #128
+                BEQ     _pffast_L192
+                LDA     [_fcc_img16]
+                SEC
+                SBC     _fcc_img30
+                EOR     #$FFFF
+                INC
+                PHA
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDY     #10
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_tmp_b
+                PLA
+                JSR     _fcc_lts16
+                BRA     _pffast_L193
+_pffast_L192
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                SEC
+                SBC     _fcc_img30
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                JSR     _fcc_ges16
+_pffast_L193
+                CMP     #0
+                BEQ     _pffast_L191
+                LDA     [_fcc_img16]
+                SEC
+                SBC     _fcc_img30
+                STA     [_fcc_img16]
+                LDA     _fcc_img30
+                PHA
+                PEA     32
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                PEI     _fcc_fpr0+2
+                PHA
+                FGX2_FARCALL memset
+                PLY
+                PLY
+                PLY
+                PLY
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
+                CLC
+                ADC     _fcc_img30
+                LDY     #2
+                STA     [_fcc_fpr0],Y
+                BRL     _pffast_L194
+_pffast_L191
+_pffast_L195
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img30
+                DEC
+                STA     _fcc_img30
+                BPL     *+5
+                BRL     _pffast_L196
+                LDA     [_fcc_img16]
+                DEC
+                STA     [_fcc_img16]
+                BMI     _pffast_L197
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                CLC
+                ADC     #1
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     #32
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                BRL     _pffast_L198
+_pffast_L197
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                AND     #128
+                CMP     #0
+                BNE     *+5
+                BRL     _pffast_L199
+                LDA     [_fcc_img16]
+                EOR     #$FFFF
+                INC
+                PHA
+                LDY     #10
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                PLA
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L201
+                EOR     #$8000
+_pffast_L201
+                BPL     _pffast_L199
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     #32
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                TAX
+                CMP     #10
+                BEQ     _pffast_L202
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                CLC
+                ADC     #1
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                BRA     _pffast_L203
+_pffast_L202
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L203
+                BRA     _pffast_L200
+_pffast_L199
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDA     #32
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L200
+_pffast_L198
+                BRL     _pffast_L195
+_pffast_L196
+_pffast_L194
+_pffast_L189
+_pffast_L188
+                LDA     65,S   ; fccstk d=0 b=65
+                AND     #$00FF
+                BNE     *+5
+                BRL     _pffast_L204
+                LDA     [_fcc_img16]
+                DEC
+                STA     [_fcc_img16]
+                BMI     _pffast_L205
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                INC
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     65,S   ; fccstk d=0 b=65
+                AND     #$00FF
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                BRL     _pffast_L206
+_pffast_L205
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                AND     #128
+                BNE     *+5
+                BRL     _pffast_L207
+                LDA     [_fcc_img16]
+                EOR     #$FFFF
+                INC
+                PHA
+                LDY     #10
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                PLA
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L209
+                EOR     #$8000
+_pffast_L209
+                BPL     _pffast_L207
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     65,S   ; fccstk d=0 b=65
+                AND     #$00FF
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                CMP     #10
+                BEQ     _pffast_L210
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                INC
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                BRA     _pffast_L211
+_pffast_L210
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L211
+                BRA     _pffast_L208
+_pffast_L207
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDA     69,S   ; fccstk d=4 b=65
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L208
+_pffast_L206
+_pffast_L204
+                LDA     _fcc_img31
+                AND     #64
+                BNE     *+5
+                BRL     _pffast_L212
+                LDA     [_fcc_img16]
+                DEC
+                STA     [_fcc_img16]
+                BMI     _pffast_L213
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                INC
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     #48
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                BRL     _pffast_L214
+_pffast_L213
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                AND     #128
+                BNE     *+5
+                BRL     _pffast_L215
+                LDA     [_fcc_img16]
+                EOR     #$FFFF
+                INC
+                PHA
+                LDY     #10
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                PLA
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L217
+                EOR     #$8000
+_pffast_L217
+                BPL     _pffast_L215
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     #48
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                CMP     #10
+                BEQ     _pffast_L218
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                INC
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                BRA     _pffast_L219
+_pffast_L218
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L219
+                BRA     _pffast_L216
+_pffast_L215
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDA     #48
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L216
+_pffast_L214
+                LDA     [_fcc_img16]
+                DEC
+                STA     [_fcc_img16]
+                BMI     _pffast_L220
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                INC
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_img22]
+                AND     #$00FF
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                BRL     _pffast_L221
+_pffast_L220
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                AND     #128
+                BNE     *+5
+                BRL     _pffast_L222
+                LDA     [_fcc_img16]
+                EOR     #$FFFF
+                INC
+                PHA
+                LDY     #10
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                PLA
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L224
+                EOR     #$8000
+_pffast_L224
+                BPL     _pffast_L222
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_img22]
+                AND     #$00FF
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                CMP     #10
+                BEQ     _pffast_L225
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                INC
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                BRA     _pffast_L226
+_pffast_L225
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L226
+                BRA     _pffast_L223
+_pffast_L222
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDA     [_fcc_img22]
+                AND     #$00FF
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L223
+_pffast_L221
+_pffast_L212
+                LDX     _fcc_img31
+                LDA     #16
+                TAY
+                TYA
+                ORA     #32
+                STA     _fcc_tmp_b
+                TXA
+                AND     _fcc_tmp_b
+                CMP     #32
+                BEQ     *+5
+                BRL     _pffast_L227
+                LDA     63,S   ; fccstk d=0 b=63
+                SEC
+                SBC     59,S   ; fccstk d=0 b=59
+                STA     _fcc_img30
+                STA     _fcc_tmp_b
+                LDA     #0
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L229
+                EOR     #$8000
+_pffast_L229
+                BMI     *+5
+                BRL     _pffast_L228
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                TAX
+                AND     #128
+                BEQ     _pffast_L231
+                LDA     [_fcc_img16]
+                SEC
+                SBC     _fcc_img30
+                EOR     #$FFFF
+                INC
+                PHA
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDY     #10
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_tmp_b
+                PLA
+                JSR     _fcc_lts16
+                BRA     _pffast_L232
+_pffast_L231
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                SEC
+                SBC     _fcc_img30
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                JSR     _fcc_ges16
+_pffast_L232
+                CMP     #0
+                BEQ     _pffast_L230
+                LDA     [_fcc_img16]
+                SEC
+                SBC     _fcc_img30
+                STA     [_fcc_img16]
+                LDA     _fcc_img30
+                PHA
+                PEA     48
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                PEI     _fcc_fpr0+2
+                PHA
+                FGX2_FARCALL memset
+                PLY
+                PLY
+                PLY
+                PLY
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                CLC
+                ADC     _fcc_img30
+                LDY     #2
+                STA     [_fcc_img16],Y
+                BRL     _pffast_L233
+_pffast_L230
+_pffast_L234
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img30
+                DEC
+                STA     _fcc_img30
+                BPL     *+5
+                BRL     _pffast_L235
+                LDA     [_fcc_img16]
+                DEC
+                STA     [_fcc_img16]
+                BMI     _pffast_L236
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                CLC
+                ADC     #1
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     #48
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                BRL     _pffast_L237
+_pffast_L236
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                AND     #128
+                CMP     #0
+                BNE     *+5
+                BRL     _pffast_L238
+                LDA     [_fcc_img16]
+                EOR     #$FFFF
+                INC
+                PHA
+                LDY     #10
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                PLA
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L240
+                EOR     #$8000
+_pffast_L240
+                BPL     _pffast_L238
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     #48
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                TAX
+                CMP     #10
+                BEQ     _pffast_L241
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                CLC
+                ADC     #1
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                BRA     _pffast_L242
+_pffast_L241
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L242
+                BRA     _pffast_L239
+_pffast_L238
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDA     #48
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L239
+_pffast_L237
+                BRL     _pffast_L234
+_pffast_L235
+_pffast_L233
+_pffast_L228
+_pffast_L227
+                LDA     49,S   ; fccstk d=0 b=49
+                STA     _fcc_img30
+                STA     _fcc_tmp_b
+                LDA     #0
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L244
+                EOR     #$8000
+_pffast_L244
+                BMI     *+5
+                BRL     _pffast_L243
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                TAX
+                AND     #128
+                BEQ     _pffast_L246
+                LDA     [_fcc_img16]
+                SEC
+                SBC     _fcc_img30
+                EOR     #$FFFF
+                INC
+                PHA
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDY     #10
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_tmp_b
+                PLA
+                JSR     _fcc_lts16
+                BRA     _pffast_L247
+_pffast_L246
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                SEC
+                SBC     _fcc_img30
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                JSR     _fcc_ges16
+_pffast_L247
+                CMP     #0
+                BEQ     _pffast_L245
+                LDA     [_fcc_img16]
+                SEC
+                SBC     _fcc_img30
+                STA     [_fcc_img16]
+                LDA     _fcc_img30
+                PHA
+                PEA     48
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                PEI     _fcc_fpr0+2
+                PHA
+                FGX2_FARCALL memset
+                PLY
+                PLY
+                PLY
+                PLY
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                CLC
+                ADC     _fcc_img30
+                LDY     #2
+                STA     [_fcc_img16],Y
+                BRL     _pffast_L248
+_pffast_L245
+_pffast_L249
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img30
+                DEC
+                STA     _fcc_img30
+                BPL     *+5
+                BRL     _pffast_L250
+                LDA     [_fcc_img16]
+                DEC
+                STA     [_fcc_img16]
+                BMI     _pffast_L251
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                CLC
+                ADC     #1
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     #48
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                BRL     _pffast_L252
+_pffast_L251
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                AND     #128
+                CMP     #0
+                BNE     *+5
+                BRL     _pffast_L253
+                LDA     [_fcc_img16]
+                EOR     #$FFFF
+                INC
+                PHA
+                LDY     #10
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                PLA
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L255
+                EOR     #$8000
+_pffast_L255
+                BPL     _pffast_L253
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     #48
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                TAX
+                CMP     #10
+                BEQ     _pffast_L256
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                CLC
+                ADC     #1
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                BRA     _pffast_L257
+_pffast_L256
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L257
+                BRA     _pffast_L254
+_pffast_L253
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDA     #48
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L254
+_pffast_L252
+                BRL     _pffast_L249
+_pffast_L250
+_pffast_L248
+_pffast_L243
+                LDA     61,S   ; fccstk d=0 b=61
+                STA     _fcc_img30
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                TAX
+                AND     #128
+                BEQ     _pffast_L259
+                LDA     [_fcc_img16]
+                SEC
+                SBC     _fcc_img30
+                EOR     #$FFFF
+                INC
+                PHA
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDY     #10
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_tmp_b
+                PLA
+                JSR     _fcc_lts16
+                BRA     _pffast_L260
+_pffast_L259
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                SEC
+                SBC     _fcc_img30
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                JSR     _fcc_ges16
+_pffast_L260
+                CMP     #0
+                BEQ     _pffast_L258
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                AND     #128
+                CMP     #0
+                BEQ     _pffast_L261
+                LDA     _fcc_img30
+                PHA
+                PEA     10
+                LDA     _fcc_img20
+                PEI     _fcc_img21
+                PEI     _fcc_img20
+                FGX2_FARCALL memchr
+                PLY
+                PLY
+                PLY
+                PLY
+                LDA     _fcc_fpr0+2
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _pffast_L258
+_pffast_L261
+                LDA     [_fcc_img16]
+                SEC
+                SBC     _fcc_img30
+                STA     [_fcc_img16]
+                LDA     _fcc_img30
+                PHA
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                PEI     _fcc_fpr0+2
+                PHA
+                LDA     _fcc_img20
+                PEI     _fcc_img21
+                PEI     _fcc_img20
+                FGX2_FARCALL bcopy
+                TSC
+                CLC
+                ADC     #10
+                TCS
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
+                CLC
+                ADC     _fcc_img30
+                LDY     #2
+                STA     [_fcc_fpr0],Y
+                BRL     _pffast_L262
+_pffast_L258
+_pffast_L263
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img30
+                DEC
+                STA     _fcc_img30
+                BPL     *+5
+                BRL     _pffast_L264
+                LDA     [_fcc_img16]
+                DEC
+                STA     [_fcc_img16]
+                BMI     _pffast_L265
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                CLC
+                ADC     #1
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_img20]
+                INC     _fcc_img20
+                AND     #$00FF
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                BRL     _pffast_L266
+_pffast_L265
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                AND     #128
+                CMP     #0
+                BNE     *+5
+                BRL     _pffast_L267
+                LDA     [_fcc_img16]
+                EOR     #$FFFF
+                INC
+                PHA
+                LDY     #10
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                PLA
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L269
+                EOR     #$8000
+_pffast_L269
+                BPL     _pffast_L267
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_img20]
+                INC     _fcc_img20
+                AND     #$00FF
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                TAX
+                CMP     #10
+                BEQ     _pffast_L270
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                CLC
+                ADC     #1
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                BRA     _pffast_L271
+_pffast_L270
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L271
+                BRA     _pffast_L268
+_pffast_L267
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDA     [_fcc_img20]
+                INC     _fcc_img20
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L268
+_pffast_L266
+                BRL     _pffast_L263
+_pffast_L264
+_pffast_L262
+                LDA     55,S   ; fccstk d=0 b=55
+                STA     _fcc_img30
+                STA     _fcc_tmp_b
+                LDA     #0
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L273
+                EOR     #$8000
+_pffast_L273
+                BMI     *+5
+                BRL     _pffast_L272
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                TAX
+                AND     #128
+                BEQ     _pffast_L275
+                LDA     [_fcc_img16]
+                SEC
+                SBC     _fcc_img30
+                EOR     #$FFFF
+                INC
+                PHA
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDY     #10
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_tmp_b
+                PLA
+                JSR     _fcc_lts16
+                BRA     _pffast_L276
+_pffast_L275
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                SEC
+                SBC     _fcc_img30
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                JSR     _fcc_ges16
+_pffast_L276
+                CMP     #0
+                BEQ     _pffast_L274
+                LDA     [_fcc_img16]
+                SEC
+                SBC     _fcc_img30
+                STA     [_fcc_img16]
+                LDA     _fcc_img30
+                PHA
+                PEA     48
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                PEI     _fcc_fpr0+2
+                PHA
+                FGX2_FARCALL memset
+                PLY
+                PLY
+                PLY
+                PLY
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
+                CLC
+                ADC     _fcc_img30
+                LDY     #2
+                STA     [_fcc_fpr0],Y
+                BRL     _pffast_L277
+_pffast_L274
+_pffast_L278
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img30
+                DEC
+                STA     _fcc_img30
+                BPL     *+5
+                BRL     _pffast_L279
+                LDA     [_fcc_img16]
+                DEC
+                STA     [_fcc_img16]
+                BMI     _pffast_L280
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                CLC
+                ADC     #1
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     #48
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                BRL     _pffast_L281
+_pffast_L280
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                AND     #128
+                CMP     #0
+                BNE     *+5
+                BRL     _pffast_L282
+                LDA     [_fcc_img16]
+                EOR     #$FFFF
+                INC
+                PHA
+                LDY     #10
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                PLA
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L284
+                EOR     #$8000
+_pffast_L284
+                BPL     _pffast_L282
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     #48
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                TAX
+                CMP     #10
+                BEQ     _pffast_L285
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                CLC
+                ADC     #1
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                BRA     _pffast_L286
+_pffast_L285
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L286
+                BRA     _pffast_L283
+_pffast_L282
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDA     #48
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L283
+_pffast_L281
+                BRL     _pffast_L278
+_pffast_L279
+_pffast_L277
+_pffast_L272
+                LDA     _fcc_img31
+                AND     #16
+                BNE     *+5
+                BRL     _pffast_L287
+                LDA     63,S   ; fccstk d=0 b=63
+                SEC
+                SBC     59,S   ; fccstk d=0 b=59
+                STA     _fcc_img30
+                STA     _fcc_tmp_b
+                LDA     #0
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L289
+                EOR     #$8000
+_pffast_L289
+                BMI     *+5
+                BRL     _pffast_L288
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                TAX
+                AND     #128
+                BEQ     _pffast_L291
+                LDA     [_fcc_img16]
+                SEC
+                SBC     _fcc_img30
+                EOR     #$FFFF
+                INC
+                PHA
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDY     #10
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_tmp_b
+                PLA
+                JSR     _fcc_lts16
+                BRA     _pffast_L292
+_pffast_L291
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                SEC
+                SBC     _fcc_img30
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                JSR     _fcc_ges16
+_pffast_L292
+                CMP     #0
+                BEQ     _pffast_L290
+                LDA     [_fcc_img16]
+                SEC
+                SBC     _fcc_img30
+                STA     [_fcc_img16]
+                LDA     _fcc_img30
+                PHA
+                PEA     32
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                PEI     _fcc_fpr0+2
+                PHA
+                FGX2_FARCALL memset
+                PLY
+                PLY
+                PLY
+                PLY
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                CLC
+                ADC     _fcc_img30
+                LDY     #2
+                STA     [_fcc_img16],Y
+                BRL     _pffast_L293
+_pffast_L290
+_pffast_L294
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img30
+                DEC
+                STA     _fcc_img30
+                BPL     *+5
+                BRL     _pffast_L295
+                LDA     [_fcc_img16]
+                DEC
+                STA     [_fcc_img16]
+                BMI     _pffast_L296
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                CLC
+                ADC     #1
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     #32
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                BRL     _pffast_L297
+_pffast_L296
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                AND     #128
+                CMP     #0
+                BNE     *+5
+                BRL     _pffast_L298
+                LDA     [_fcc_img16]
+                EOR     #$FFFF
+                INC
+                PHA
+                LDY     #10
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                PLA
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L300
+                EOR     #$8000
+_pffast_L300
+                BPL     _pffast_L298
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     #32
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                TAX
+                CMP     #10
+                BEQ     _pffast_L301
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                CLC
+                ADC     #1
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                BRA     _pffast_L302
+_pffast_L301
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L302
+                BRA     _pffast_L299
+_pffast_L298
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDA     #32
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L299
+_pffast_L297
+                BRL     _pffast_L294
+_pffast_L295
+_pffast_L293
+_pffast_L288
+_pffast_L287
+                LDA     19,S   ; fccstk d=0 b=19
+                PHA
+                LDA     65,S   ; fccstk d=2 b=63
+                PHA
+                LDA     63,S   ; fccstk d=4 b=59
+                STA     _fcc_tmp_b
+                PLA
+                LDX     _fcc_tmp_b
+                STA     _fcc_tmp_b
+                TXA
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L305
+                EOR     #$8000
+_pffast_L305
+                BPL     _pffast_L303
+                LDA     65,S   ; fccstk d=2 b=63
+                BRA     _pffast_L304
+_pffast_L303
+                LDA     61,S   ; fccstk d=2 b=59
+_pffast_L304
+                STA     _fcc_tmp_b
+                PLA
+                CLC
+                ADC     _fcc_tmp_b
+                STA     19,S   ; fccstk d=0 b=19
+                BRL     _pffast_L27
+_pffast_L66
+                LDA     19,S   ; fccstk d=0 b=19
+                TAY
+                BRL     ref_doprnt_bandx
+_pffast_L67
+                LDA     [_fcc_img16]
+                DEC
+                STA     [_fcc_img16]
+                BMI     _pffast_L306
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                INC
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_img22]
+                AND     #$00FF
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                BRL     _pffast_L307
+_pffast_L306
+                LDY     #12
+                LDA     [_fcc_img16],Y
+                AND     #128
+                BNE     *+5
+                BRL     _pffast_L308
+                LDA     [_fcc_img16]
+                EOR     #$FFFF
+                INC
+                PHA
+                LDY     #10
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                PLA
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _pffast_L310
+                EOR     #$8000
+_pffast_L310
+                BPL     _pffast_L308
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_img22]
+                AND     #$00FF
+                SEP     #$20
+                MX      %10
+                STA     [_fcc_fpr0]
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                TAX
+                CMP     #10
+                BEQ     _pffast_L311
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                STA     _fcc_tmp_b
+                INC
+                STA     [_fcc_img16],Y
+                LDY     #4
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                LDA     _fcc_tmp_b
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                BRA     _pffast_L312
+_pffast_L311
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDY     #2
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L312
+                BRA     _pffast_L309
+_pffast_L308
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                LDA     [_fcc_img22]
+                AND     #$00FF
+                AND     #$00FF
+                PHA
+                FGX2_FARCALL _flsbuf
+                PLY
+                PLY
+                PLY
+_pffast_L309
+_pffast_L307
+                LDA     19,S   ; fccstk d=0 b=19
+                INC
+                STA     19,S   ; fccstk d=0 b=19
+_pffast_L27
+_pffast_L6
+                LDA     _fcc_img23
+                STA     _fcc_ptr+2
+                LDA     _fcc_img22
+                CLC
+                ADC     #1
+                STA     _fcc_img22
+                STA     _fcc_fpr0
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_ptr+2
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     _fcc_fpr0
+                BRL     _pffast_L5
+_pffast_L7
+                LDA     #0
+                TAY
+ref_doprnt_bandx
+                TSC
+                CLC
+                ADC     #ref_doprnt_FRAMESIZE-32
+                TCS
+                PLA
+                STA     _fcc_img31
+                PLA
+                STA     _fcc_img30
+                PLA
+                STA     _fcc_img29
+                PLA
+                STA     _fcc_img28
+                PLA
+                STA     _fcc_img27
+                PLA
+                STA     _fcc_img26
+                PLA
+                STA     _fcc_img25
+                PLA
+                STA     _fcc_img24
+                PLA
+                STA     _fcc_img23
+                PLA
+                STA     _fcc_img22
+                PLA
+                STA     _fcc_img21
+                PLA
+                STA     _fcc_img20
+                PLA
+                STA     _fcc_img19
+                PLA
+                STA     _fcc_img18
+                PLA
+                STA     _fcc_img17
+                PLA
+                STA     _fcc_img16
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
-small_doprnt_FRAMESIZE   EQU     24
-small_doprnt_STKGUARD    EQU     0
-                FGX2_EXPORT smalll
-smalll            ENT
+ref_doprnt_FRAMESIZE   EQU     456
+ref_doprnt_STKGUARD    EQU     1
+                FGX2_EXPORT line
+line            ENT
                 PEI     _fcc_fb
                 TSC
                 SEC
-                SBC     #smalll_FRAMESIZE
-smalll_stkok        TCS
+                SBC     #line_FRAMESIZE
+line_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #2
@@ -1064,9 +4896,9 @@ smalll_stkok        TCS
                 CLC
                 ADC     #128
                 STA     19,S   ; fccstk d=0 b=19
-                LDA     8+smalll_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     8+line_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr0+2
-                LDA     6+smalll_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     6+line_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
@@ -1075,9 +4907,9 @@ smalll_stkok        TCS
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     _fcc_ptr+2
                 STA     11,S   ; fccstk d=0 b=11
-                LDA     8+smalll_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     8+line_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr0+2
-                LDA     6+smalll_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     6+line_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
@@ -1088,12 +4920,12 @@ smalll_stkok        TCS
                 STA     15,S   ; fccstk d=0 b=15
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
-                LDA     10+smalll_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     10+line_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     17,S   ; fccstk d=0 b=17
                 STZ     _fcc_ptr+2
                 TSC
                 CLC
-                ADC     #12+smalll_FRAMESIZE
+                ADC     #12+line_FRAMESIZE
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -1122,12 +4954,12 @@ smalll_stkok        TCS
                 LDA     5,S   ; fccstk d=4 b=1
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     22+smalll_FRAMESIZE,S   ; fccstk d=8 b=14 fs
+                LDA     22+line_FRAMESIZE,S   ; fccstk d=8 b=14 fs
                 STA     _fcc_fpr0+2
-                LDA     20+smalll_FRAMESIZE,S   ; fccstk d=8 b=12 fs
+                LDA     20+line_FRAMESIZE,S   ; fccstk d=8 b=12 fs
                 PEI     _fcc_fpr0+2
                 PHA
-                FGX2_FARCALL small_doprnt
+                FGX2_FARCALL _doprnt
                 TAY
                 TSC
                 CLC
@@ -1155,114 +4987,14 @@ smalll_stkok        TCS
                 TAY
                 TSC
                 CLC
-                ADC     #smalll_FRAMESIZE
+                ADC     #line_FRAMESIZE
                 TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
-smalll_FRAMESIZE   EQU     22
-smalll_STKGUARD    EQU     0
-                FGX2_EXPORT small
-small            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #small_FRAMESIZE
-small_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     #2
-                CLC
-                ADC     #64
-                STA     19,S   ; fccstk d=0 b=19
-                LDA     8+small_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
-                LDA     6+small_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
-                STA     _fcc_ptr+2
-                LDA     _fcc_fpr0
-                STA     _fcc_tmp_b
-                STA     9,S   ; fccstk d=0 b=9
-                LDA     _fcc_ptr+2
-                STA     11,S   ; fccstk d=0 b=11
-                LDA     10+small_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                DEC
-                STA     7,S   ; fccstk d=0 b=7
-                STZ     _fcc_ptr+2
-                TSC
-                CLC
-                ADC     #12+small_FRAMESIZE
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_ptr+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #4
-                INC
-                AND     #65534
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
-                STA     3,S   ; fccstk d=0 b=3
-                LDA     _fcc_fpr0
-                STA     1,S   ; fccstk d=0 b=1
-                STZ     _fcc_fpr0+2
-                LDA     _fcc_fb
-                CLC
-                ADC     #6
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     7,S   ; fccstk d=4 b=3
-                STA     _fcc_fpr0+2
-                LDA     5,S   ; fccstk d=4 b=1
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     22+small_FRAMESIZE,S   ; fccstk d=8 b=14 fs
-                STA     _fcc_fpr0+2
-                LDA     20+small_FRAMESIZE,S   ; fccstk d=8 b=12 fs
-                PEI     _fcc_fpr0+2
-                PHA
-                FGX2_FARCALL small_doprnt
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STA     5,S   ; fccstk d=0 b=5
-                STZ     _fcc_fpr0
-                STZ     _fcc_fpr0+2
-                LDA     _fcc_fpr0+2
-                STA     3,S   ; fccstk d=0 b=3
-                LDA     _fcc_fpr0
-                STA     1,S   ; fccstk d=0 b=1
-                LDA     11,S   ; fccstk d=0 b=11
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=0 b=9
-                STA     _fcc_fpr0
-                LDA     #0
-                SEP     #$20
-                MX      %10
-                STA     [_fcc_fpr0]
-                REP     #$20
-                MX      %00
-                LDA     5,S   ; fccstk d=0 b=5
-                TAY
-                TSC
-                CLC
-                ADC     #small_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-small_FRAMESIZE   EQU     22
-small_STKGUARD    EQU     0
+line_FRAMESIZE   EQU     22
+line_STKGUARD    EQU     0
                 FGX2_EXPORT ref
 ref            ENT
                 PEI     _fcc_fb
@@ -1341,7 +5073,7 @@ ref_stkok        TCS
                 LDA     20+ref_FRAMESIZE,S   ; fccstk d=8 b=12 fs
                 PEI     _fcc_fpr0+2
                 PHA
-                FGX2_FARCALL _doprnt
+                FGX2_FARCALL ref_doprnt
                 TAY
                 TSC
                 CLC
@@ -1382,7 +5114,7 @@ same            ENT
 same_stkok
                 LDA     12+same_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 CMP     10+same_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                BNE     _pffast_L1
+                BNE     _pffast_L314
                 PHA
                 PHB
                 PHB
@@ -1409,8 +5141,8 @@ same_stkok
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _pffast_L0
-_pffast_L1
+                BEQ     _pffast_L313
+_pffast_L314
                 INC     bad
                 LDA     10+same_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 PHA
@@ -1445,7 +5177,7 @@ _pffast_L1
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S0
+                LDA     #_pffast_S3
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL printf
@@ -1453,10 +5185,10 @@ _pffast_L1
                 CLC
                 ADC     #20
                 TCS
-_pffast_L0
+_pffast_L313
                 LDA     8+same_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 CMP     10+same_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                BNE     _pffast_L3
+                BNE     _pffast_L316
                 PHA
                 PHB
                 PHB
@@ -1483,8 +5215,8 @@ _pffast_L0
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _pffast_L2
-_pffast_L3
+                BEQ     _pffast_L315
+_pffast_L316
                 INC     bad
                 LDA     10+same_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 PHA
@@ -1519,7 +5251,7 @@ _pffast_L3
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S1
+                LDA     #_pffast_S4
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL printf
@@ -1527,7 +5259,7 @@ _pffast_L3
                 CLC
                 ADC     #20
                 TCS
-_pffast_L2
+_pffast_L315
                 LDA     #0
                 RTL
 same_FRAMESIZE   EQU     0
@@ -1550,7 +5282,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img22
-_pffast_L4
+_pffast_L317
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -1558,34 +5290,34 @@ _pffast_L4
                 TAX
                 SEC
                 SBC     #5
-                BVC     _pffast_L7
+                BVC     _pffast_L320
                 EOR     #$8000
-_pffast_L7
+_pffast_L320
                 BMI     *+5
-                BRL     _pffast_L6
+                BRL     _pffast_L319
                 LDA     _fcc_img22
                 ASL
                 TAX
                 LDA:    sizes,X
-                STA     _fcc_img16
-                LDA     #0
                 STA     _fcc_img17
-_pffast_L8
+                LDA     #0
+                STA     _fcc_img16
+_pffast_L321
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 TAX
                 SEC
                 SBC     #25
-                BVC     _pffast_L11
+                BVC     _pffast_L324
                 EOR     #$8000
-_pffast_L11
+_pffast_L324
                 BMI     *+5
-                BRL     _pffast_L10
+                BRL     _pffast_L323
                 LDA     #0
                 STA     _fcc_img18
-_pffast_L12
+_pffast_L325
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -1593,40 +5325,40 @@ _pffast_L12
                 TAX
                 SEC
                 SBC     #15
-                BVC     _pffast_L15
+                BVC     _pffast_L328
                 EOR     #$8000
-_pffast_L15
+_pffast_L328
                 BMI     *+5
-                BRL     _pffast_L14
-                LDA     _fcc_img17
+                BRL     _pffast_L327
+                LDA     _fcc_img16
                 SEC
                 SBC     #14
-                BVC     _pffast_L17
+                BVC     _pffast_L330
                 EOR     #$8000
-_pffast_L17
-                BMI     _pffast_L16
-                LDA     _fcc_img17
+_pffast_L330
+                BMI     _pffast_L329
+                LDA     _fcc_img16
                 SEC
                 SBC     #18
-                BVC     _pffast_L18
+                BVC     _pffast_L331
                 EOR     #$8000
-_pffast_L18
-                BPL     _pffast_L16
+_pffast_L331
+                BPL     _pffast_L329
                 LDA     _fcc_img18
                 ASL
                 TAX
                 LDA:    ival,X
                 TAX
                 CMP     #10
-                BNE     _pffast_L16
-                BRL     _pffast_L13
-_pffast_L16
+                BNE     _pffast_L329
+                BRL     _pffast_L326
+_pffast_L329
                 LDA     _fcc_img18
                 ASL
                 TAX
                 LDA:    ival,X
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -1640,7 +5372,7 @@ _pffast_L16
                 LDA:    ifmt,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -1665,7 +5397,7 @@ _pffast_L16
                 TAX
                 LDA:    ival,X
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -1679,7 +5411,7 @@ _pffast_L16
                 LDA:    ifmt,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -1698,52 +5430,52 @@ _pffast_L16
                 ADC     #12
                 TCS
                 TYA
+                STA     _fcc_img19
+                LDA     _fcc_img18
+                ASL
+                TAX
+                LDA:    ival,X
+                PHA
+                LDA     _fcc_img16
+                ASL
+                ASL
+                TAX
+                SEP     #$20
+                MX      %10
+                LDA:    ifmt+2,X
+                STA     _fcc_fpr0+2
+                STZ     _fcc_fpr0+3
+                REP     #$20
+                MX      %00
+                LDA:    ifmt,X
+                PEI     _fcc_fpr0+2
+                PHA
+                LDA     _fcc_img17
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #c
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL line
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
                 STA     _fcc_img20
-                LDA     _fcc_img18
-                ASL
-                TAX
-                LDA:    ival,X
                 PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    ifmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    ifmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     _fcc_img16
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #c
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL small
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STA     _fcc_img19
-                PHA
-                LDA     _fcc_img20
+                LDA     _fcc_img19
                 PHA
                 LDA     _fcc_img21
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -1764,113 +5496,32 @@ _pffast_L16
                 ADC     #10
                 TCS
                 TYA
-                LDA     _fcc_img16
-                CMP     #64
-                BEQ     _pffast_L21
-                LDA     _fcc_img16
-                TAX
-                CMP     #4
-                BNE     _pffast_L19
-_pffast_L21
-                LDA     _fcc_img18
-                ASL
-                TAX
-                LDA:    ival,X
-                PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    ifmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    ifmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     _fcc_img16
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #c
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL smalll
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STA     _fcc_img19
-                PHA
-                LDA     _fcc_img20
-                PHA
-                LDA     _fcc_img21
-                PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    ifmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    ifmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                FGX2_FARCALL same
-                TAY
-                TSC
-                CLC
-                ADC     #10
-                TCS
-                TYA
-                LDA     #0
-                CMP     #0
-                BEQ     _pffast_L19
-                LDA     #1
-                BRA     _pffast_L20
-_pffast_L19
-                LDA     #0
-_pffast_L20
-_pffast_L13
+_pffast_L326
                 INC     _fcc_img18
-                BRL     _pffast_L12
-_pffast_L14
-_pffast_L9
-                INC     _fcc_img17
-                BRL     _pffast_L8
-_pffast_L10
+                BRL     _pffast_L325
+_pffast_L327
+_pffast_L322
+                INC     _fcc_img16
+                BRL     _pffast_L321
+_pffast_L323
                 LDA     #0
-                STA     _fcc_img17
-_pffast_L22
+                STA     _fcc_img16
+_pffast_L332
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 TAX
                 SEC
                 SBC     #11
-                BVC     _pffast_L25
+                BVC     _pffast_L335
                 EOR     #$8000
-_pffast_L25
+_pffast_L335
                 BMI     *+5
-                BRL     _pffast_L24
+                BRL     _pffast_L334
                 LDA     #0
                 STA     _fcc_img18
-_pffast_L26
+_pffast_L336
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -1878,11 +5529,11 @@ _pffast_L26
                 TAX
                 SEC
                 SBC     #20
-                BVC     _pffast_L29
+                BVC     _pffast_L339
                 EOR     #$8000
-_pffast_L29
+_pffast_L339
                 BMI     *+5
-                BRL     _pffast_L28
+                BRL     _pffast_L338
                 LDA     _fcc_img18
                 ASL
                 ASL
@@ -1892,7 +5543,7 @@ _pffast_L29
                 LDA:    lval,X
                 PEI     _fcc_long_hi
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -1906,7 +5557,7 @@ _pffast_L29
                 LDA:    lfmt,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -1935,7 +5586,7 @@ _pffast_L29
                 LDA:    lval,X
                 PEI     _fcc_long_hi
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -1949,7 +5600,7 @@ _pffast_L29
                 LDA:    lfmt,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -1968,56 +5619,56 @@ _pffast_L29
                 ADC     #14
                 TCS
                 TYA
+                STA     _fcc_img19
+                LDA     _fcc_img18
+                ASL
+                ASL
+                TAX
+                LDA:    lval+2,X
+                STA     _fcc_long_hi
+                LDA:    lval,X
+                PEI     _fcc_long_hi
+                PHA
+                LDA     _fcc_img16
+                ASL
+                ASL
+                TAX
+                SEP     #$20
+                MX      %10
+                LDA:    lfmt+2,X
+                STA     _fcc_fpr0+2
+                STZ     _fcc_fpr0+3
+                REP     #$20
+                MX      %00
+                LDA:    lfmt,X
+                PEI     _fcc_fpr0+2
+                PHA
+                LDA     _fcc_img17
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #c
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL line
+                TAY
+                TSC
+                CLC
+                ADC     #14
+                TCS
+                TYA
                 STA     _fcc_img20
-                LDA     _fcc_img18
-                ASL
-                ASL
-                TAX
-                LDA:    lval+2,X
-                STA     _fcc_long_hi
-                LDA:    lval,X
-                PEI     _fcc_long_hi
                 PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    lfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    lfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     _fcc_img16
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #c
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL small
-                TAY
-                TSC
-                CLC
-                ADC     #14
-                TCS
-                TYA
-                STA     _fcc_img19
-                PHA
-                LDA     _fcc_img20
+                LDA     _fcc_img19
                 PHA
                 LDA     _fcc_img21
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -2038,118 +5689,32 @@ _pffast_L29
                 ADC     #10
                 TCS
                 TYA
-                LDA     _fcc_img16
-                CMP     #64
-                BEQ     _pffast_L32
-                LDA     _fcc_img16
-                TAX
-                CMP     #4
-                BEQ     *+5
-                BRL     _pffast_L30
-_pffast_L32
-                LDA     _fcc_img18
-                ASL
-                ASL
-                TAX
-                LDA:    lval+2,X
-                STA     _fcc_long_hi
-                LDA:    lval,X
-                PEI     _fcc_long_hi
-                PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    lfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    lfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     _fcc_img16
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #c
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL smalll
-                TAY
-                TSC
-                CLC
-                ADC     #14
-                TCS
-                TYA
-                STA     _fcc_img19
-                PHA
-                LDA     _fcc_img20
-                PHA
-                LDA     _fcc_img21
-                PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    lfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    lfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                FGX2_FARCALL same
-                TAY
-                TSC
-                CLC
-                ADC     #10
-                TCS
-                TYA
-                LDA     #0
-                CMP     #0
-                BEQ     _pffast_L30
-                LDA     #1
-                BRA     _pffast_L31
-_pffast_L30
-                LDA     #0
-_pffast_L31
-_pffast_L27
+_pffast_L337
                 INC     _fcc_img18
-                BRL     _pffast_L26
-_pffast_L28
-_pffast_L23
-                INC     _fcc_img17
-                BRL     _pffast_L22
-_pffast_L24
+                BRL     _pffast_L336
+_pffast_L338
+_pffast_L333
+                INC     _fcc_img16
+                BRL     _pffast_L332
+_pffast_L334
                 LDA     #0
-                STA     _fcc_img17
-_pffast_L33
+                STA     _fcc_img16
+_pffast_L340
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 TAX
                 SEC
                 SBC     #22
-                BVC     _pffast_L36
+                BVC     _pffast_L343
                 EOR     #$8000
-_pffast_L36
+_pffast_L343
                 BMI     *+5
-                BRL     _pffast_L35
+                BRL     _pffast_L342
                 LDA     #0
                 STA     _fcc_img18
-_pffast_L37
+_pffast_L344
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -2157,18 +5722,18 @@ _pffast_L37
                 TAX
                 SEC
                 SBC     #15
-                BVC     _pffast_L40
+                BVC     _pffast_L347
                 EOR     #$8000
-_pffast_L40
+_pffast_L347
                 BMI     *+5
-                BRL     _pffast_L39
-                LDA     _fcc_img17
+                BRL     _pffast_L346
+                LDA     _fcc_img16
                 SEC
                 SBC     #20
-                BVC     _pffast_L43
+                BVC     _pffast_L350
                 EOR     #$8000
-_pffast_L43
-                BMI     _pffast_L42
+_pffast_L350
+                BMI     _pffast_L349
                 LDA     _fcc_img18
                 ASL
                 TAX
@@ -2176,18 +5741,18 @@ _pffast_L43
                 TAX
                 SEC
                 SBC     #32
-                BVC     _pffast_L44
+                BVC     _pffast_L351
                 EOR     #$8000
-_pffast_L44
+_pffast_L351
                 BPL     *+5
-                BRL     _pffast_L41
-_pffast_L42
+                BRL     _pffast_L348
+_pffast_L349
                 LDA     _fcc_img18
                 ASL
                 TAX
                 LDA:    ival,X
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -2201,7 +5766,7 @@ _pffast_L42
                 LDA:    xfmt,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -2226,7 +5791,7 @@ _pffast_L42
                 TAX
                 LDA:    ival,X
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -2240,7 +5805,7 @@ _pffast_L42
                 LDA:    xfmt,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -2259,52 +5824,52 @@ _pffast_L42
                 ADC     #12
                 TCS
                 TYA
+                STA     _fcc_img19
+                LDA     _fcc_img18
+                ASL
+                TAX
+                LDA:    ival,X
+                PHA
+                LDA     _fcc_img16
+                ASL
+                ASL
+                TAX
+                SEP     #$20
+                MX      %10
+                LDA:    xfmt+2,X
+                STA     _fcc_fpr0+2
+                STZ     _fcc_fpr0+3
+                REP     #$20
+                MX      %00
+                LDA:    xfmt,X
+                PEI     _fcc_fpr0+2
+                PHA
+                LDA     _fcc_img17
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #c
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL line
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
                 STA     _fcc_img20
-                LDA     _fcc_img18
-                ASL
-                TAX
-                LDA:    ival,X
                 PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    xfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    xfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     _fcc_img16
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #c
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL small
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STA     _fcc_img19
-                PHA
-                LDA     _fcc_img20
+                LDA     _fcc_img19
                 PHA
                 LDA     _fcc_img21
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -2325,114 +5890,33 @@ _pffast_L42
                 ADC     #10
                 TCS
                 TYA
-                LDA     _fcc_img16
-                CMP     #64
-                BEQ     _pffast_L47
-                LDA     _fcc_img16
-                TAX
-                CMP     #4
-                BNE     _pffast_L45
-_pffast_L47
-                LDA     _fcc_img18
-                ASL
-                TAX
-                LDA:    ival,X
-                PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    xfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    xfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     _fcc_img16
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #c
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL smalll
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STA     _fcc_img19
-                PHA
-                LDA     _fcc_img20
-                PHA
-                LDA     _fcc_img21
-                PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    xfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    xfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                FGX2_FARCALL same
-                TAY
-                TSC
-                CLC
-                ADC     #10
-                TCS
-                TYA
-                LDA     #0
-                CMP     #0
-                BEQ     _pffast_L45
-                LDA     #1
-                BRA     _pffast_L46
-_pffast_L45
-                LDA     #0
-_pffast_L46
-_pffast_L41
-_pffast_L38
+_pffast_L348
+_pffast_L345
                 INC     _fcc_img18
-                BRL     _pffast_L37
-_pffast_L39
-_pffast_L34
-                INC     _fcc_img17
-                BRL     _pffast_L33
-_pffast_L35
+                BRL     _pffast_L344
+_pffast_L346
+_pffast_L341
+                INC     _fcc_img16
+                BRL     _pffast_L340
+_pffast_L342
                 LDA     #0
-                STA     _fcc_img17
-_pffast_L48
+                STA     _fcc_img16
+_pffast_L352
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 TAX
                 SEC
                 SBC     #14
-                BVC     _pffast_L51
+                BVC     _pffast_L355
                 EOR     #$8000
-_pffast_L51
+_pffast_L355
                 BMI     *+5
-                BRL     _pffast_L50
+                BRL     _pffast_L354
                 LDA     #0
                 STA     _fcc_img18
-_pffast_L52
+_pffast_L356
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -2440,11 +5924,11 @@ _pffast_L52
                 TAX
                 SEC
                 SBC     #20
-                BVC     _pffast_L55
+                BVC     _pffast_L359
                 EOR     #$8000
-_pffast_L55
+_pffast_L359
                 BMI     *+5
-                BRL     _pffast_L54
+                BRL     _pffast_L358
                 LDA     _fcc_img18
                 ASL
                 ASL
@@ -2454,7 +5938,7 @@ _pffast_L55
                 LDA:    lval,X
                 PEI     _fcc_long_hi
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -2468,7 +5952,7 @@ _pffast_L55
                 LDA:    Xfmt,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -2497,7 +5981,7 @@ _pffast_L55
                 LDA:    lval,X
                 PEI     _fcc_long_hi
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -2511,7 +5995,7 @@ _pffast_L55
                 LDA:    Xfmt,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -2530,56 +6014,56 @@ _pffast_L55
                 ADC     #14
                 TCS
                 TYA
+                STA     _fcc_img19
+                LDA     _fcc_img18
+                ASL
+                ASL
+                TAX
+                LDA:    lval+2,X
+                STA     _fcc_long_hi
+                LDA:    lval,X
+                PEI     _fcc_long_hi
+                PHA
+                LDA     _fcc_img16
+                ASL
+                ASL
+                TAX
+                SEP     #$20
+                MX      %10
+                LDA:    Xfmt+2,X
+                STA     _fcc_fpr0+2
+                STZ     _fcc_fpr0+3
+                REP     #$20
+                MX      %00
+                LDA:    Xfmt,X
+                PEI     _fcc_fpr0+2
+                PHA
+                LDA     _fcc_img17
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #c
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL line
+                TAY
+                TSC
+                CLC
+                ADC     #14
+                TCS
+                TYA
                 STA     _fcc_img20
-                LDA     _fcc_img18
-                ASL
-                ASL
-                TAX
-                LDA:    lval+2,X
-                STA     _fcc_long_hi
-                LDA:    lval,X
-                PEI     _fcc_long_hi
                 PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    Xfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    Xfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     _fcc_img16
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #c
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL small
-                TAY
-                TSC
-                CLC
-                ADC     #14
-                TCS
-                TYA
-                STA     _fcc_img19
-                PHA
-                LDA     _fcc_img20
+                LDA     _fcc_img19
                 PHA
                 LDA     _fcc_img21
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -2600,118 +6084,32 @@ _pffast_L55
                 ADC     #10
                 TCS
                 TYA
-                LDA     _fcc_img16
-                CMP     #64
-                BEQ     _pffast_L58
-                LDA     _fcc_img16
-                TAX
-                CMP     #4
-                BEQ     *+5
-                BRL     _pffast_L56
-_pffast_L58
-                LDA     _fcc_img18
-                ASL
-                ASL
-                TAX
-                LDA:    lval+2,X
-                STA     _fcc_long_hi
-                LDA:    lval,X
-                PEI     _fcc_long_hi
-                PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    Xfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    Xfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     _fcc_img16
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #c
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL smalll
-                TAY
-                TSC
-                CLC
-                ADC     #14
-                TCS
-                TYA
-                STA     _fcc_img19
-                PHA
-                LDA     _fcc_img20
-                PHA
-                LDA     _fcc_img21
-                PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    Xfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    Xfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                FGX2_FARCALL same
-                TAY
-                TSC
-                CLC
-                ADC     #10
-                TCS
-                TYA
-                LDA     #0
-                CMP     #0
-                BEQ     _pffast_L56
-                LDA     #1
-                BRA     _pffast_L57
-_pffast_L56
-                LDA     #0
-_pffast_L57
-_pffast_L53
+_pffast_L357
                 INC     _fcc_img18
-                BRL     _pffast_L52
-_pffast_L54
-_pffast_L49
-                INC     _fcc_img17
-                BRL     _pffast_L48
-_pffast_L50
+                BRL     _pffast_L356
+_pffast_L358
+_pffast_L353
+                INC     _fcc_img16
+                BRL     _pffast_L352
+_pffast_L354
                 LDA     #0
-                STA     _fcc_img17
-_pffast_L59
+                STA     _fcc_img16
+_pffast_L360
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 TAX
                 SEC
                 SBC     #12
-                BVC     _pffast_L62
+                BVC     _pffast_L363
                 EOR     #$8000
-_pffast_L62
+_pffast_L363
                 BMI     *+5
-                BRL     _pffast_L61
+                BRL     _pffast_L362
                 LDA     #0
                 STA     _fcc_img18
-_pffast_L63
+_pffast_L364
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -2719,11 +6117,11 @@ _pffast_L63
                 TAX
                 SEC
                 SBC     #12
-                BVC     _pffast_L66
+                BVC     _pffast_L367
                 EOR     #$8000
-_pffast_L66
+_pffast_L367
                 BMI     *+5
-                BRL     _pffast_L65
+                BRL     _pffast_L366
                 LDA     _fcc_img18
                 ASL
                 ASL
@@ -2751,7 +6149,7 @@ _pffast_L66
                 PHA
                 TYA
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -2765,7 +6163,7 @@ _pffast_L66
                 LDA:    qfmt,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -2812,7 +6210,7 @@ _pffast_L66
                 PHA
                 TYA
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -2826,7 +6224,7 @@ _pffast_L66
                 LDA:    qfmt,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -2845,74 +6243,74 @@ _pffast_L66
                 ADC     #18
                 TCS
                 TYA
+                STA     _fcc_img19
+                LDA     _fcc_img18
+                ASL
+                ASL
+                ASL
+                CLC
+                ADC     #qval
+                TAX
+                LDY     #6
+                LDA:    6,X
+                STA     _fcc_q3
+                LDY     #4
+                LDA:    4,X
+                STA     _fcc_q2
+                LDY     #2
+                LDA:    2,X
+                STA     _fcc_long_hi
+                LDY     #0
+                LDA:    0,X
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     _fcc_img16
+                ASL
+                ASL
+                TAX
+                SEP     #$20
+                MX      %10
+                LDA:    qfmt+2,X
+                STA     _fcc_fpr0+2
+                STZ     _fcc_fpr0+3
+                REP     #$20
+                MX      %00
+                LDA:    qfmt,X
+                PEI     _fcc_fpr0+2
+                PHA
+                LDA     _fcc_img17
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #c
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL line
+                TAY
+                TSC
+                CLC
+                ADC     #18
+                TCS
+                TYA
                 STA     _fcc_img20
-                LDA     _fcc_img18
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #qval
-                TAX
-                LDY     #6
-                LDA:    6,X
-                STA     _fcc_q3
-                LDY     #4
-                LDA:    4,X
-                STA     _fcc_q2
-                LDY     #2
-                LDA:    2,X
-                STA     _fcc_long_hi
-                LDY     #0
-                LDA:    0,X
-                TAY
-                LDA     _fcc_q3
                 PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    qfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    qfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     _fcc_img16
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #c
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL small
-                TAY
-                TSC
-                CLC
-                ADC     #18
-                TCS
-                TYA
-                STA     _fcc_img19
-                PHA
-                LDA     _fcc_img20
+                LDA     _fcc_img19
                 PHA
                 LDA     _fcc_img21
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -2933,136 +6331,32 @@ _pffast_L66
                 ADC     #10
                 TCS
                 TYA
-                LDA     _fcc_img16
-                CMP     #64
-                BEQ     _pffast_L69
-                LDA     _fcc_img16
-                TAX
-                CMP     #4
-                BEQ     *+5
-                BRL     _pffast_L67
-_pffast_L69
-                LDA     _fcc_img18
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #qval
-                TAX
-                LDY     #6
-                LDA:    6,X
-                STA     _fcc_q3
-                LDY     #4
-                LDA:    4,X
-                STA     _fcc_q2
-                LDY     #2
-                LDA:    2,X
-                STA     _fcc_long_hi
-                LDY     #0
-                LDA:    0,X
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    qfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    qfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     _fcc_img16
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #c
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL smalll
-                TAY
-                TSC
-                CLC
-                ADC     #18
-                TCS
-                TYA
-                STA     _fcc_img19
-                PHA
-                LDA     _fcc_img20
-                PHA
-                LDA     _fcc_img21
-                PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    qfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    qfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                FGX2_FARCALL same
-                TAY
-                TSC
-                CLC
-                ADC     #10
-                TCS
-                TYA
-                LDA     #0
-                CMP     #0
-                BEQ     _pffast_L67
-                LDA     #1
-                BRA     _pffast_L68
-_pffast_L67
-                LDA     #0
-_pffast_L68
-_pffast_L64
+_pffast_L365
                 INC     _fcc_img18
-                BRL     _pffast_L63
-_pffast_L65
-_pffast_L60
-                INC     _fcc_img17
-                BRL     _pffast_L59
-_pffast_L61
+                BRL     _pffast_L364
+_pffast_L366
+_pffast_L361
+                INC     _fcc_img16
+                BRL     _pffast_L360
+_pffast_L362
                 LDA     #0
-                STA     _fcc_img17
-_pffast_L70
+                STA     _fcc_img16
+_pffast_L368
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 TAX
                 SEC
                 SBC     #12
-                BVC     _pffast_L73
+                BVC     _pffast_L371
                 EOR     #$8000
-_pffast_L73
+_pffast_L371
                 BMI     *+5
-                BRL     _pffast_L72
+                BRL     _pffast_L370
                 LDA     #0
                 STA     _fcc_img18
-_pffast_L74
+_pffast_L372
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -3070,11 +6364,11 @@ _pffast_L74
                 TAX
                 SEC
                 SBC     #4
-                BVC     _pffast_L77
+                BVC     _pffast_L375
                 EOR     #$8000
-_pffast_L77
+_pffast_L375
                 BMI     *+5
-                BRL     _pffast_L76
+                BRL     _pffast_L374
                 LDA     _fcc_img18
                 ASL
                 ASL
@@ -3089,7 +6383,7 @@ _pffast_L77
                 LDA:    sval,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -3103,7 +6397,7 @@ _pffast_L77
                 LDA:    sfmt,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -3137,7 +6431,7 @@ _pffast_L77
                 LDA:    sval,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -3151,7 +6445,7 @@ _pffast_L77
                 LDA:    sfmt,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -3170,61 +6464,61 @@ _pffast_L77
                 ADC     #14
                 TCS
                 TYA
+                STA     _fcc_img19
+                LDA     _fcc_img18
+                ASL
+                ASL
+                TAX
+                SEP     #$20
+                MX      %10
+                LDA:    sval+2,X
+                STA     _fcc_fpr0+2
+                STZ     _fcc_fpr0+3
+                REP     #$20
+                MX      %00
+                LDA:    sval,X
+                PEI     _fcc_fpr0+2
+                PHA
+                LDA     _fcc_img16
+                ASL
+                ASL
+                TAX
+                SEP     #$20
+                MX      %10
+                LDA:    sfmt+2,X
+                STA     _fcc_fpr0+2
+                STZ     _fcc_fpr0+3
+                REP     #$20
+                MX      %00
+                LDA:    sfmt,X
+                PEI     _fcc_fpr0+2
+                PHA
+                LDA     _fcc_img17
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #c
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL line
+                TAY
+                TSC
+                CLC
+                ADC     #14
+                TCS
+                TYA
                 STA     _fcc_img20
-                LDA     _fcc_img18
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    sval+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    sval,X
-                PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    sfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    sfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     _fcc_img16
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #c
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL small
-                TAY
-                TSC
-                CLC
-                ADC     #14
-                TCS
-                TYA
-                STA     _fcc_img19
-                PHA
-                LDA     _fcc_img20
+                LDA     _fcc_img19
                 PHA
                 LDA     _fcc_img21
                 PHA
-                LDA     _fcc_img17
+                LDA     _fcc_img16
                 ASL
                 ASL
                 TAX
@@ -3245,124 +6539,301 @@ _pffast_L77
                 ADC     #10
                 TCS
                 TYA
-                LDA     _fcc_img16
-                CMP     #64
-                BEQ     _pffast_L80
-                LDA     _fcc_img16
-                TAX
-                CMP     #4
-                BEQ     *+5
-                BRL     _pffast_L78
-_pffast_L80
-                LDA     _fcc_img18
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    sval+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    sval,X
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    sfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    sfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     _fcc_img16
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #c
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL smalll
-                TAY
-                TSC
-                CLC
-                ADC     #14
-                TCS
-                TYA
-                STA     _fcc_img19
-                PHA
-                LDA     _fcc_img20
-                PHA
-                LDA     _fcc_img21
-                PHA
-                LDA     _fcc_img17
-                ASL
-                ASL
-                TAX
-                SEP     #$20
-                MX      %10
-                LDA:    sfmt+2,X
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
-                LDA:    sfmt,X
-                PEI     _fcc_fpr0+2
-                PHA
-                FGX2_FARCALL same
-                TAY
-                TSC
-                CLC
-                ADC     #10
-                TCS
-                TYA
-                LDA     #0
-                CMP     #0
-                BEQ     _pffast_L78
-                LDA     #1
-                BRA     _pffast_L79
-_pffast_L78
-                LDA     #0
-_pffast_L79
-_pffast_L75
+_pffast_L373
                 INC     _fcc_img18
-                BRL     _pffast_L74
-_pffast_L76
-_pffast_L71
-                INC     _fcc_img17
-                BRL     _pffast_L70
-_pffast_L72
-_pffast_L5
+                BRL     _pffast_L372
+_pffast_L374
+_pffast_L369
+                INC     _fcc_img16
+                BRL     _pffast_L368
+_pffast_L370
+_pffast_L318
                 INC     _fcc_img22
-                BRL     _pffast_L4
-_pffast_L6
-                LDA     #1
+                BRL     _pffast_L317
+_pffast_L319
+                LDA     #79
+                STA     _fcc_img17
+                LDA     #0
+                STA     _fcc_img22
+_pffast_L376
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img22
+                TAX
+                SEC
+                SBC     #1
+                BVC     _pffast_L379
+                EOR     #$8000
+_pffast_L379
+                BMI     *+5
+                BRL     _pffast_L378
+                LDA     #0
                 STA     _fcc_img16
-_pffast_L81
+_pffast_L380
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
                 TAX
                 SEC
-                SBC     #60
-                BVC     _pffast_L84
+                SBC     #14
+                BVC     _pffast_L383
                 EOR     #$8000
-_pffast_L84
+_pffast_L383
                 BMI     *+5
-                BRL     _pffast_L83
+                BRL     _pffast_L382
+                LDA     #0
+                STA     _fcc_img18
+_pffast_L384
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img18
+                TAX
+                SEC
+                SBC     #4
+                BVC     _pffast_L387
+                EOR     #$8000
+_pffast_L387
+                BMI     *+5
+                BRL     _pffast_L386
+                LDA     _fcc_img18
+                ASL
+                ASL
+                ASL
+                CLC
+                ADC     #fval
+                TAX
+                LDY     #6
+                LDA:    6,X
+                STA     _fcc_q3
+                LDY     #4
+                LDA:    4,X
+                STA     _fcc_q2
+                LDY     #2
+                LDA:    2,X
+                STA     _fcc_long_hi
+                LDY     #0
+                LDA:    0,X
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     _fcc_img16
+                ASL
+                ASL
+                TAX
+                SEP     #$20
+                MX      %10
+                LDA:    ffmt+2,X
+                STA     _fcc_fpr0+2
+                STZ     _fcc_fpr0+3
+                REP     #$20
+                MX      %00
+                LDA:    ffmt,X
+                PEI     _fcc_fpr0+2
+                PHA
+                LDA     _fcc_img17
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL snprintf
+                TAY
+                TSC
+                CLC
+                ADC     #18
+                TCS
+                TYA
+                STA     _fcc_img21
+                LDA     _fcc_img18
+                ASL
+                ASL
+                ASL
+                CLC
+                ADC     #fval
+                TAX
+                LDY     #6
+                LDA:    6,X
+                STA     _fcc_q3
+                LDY     #4
+                LDA:    4,X
+                STA     _fcc_q2
+                LDY     #2
+                LDA:    2,X
+                STA     _fcc_long_hi
+                LDY     #0
+                LDA:    0,X
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     _fcc_img16
+                ASL
+                ASL
+                TAX
+                SEP     #$20
+                MX      %10
+                LDA:    ffmt+2,X
+                STA     _fcc_fpr0+2
+                STZ     _fcc_fpr0+3
+                REP     #$20
+                MX      %00
+                LDA:    ffmt,X
+                PEI     _fcc_fpr0+2
+                PHA
+                LDA     _fcc_img17
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL ref
+                TAY
+                TSC
+                CLC
+                ADC     #18
+                TCS
+                TYA
+                STA     _fcc_img19
+                LDA     _fcc_img18
+                ASL
+                ASL
+                ASL
+                CLC
+                ADC     #fval
+                TAX
+                LDY     #6
+                LDA:    6,X
+                STA     _fcc_q3
+                LDY     #4
+                LDA:    4,X
+                STA     _fcc_q2
+                LDY     #2
+                LDA:    2,X
+                STA     _fcc_long_hi
+                LDY     #0
+                LDA:    0,X
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     _fcc_img16
+                ASL
+                ASL
+                TAX
+                SEP     #$20
+                MX      %10
+                LDA:    ffmt+2,X
+                STA     _fcc_fpr0+2
+                STZ     _fcc_fpr0+3
+                REP     #$20
+                MX      %00
+                LDA:    ffmt,X
+                PEI     _fcc_fpr0+2
+                PHA
+                LDA     _fcc_img17
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #c
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL line
+                TAY
+                TSC
+                CLC
+                ADC     #18
+                TCS
+                TYA
+                STA     _fcc_img20
+                PHA
+                LDA     _fcc_img19
+                PHA
+                LDA     _fcc_img21
+                PHA
+                LDA     _fcc_img16
+                ASL
+                ASL
+                TAX
+                SEP     #$20
+                MX      %10
+                LDA:    ffmt+2,X
+                STA     _fcc_fpr0+2
+                STZ     _fcc_fpr0+3
+                REP     #$20
+                MX      %00
+                LDA:    ffmt,X
+                PEI     _fcc_fpr0+2
+                PHA
+                FGX2_FARCALL same
+                TAY
+                TSC
+                CLC
+                ADC     #10
+                TCS
+                TYA
+_pffast_L385
+                INC     _fcc_img18
+                BRL     _pffast_L384
+_pffast_L386
+_pffast_L381
+                INC     _fcc_img16
+                BRL     _pffast_L380
+_pffast_L382
+_pffast_L377
+                INC     _fcc_img22
+                BRL     _pffast_L376
+_pffast_L378
+                LDA     #1
+                STA     _fcc_img17
+_pffast_L388
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     _fcc_img17
+                TAX
+                SEC
+                SBC     #60
+                BVC     _pffast_L391
+                EOR     #$8000
+_pffast_L391
+                BMI     *+5
+                BRL     _pffast_L390
                 PEA     113
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -3376,7 +6847,7 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S103
+                LDA     #_pffast_S120
                 PEI     _fcc_fpr0+2
                 PHA
                 PEA     255
@@ -3386,10 +6857,10 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S102
+                LDA     #_pffast_S119
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -3422,7 +6893,7 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S103
+                LDA     #_pffast_S120
                 PEI     _fcc_fpr0+2
                 PHA
                 PEA     255
@@ -3432,10 +6903,10 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S102
+                LDA     #_pffast_S119
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -3454,7 +6925,7 @@ _pffast_L84
                 ADC     #28
                 TCS
                 TYA
-                STA     _fcc_img20
+                STA     _fcc_img19
                 PEA     113
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -3468,7 +6939,7 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S103
+                LDA     #_pffast_S120
                 PEI     _fcc_fpr0+2
                 PHA
                 PEA     255
@@ -3478,10 +6949,10 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S102
+                LDA     #_pffast_S119
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -3493,16 +6964,16 @@ _pffast_L84
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                FGX2_FARCALL small
+                FGX2_FARCALL line
                 TAY
                 TSC
                 CLC
                 ADC     #28
                 TCS
                 TYA
-                STA     _fcc_img19
+                STA     _fcc_img20
                 PHA
-                LDA     _fcc_img20
+                LDA     _fcc_img19
                 PHA
                 LDA     _fcc_img21
                 PHA
@@ -3510,7 +6981,7 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S104
+                LDA     #_pffast_S121
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL same
@@ -3536,28 +7007,28 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S107
+                LDA     #_pffast_S124
                 PEI     _fcc_fpr0+2
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S106
+                LDA     #_pffast_S123
                 PEI     _fcc_fpr0+2
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S50
+                LDA     #_pffast_S53
                 PEI     _fcc_fpr0+2
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S51
+                LDA     #_pffast_S54
                 PEI     _fcc_fpr0+2
                 PHA
                 PEA     22
@@ -3567,10 +7038,10 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S105
+                LDA     #_pffast_S122
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -3608,28 +7079,28 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S107
+                LDA     #_pffast_S124
                 PEI     _fcc_fpr0+2
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S106
+                LDA     #_pffast_S123
                 PEI     _fcc_fpr0+2
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S50
+                LDA     #_pffast_S53
                 PEI     _fcc_fpr0+2
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S51
+                LDA     #_pffast_S54
                 PEI     _fcc_fpr0+2
                 PHA
                 PEA     22
@@ -3639,10 +7110,10 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S105
+                LDA     #_pffast_S122
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -3661,7 +7132,7 @@ _pffast_L84
                 ADC     #40
                 TCS
                 TYA
-                STA     _fcc_img20
+                STA     _fcc_img19
                 PEA     7
                 STZ     _fcc_long_hi
                 LDA     #$FFFF
@@ -3680,28 +7151,28 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S107
+                LDA     #_pffast_S124
                 PEI     _fcc_fpr0+2
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S106
+                LDA     #_pffast_S123
                 PEI     _fcc_fpr0+2
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S50
+                LDA     #_pffast_S53
                 PEI     _fcc_fpr0+2
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S51
+                LDA     #_pffast_S54
                 PEI     _fcc_fpr0+2
                 PHA
                 PEA     22
@@ -3711,10 +7182,10 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S105
+                LDA     #_pffast_S122
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -3726,16 +7197,16 @@ _pffast_L84
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                FGX2_FARCALL small
+                FGX2_FARCALL line
                 TAY
                 TSC
                 CLC
                 ADC     #40
                 TCS
                 TYA
-                STA     _fcc_img19
+                STA     _fcc_img20
                 PHA
-                LDA     _fcc_img20
+                LDA     _fcc_img19
                 PHA
                 LDA     _fcc_img21
                 PHA
@@ -3743,7 +7214,7 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S108
+                LDA     #_pffast_S125
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL same
@@ -3763,7 +7234,7 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S110
+                LDA     #_pffast_S127
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     #0
@@ -3775,10 +7246,10 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S109
+                LDA     #_pffast_S126
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -3810,7 +7281,7 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S110
+                LDA     #_pffast_S127
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     #0
@@ -3822,10 +7293,10 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S109
+                LDA     #_pffast_S126
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -3844,7 +7315,7 @@ _pffast_L84
                 ADC     #26
                 TCS
                 TYA
-                STA     _fcc_img20
+                STA     _fcc_img19
                 PEA     65
                 LDA     #$EE6B
                 STA     _fcc_long_hi
@@ -3857,7 +7328,7 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S110
+                LDA     #_pffast_S127
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     #0
@@ -3869,10 +7340,10 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S109
+                LDA     #_pffast_S126
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -3884,16 +7355,16 @@ _pffast_L84
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                FGX2_FARCALL small
+                FGX2_FARCALL line
                 TAY
                 TSC
                 CLC
                 ADC     #26
                 TCS
                 TYA
-                STA     _fcc_img19
+                STA     _fcc_img20
                 PHA
-                LDA     _fcc_img20
+                LDA     _fcc_img19
                 PHA
                 LDA     _fcc_img21
                 PHA
@@ -3901,7 +7372,7 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S111
+                LDA     #_pffast_S128
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL same
@@ -3950,10 +7421,10 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S112
+                LDA     #_pffast_S129
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -4014,10 +7485,10 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S112
+                LDA     #_pffast_S129
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -4036,17 +7507,53 @@ _pffast_L84
                 ADC     #40
                 TCS
                 TYA
-                STA     _fcc_img20
+                STA     _fcc_img19
+                LDA     #16376
+                STA     _fcc_q3
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                LDA     #0
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                PEA     255
+                PEA     8
+                PEA     6
+                PEA     4
+                PEA     5
+                PEA     4
+                STZ     _fcc_q3
+                LDA     #28
+                STA     _fcc_q2
+                LDA     #48793
+                STA     _fcc_long_hi
+                LDA     #6676
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     #7
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
+                LDA     #_pffast_S129
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
+                LDA     _fcc_img17
+                PHA
                 PHA
                 PHB
                 PHB
@@ -4057,14 +7564,16 @@ _pffast_L84
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                FGX2_FARCALL strcpy
-                PLY
-                PLY
-                PLY
-                PLY
-                LDA     _fcc_img20
+                FGX2_FARCALL line
+                TAY
+                TSC
+                CLC
+                ADC     #40
+                TCS
+                TYA
+                STA     _fcc_img20
                 PHA
-                LDA     _fcc_img20
+                LDA     _fcc_img19
                 PHA
                 LDA     _fcc_img21
                 PHA
@@ -4072,7 +7581,7 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S113
+                LDA     #_pffast_S130
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL same
@@ -4091,7 +7600,7 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S115
+                LDA     #_pffast_S132
                 PEI     _fcc_fpr0+2
                 PHA
                 PEA     2
@@ -4128,10 +7637,10 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S114
+                LDA     #_pffast_S131
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -4158,7 +7667,7 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S115
+                LDA     #_pffast_S132
                 PEI     _fcc_fpr0+2
                 PHA
                 PEA     2
@@ -4195,10 +7704,10 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S114
+                LDA     #_pffast_S131
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -4217,7 +7726,7 @@ _pffast_L84
                 ADC     #42
                 TCS
                 TYA
-                STA     _fcc_img20
+                STA     _fcc_img19
                 PEA     255
                 LDA     #8
                 PHA
@@ -4225,7 +7734,7 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S115
+                LDA     #_pffast_S132
                 PEI     _fcc_fpr0+2
                 PHA
                 PEA     2
@@ -4262,10 +7771,10 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S114
+                LDA     #_pffast_S131
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -4277,16 +7786,16 @@ _pffast_L84
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                FGX2_FARCALL small
+                FGX2_FARCALL line
                 TAY
                 TSC
                 CLC
                 ADC     #42
                 TCS
                 TYA
-                STA     _fcc_img19
+                STA     _fcc_img20
                 PHA
-                LDA     _fcc_img20
+                LDA     _fcc_img19
                 PHA
                 LDA     _fcc_img21
                 PHA
@@ -4294,7 +7803,7 @@ _pffast_L84
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S116
+                LDA     #_pffast_S133
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL same
@@ -4304,45 +7813,46 @@ _pffast_L84
                 TCS
                 LDA     15,S   ; fccstk d=0 b=15
                 CMP     #14
-                BNE     _pffast_L86
+                BNE     _pffast_L393
                 LDA     17,S   ; fccstk d=0 b=17
                 CMP     #14
-                BNE     _pffast_L86
+                BNE     _pffast_L393
                 LDA     19,S   ; fccstk d=0 b=19
                 CMP     #14
-                BEQ     _pffast_L85
-_pffast_L86
+                BEQ     _pffast_L392
+_pffast_L393
                 INC     bad
-_pffast_L85
-_pffast_L82
-                LDA     _fcc_img16
+_pffast_L392
+_pffast_L389
+                LDA     _fcc_img17
                 TAX
                 CLC
                 ADC     #3
-                STA     _fcc_img16
-                BRL     _pffast_L81
-_pffast_L83
+                STA     _fcc_img17
+                BRL     _pffast_L388
+_pffast_L390
                 LDA     #1
-                STA     _fcc_img16
-_pffast_L87
+                STA     _fcc_img17
+_pffast_L394
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img16
+                LDA     _fcc_img17
+                TAX
                 SEC
                 SBC     #70
-                BVC     _pffast_L90
+                BVC     _pffast_L397
                 EOR     #$8000
-_pffast_L90
+_pffast_L397
                 BMI     *+5
-                BRL     _pffast_L89
+                BRL     _pffast_L396
                 LDA     #10
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S119
+                LDA     #_pffast_S136
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     #7001
@@ -4351,17 +7861,17 @@ _pffast_L90
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S118
+                LDA     #_pffast_S135
                 PEI     _fcc_fpr0+2
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S117
+                LDA     #_pffast_S134
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -4380,14 +7890,14 @@ _pffast_L90
                 ADC     #22
                 TCS
                 TYA
-                STA     _fcc_img20
+                STA     _fcc_img19
                 LDA     #10
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S119
+                LDA     #_pffast_S136
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     #7001
@@ -4396,17 +7906,17 @@ _pffast_L90
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S118
+                LDA     #_pffast_S135
                 PEI     _fcc_fpr0+2
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S117
+                LDA     #_pffast_S134
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     _fcc_img17
                 PHA
                 PHA
                 PHB
@@ -4418,14 +7928,14 @@ _pffast_L90
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                FGX2_FARCALL smalll
+                FGX2_FARCALL line
                 TAY
                 TSC
                 CLC
                 ADC     #22
                 TCS
                 TYA
-                STA     _fcc_img19
+                STA     _fcc_img20
                 PHA
                 PHB
                 PHB
@@ -4451,17 +7961,17 @@ _pffast_L90
                 PLY
                 PLY
                 PLY
+                LDA     _fcc_img20
+                PHA
                 LDA     _fcc_img19
                 PHA
-                LDA     _fcc_img20
-                PHA
-                LDA     _fcc_img20
+                LDA     _fcc_img19
                 PHA
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #_pffast_S120
+                LDA     #_pffast_S137
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL same
@@ -4469,113 +7979,34 @@ _pffast_L90
                 CLC
                 ADC     #10
                 TCS
-_pffast_L88
-                LDA     _fcc_img16
+_pffast_L395
+                LDA     _fcc_img17
                 TAX
                 CLC
                 ADC     #4
-                STA     _fcc_img16
-                BRL     _pffast_L87
-_pffast_L89
-                PEA     7
-                LDA     #16388
-                STA     _fcc_q3
-                STZ     _fcc_q2
-                STZ     _fcc_long_hi
-                LDA     #0
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     #16376
-                STA     _fcc_q3
-                STZ     _fcc_q2
-                STZ     _fcc_long_hi
-                LDA     #0
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #_pffast_S121
-                PEI     _fcc_fpr0+2
-                PHA
-                LDA     #40
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #c
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL small
-                TSC
-                CLC
-                ADC     #28
-                TCS
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #_pffast_S122
-                PEI     _fcc_fpr0+2
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #c
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL strcmp
-                PLY
-                PLY
-                PLY
-                PLY
-                CMP     #0
-                BEQ     _pffast_L91
-                INC     bad
-_pffast_L91
+                STA     _fcc_img17
+                BRL     _pffast_L394
+_pffast_L396
                 LDA     bad
-                BEQ     _pffast_L92
+                BEQ     _pffast_L398
                 LDA     bad
                 STA     _fcc_tmp_b
                 LDA     #40
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _pffast_L96
+                BVC     _pffast_L402
                 EOR     #$8000
-_pffast_L96
-                BPL     _pffast_L94
+_pffast_L402
+                BPL     _pffast_L400
                 LDA     #41
-                BRA     _pffast_L95
-_pffast_L94
+                BRA     _pffast_L401
+_pffast_L400
                 LDA     bad
-_pffast_L95
-                BRA     _pffast_L93
-_pffast_L92
+_pffast_L401
+                BRA     _pffast_L399
+_pffast_L398
                 LDA     #42
-_pffast_L93
+_pffast_L399
                 TAY
                 TSC
                 CLC
@@ -4601,5 +8032,5 @@ _pffast_L93
                 RTL
 main_FRAMESIZE   EQU     34
 main_STKGUARD    EQU     0
-                FGX2_RELOC_COUNT 77
+                FGX2_RELOC_COUNT 100
 ]__lc_fltused   =       1

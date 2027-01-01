@@ -11,13 +11,14 @@
  * will be satisfied by ffltpr.s (fake floating print)."
  *
  * Here fcc marks such a translation unit with `]__lc_fltused', and
- * doprnt.c, 4.3BSD-Reno's _doprnt, calls __lc_pf_float where Reno calls its
- * cvt, with cvt's interface: the digits go into the caller's buffer from
- * startp + 1, a negative number sets *signp to '-', and the length is
- * returned.  libc.so's one printf serves every dynamic program, as in SunOS
+ * doprnt.c's _doprnt calls __lc_pf_float for the whole field of a %e, %f or
+ * %g.  __lc_pf_cvt makes the number, with the interface of 4.3BSD-Reno
+ * doprnt.c's cvt: the digits go into the caller's buffer from startp + 1, a
+ * negative number sets *signp to '-', and the length is returned.  libc.so's one printf serves every dynamic program, as in SunOS
  * 4.1.3's shared libc, which has no fltused.  A static link (fgx_static)
  * takes this member only for a program that carries the marker; any other
- * gets toolchain/lib/sdoprnt.c's _doprnt, which prints a `?'.
+ * gets toolchain/lib/ffltpr.c's __lc_pf_float, for which _doprnt prints a
+ * `?'.
  *
  * THE DIGITS are ecvt(3) and fcvt(3)'s (ecvt.c), as fltpr.s's pfloat and
  * pscien call _fcvt and _ecvt.  THE LAYOUT is K&R 2nd ed B.1.2, p.203, rather
@@ -78,11 +79,10 @@ __lc_pf_strip(char *start)
         __lc_fpt--;
 }
 
-/* One %e, %f or %g conversion of f into startp + 1 .. endp, for doprnt.c:
- * fmtch is the conversion character and prec its precision, which _doprnt
- * has already defaulted to 6.  Returns the length. */
+/* One %e, %f or %g conversion of f into startp + 1 .. endp: fmtch is the
+ * conversion character and prec its precision.  Returns the length. */
 int
-__lc_pf_float(double f, int prec, int flags, char *signp, int fmtch,
+__lc_pf_cvt(double f, int prec, int flags, char *signp, int fmtch,
               char *startp, char *endp)
 {
     int decpt, sign, i, P, X, ech, c;
@@ -152,4 +152,57 @@ __lc_pf_float(double f, int prec, int flags, char *signp, int fmtch,
         }
     }
     return (int)(__lc_fpt - start);
+}
+
+/* n bytes from t, or n of the byte at t when `step' is 0. */
+static void
+__lc_pf_out(FILE *fp, char *t, int n, int step)
+{
+    while (--n >= 0) {
+        putc(*t, fp);
+        t += step;
+    }
+}
+
+/* The field of one %e, %f or %g, for _doprnt: the double is at arg, prec is
+ * -1 for none, flags are _doprnt's and sign is the prefix or 0.  Returns how
+ * many characters it came to.  The layout is 4.3BSD-Reno _doprnt's: blanks,
+ * the sign, zeroes, the digits, the zeroes of a precision past what a double
+ * holds, blanks. */
+int
+__lc_pf_float(FILE *fp, char *arg, int width, int prec, int flags, int sign,
+              int fmtch)
+{
+    char buf[308 + 39 + 1];     /* MAXEXP + MAXFRACT + the point */
+    char softsign, pre;
+    char *t;
+    int size, more;
+
+    more = 0;
+    if (prec > 39) {            /* MAXFRACT: pad the rest with zeroes */
+        if (fmtch != 'g' && fmtch != 'G' || (flags & 8))
+            more = prec - 39;
+        prec = 39;
+    } else if (prec == -1)
+        prec = 6;
+    softsign = 0;
+    *buf = 0;
+    size = __lc_pf_cvt(*(double *)arg, prec, flags, &softsign, fmtch, buf,
+                       buf + sizeof(buf));
+    t = *buf ? buf : buf + 1;
+    pre = softsign ? '-' : sign;
+    width -= size + more + (pre != 0);
+    if (width < 0)
+        width = 0;
+    if ((flags & 0x30) == 0)            /* neither - nor 0 */
+        __lc_pf_out(fp, " ", width, 0);
+    if (pre)
+        __lc_pf_out(fp, &pre, 1, 1);
+    if ((flags & 0x30) == 0x20)         /* 0 */
+        __lc_pf_out(fp, "0", width, 0);
+    __lc_pf_out(fp, t, size, 1);
+    __lc_pf_out(fp, "0", more, 0);
+    if (flags & 0x10)                   /* - */
+        __lc_pf_out(fp, " ", width, 0);
+    return size + more + (pre != 0) + width;
 }

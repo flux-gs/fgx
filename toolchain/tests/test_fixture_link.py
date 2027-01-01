@@ -70,8 +70,8 @@ def plain(tmp):
     lst = os.path.join(tmp, "ld", "seg0_Output.txt")
     check(not libc_so_check.label_addrs(lst, {"_crt0_start"}),
           "no _crt0_start in the link")
-    check(not sdoprnt_linked(os.path.join(tmp, "ld")),
-          "a program that does not reach printf gets no sdoprnt")
+    check(not ffltpr_linked(os.path.join(tmp, "ld")),
+          "a program that does not reach printf gets no ffltpr")
 
 
 def recipe(tmp):
@@ -109,10 +109,10 @@ def bad_key(tmp):
     check(False, "an unknown recipe key is refused", "no SystemExit")
 
 
-def sdoprnt_linked(ld):
-    """sdoprnt is program source, so its _doprnt is in segment 0; libc's is
-    in a libc bank."""
-    return defines(ld, "_doprnt", r"^seg0\.link\.s$")
+def ffltpr_linked(ld):
+    """ffltpr is program source, so its __lc_pf_float is in segment 0; libc's
+    is in a libc bank."""
+    return defines(ld, "__lc_pf_float", r"^seg0\.link\.s$")
 
 
 def defines(ld, name, files=r"^(bank\d+|seg0)\.link\.s$|^bank\d+\.s$"):
@@ -134,7 +134,7 @@ def defines(ld, name, files=r"^(bank\d+|seg0)\.link\.s$|^bank\d+\.s$"):
 def fltpr(tmp):
     """2.11BSD's fltused/ffltpr split, for a static link: a program with no
     `]__lc_fltused' marker in any object -- its own code, a --code-seg file
-    or a --lib library -- gets the small _doprnt and none of fltpr's
+    or a --lib library -- gets ffltpr's `?' printer and none of fltpr's
     digits (ecvt/fcvt); the same program with the marker in any of them gets
     fltpr.  fltpr.s: "If the compiler notices any floating point type stuff
     going on in a C object, it automatically outputs a reference to the
@@ -180,8 +180,8 @@ def fltpr(tmp):
             continue
         check(defines(ld, "ecvt") == marked,
               "fltpr's ecvt is %slinked with %s" % ("" if marked else "not ", what))
-        check(sdoprnt_linked(ld) != marked,
-              "the small _doprnt is %slinked with %s" % ("not " if marked else "", what))
+        check(ffltpr_linked(ld) != marked,
+              "ffltpr's __lc_pf_float is %slinked with %s" % ("not " if marked else "", what))
 
 def oracle_flags(tmp):
     """run_runtime's differential build compiles a fixture as run.sh does,

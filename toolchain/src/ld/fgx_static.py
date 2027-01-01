@@ -48,10 +48,9 @@ OUTPUT = re.compile(r"^(?:(?:seg\d+|inits|bank\d+|m\d+|ovn|lits|rt_head|seg1_lay
                     r"prog\.data|zero\.data)(?:\.s|\.link\.s|_Output\.txt)?|static\.json|move|"
                     r"error_output\.txt|_FileInformation\.txt)$")
 SEG0_EQUS = fgx_libso.CODE_EQUS
-# The small _doprnt (toolchain/lib/sdoprnt.c), compiled as program source by
-# ninja.
-SDOPRNT = tuple(os.path.join(os.path.dirname(TC), "build", "static_libs", f)
-                for f in ("sdoprnt.s", "sdoprnt.data.s"))
+# ffltpr (toolchain/lib/ffltpr.c), compiled as program source by ninja.
+FFLTPR = tuple(os.path.join(os.path.dirname(TC), "build", "static_libs", f)
+               for f in ("ffltpr.s", "ffltpr.data.s"))
 FLTUSED = re.compile(r"\b__lc_fltused\b")
 
 
@@ -161,28 +160,26 @@ def squeeze_bss(data_size, need):
     return fgx_ld.HEAP_LIM - data_size - (need - 2)
 
 
-def sdoprnt(objects):
+def ffltpr(objects):
     """2.11BSD's fltused/ffltpr split: [code], [data] to add to a program none
     of whose objects names __lc_fltused, fcc's marker on a translation unit
     that can print a float.  fltpr.s: "If fltused is not defined the
     references to pgen, pfloat and pscien in doprnt will be satisfied by
-    ffltpr.s (fake floating print)."  sdoprnt's _doprnt, a definition in the
-    program, shadows libc's, and neither libc's nor fltpr is reached.
+    ffltpr.s (fake floating print)."  ffltpr's __lc_pf_float, a definition
+    in the program, shadows libc's, and fltpr is never reached.
 
-    Three departures from 2.11BSD.  The whole of _doprnt is chosen, not its
-    float conversions alone: libc's is written for speed, at a size only
-    libc.so's one copy repays.  The choice is made only for a program that
-    reaches _doprnt, so no other program carries sdoprnt's bytes.  And
-    `objects' is the program's own files and its --lib libraries, each
-    scanned whole: a library compiled as program source is one translation
-    unit, so a marker anywhere in it keeps libc's, where 2.11BSD counts only
-    the archive members it loads."""
+    Two departures from 2.11BSD.  The choice is made only for a program that
+    reaches libc's __lc_pf_float (printf's float conversions), so no other
+    program carries ffltpr's bytes.  And `objects' is the program's own files and its --lib
+    libraries, each scanned whole: a library compiled as program source is
+    one translation unit, so a marker anywhere in it keeps fltpr, where
+    2.11BSD counts only the archive members it loads."""
     if any(FLTUSED.search(open(p, errors="replace").read()) for p in objects):
         return [], []
-    missing = [p for p in SDOPRNT if not os.path.exists(p)]
+    missing = [p for p in FFLTPR if not os.path.exists(p)]
     if missing:
         die("%s not built: run ninja first" % ", ".join(missing))
-    return [SDOPRNT[0]], [SDOPRNT[1]]
+    return [FFLTPR[0]], [FFLTPR[1]]
 
 
 def read(p):
@@ -234,9 +231,9 @@ def build(name, d, code, data, out, bank_cap=None, squeeze=False, libs=(),
         files = {p: read(p) for p in order}
         return files, collect(files, order, prune)
     files, (units, live) = walk(list(code), list(data))
-    # The small _doprnt only for a program that reaches libc's.
-    if any(units[p][i][1] == "_doprnt" for p, i in live if p == lib_code):
-        fcode, fdata = sdoprnt(code + xcode + list(data) + lpaths)
+    # ffltpr only for a program that reaches libc's float printer.
+    if any(units[p][i][1] == "__lc_pf_float" for p, i in live if p == lib_code):
+        fcode, fdata = ffltpr(code + xcode + list(data) + lpaths)
         if fcode:
             code, data = list(code) + fcode, list(data) + fdata
             files, (units, live) = walk(code, data)
