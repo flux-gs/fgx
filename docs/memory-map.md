@@ -209,8 +209,8 @@ stays at `$03CC`, the address the boot loader writes.
 - **Overlapping reservations.** Bank 0 is a cache of user images. When the
   arena has no free run, a request of at least `kernel.stkover` pages
   (`TASK_STK_OVER_MIN`) may be placed over reservations of tasks that are not
-  running; those tasks are parked (their live bytes copied to a home image in
-  one of up to `UIMG_POOL_BANKS` swap banks) and restored to the same addresses
+  running; those tasks are parked (their live bytes copied to a home image, a
+  block of the kernel heap as long as the range) and restored to the same addresses
   when the scheduler next picks them (`Uimg_*`). This is 2.11BSD's u-area swap
   (`vendor/2.11BSD/usr/sys/sys/vm_swap.c`) to RAM rather than disk. Design:
   [bank0-residency-architecture](history/plans/2026-09-17-bank0-residency-architecture.md).
