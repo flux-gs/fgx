@@ -1005,6 +1005,27 @@ _kfp801         JSL     KFAR_SYS_SIGPROCMASK    ; bank byte patched by Far_Init
 _Sys_SetITimer  ENT
                 MX      %00
 _kfp1000        JSL     KFAR_SYS_SETITIMER      ; bank byte patched by Far_Init
+                ; falls into _Sig_AlarmPost
+
+;------------------------------------------------------------------------------
+; _Sig_AlarmPost - post the SIGALRM of every timer that has expired.  The end
+; of the two calls that set a timer: one that ran out before the new value was
+; stored is signalled now, and its handler runs as the call returns.  2.11BSD
+; has it pending by then, because schedcpu() posts it at the expiry
+; (sys/kern_synch.c: `psignal(p, SIGALRM)').  The heartbeat only records it,
+; and left to swtch it could come after alarm(0) had returned, to a program
+; that had put SIGALRM back to its default.
+; A, X, Y and the carry are kept.
+;------------------------------------------------------------------------------
+_Sig_AlarmPost  MX      %00
+                PHP
+                PHA
+                LDA     _kAlarmFiredAny
+                BEQ     @ap_none
+                STZ     _kAlarmFiredAny
+                JSR     _Sig_AlarmDeliver
+@ap_none        PLA
+                PLP
                 RTS
 
 ;------------------------------------------------------------------------------
@@ -1084,7 +1105,7 @@ _Sys_Alarm      ENT
                 ; Return 0 (v1: no previous-remaining).
                 LDA     #0
                 SEC
-                RTS
+                BRA     _Sig_AlarmPost
 
 ;------------------------------------------------------------------------------
 ; _Sys_CheckSignal - dispatcher-exit hook (Phase 5.1: full default-action model).
