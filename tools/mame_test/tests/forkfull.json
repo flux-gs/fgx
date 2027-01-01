@@ -1,0 +1,14 @@
+{
+ "name": "forkfull",
+ "description": "A SHELL WHOSE OWN ENDED PROGRAMS HOLD EVERY PROCESS SLOT GOES ON.  A child keeps its slot until it is waited for, and 2.11BSD's sh (xec.c, TFORK) only sleeps and tries again when fork is refused: with the table full of its own background programs it never got to its `wait', and nobody could log in.  /testdata/forkfull starts forty with nobody waiting (SHFORTY), and then pipelines whose second fork is refused while the first part ends and is collected: the exit value of that part is still the pipeline's (SHSTATUS).  Discriminates: the sleep alone never prints SHFORTY; a collect that forgets the exit value, or leaves the part on await's list, prints `lost after'.",
+ "command": "sh /testdata/forkfull",
+ "timeout_s": 150,
+ "memory_regions": [
+  {"name": "klog", "ptr_addr_hex": "CFG_DP_KKERN+B0", "len": 4096}
+ ],
+ "expect": {
+  "screen_contains": ["SHFORTY", "SHSTATUS"],
+  "screen_lacks": ["lost after", "PANIC", "BRK"],
+  "klog_contains": ["fork refused: errno 000B"]
+ }
+}

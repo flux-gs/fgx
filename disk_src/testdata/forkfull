@@ -1,0 +1,19 @@
+# Forty programs in the background, more than there are process slots, and
+# nobody waiting: the shell has to collect the ones that ended to go on.
+A=SH
+for i in 1 2 3 4; do for j in 1 2 3 4 5 6 7 8 9 10; do sleep 1 & done; done
+wait
+echo ${A}FORTY
+# A pipeline whose second fork is refused, and whose first part has ended and
+# been collected when it is not: its exit value still counts.  One of the four
+# leaves a single slot, and nothing is forked between the last sleep and the
+# pipeline.
+K=`ps ax | wc -l`; K=`expr 32 - $K`; F=; B=
+while [ $K -gt 0 ]; do F="$F x"; K=`expr $K - 1`; done
+for E in "x" "x x" "x x x" "x x x x"; do
+	for i in $F $E; do sleep 3 & done
+	(exit 3) | (exit 0)
+	case $? in 3) ;; *) B="$B $E";; esac
+	wait
+done
+case "$B" in "") echo ${A}STATUS;; *) echo lost after: $B;; esac
