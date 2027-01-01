@@ -99,8 +99,7 @@ _uchar_arith_int_L9
                 PLX
                 RTL
 _uchar_arith_int_L8
-                LDA     #$FFFF
-                PHA
+                PEA     65535
                 LDA     3,S   ; fccstk d=2 b=1
                 AND     #$00FF
                 STA     _fcc_tmp_b

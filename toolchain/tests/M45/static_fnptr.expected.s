@@ -152,12 +152,10 @@ keep_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL keep
                 PLY
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL keep
                 PLY
                 RTL

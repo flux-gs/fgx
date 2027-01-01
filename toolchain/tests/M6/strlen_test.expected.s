@@ -53,11 +53,7 @@ _strlen_test_L2
                 PLA
                 PLA
                 TYA
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _strlen_test_L0
 _strlen_test_L1
                 PLX
@@ -81,14 +77,8 @@ _strlen_test_L3
                 LDA     [_fcc_img1]
                 AND     #$00FF
                 BEQ     _strlen_test_L4
-                LDA     _fcc_img2
-                STA     _fcc_ptr+2
                 INC     _fcc_img1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _strlen_test_L3
 _strlen_test_L4
                 LDA     _fcc_img0
@@ -105,8 +95,7 @@ main            ENT
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #8
-                PHA
+                PEA     8
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -117,7 +106,6 @@ main_stkok        TCS
                 PLY
                 PLY
                 PLY
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -141,7 +129,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -165,7 +152,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

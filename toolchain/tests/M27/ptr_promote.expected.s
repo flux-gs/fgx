@@ -21,18 +21,9 @@ _ptr_promote_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img1
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _ptr_promote_L2
-                EOR     #$8000
+                BMI     _ptr_promote_L1
+                BEQ     _ptr_promote_L1
 _ptr_promote_L2
-                BPL     _ptr_promote_L1
                 LDA     _fcc_img0
                 PHA
                 LDA     [_fcc_img2]
@@ -42,12 +33,7 @@ _ptr_promote_L2
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img0
-                LDA     _fcc_img3
-                STA     _fcc_ptr+2
-                LDA     _fcc_img2
-                CLC
-                ADC     #1
-                STA     _fcc_img2
+                INC     _fcc_img2
                 DEC     _fcc_img1
                 BRA     _ptr_promote_L0
 _ptr_promote_L1

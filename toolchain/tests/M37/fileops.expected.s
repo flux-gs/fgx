@@ -95,8 +95,7 @@ _fileops_L2
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
 _fileops_L3
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_long_hi
                 LDA     #$0002
                 PEI     _fcc_long_hi
@@ -139,8 +138,7 @@ _fileops_L3
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
 _fileops_L4
-                LDA     #4
-                PHA
+                PEA     4
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC

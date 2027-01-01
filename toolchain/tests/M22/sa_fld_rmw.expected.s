@@ -15,7 +15,6 @@ _sa_fld_rmw_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #4
                 BVC     _sa_fld_rmw_L3
@@ -39,20 +38,6 @@ _sa_fld_rmw_L3
                 LDA     #10
                 LDY     #8
                 STA     [_fcc_fpr0],Y
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #blk
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #0
                 LDY     #10
                 STA     [_fcc_fpr0],Y

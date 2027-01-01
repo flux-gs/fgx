@@ -36,8 +36,7 @@ main            ENT
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #777
-                PHA
+                PEA     777
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -84,8 +83,7 @@ _p33_addr_bank_L0
                 TYA
                 RTL
 _p33_addr_bank_L1
-                LDA     #555
-                PHA
+                PEA     555
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC

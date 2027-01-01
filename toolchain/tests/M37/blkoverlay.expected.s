@@ -25,18 +25,9 @@ _blkoverlay_L0
                 DEC
                 STA     _fcc_img1
                 LDA     _fcc_tmp_b
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _blkoverlay_L2
-                EOR     #$8000
+                BMI     _blkoverlay_L1
+                BEQ     _blkoverlay_L1
 _blkoverlay_L2
-                BPL     _blkoverlay_L1
                 LDA     _fcc_img0
                 PHA
                 LDA     [_fcc_img2]
@@ -75,7 +66,6 @@ bo_pick_stkok        TCS
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 STA     1,S   ; fccstk d=0 b=1
-                CMP     #0
                 BEQ     _blkoverlay_L4
                 CMP     #1
                 BNE     *+5
@@ -104,14 +94,12 @@ _blkoverlay_L12
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #2048
                 BVC     _blkoverlay_L15
                 EOR     #$8000
 _blkoverlay_L15
                 BPL     _blkoverlay_L14
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -139,8 +127,7 @@ _blkoverlay_L13
                 INC     _fcc_img16
                 BRA     _blkoverlay_L12
 _blkoverlay_L14
-                LDA     #2048
-                PHA
+                PEA     2048
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -166,14 +153,12 @@ _blkoverlay_L16
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #2048
                 BVC     _blkoverlay_L19
                 EOR     #$8000
 _blkoverlay_L19
                 BPL     _blkoverlay_L18
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -201,8 +186,7 @@ _blkoverlay_L17
                 INC     _fcc_img16
                 BRA     _blkoverlay_L16
 _blkoverlay_L18
-                LDA     #2048
-                PHA
+                PEA     2048
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -221,7 +205,6 @@ _blkoverlay_L18
                 TAY
                 BRL     bo_pick_bandx
 _blkoverlay_L6
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -265,7 +248,6 @@ _blkoverlay_L6
                 TAY
                 BRL     bo_pick_bandx
 _blkoverlay_L7
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -309,7 +291,6 @@ _blkoverlay_L7
                 TAY
                 BRL     bo_pick_bandx
 _blkoverlay_L8
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -353,7 +334,6 @@ _blkoverlay_L8
                 TAY
                 BRL     bo_pick_bandx
 _blkoverlay_L9
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -397,7 +377,6 @@ _blkoverlay_L9
                 TAY
                 BRL     bo_pick_bandx
 _blkoverlay_L10
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -441,7 +420,6 @@ _blkoverlay_L10
                 TAY
                 BRA     bo_pick_bandx
 _blkoverlay_L11
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -523,14 +501,12 @@ _blkoverlay_L20
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #64
                 BVC     _blkoverlay_L23
                 EOR     #$8000
 _blkoverlay_L23
                 BPL     _blkoverlay_L22
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -565,14 +541,12 @@ _blkoverlay_L24
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #64
                 BVC     _blkoverlay_L27
                 EOR     #$8000
 _blkoverlay_L27
                 BPL     _blkoverlay_L26
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #68
@@ -600,8 +574,7 @@ _blkoverlay_L25
                 INC     _fcc_img16
                 BRA     _blkoverlay_L24
 _blkoverlay_L26
-                LDA     #64
-                PHA
+                PEA     64
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -625,14 +598,12 @@ _blkoverlay_L28
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #32
                 BVC     _blkoverlay_L31
                 EOR     #$8000
 _blkoverlay_L31
                 BPL     _blkoverlay_L30
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #68
@@ -662,8 +633,7 @@ _blkoverlay_L29
 _blkoverlay_L30
                 LDA     3,S   ; fccstk d=0 b=3
                 BEQ     _blkoverlay_L32
-                LDA     #32
-                PHA
+                PEA     32
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -684,8 +654,7 @@ _blkoverlay_L33
                 STA     3,S   ; fccstk d=0 b=3
                 CMP     #0
                 BEQ     _blkoverlay_L34
-                LDA     #64
-                PHA
+                PEA     64
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -763,8 +732,7 @@ _blkoverlay_L38
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
 _blkoverlay_L41
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL bo_pick
                 PLY
                 CMP     #0

@@ -32,8 +32,7 @@ main_stkok        TCS
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #4
                 STA     table+0
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL pick
                 PLY
                 LDA     _fcc_fpr0+2
@@ -61,8 +60,7 @@ _amp_call_chain_L0
                 ADC     #10
                 STA     9,S   ; fccstk d=0 b=9
 _amp_call_chain_L1
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL pick
                 PLY
                 LDA     _fcc_fpr0

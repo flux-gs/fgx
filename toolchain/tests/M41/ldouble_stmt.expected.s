@@ -416,7 +416,6 @@ _ldouble_stmt_L3
                 STA     _fcc_fpr1+2
                 LDA     _fcc_img16
                 STA     _fcc_fpr1
-                LDY     #4
                 LDA     [_fcc_fpr1],Y
                 STA     _fcc_long_hi
                 LDY     #2
@@ -517,7 +516,6 @@ _ldouble_stmt_L4
                 LDY     #2
                 STA     [_fcc_img18],Y
                 TXA
-                LDY     #2
                 LDA     [_fcc_img18],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_img18]

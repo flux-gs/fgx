@@ -134,7 +134,6 @@ _memchain2_L2
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA

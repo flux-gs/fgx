@@ -26,7 +26,6 @@ _p33_fcc_fp_dbl_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #520
                 BVC     _p33_fcc_fp_dbl_L3

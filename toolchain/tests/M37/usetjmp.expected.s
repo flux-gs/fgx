@@ -74,8 +74,7 @@ _usetjmp_L2
                 STA     3,S   ; fccstk d=0 b=3
                 CMP     #0
                 BNE     _usetjmp_L3
-                LDA     #5
-                PHA
+                PEA     5
                 FGX2_FARCALL usj_deep
                 PLY
                 LDA     #2

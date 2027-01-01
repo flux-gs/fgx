@@ -13,7 +13,6 @@ main            ENT
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -33,7 +32,6 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -53,7 +51,6 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -111,11 +108,7 @@ _compound_arr_L3
                 STA     [_fcc_ptr]
                 PLA
 _compound_arr_L1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _compound_arr_L0
 _compound_arr_L2
                 STZ     _fcc_ptr+2

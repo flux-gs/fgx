@@ -196,7 +196,6 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_ptr
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2
@@ -227,7 +226,6 @@ _addr2d_L0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -249,14 +247,12 @@ _addr2d_L0
                 MX      %00
                 LDA     [_fcc_img4]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img4],Y
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -308,7 +304,6 @@ _addr2d_L1
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_ptr
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2

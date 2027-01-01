@@ -42,10 +42,8 @@ main_stkok        TCS
                 STA     _fcc_long_hi
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     9,S   ; fccstk d=0 b=9
-                LDA     #0
-                PHA
-                LDA     #0
-                PHA
+                PEA     0
+                PEA     0
                 LDA     #0
                 TAY
                 PLX
@@ -84,10 +82,8 @@ _sysc_L3
                 PHB
                 LDA     10,S   ; fccstk d=1 b=9
                 PHA
-                LDA     #0
-                PHA
-                LDA     #0
-                PHA
+                PEA     0
+                PEA     0
                 LDA     14,S   ; fccstk d=7 b=7
                 SEP     #$20
                 MX      %10

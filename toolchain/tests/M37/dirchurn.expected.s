@@ -25,9 +25,8 @@ getall_stkok        TCS
                 STA     _fcc_img24
                 STZ     _fcc_img25
                 LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                STA     _fcc_fpr0+2
-                LDA     8+getall_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     10+getall_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 PHA
                 PEA     28
                 LDA     _fcc_img24
@@ -72,7 +71,6 @@ getall_stkok        TCS
                 PHA
                 SEP     #$20
                 MX      %10
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_ptr+2
                 REP     #$20
@@ -168,14 +166,9 @@ _dirchurn_L2
                 ADC     #10
                 TCS
                 LDA     _fcc_img25
-                STA     _fcc_tmp_b
-                LDA     #0
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _dirchurn_L4
-                EOR     #$8000
+                BMI     _dirchurn_L3
+                BEQ     _dirchurn_L3
 _dirchurn_L4
-                BPL     _dirchurn_L3
                 LDY     #2
                 LDA     [_fcc_img18],Y
                 PHA
@@ -194,12 +187,10 @@ _dirchurn_L4
                 BRL     getall_bandx
 _dirchurn_L3
                 PEA     28
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     7,S   ; fccstk d=4 b=3
-                STA     _fcc_fpr0+2
-                LDA     5,S   ; fccstk d=4 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     7,S   ; fccstk d=6 b=1
                 PHA
                 FGX2_FARCALL memset
                 PLY
@@ -255,9 +246,8 @@ _dirchurn_L8
                 BRL     getall_bandx
 _dirchurn_L7
                 LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_fpr0+2
-                LDA     1,S   ; fccstk d=0 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     3,S   ; fccstk d=2 b=1
                 PHA
                 PHA
                 PHB
@@ -314,18 +304,9 @@ _dirchurn_L7
                 BRL     getall_bandx
 _dirchurn_L9
                 LDA     _fcc_img25
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _dirchurn_L11
-                EOR     #$8000
+                BMI     _dirchurn_L10
+                BEQ     _dirchurn_L10
 _dirchurn_L11
-                BPL     _dirchurn_L10
                 LDY     #2
                 LDA     [_fcc_img18],Y
                 PHA
@@ -419,7 +400,6 @@ _dirchurn_L10
                 PHA
                 SEP     #$20
                 MX      %10
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_ptr+2
                 REP     #$20
@@ -436,7 +416,6 @@ _dirchurn_L10
                 STA     _fcc_img21
                 LDA     _fcc_fpr0
                 STA     _fcc_img20
-                LDY     #2
                 LDA     [_fcc_img16],Y
                 PHA
                 INY
@@ -454,9 +433,8 @@ _dirchurn_L10
                 BRL     getall_bandx
 _dirchurn_L13
                 LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                STA     _fcc_fpr0+2
-                LDA     8+getall_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     10+getall_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 PHA
                 LDA     _fcc_img24
                 ASL
@@ -494,7 +472,6 @@ _dirchurn_L13
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr1
                 PEI     _fcc_fpr1+2
                 PEI     _fcc_fpr1
                 FGX2_FARCALL realloc
@@ -529,7 +506,6 @@ _dirchurn_L13
                 PHA
                 SEP     #$20
                 MX      %10
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_ptr+2
                 REP     #$20
@@ -610,7 +586,6 @@ _dirchurn_L15
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                LDY     #2
                 LDA     [_fcc_img16],Y
                 PHA
                 INY
@@ -621,7 +596,6 @@ _dirchurn_L15
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #110
                 BEQ     _dirchurn_L16
                 LDA     #$FFF5
@@ -834,7 +808,6 @@ _dirchurn_L22
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #110
                 BEQ     _dirchurn_L23
                 LDA     #$FFF4
@@ -1007,7 +980,6 @@ _dirchurn_L33
                 BRL     main_bandx
 _dirchurn_L34
                 LDA     _fcc_img17
-                TAX
                 SEC
                 SBC     #20
                 BVC     _dirchurn_L36
@@ -1118,9 +1090,8 @@ _dirchurn_L38
                 BRL     _dirchurn_L37
 _dirchurn_L39
                 LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_fpr0+2
-                LDA     1,S   ; fccstk d=0 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     3,S   ; fccstk d=2 b=1
                 PHA
                 FGX2_FARCALL free
                 PLY

@@ -558,6 +558,398 @@ int main(void)
         check("data_ptr_returned", ret, ret);
     }
 
+
+    /* p++ in a loop is one INC, the yield at its head notwithstanding */
+    check("loop_ptr_step",
+          "f ENT\n"
+          "L0\n"
+          "                LDAL    KFGX_YIELD_MIRROR\n"
+          "                BEQ     *+5\n"
+          "                JSR     _fcc_safepoint\n"
+          "                LDA     [_fcc_img1]\n"
+          "                AND     #$00FF\n"
+          "                BEQ     L1\n"
+          "                LDA     _fcc_img2\n"
+          "                STA     _fcc_ptr+2\n"
+          "                LDA     _fcc_img1\n"
+          "                CLC\n"
+          "                ADC     #1\n"
+          "                STA     _fcc_img1\n"
+          "                BRA     L0\n"
+          "L1\n"
+          "                LDA     _fcc_img0\n"
+          "                RTL\n",
+          "f ENT\n"
+          "L0\n"
+          "                LDAL    KFGX_YIELD_MIRROR\n"
+          "                BEQ     *+5\n"
+          "                JSR     _fcc_safepoint\n"
+          "                LDA     [_fcc_img1]\n"
+          "                AND     #$00FF\n"
+          "                BEQ     L1\n"
+          "                INC     _fcc_img1\n"
+          "                BRA     L0\n"
+          "L1\n"
+          "                LDA     _fcc_img0\n"
+          "                RTL\n");
+    /* the noted pointer is read: both stores stay */
+    check("ptr_step_value_used",
+          "f ENT\n"
+          "                LDA     _fcc_img2\n"
+          "                STA     _fcc_ptr+2\n"
+          "                LDA     _fcc_img1\n"
+          "                STA     _fcc_ptr\n"
+          "                LDA     [_fcc_ptr]\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDA     _fcc_img2\n"
+          "                STA     _fcc_ptr+2\n"
+          "                LDA     _fcc_img1\n"
+          "                STA     _fcc_ptr\n"
+          "                LDA     [_fcc_ptr]\n"
+          "                RTL\n");
+    /* a runtime helper may take _fcc_ptr */
+    check("ptr_bank_helper_reads",
+          "f ENT\n"
+          "                LDA     _fcc_img2\n"
+          "                STA     _fcc_ptr+2\n"
+          "                JSR     _fcc_long_load\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDA     _fcc_img2\n"
+          "                STA     _fcc_ptr+2\n"
+          "                JSR     _fcc_long_load\n"
+          "                RTL\n");
+    /* a C call does not take A */
+    check("dead_load_before_call",
+          "f ENT\n"
+          "                LDA     _fcc_img1\n"
+          "                PEI     _fcc_img2\n"
+          "                PEI     _fcc_img1\n"
+          "                FGX2_FARCALL g\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                PEI     _fcc_img2\n"
+          "                PEI     _fcc_img1\n"
+          "                FGX2_FARCALL g\n"
+          "                RTL\n");
+    /* a helper does */
+    check("load_before_helper_kept",
+          "f ENT\n"
+          "                LDA     _fcc_img1\n"
+          "                PEI     _fcc_img2\n"
+          "                FGX2_FARCALL _fcc_ll_shl\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDA     _fcc_img1\n"
+          "                PEI     _fcc_img2\n"
+          "                FGX2_FARCALL _fcc_ll_shl\n"
+          "                RTL\n");
+    /* so may the setjmp family */
+    check("load_before_longjmp_kept",
+          "f ENT\n"
+          "                LDA     _fcc_img1\n"
+          "                PEI     _fcc_img2\n"
+          "                FGX2_FARCALL longjmp\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDA     _fcc_img1\n"
+          "                PEI     _fcc_img2\n"
+          "                FGX2_FARCALL longjmp\n"
+          "                RTL\n");
+    /* a constant argument */
+    check("push_const",
+          "f ENT\n"
+          "                LDA     #7\n"
+          "                PHA\n"
+          "                FGX2_FARCALL g\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                PEA     7\n"
+          "                FGX2_FARCALL g\n"
+          "                RTL\n");
+    /* A is read after the push */
+    check("push_const_a_live",
+          "f ENT\n"
+          "                LDA     #7\n"
+          "                PHA\n"
+          "                STA     _fcc_img1\n"
+          "                FGX2_FARCALL g\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDA     #7\n"
+          "                PHA\n"
+          "                STA     _fcc_img1\n"
+          "                FGX2_FARCALL g\n"
+          "                RTL\n");
+    /* a null pointer argument */
+    check("push_null",
+          "f ENT\n"
+          "                LDA     #0\n"
+          "                STA     _fcc_fpr0\n"
+          "                STZ     _fcc_fpr0+2\n"
+          "                PEI     _fcc_fpr0+2\n"
+          "                PEI     _fcc_fpr0\n"
+          "                FGX2_FARCALL g\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                PEA     0\n"
+          "                PEA     0\n"
+          "                FGX2_FARCALL g\n"
+          "                RTL\n");
+    /* the register is a return's value */
+    check("push_null_reg_live",
+          "f ENT\n"
+          "                LDA     #0\n"
+          "                STA     _fcc_fpr0\n"
+          "                STZ     _fcc_fpr0+2\n"
+          "                PEI     _fcc_fpr0+2\n"
+          "                PEI     _fcc_fpr0\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDA     #0\n"
+          "                STA     _fcc_fpr0\n"
+          "                STZ     _fcc_fpr0+2\n"
+          "                PEI     _fcc_fpr0+2\n"
+          "                PEI     _fcc_fpr0\n"
+          "                RTL\n");
+    /* ~(16|1) */
+    check("const_fold",
+          "f ENT\n"
+          "                LDA     #16\n"
+          "                ORA     #1\n"
+          "                EOR     #$FFFF\n"
+          "                STA     _fcc_img1\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDA     #65518\n"
+          "                STA     _fcc_img1\n"
+          "                RTL\n");
+    /* the same index */
+    check("ldy_again",
+          "f ENT\n"
+          "                LDY     #6\n"
+          "                LDA     [_fcc_img1],Y\n"
+          "                ORA     #2\n"
+          "                LDY     #6\n"
+          "                STA     [_fcc_img1],Y\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDY     #6\n"
+          "                LDA     [_fcc_img1],Y\n"
+          "                ORA     #2\n"
+          "                STA     [_fcc_img1],Y\n"
+          "                RTL\n");
+    /* a call loses Y */
+    check("ldy_after_call_kept",
+          "f ENT\n"
+          "                LDY     #6\n"
+          "                LDA     [_fcc_img1],Y\n"
+          "                PHA\n"
+          "                FGX2_FARCALL g\n"
+          "                LDY     #6\n"
+          "                STA     [_fcc_img1],Y\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDY     #6\n"
+          "                LDA     [_fcc_img1],Y\n"
+          "                PHA\n"
+          "                FGX2_FARCALL g\n"
+          "                LDY     #6\n"
+          "                STA     [_fcc_img1],Y\n"
+          "                RTL\n");
+    /* a label can be reached with another Y */
+    check("ldy_at_label_kept",
+          "f ENT\n"
+          "                LDY     #6\n"
+          "                LDA     [_fcc_img1],Y\n"
+          "L4\n"
+          "                LDY     #6\n"
+          "                STA     [_fcc_img1],Y\n"
+          "                BRA     L4\n",
+          "f ENT\n"
+          "                LDY     #6\n"
+          "                LDA     [_fcc_img1],Y\n"
+          "L4\n"
+          "                LDY     #6\n"
+          "                STA     [_fcc_img1],Y\n"
+          "                BRA     L4\n");
+    /* masked again after the byte store */
+    check("mask_before_store_again",
+          "f ENT\n"
+          "                LDA     [_fcc_img2]\n"
+          "                AND     #$00FF\n"
+          "                SEP     #$20\n"
+          "                MX      %10\n"
+          "                STA     [_fcc_img0]\n"
+          "                REP     #$20\n"
+          "                MX      %00\n"
+          "                INC     _fcc_img0\n"
+          "                AND     #$00FF\n"
+          "                STA     _fcc_img4\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDA     [_fcc_img2]\n"
+          "                SEP     #$20\n"
+          "                MX      %10\n"
+          "                STA     [_fcc_img0]\n"
+          "                REP     #$20\n"
+          "                MX      %00\n"
+          "                INC     _fcc_img0\n"
+          "                AND     #$00FF\n"
+          "                STA     _fcc_img4\n"
+          "                RTL\n");
+    /* the whole word is read after it */
+    check("mask_before_store_used",
+          "f ENT\n"
+          "                LDA     [_fcc_img2]\n"
+          "                AND     #$00FF\n"
+          "                SEP     #$20\n"
+          "                MX      %10\n"
+          "                STA     [_fcc_img0]\n"
+          "                REP     #$20\n"
+          "                MX      %00\n"
+          "                STA     _fcc_img4\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDA     [_fcc_img2]\n"
+          "                AND     #$00FF\n"
+          "                SEP     #$20\n"
+          "                MX      %10\n"
+          "                STA     [_fcc_img0]\n"
+          "                REP     #$20\n"
+          "                MX      %00\n"
+          "                STA     _fcc_img4\n"
+          "                RTL\n");
+    /* a branch reads the mask's Z */
+    check("mask_before_store_flags",
+          "f ENT\n"
+          "                LDA     [_fcc_img2]\n"
+          "                AND     #$00FF\n"
+          "                SEP     #$20\n"
+          "                MX      %10\n"
+          "                STA     [_fcc_img0]\n"
+          "                REP     #$20\n"
+          "                MX      %00\n"
+          "                BEQ     L1\n"
+          "                LDA     #1\n"
+          "L1\n"
+          "                LDA     #0\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDA     [_fcc_img2]\n"
+          "                AND     #$00FF\n"
+          "                SEP     #$20\n"
+          "                MX      %10\n"
+          "                STA     [_fcc_img0]\n"
+          "                REP     #$20\n"
+          "                MX      %00\n"
+          "                BEQ     L1\n"
+          "                LDA     #1\n"
+          "L1\n"
+          "                LDA     #0\n"
+          "                RTL\n");
+    /* the foot of a while */
+    check("branch_over",
+          "f ENT\n"
+          "L0\n"
+          "                LDA     _fcc_img1\n"
+          "                BEQ     L1\n"
+          "                BRA     L0\n"
+          "L1\n"
+          "                RTL\n",
+          "f ENT\n"
+          "L0\n"
+          "                LDA     _fcc_img1\n"
+          "                BNE     L0\n"
+          "L1\n"
+          "                RTL\n");
+    /* the label is not next */
+    check("branch_over_elsewhere",
+          "f ENT\n"
+          "L0\n"
+          "                LDA     _fcc_img1\n"
+          "                BEQ     L2\n"
+          "                BRA     L0\n"
+          "L1\n"
+          "                INC     _fcc_img1\n"
+          "L2\n"
+          "                RTL\n",
+          "f ENT\n"
+          "L0\n"
+          "                LDA     _fcc_img1\n"
+          "                BEQ     L2\n"
+          "                BRA     L0\n"
+          "L1\n"
+          "                INC     _fcc_img1\n"
+          "L2\n"
+          "                RTL\n");
+    /* *p++ of an int */
+    check("step_word",
+          "f ENT\n"
+          "                LDA     [_fcc_img2]\n"
+          "                PHA\n"
+          "                LDA     _fcc_img2\n"
+          "                INC\n"
+          "                INC\n"
+          "                STA     _fcc_img2\n"
+          "                PLA\n"
+          "                STA     [_fcc_img0]\n"
+          "                LDA     #0\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDA     [_fcc_img2]\n"
+          "                INC     _fcc_img2\n"
+          "                INC     _fcc_img2\n"
+          "                STA     [_fcc_img0]\n"
+          "                LDA     #0\n"
+          "                RTL\n");
+    /* a branch reads the value's Z */
+    check("step_word_flags",
+          "f ENT\n"
+          "                LDA     [_fcc_img2]\n"
+          "                PHA\n"
+          "                LDA     _fcc_img2\n"
+          "                INC\n"
+          "                INC\n"
+          "                STA     _fcc_img2\n"
+          "                PLA\n"
+          "                BEQ     L1\n"
+          "                INC     _fcc_img5\n"
+          "L1\n"
+          "                LDA     #0\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDA     [_fcc_img2]\n"
+          "                PHA\n"
+          "                LDA     _fcc_img2\n"
+          "                INC\n"
+          "                INC\n"
+          "                STA     _fcc_img2\n"
+          "                PLA\n"
+          "                BEQ     L1\n"
+          "                INC     _fcc_img5\n"
+          "L1\n"
+          "                LDA     #0\n"
+          "                RTL\n");
+    /* a pointer argument out of the frame: the second word is a push deeper */
+    check("push_frame_ptr",
+          "f ENT\n"
+          "                LDA     8+f_FRAMESIZE,S   ; fccstk d=2 b=6 fs\n"
+          "                STA     _fcc_fpr0+2\n"
+          "                LDA     6+f_FRAMESIZE,S   ; fccstk d=2 b=4 fs\n"
+          "                PEI     _fcc_fpr0+2\n"
+          "                PHA\n"
+          "                FGX2_FARCALL g\n"
+          "                RTL\n",
+          "f ENT\n"
+          "                LDA     8+f_FRAMESIZE,S   ; fccstk d=2 b=6 fs\n"
+          "                PHA\n"
+          "                LDA     8+f_FRAMESIZE,S   ; fccstk d=4 b=4 fs\n"
+          "                PHA\n"
+          "                FGX2_FARCALL g\n"
+          "                RTL\n");
+
     printf("\n%d/%d passed\n", g_tests - g_fails, g_tests);
     return g_fails ? 1 : 0;
 }

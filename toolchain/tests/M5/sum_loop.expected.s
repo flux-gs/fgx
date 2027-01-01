@@ -47,11 +47,7 @@ _sum_loop_L2
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _sum_loop_L0
 _sum_loop_L1
                 LDA     _fcc_img1
@@ -69,7 +65,6 @@ main            ENT
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -89,7 +84,6 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -109,7 +103,6 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -129,7 +122,6 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -149,7 +141,6 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -169,8 +160,7 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                LDA     #5
-                PHA
+                PEA     5
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC

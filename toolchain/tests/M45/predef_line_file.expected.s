@@ -18,7 +18,6 @@ _predef_line_file_L0
                 LDX     _fcc_img0
                 LDA:    name,X
                 AND     #$00FF
-                CMP     #0
                 BEQ     _predef_line_file_L2
 _predef_line_file_L1
                 INC     _fcc_img0

@@ -22,7 +22,6 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #5
                 STA     11,S   ; fccstk d=0 b=11
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -46,7 +45,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -106,8 +104,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL _ternary_ptrint_iv
                 PLY
                 STA     9,S   ; fccstk d=0 b=9
@@ -170,8 +167,7 @@ _ternary_ptrint_L2
                 TYA
                 RTL
 _ternary_ptrint_L3
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL _ternary_ptrint_iv
                 PLY
                 STA     9,S   ; fccstk d=0 b=9
@@ -309,8 +305,7 @@ _ternary_ptrint_L12
                 TYA
                 RTL
 _ternary_ptrint_L13
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL _ternary_ptrint_iv
                 PLY
                 STA     9,S   ; fccstk d=0 b=9
@@ -383,8 +378,7 @@ _ternary_ptrint_L15
                 TYA
                 RTL
 _ternary_ptrint_L19
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL _ternary_ptrint_iv
                 PLY
                 STA     9,S   ; fccstk d=0 b=9
@@ -457,8 +451,7 @@ _ternary_ptrint_L21
                 TYA
                 RTL
 _ternary_ptrint_L25
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL _ternary_ptrint_iv
                 PLY
                 STA     9,S   ; fccstk d=0 b=9

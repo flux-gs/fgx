@@ -115,7 +115,6 @@ main_stkok        TCS
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -135,7 +134,6 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -155,7 +153,6 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -628,8 +625,7 @@ _postincarrow_L6
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #9
-                BEQ     _postincarrow_L7
-                BRA     _postincarrow_L6
+                BNE     _postincarrow_L6
 _postincarrow_L7
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_ptr+2

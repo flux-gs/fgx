@@ -58,7 +58,6 @@ _commacond_L1
                 CMP     #0
                 BEQ     _commacond_L2
                 LDA     _fcc_img17
-                TAX
                 CLC
                 ADC     #10
                 STA     _fcc_img17
@@ -80,15 +79,9 @@ _commacond_L3
                 JSR     _fcc_lts16
                 CMP     #0
                 BEQ     _commacond_L5
-                LDA     _fcc_img17
-                TAX
-                INC
-                STA     _fcc_img17
+                INC     _fcc_img17
 _commacond_L4
-                LDA     _fcc_img16
-                CLC
-                ADC     #1
-                STA     _fcc_img16
+                INC     _fcc_img16
                 BRA     _commacond_L3
 _commacond_L5
                 LDA     _fcc_img18

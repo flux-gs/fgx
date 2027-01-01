@@ -15,16 +15,8 @@ main_stkok        TCS
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     #77
                 STA     g1+56
-                LDA     #84
-                CLC
-                ADC     #g1
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #78
-                STA     [_fcc_fpr0]
+                STA     g1+84
                 PHA
                 PHB
                 PHB
@@ -52,12 +44,10 @@ _fprloop_L3
                 BMI     *+5
                 BRL     _fprloop_L2
                 PEA     28
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     7,S   ; fccstk d=4 b=3
-                STA     _fcc_fpr0+2
-                LDA     5,S   ; fccstk d=4 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     7,S   ; fccstk d=6 b=1
                 PHA
                 FGX2_FARCALL memset
                 PLY
@@ -132,7 +122,6 @@ _fprloop_L4
                 ADC     #28
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     _fcc_img16
-                TAX
                 CMP     #1
                 BNE     _fprloop_L5
                 PHA

@@ -922,13 +922,10 @@ _ternary_struct_deref_L62
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 LDA     _fcc_img24

@@ -47,8 +47,7 @@ fact_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #5
-                PHA
+                PEA     5
                 FGX2_FARCALL fact
                 PLY
                 RTL

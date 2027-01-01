@@ -31,8 +31,7 @@ main_stkok        TCS
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL gtty
                 PLY
                 PLY
@@ -54,8 +53,7 @@ _ttyops_L0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL stty
                 PLY
                 PLY
@@ -78,8 +76,7 @@ _ttyops_L1
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PEA     29704
-                LDA     #99
-                PHA
+                PEA     99
                 FGX2_FARCALL ioctl
                 PLY
                 PLY
@@ -97,8 +94,7 @@ _ttyops_L2
                 LDA     _ttyops_FA4
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL signal
                 PLY
                 PLY
@@ -112,13 +108,9 @@ _ttyops_L2
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
 _ttyops_L3
-                LDA     #0
-                STA     _fcc_fpr0
-                STZ     _fcc_fpr0+2
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #2
-                PHA
+                PEA     0
+                PEA     0
+                PEA     2
                 FGX2_FARCALL signal
                 PLY
                 PLY
@@ -136,11 +128,9 @@ _ttyops_L3
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
 _ttyops_L5
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL signal
                 PLY
                 PLY
@@ -154,13 +144,9 @@ _ttyops_L5
                 ADC     #3
                 STA     5,S   ; fccstk d=0 b=5
 _ttyops_L6
-                LDA     #0
-                STA     _fcc_fpr0
-                STZ     _fcc_fpr0+2
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #2
-                PHA
+                PEA     0
+                PEA     0
+                PEA     2
                 FGX2_FARCALL signal
                 PLY
                 PLY

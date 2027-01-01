@@ -47,7 +47,6 @@ _shiftops_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img5
-                TAX
                 SEC
                 SBC     #8
                 BVC     _shiftops_L3
@@ -278,7 +277,6 @@ _shiftops_L9
                 CMP     _fcc_long_b_hi
                 BNE     _shiftops_L10
                 LDA     _fcc_img6
-                TAX
                 CLC
                 ADC     #8
                 STA     _fcc_img6

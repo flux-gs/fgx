@@ -46,7 +46,6 @@ on_alarm_stkok
                 STA     _fcc_fpr1+2
                 LDA     op
                 STA     _fcc_fpr1
-                LDY     #2
                 LDA     [_fcc_fpr1],Y
                 STA     _fcc_tmp_b
                 PLA
@@ -111,11 +110,9 @@ _signal_in_loop_L0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 INC
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 INC     _fcc_img2
                 LDA     taken
-                CMP     #0
                 BEQ     _signal_in_loop_L2
                 INC     _fcc_img0
 _signal_in_loop_L2
@@ -179,8 +176,7 @@ main_stkok
                 LDA     _signal_in_loop_FA6
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #14
-                PHA
+                PEA     14
                 FGX2_FARCALL signal
                 PLY
                 PLY
@@ -191,8 +187,7 @@ main_stkok
                 PLX
                 RTL
 _signal_in_loop_L5
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL alarm
                 PLY
                 FGX2_FARCALL spin

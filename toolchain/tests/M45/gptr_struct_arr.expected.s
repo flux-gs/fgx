@@ -94,7 +94,11 @@ _gptr_struct_arr_L3
                 ASL
                 CLC
                 ADC     #a0
-                TAX
+                STA     _fcc_fpr0
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 ASL
@@ -103,7 +107,7 @@ _gptr_struct_arr_L3
                 ADC     _fcc_tmp_b
                 ASL
                 LDY     #2
-                STA:    2,X
+                STA     [_fcc_fpr0],Y
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 ASL
@@ -118,9 +122,7 @@ _gptr_struct_arr_L3
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
+                INC
                 STA     [_fcc_fpr0]
 _gptr_struct_arr_L1
                 INC     _fcc_img0

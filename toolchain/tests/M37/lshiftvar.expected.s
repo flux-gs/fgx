@@ -131,7 +131,6 @@ _lshiftvar_L10
                 RTL
 _lshiftvar_L9
                 LDA     _fcc_img1
-                TAX
                 CMP     #12
                 BNE     _lshiftvar_L11
                 LDA     _fcc_img5
@@ -384,18 +383,9 @@ _lshiftvar_L26
                 DEC
                 STA     _fcc_img3
                 LDA     _fcc_tmp_b
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _lshiftvar_L28
-                EOR     #$8000
+                BMI     _lshiftvar_L27
+                BEQ     _lshiftvar_L27
 _lshiftvar_L28
-                BPL     _lshiftvar_L27
                 LDA     _fcc_img11
                 STA     _fcc_long_hi
                 LDA     _fcc_img10

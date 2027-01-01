@@ -139,7 +139,6 @@ main_stkok
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #4
 _chain_structcopy_L2
                 LDA     [_fcc_fpr1],Y
@@ -217,7 +216,6 @@ _chain_structcopy_L3
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #4
 _chain_structcopy_L4
                 LDA     [_fcc_fpr1],Y
@@ -286,7 +284,6 @@ _chain_structcopy_L5
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #4
 _chain_structcopy_L6
                 LDA     [_fcc_fpr1],Y
@@ -339,7 +336,6 @@ _chain_structcopy_L7
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #4
 _chain_structcopy_L8
                 LDA     [_fcc_fpr1],Y
@@ -419,7 +415,6 @@ _chain_structcopy_L9
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #4
 _chain_structcopy_L10
                 LDA     [_fcc_fpr1],Y
@@ -490,7 +485,6 @@ _chain_structcopy_L11
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #4
 _chain_structcopy_L12
                 LDA     [_fcc_fpr1],Y

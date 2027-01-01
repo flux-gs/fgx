@@ -1216,7 +1216,6 @@ _scanf_L44
                 PLY
                 PLY
                 PLY
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
@@ -1272,7 +1271,6 @@ _scanf_L45
                 LDA     #_scanf_S34
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fscanf
@@ -1356,7 +1354,6 @@ _scanf_L46
                 AND     #$00FF
                 BRA     _scanf_L52
 _scanf_L51
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _filbuf
@@ -1382,7 +1379,6 @@ _scanf_L50
                 LDA     #_scanf_S28
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fscanf
@@ -1398,7 +1394,6 @@ _scanf_L50
                 TAY
                 BRA     main_bandx
 _scanf_L53
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose

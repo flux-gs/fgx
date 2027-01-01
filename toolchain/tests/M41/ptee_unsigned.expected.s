@@ -122,12 +122,10 @@ _ptee_unsigned_L1
                 ADC     #10
                 STA     9,S   ; fccstk d=0 b=9
 _ptee_unsigned_L2
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     5,S   ; fccstk d=2 b=3
-                STA     _fcc_fpr0+2
-                LDA     3,S   ; fccstk d=2 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     5,S   ; fccstk d=4 b=1
                 PHA
                 FGX2_FARCALL viaptr
                 PLY

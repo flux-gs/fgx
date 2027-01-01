@@ -52,7 +52,6 @@ _mulconst_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #5
                 BVC     _mulconst_L3
@@ -74,9 +73,7 @@ _mulconst_L3
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
-                TAX
-                CLC
-                ADC     #1
+                INC
                 LDY     #10
                 STA     [_fcc_fpr0],Y
 _mulconst_L1
@@ -90,7 +87,6 @@ _mulconst_L4
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #5
                 BVC     _mulconst_L7
@@ -126,8 +122,7 @@ _mulconst_L5
 _mulconst_L6
                 LDA     _fcc_img17
                 PHA
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL _mulconst_times
                 PLY
                 STA     _fcc_tmp_b

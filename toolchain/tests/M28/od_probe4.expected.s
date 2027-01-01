@@ -128,8 +128,7 @@ main            ENT
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
-                LDA     #0
-                PHA
+                PEA     0
                 PEA     8
                 PEA     2
                 LDA     #6

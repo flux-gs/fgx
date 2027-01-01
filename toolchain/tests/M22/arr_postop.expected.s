@@ -49,7 +49,6 @@ _arr_postop_L0
                 TYA
                 RTL
 _arr_postop_L1
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -125,19 +124,13 @@ _arr_postop_L3
                 STA     gcb+2
                 REP     #$20
                 MX      %00
-                LDA     #gcb+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     gcb+2
                 AND     #$00FF
                 STA     _fcc_tmp_b
                 DEC
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     gcb+2
                 REP     #$20
                 MX      %00
                 LDA     _fcc_tmp_b
@@ -180,29 +173,14 @@ _arr_postop_L6
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     #giw+6
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     giw+6
                 STA     _fcc_tmp_b
                 DEC
-                STA     [_fcc_fpr0]
+                STA     giw+6
                 LDA     _fcc_tmp_b
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _arr_postop_L8
-                EOR     #$8000
+                BMI     _arr_postop_L7
+                BEQ     _arr_postop_L7
 _arr_postop_L8
-                BPL     _arr_postop_L7
                 INC     _fcc_img0
                 BRA     _arr_postop_L6
 _arr_postop_L7

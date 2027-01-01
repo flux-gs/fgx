@@ -45,8 +45,7 @@ main_stkok
                 LDA     #10
                 STA     root+8
                 STZ     calls
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL lookup
                 PLY
                 LDA     _fcc_fpr0
@@ -72,8 +71,7 @@ _callchain_incdec_L0
                 PLX
                 RTL
 _callchain_incdec_L1
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL lookup
                 PLY
                 LDA     _fcc_fpr0
@@ -97,8 +95,7 @@ _callchain_incdec_L2
                 PLX
                 RTL
 _callchain_incdec_L3
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL lookup
                 PLY
                 LDA     _fcc_fpr0
@@ -116,8 +113,7 @@ _callchain_incdec_L3
                 PLX
                 RTL
 _callchain_incdec_L4
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL lookup
                 PLY
                 LDA     _fcc_fpr0
@@ -267,8 +263,7 @@ _callchain_incdec_L15
                 LDA     _fcc_ptr+2
                 STA     root+6
                 TYA
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL lookup
                 PLY
                 LDY     #4

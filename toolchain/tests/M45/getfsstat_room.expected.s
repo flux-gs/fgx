@@ -47,8 +47,7 @@ _getfsstat_room_L1
                 INC     _fcc_img16
                 BRA     _getfsstat_room_L0
 _getfsstat_room_L2
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #100
                 PHA
                 PHA

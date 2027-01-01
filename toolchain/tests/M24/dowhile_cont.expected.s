@@ -20,8 +20,7 @@ _dowhile_cont_L0
                 INC
                 STA     _fcc_img0
                 CMP     #3
-                BNE     _dowhile_cont_L3
-                BRA     _dowhile_cont_L1
+                BEQ     _dowhile_cont_L1
 _dowhile_cont_L3
                 LDA     _fcc_img1
                 CLC
@@ -29,14 +28,12 @@ _dowhile_cont_L3
                 STA     _fcc_img1
 _dowhile_cont_L1
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #5
                 BVC     _dowhile_cont_L4
                 EOR     #$8000
 _dowhile_cont_L4
-                BPL     _dowhile_cont_L2
-                BRA     _dowhile_cont_L0
+                BMI     _dowhile_cont_L0
 _dowhile_cont_L2
                 LDA     _fcc_img1
                 PLX

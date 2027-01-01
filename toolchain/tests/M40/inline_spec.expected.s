@@ -26,13 +26,11 @@ thrice_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #9
-                PHA
+                PEA     9
                 FGX2_FARCALL _inline_spec_twice
                 PLY
                 PHA
-                LDA     #8
-                PHA
+                PEA     8
                 FGX2_FARCALL thrice
                 PLY
                 STA     _fcc_tmp_b

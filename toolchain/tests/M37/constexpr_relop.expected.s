@@ -42,8 +42,7 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #10
-                PHA
+                PEA     10
                 FGX2_FARCALL classify
                 PLY
                 STA     _fcc_tmp_b
@@ -51,8 +50,7 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #20
-                PHA
+                PEA     20
                 FGX2_FARCALL classify
                 PLY
                 ASL

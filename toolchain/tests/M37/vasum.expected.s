@@ -24,7 +24,6 @@ vsum_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA     #2
-                TAX
                 INC
                 AND     #65534
                 CLC
@@ -63,7 +62,6 @@ _vasum_L2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
                 LDA     #2
-                TAX
                 INC
                 AND     #65534
                 STA     _fcc_tmp_b
@@ -211,8 +209,7 @@ main_stkok
                 PEA     12
                 PEA     11
                 PEA     12
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL vsum
                 TAY
                 TSC

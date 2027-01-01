@@ -27,32 +27,29 @@ thrice_STKGUARD    EQU     0
 copy            ENT
                 PHA
 copy_stkok
-                LDA     8+copy_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     4+copy_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img1
-                LDA     10+copy_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     6+copy_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img2
+                LDA     8+copy_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                STA     _fcc_img3
+                LDA     10+copy_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_img4
                 LDA     #0
                 STA     _fcc_img0
 _decl_shapes2_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     6+copy_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     4+copy_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                STA     _fcc_fpr0
-                INC
-                STA     4+copy_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                LDA     [_fcc_img1]
-                INC     _fcc_img1
-                AND     #$00FF
+                LDA     [_fcc_img3]
+                INC     _fcc_img3
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img1]
                 REP     #$20
                 MX      %00
+                INC     _fcc_img1
                 AND     #$00FF
-                CMP     #0
                 BEQ     _decl_shapes2_L1
                 INC     _fcc_img0
                 BRA     _decl_shapes2_L0
@@ -144,8 +141,7 @@ _decl_shapes2_L6
                 ADC     #8
                 STA     1,S   ; fccstk d=0 b=1
 _decl_shapes2_L4
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -164,10 +160,8 @@ _decl_shapes2_L4
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 CMP     #121
-                BEQ     *+5
-                BRL     _decl_shapes2_L7
-                LDA     #0
-                PHA
+                BNE     _decl_shapes2_L7
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -187,8 +181,7 @@ _decl_shapes2_L4
                 AND     #$00FF
                 CMP     #48
                 BNE     _decl_shapes2_L7
-                LDA     #16
-                PHA
+                PEA     16
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -208,8 +201,7 @@ _decl_shapes2_L4
                 AND     #$00FF
                 CMP     #120
                 BNE     _decl_shapes2_L7
-                LDA     #16
-                PHA
+                PEA     16
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -241,8 +233,7 @@ _decl_shapes2_L7
                 LDA     #_decl_shapes2_S5
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #36
-                PHA
+                PEA     36
                 LDA     #6
                 CLC
                 ADC     1,S
@@ -270,8 +261,7 @@ _decl_shapes2_L7
                 CMP     #3
                 BEQ     *+5
                 BRL     _decl_shapes2_L8
-                LDA     #36
-                PHA
+                PEA     36
                 LDA     #6
                 CLC
                 ADC     1,S
@@ -286,8 +276,7 @@ _decl_shapes2_L7
                 AND     #$00FF
                 CMP     #99
                 BNE     _decl_shapes2_L8
-                LDA     #36
-                PHA
+                PEA     36
                 LDA     #6
                 CLC
                 ADC     1,S
@@ -304,8 +293,7 @@ _decl_shapes2_L7
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -343,8 +331,7 @@ _decl_shapes2_L7
                 ADC     #8
                 STA     1,S   ; fccstk d=0 b=1
 _decl_shapes2_L8
-                LDA     #54
-                PHA
+                PEA     54
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -399,8 +386,7 @@ _decl_shapes2_L8
                 PLA
                 PLA
                 TYA
-                LDA     #54
-                PHA
+                PEA     54
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -420,8 +406,7 @@ _decl_shapes2_L8
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _decl_shapes2_L9
-                LDA     #40
-                PHA
+                PEA     40
                 LDA     #20
                 CLC
                 ADC     1,S
@@ -472,8 +457,7 @@ _decl_shapes2_L9
                 PLA
                 PLA
                 TYA
-                LDA     #40
-                PHA
+                PEA     40
                 LDA     #20
                 CLC
                 ADC     1,S
@@ -491,8 +475,7 @@ _decl_shapes2_L9
                 STA     _fcc_fpr0+2
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0
-                LDA     #40
-                PHA
+                PEA     40
                 LDA     #20
                 CLC
                 ADC     1,S
@@ -538,8 +521,7 @@ _decl_shapes2_L10
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_fpr0
-                LDA     #80
-                PHA
+                PEA     80
                 LDA     #0
                 CLC
                 ADC     1,S

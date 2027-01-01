@@ -17,7 +17,6 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #16
                 STA     3,S   ; fccstk d=0 b=3
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4

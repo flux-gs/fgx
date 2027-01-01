@@ -157,18 +157,13 @@ _arrmemberdecay_L7
                 LDA     _fcc_img20
                 CLC
                 ADC     #o+26
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img20
                 TAX
+                LDA     _fcc_img20
                 INC
                 AND     #$00FF
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 LDA     _fcc_img20
@@ -195,7 +190,6 @@ _arrmemberdecay_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00

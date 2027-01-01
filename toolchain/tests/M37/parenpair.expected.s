@@ -36,7 +36,6 @@ _parenpair_sum_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA     #2
-                TAX
                 INC
                 AND     #65534
                 CLC
@@ -356,8 +355,7 @@ _parenpair_L7
                 PEA     12
                 PEA     20
                 PEA     10
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL _parenpair_sum
                 PLY
                 PLY
@@ -383,8 +381,7 @@ _parenpair_L8
                 LDA     #$86A0
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL _parenpair_mixed
                 PLY
                 PLY

@@ -35,7 +35,6 @@ main_stkok        TCS
 _calloc_big_L0
                 PEA     64000
                 PEA     90
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL memset
@@ -44,16 +43,14 @@ _calloc_big_L0
                 PLY
                 PLY
                 LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_fpr0+2
-                LDA     1,S   ; fccstk d=0 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     3,S   ; fccstk d=2 b=1
                 PHA
                 FGX2_FARCALL free
                 PLY
                 PLY
                 PEA     1
-                LDA     #64000
-                PHA
+                PEA     64000
                 FGX2_FARCALL calloc
                 PLY
                 PLY
@@ -126,8 +123,7 @@ _calloc_big_L3
                 BRL     main_bandx
 _calloc_big_L2
                 PEA     50000
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL calloc
                 PLY
                 PLY

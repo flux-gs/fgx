@@ -7,8 +7,7 @@
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -17,8 +16,7 @@ main_stkok
                 TAX
                 LDA:    m,X
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -31,8 +29,7 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -45,8 +42,7 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -59,8 +55,7 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -73,8 +68,7 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #4
                 CLC
                 ADC     1,S

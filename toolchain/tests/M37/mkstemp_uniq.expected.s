@@ -110,18 +110,12 @@ _mkstemp_uniq_L2
                 BEQ     _mkstemp_uniq_L3
                 LDA     [_fcc_img0]
                 AND     #$00FF
-                TAX
                 CMP     #88
                 BNE     _mkstemp_uniq_L4
                 LDA     #1
                 RTL
 _mkstemp_uniq_L4
-                LDA     _fcc_img1
-                STA     _fcc_ptr+2
-                LDA     _fcc_img0
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _mkstemp_uniq_L2
 _mkstemp_uniq_L3
                 LDA     #0
@@ -225,8 +219,7 @@ _mkstemp_uniq_L5
                 CMP     #4
                 BEQ     *+5
                 BRL     _mkstemp_uniq_L7
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -247,8 +240,7 @@ _mkstemp_uniq_L5
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _mkstemp_uniq_L7
-                LDA     #4
-                PHA
+                PEA     4
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC

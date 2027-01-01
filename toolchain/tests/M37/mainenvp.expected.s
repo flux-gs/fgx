@@ -43,7 +43,6 @@ main_stkok
                 ORA     _fcc_fpr0
                 BEQ     _mainenvp_L0
                 LDA     _fcc_img1
-                TAX
                 CLC
                 ADC     #21
                 STA     _fcc_img1
@@ -76,7 +75,6 @@ _mainenvp_L1
                 ORA     _fcc_fpr0
                 BEQ     _mainenvp_L3
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #100
                 BVC     _mainenvp_L4

@@ -193,10 +193,8 @@ main_stkok
                 LDA     #$5678
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #0
-                PHA
-                LDA     #4
-                PHA
+                PEA     0
+                PEA     4
                 FGX2_FARCALL store
                 PLY
                 PLY
@@ -235,10 +233,8 @@ _longparamseed_L12
                 LDA     #$BABE
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$FFF8
-                PHA
-                LDA     #3
-                PHA
+                PEA     65528
+                PEA     3
                 FGX2_FARCALL store
                 PLY
                 PLY
@@ -269,8 +265,7 @@ _longparamseed_L14
                 PEI     _fcc_long_hi
                 PHA
                 PEA     4
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL store
                 PLY
                 PLY
@@ -300,8 +295,7 @@ _longparamseed_L16
                 LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL top
                 PLY
                 PLY
@@ -316,8 +310,7 @@ _longparamseed_L18
                 LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL top
                 PLY
                 PLY

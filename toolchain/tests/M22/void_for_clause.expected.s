@@ -40,10 +40,7 @@ _void_for_clause_L0
                 JSR     _fcc_safepoint
                 LDA     bavar
                 BEQ     _void_for_clause_L2
-                LDA     _fcc_img16
-                CLC
-                ADC     #1
-                STA     _fcc_img16
+                INC     _fcc_img16
 _void_for_clause_L1
                 FGX2_FARCALL vafter
                 LDA     #0

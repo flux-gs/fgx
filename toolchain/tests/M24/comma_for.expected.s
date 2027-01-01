@@ -28,11 +28,7 @@ _comma_for_L3
                 INC     _fcc_img2
 _comma_for_L1
                 INC     _fcc_img0
-                LDA     _fcc_img1
-                TAX
-                SEC
-                SBC     #1
-                STA     _fcc_img1
+                DEC     _fcc_img1
                 BRA     _comma_for_L0
 _comma_for_L2
                 LDA     _fcc_img2

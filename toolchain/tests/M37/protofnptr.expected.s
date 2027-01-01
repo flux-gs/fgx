@@ -50,9 +50,8 @@ setsig_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA     10+setsig_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                STA     _fcc_fpr0+2
-                LDA     8+setsig_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     10+setsig_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 PHA
                 LDA     10+setsig_FRAMESIZE,S   ; fccstk d=4 b=6 fs
                 STA     _fcc_fpr0+2
@@ -105,9 +104,8 @@ first            ENT
 first_stkovf       JMP     _fcc_stkoflow
 first_stkok        TCS
                 LDA     6+first_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     4+first_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     6+first_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 PHA
                 LDA     12+first_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 PHA
@@ -150,9 +148,8 @@ last            ENT
 last_stkovf       JMP     _fcc_stkoflow
 last_stkok        TCS
                 LDA     8+last_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
-                LDA     6+last_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     8+last_FRAMESIZE,S   ; fccstk d=2 b=6 fs
                 PHA
                 LDA     8+last_FRAMESIZE,S   ; fccstk d=4 b=4 fs
                 PHA
@@ -196,9 +193,8 @@ only            ENT
 only_stkovf       JMP     _fcc_stkoflow
 only_stkok        TCS
                 LDA     6+only_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     4+only_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     6+only_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 PHA
                 PEA     21
                 LDA     3,S
@@ -246,8 +242,7 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #5
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     #3
-                PHA
+                PEA     3
                 LDA     _protofnptr_FA5+2
                 STA     _fcc_fpr0+2
                 LDA     _protofnptr_FA5
@@ -308,7 +303,6 @@ _protofnptr_L6
                 STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PEA     4
@@ -342,8 +336,7 @@ _protofnptr_L9
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _protofnptr_L8
-                LDA     #9
-                PHA
+                PEA     9
                 LDA     _protofnptr_FA11+2
                 STA     _fcc_fpr0+2
                 LDA     _protofnptr_FA11
@@ -365,8 +358,7 @@ _protofnptr_L10
                 LDA     _protofnptr_FA13
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #7
-                PHA
+                PEA     7
                 FGX2_FARCALL last
                 PLY
                 PLY
@@ -393,8 +385,7 @@ _protofnptr_L12
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _protofnptr_L14
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     _protofnptr_FA17+2
                 STA     _fcc_fpr0+2
                 LDA     _protofnptr_FA17

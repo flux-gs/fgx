@@ -15,7 +15,6 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -49,7 +48,6 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -147,7 +145,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -169,7 +166,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -193,7 +189,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -232,7 +227,6 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     11,S   ; fccstk d=0 b=11
@@ -273,7 +267,6 @@ _store_index_arrow_L4
                 ORA     #8
                 STA     _fcc_img0
 _store_index_arrow_L3
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -292,7 +285,6 @@ _store_index_arrow_L3
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 CMP     #9
                 BNE     _store_index_arrow_L6

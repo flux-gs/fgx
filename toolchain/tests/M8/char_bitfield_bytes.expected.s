@@ -40,13 +40,11 @@ _char_bitfield_bytes_L0
                 AND     #$FFF0
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #5
-                AND     #$000F
                 ORA     9,S   ; fccstk d=0 b=9
                 STA     9,S   ; fccstk d=0 b=9
                 AND     #$FF0F
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #4
-                AND     #$000F
                 ASL
                 ASL
                 ASL
@@ -109,13 +107,11 @@ _char_bitfield_bytes_L3
                 AND     #$FFF0
                 STA     gh+0
                 LDA     #6
-                AND     #$000F
                 ORA     gh+0
                 STA     gh+0
                 AND     #$FF0F
                 STA     gh+0
                 LDA     #4
-                AND     #$000F
                 ASL
                 ASL
                 ASL
@@ -151,7 +147,6 @@ _char_bitfield_bytes_L5
                 AND     #$F8FF
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #5
-                AND     #$0007
                 ASL
                 ASL
                 ASL
@@ -165,7 +160,6 @@ _char_bitfield_bytes_L5
                 AND     #$07FF
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #17
-                AND     #$001F
                 ASL
                 ASL
                 ASL
@@ -194,12 +188,7 @@ _char_bitfield_bytes_L5
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                PHA
-                LDA     #136
-                ORA     #5
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #141
                 BEQ     _char_bitfield_bytes_L7
 _char_bitfield_bytes_L8
                 LDA     _fcc_img0

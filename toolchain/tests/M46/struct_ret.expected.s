@@ -71,10 +71,8 @@ sum_stkok        TCS
                 INC     _fcc_fb
                 LDA     10+sum_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 BNE     _struct_ret_L1
-                LDA     #0
-                PHA
-                LDA     #0
-                PHA
+                PEA     0
+                PEA     0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -118,7 +116,6 @@ _struct_ret_L1
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 LDA     14+sum_FRAMESIZE,S   ; fccstk d=4 b=10 fs
@@ -265,11 +262,9 @@ blk_stkok        TCS
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #4
-                PHA
+                PEA     4
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
@@ -323,8 +318,7 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PEA     2
-                LDA     #1
-                PHA
+                PEA     1
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -339,8 +333,7 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0]
                 PHA
                 PEA     4
-                LDA     #3
-                PHA
+                PEA     3
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -382,12 +375,10 @@ _struct_ret_L8
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PEA     20
-                LDA     #10
-                PHA
+                PEA     10
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
@@ -455,12 +446,10 @@ _struct_ret_L10
                 STA     11,S   ; fccstk d=0 b=11
                 LDA     _fcc_fpr0
                 STA     9,S   ; fccstk d=0 b=9
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PEA     6
-                LDA     #5
-                PHA
+                PEA     5
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -498,8 +487,7 @@ _struct_ret_L16
                 CMP     #6
                 BNE     _struct_ret_L15
                 PEA     8
-                LDA     #7
-                PHA
+                PEA     7
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -542,8 +530,7 @@ _struct_ret_L15
                 TYA
                 RTL
 _struct_ret_L14
-                LDA     #4
-                PHA
+                PEA     4
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -576,12 +563,10 @@ _struct_ret_L18
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PEA     14
-                LDA     #13
-                PHA
+                PEA     13
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
@@ -698,11 +683,9 @@ _struct_ret_L20
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #6
-                PHA
+                PEA     6
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
@@ -736,8 +719,7 @@ _struct_ret_L23
                 LDA     gq+2
                 CMP     #6
                 BNE     _struct_ret_L25
-                LDA     #7
-                PHA
+                PEA     7
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -768,8 +750,7 @@ _struct_ret_L25
                 RTL
 _struct_ret_L24
                 PEA     12
-                LDA     #30
-                PHA
+                PEA     30
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -784,8 +765,7 @@ _struct_ret_L24
                 LDA     [_fcc_fpr0]
                 PHA
                 PEA     12
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -808,8 +788,7 @@ _struct_ret_L24
                 ADC     _fcc_tmp_b
                 STA     13,S   ; fccstk d=0 b=13
                 PEA     9
-                LDA     #9
-                PHA
+                PEA     9
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC

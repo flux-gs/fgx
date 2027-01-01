@@ -36,7 +36,6 @@ _float_promote_vsum_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA     #2
-                TAX
                 INC
                 AND     #65534
                 CLC
@@ -376,8 +375,7 @@ main_stkok        TCS
                 PHA
                 TYA
                 PHA
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL _float_promote_vsum
                 TAY
                 TSC
@@ -645,8 +643,7 @@ _float_promote_L9
                 PHA
                 TYA
                 PHA
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL _float_promote_mix
                 TAY
                 TSC

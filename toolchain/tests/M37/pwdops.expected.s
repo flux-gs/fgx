@@ -118,8 +118,7 @@ _pwdops_L2
                 ADC     #6
                 STA     5,S   ; fccstk d=0 b=5
 _pwdops_L3
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL getpwuid
                 PLY
                 LDA     _fcc_fpr0+2
@@ -187,8 +186,7 @@ _pwdops_L6
                 ORA     _fcc_fpr0
                 BEQ     _pwdops_L7
                 LDA     7,S   ; fccstk d=0 b=7
-                CLC
-                ADC     #1
+                INC
                 STA     7,S   ; fccstk d=0 b=7
                 BRA     _pwdops_L6
 _pwdops_L7

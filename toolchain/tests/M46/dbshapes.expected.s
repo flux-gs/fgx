@@ -89,12 +89,9 @@ _dbshapes_L0
                 LDA:    part,X
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #2
                 BNE     _dbshapes_L1
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 TAX
                 SEP     #$20
                 MX      %10
@@ -109,9 +106,7 @@ _dbshapes_L0
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _dbshapes_L1
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 TAX
                 SEP     #$20
                 MX      %10
@@ -126,9 +121,7 @@ _dbshapes_L0
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _dbshapes_L1
-                LDA     #3
-                ASL
-                ASL
+                LDA     #12
                 TAX
                 SEP     #$20
                 MX      %10
@@ -144,11 +137,9 @@ _dbshapes_L0
                 ORA     _fcc_fpr0
                 BNE     _dbshapes_L1
                 LDA     after
-                TAX
                 CMP     #9
                 BNE     _dbshapes_L1
                 LDA     _fcc_img1
-                TAX
                 CLC
                 ADC     #10
                 STA     _fcc_img1
@@ -206,7 +197,6 @@ _dbshapes_L5
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
-                TAX
                 CMP     #1
                 BNE     _dbshapes_L6
                 PHB

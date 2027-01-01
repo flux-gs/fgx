@@ -30,13 +30,11 @@ _mul_var_lv_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 PHA
-                LDA     #1234
-                PHA
+                PEA     1234
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 STA     _fcc_tmp_b
@@ -47,13 +45,11 @@ main_stkok
                 LDA     #1
                 RTL
 _mul_var_L0
-                LDA     #1234
-                PHA
+                PEA     1234
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 STA     _fcc_tmp_b
@@ -64,13 +60,11 @@ _mul_var_L0
                 LDA     #2
                 RTL
 _mul_var_L1
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 PHA
-                LDA     #$FFF9
-                PHA
+                PEA     65529
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 STA     _fcc_tmp_b
@@ -81,13 +75,11 @@ _mul_var_L1
                 LDA     #3
                 RTL
 _mul_var_L2
-                LDA     #$FFF9
-                PHA
+                PEA     65529
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 PHA
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 STA     _fcc_tmp_b
@@ -98,13 +90,11 @@ _mul_var_L2
                 LDA     #4
                 RTL
 _mul_var_L3
-                LDA     #300
-                PHA
+                PEA     300
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 PHA
-                LDA     #300
-                PHA
+                PEA     300
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 STA     _fcc_tmp_b
@@ -115,13 +105,11 @@ _mul_var_L3
                 LDA     #5
                 RTL
 _mul_var_L4
-                LDA     #$FFFF
-                PHA
+                PEA     65535
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 PHA
-                LDA     #$FFFF
-                PHA
+                PEA     65535
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 STA     _fcc_tmp_b
@@ -132,13 +120,11 @@ _mul_var_L4
                 LDA     #6
                 RTL
 _mul_var_L5
-                LDA     #$FFFD
-                PHA
+                PEA     65533
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 PHA
-                LDA     #7
-                PHA
+                PEA     7
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 STA     _fcc_tmp_b
@@ -149,13 +135,11 @@ _mul_var_L5
                 LDA     #7
                 RTL
 _mul_var_L6
-                LDA     #7
-                PHA
+                PEA     7
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 PHA
-                LDA     #$FFFD
-                PHA
+                PEA     65533
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 STA     _fcc_tmp_b
@@ -166,13 +150,11 @@ _mul_var_L6
                 LDA     #8
                 RTL
 _mul_var_L7
-                LDA     #65535
-                PHA
+                PEA     65535
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 PHA
-                LDA     #65535
-                PHA
+                PEA     65535
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 STA     _fcc_tmp_b
@@ -183,14 +165,12 @@ _mul_var_L7
                 LDA     #9
                 RTL
 _mul_var_L8
-                LDA     #12345
-                PHA
+                PEA     12345
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 PHA
                 STZ     _fcc_long_hi
-                LDA     #$D431
-                PHA
+                PEA     54321
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 STA     _fcc_tmp_b
@@ -202,13 +182,11 @@ _mul_var_L8
                 RTL
 _mul_var_L9
                 STZ     _fcc_long_hi
-                LDA     #$D431
-                PHA
+                PEA     54321
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 PHA
-                LDA     #12345
-                PHA
+                PEA     12345
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 STA     _fcc_tmp_b
@@ -219,13 +197,11 @@ _mul_var_L9
                 LDA     #11
                 RTL
 _mul_var_L10
-                LDA     #32768
-                PHA
+                PEA     32768
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 PHA
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 STA     _fcc_tmp_b
@@ -236,13 +212,11 @@ _mul_var_L10
                 LDA     #12
                 RTL
 _mul_var_L11
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 PHA
-                LDA     #32768
-                PHA
+                PEA     32768
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 STA     _fcc_tmp_b
@@ -253,13 +227,11 @@ _mul_var_L11
                 LDA     #13
                 RTL
 _mul_var_L12
-                LDA     #255
-                PHA
+                PEA     255
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 PHA
-                LDA     #255
-                PHA
+                PEA     255
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 STA     _fcc_tmp_b
@@ -270,13 +242,11 @@ _mul_var_L12
                 LDA     #14
                 RTL
 _mul_var_L13
-                LDA     #181
-                PHA
+                PEA     181
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 PHA
-                LDA     #181
-                PHA
+                PEA     181
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 STA     _fcc_tmp_b
@@ -287,13 +257,11 @@ _mul_var_L13
                 LDA     #15
                 RTL
 _mul_var_L14
-                LDA     #32767
-                PHA
+                PEA     32767
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 PHA
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL _mul_var_iv
                 PLY
                 STA     _fcc_tmp_b
@@ -305,14 +273,12 @@ _mul_var_L14
                 RTL
 _mul_var_L15
                 STZ     _fcc_long_hi
-                LDA     #$9C40
-                PHA
+                PEA     40000
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 PHA
                 STZ     _fcc_long_hi
-                LDA     #$9C40
-                PHA
+                PEA     40000
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 STA     _fcc_tmp_b

@@ -74,8 +74,7 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #16
-                PHA
+                PEA     16
                 LDA     #5
                 CLC
                 ADC     1,S
@@ -86,8 +85,7 @@ main_stkok        TCS
                 AND     #$00FF
                 CMP     #9
                 BNE     _ptrtoarr_L0
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #7
                 CLC
                 ADC     1,S
@@ -164,7 +162,6 @@ _ptrtoarr_L1
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -173,8 +170,7 @@ _ptrtoarr_L1
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
-                LDA     #32
-                PHA
+                PEA     32
                 LDA     #12
                 CLC
                 ADC     1,S
@@ -247,8 +243,7 @@ _ptrtoarr_L1
 _ptrtoarr_L2
                 LDA     #itab
                 PHA
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #6
                 CLC
                 ADC     1,S
@@ -289,8 +284,7 @@ _ptrtoarr_L2
                 CLC
                 ADC     #5
                 STA     [_fcc_fpr0]
-                LDA     #16
-                PHA
+                PEA     16
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -300,8 +294,7 @@ _ptrtoarr_L2
                 LDA:    itab,X
                 CMP     #1234
                 BNE     _ptrtoarr_L3
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #6
                 CLC
                 ADC     1,S
@@ -343,8 +336,7 @@ _ptrtoarr_L3
                 LDA     [_fcc_fpr0]
                 CMP     #1234
                 BNE     _ptrtoarr_L4
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -391,8 +383,7 @@ _ptrtoarr_L4
                 LDA     [_fcc_ptr]
                 CMP     #15
                 BNE     _ptrtoarr_L5
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -452,8 +443,7 @@ _ptrtoarr_L5
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #2
                 CLC
                 ADC     1,S

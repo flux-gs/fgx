@@ -34,8 +34,7 @@ main_stkok        TCS
                 PLY
                 PLY
                 PEA     8
-                LDA     #58
-                PHA
+                PEA     58
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -104,8 +103,7 @@ _memccpyops_L0
                 STA     13,S   ; fccstk d=0 b=13
 _memccpyops_L1
                 PEA     5
-                LDA     #122
-                PHA
+                PEA     122
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -118,7 +116,6 @@ _memccpyops_L1
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL memccpy

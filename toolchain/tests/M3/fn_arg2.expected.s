@@ -20,8 +20,7 @@ mul_STKGUARD    EQU     0
 main            ENT
 main_stkok
                 PEA     7
-                LDA     #6
-                PHA
+                PEA     6
                 FGX2_FARCALL mul
                 PLY
                 PLY

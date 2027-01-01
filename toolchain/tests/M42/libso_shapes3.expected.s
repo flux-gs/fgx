@@ -47,7 +47,6 @@ _libso_shapes3_L0
                 ADC     #0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 SEC
                 SBC     #3
                 BVC     _libso_shapes3_L3
@@ -81,8 +80,7 @@ _libso_shapes3_L1
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
-                CLC
-                ADC     #1
+                INC
                 STA     [_fcc_fpr0]
                 LDA     _fcc_tmp_b
                 BRA     _libso_shapes3_L0
@@ -100,7 +98,6 @@ _libso_shapes3_L4
                 ADC     #0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 SEC
                 SBC     #5
                 BVC     _libso_shapes3_L7
@@ -119,8 +116,7 @@ _libso_shapes3_L5
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
-                CLC
-                ADC     #1
+                INC
                 STA     [_fcc_fpr0]
                 LDA     _fcc_tmp_b
                 BRA     _libso_shapes3_L4
@@ -210,7 +206,6 @@ _libso_shapes3_L6
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00

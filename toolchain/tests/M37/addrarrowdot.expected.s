@@ -38,7 +38,6 @@ _addrarrowdot_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #4
                 BVC     _addrarrowdot_L3
@@ -72,7 +71,6 @@ _addrarrowdot_L4
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #3
                 BVC     _addrarrowdot_L7

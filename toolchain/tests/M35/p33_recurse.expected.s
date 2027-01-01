@@ -107,8 +107,7 @@ fact_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #10
-                PHA
+                PEA     10
                 FGX2_FARCALL fib
                 PLY
                 CMP     #55
@@ -116,8 +115,7 @@ main_stkok
                 LDA     #1
                 RTL
 _p33_recurse_L4
-                LDA     #5
-                PHA
+                PEA     5
                 FGX2_FARCALL fact
                 PLY
                 CMP     #120
@@ -125,8 +123,7 @@ _p33_recurse_L4
                 LDA     #2
                 RTL
 _p33_recurse_L5
-                LDA     #15
-                PHA
+                PEA     15
                 FGX2_FARCALL fib
                 PLY
                 CMP     #610

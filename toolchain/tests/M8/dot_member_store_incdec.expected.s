@@ -87,9 +87,7 @@ _dot_member_store_incdec_L3
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
+                INC
                 AND     #$00FF
                 SEP     #$20
                 MX      %10

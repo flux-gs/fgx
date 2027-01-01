@@ -45,7 +45,6 @@ main_stkok        TCS
                 ADC     #4
                 STA     _fcc_fpr0
                 LDA     #7
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
@@ -64,7 +63,6 @@ main_stkok        TCS
                 ADC     #8
                 STA     _fcc_fpr0
                 LDA     #2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
@@ -82,7 +80,6 @@ main_stkok        TCS
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b
                 PLA
@@ -109,7 +106,6 @@ main_stkok        TCS
                 CLC
                 ADC     #8
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b
                 PLA
@@ -132,7 +128,6 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b
                 PLA

@@ -57,12 +57,7 @@ _dpband_L3
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img19
-                LDA     _fcc_img17
-                STA     _fcc_ptr+2
-                LDA     _fcc_img16
-                CLC
-                ADC     #1
-                STA     _fcc_img16
+                INC     _fcc_img16
 _dpband_L1
                 INC     _fcc_img18
                 BRA     _dpband_L0
@@ -142,19 +137,13 @@ _dpband_L7
                 PHA
                 LDA     [_fcc_img16]
                 AND     #$00FF
-                TAX
                 AND     #7
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img18
-                LDA     _fcc_img17
-                STA     _fcc_ptr+2
-                LDA     _fcc_img16
-                CLC
-                ADC     #1
-                STA     _fcc_img16
+                INC     _fcc_img16
 _dpband_L5
                 INC     _fcc_img19
                 BRA     _dpband_L4
@@ -204,7 +193,6 @@ _dpband_L8
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 SEC
                 SBC     #2
                 BVC     _dpband_L11
@@ -248,15 +236,12 @@ _dpband_L12
                 CLC
                 ADC     _fcc_tmp_b
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
                 INC
                 STA     1,S   ; fccstk d=0 b=1
 _dpband_L9
                 LDA     7,S   ; fccstk d=0 b=7
-                CLC
-                ADC     #1
+                INC
                 STA     7,S   ; fccstk d=0 b=7
                 BRA     _dpband_L8
 _dpband_L10
@@ -417,7 +402,6 @@ _dpband_L21
                 ADC     _fcc_tmp_b
                 STA     _fcc_img19
                 LDA     9,S   ; fccstk d=0 b=9
-                CMP     #0
                 BNE     _dpband_L22
                 PHA
                 PHB

@@ -229,7 +229,6 @@ _local_aggr_init_L2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -370,14 +369,12 @@ main            ENT
 main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL table
                 PLY
                 CMP     #151
                 BNE     _local_aggr_init_L5
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL table
                 PLY
                 CMP     #202
@@ -387,14 +384,12 @@ main_stkok
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
 _local_aggr_init_L5
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL structs
                 PLY
                 CMP     #12
                 BNE     _local_aggr_init_L6
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL structs
                 PLY
                 CMP     #13
@@ -404,14 +399,12 @@ _local_aggr_init_L5
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
 _local_aggr_init_L6
-                LDA     #9
-                PHA
+                PEA     9
                 FGX2_FARCALL fresh
                 PLY
                 CMP     #5
                 BNE     _local_aggr_init_L7
-                LDA     #9
-                PHA
+                PEA     9
                 FGX2_FARCALL fresh
                 PLY
                 CMP     #5
@@ -421,14 +414,12 @@ _local_aggr_init_L6
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
 _local_aggr_init_L7
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL pair
                 PLY
                 CMP     #7
                 BNE     _local_aggr_init_L8
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL pair
                 PLY
                 CMP     #11

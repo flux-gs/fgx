@@ -48,11 +48,7 @@ _m19_2d_L3
                 ADC     _fcc_tmp_b
                 STA     _fcc_img1
 _m19_2d_L1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _m19_2d_L0
 _m19_2d_L2
                 LDA     _fcc_img1
@@ -109,11 +105,7 @@ _m19_2d_L7
                 ADC     _fcc_tmp_b
                 STA     _fcc_img17
 _m19_2d_L5
-                LDA     _fcc_img16
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img16
+                INC     _fcc_img16
                 BRA     _m19_2d_L4
 _m19_2d_L6
                 LDA     _fcc_img17
@@ -148,8 +140,7 @@ main_stkok
                 PLY
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #4
                 CLC
                 ADC     1,S

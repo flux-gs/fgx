@@ -18,16 +18,13 @@ add_STKGUARD    EQU     0
 main            ENT
 main_stkok
                 STZ     g_acc
-                LDA     #40
-                PHA
+                PEA     40
                 FGX2_FARCALL add
                 PLY
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL add
                 PLY
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL add
                 PLY
                 LDA     g_acc

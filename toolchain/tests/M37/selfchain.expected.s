@@ -17,7 +17,6 @@ _selfchain_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #4
                 BVC     _selfchain_L3
@@ -79,7 +78,6 @@ _selfchain_L3
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
@@ -190,12 +188,8 @@ _selfchain_L11
                 TYA
                 RTL
 _selfchain_L10
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
                 LDY     #8
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img1],Y
                 TAX
                 LDA     _fcc_img0
                 CLC
@@ -260,7 +254,6 @@ _selfchain_L6
                 STA     _fcc_fpr1
                 LDA     [_fcc_fpr1]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr1],Y
                 STA     _fcc_fpr1+2
                 PLA
@@ -325,7 +318,6 @@ _selfchain_L13
                 STA     _fcc_fpr1
                 LDA     [_fcc_fpr1]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr1],Y
                 STA     _fcc_fpr1+2
                 PLA

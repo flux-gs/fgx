@@ -33,29 +33,24 @@ main            ENT
                 SEC
                 SBC     #main_FRAMESIZE
 main_stkok        TCS
-                LDA     #7
-                PHA
+                PEA     7
                 FGX2_FARCALL _mul_const_left_iv
                 PLY
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #$FFFD
-                PHA
+                PEA     65533
                 FGX2_FARCALL _mul_const_left_iv
                 PLY
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL _mul_const_left_iv
                 PLY
                 STA     5,S   ; fccstk d=0 b=5
                 STZ     _fcc_long_hi
-                LDA     #$9C40
-                PHA
+                PEA     40000
                 FGX2_FARCALL _mul_const_left_uv
                 PLY
                 STA     7,S   ; fccstk d=0 b=7
-                LDA     #9
-                PHA
+                PEA     9
                 FGX2_FARCALL _mul_const_left_iv
                 PLY
                 AND     #$00FF
@@ -427,8 +422,7 @@ _mul_const_left_L18
                 REP     #$20
                 MX      %00
                 PLA
-                LDA     #512
-                PHA
+                PEA     512
                 LDA     #5
                 CLC
                 ADC     1,S
@@ -448,8 +442,7 @@ _mul_const_left_L18
                 TYA
                 RTL
 _mul_const_left_L19
-                LDA     #30
-                PHA
+                PEA     30
                 LDA     #7
                 CLC
                 ADC     1,S
@@ -471,8 +464,7 @@ _mul_const_left_L19
 _mul_const_left_L20
                 LDA     #_mul_const_left_row256
                 PHA
-                LDA     #256
-                PHA
+                PEA     256
                 LDA     5,S   ; fccstk d=4 b=1
                 CLC
                 ADC     1,S
@@ -497,8 +489,7 @@ _mul_const_left_L20
                 PLA
                 LDA     #_mul_const_left_row10
                 PHA
-                LDA     #10
-                PHA
+                PEA     10
                 LDA     5,S   ; fccstk d=4 b=1
                 CLC
                 ADC     1,S
@@ -521,8 +512,7 @@ _mul_const_left_L20
                 REP     #$20
                 MX      %00
                 PLA
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL _mul_const_left_iv
                 PLY
                 STA     5,S   ; fccstk d=0 b=5

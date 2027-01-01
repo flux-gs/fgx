@@ -28,8 +28,7 @@ nullslot_stkok
                 TYA
                 PHA
                 STZ     _fcc_tmp_b
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     3,S
                 STA     _fcc_ptr
                 LDA     5,S
@@ -54,7 +53,6 @@ nullslot_stkok
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2
@@ -198,23 +196,16 @@ _tar_ctor_L5
                 REP     #$20
                 MX      %00
                 BCS     _tar_ctor_L7
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
                 LDA     #42
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img16]
                 REP     #$20
                 MX      %00
 _tar_ctor_L6
                 LDA     _fcc_img17
                 STA     _fcc_ptr+2
-                LDA     _fcc_img16
-                CLC
-                ADC     #1
-                STA     _fcc_img16
+                INC     _fcc_img16
                 BRA     _tar_ctor_L5
 _tar_ctor_L7
                 LDA     blk+4
@@ -269,7 +260,6 @@ _tar_ctor_L8
                 CLC
                 ADC     #8
                 STA     _fcc_fpr0
-                LDY     #6
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDY     #4
@@ -332,7 +322,6 @@ _tar_ctor_L10
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 STZ     _fcc_fpr0+2
@@ -340,7 +329,6 @@ _tar_ctor_L10
                 CLC
                 ADC     #8
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -378,7 +366,6 @@ _tar_ctor_L14
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
 _tar_ctor_L13
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -413,7 +400,6 @@ _tar_ctor_L13
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -448,7 +434,6 @@ _tar_ctor_L13
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -483,7 +468,6 @@ _tar_ctor_L13
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -549,7 +533,6 @@ _tar_ctor_L13
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -560,7 +543,6 @@ _tar_ctor_L13
                 STA     _fcc_ptr
                 PLA
                 STZ     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2
@@ -573,7 +555,6 @@ _tar_ctor_L13
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
 _tar_ctor_L16
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -594,7 +575,6 @@ _tar_ctor_L16
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BEQ     _tar_ctor_L18
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -615,7 +595,6 @@ _tar_ctor_L16
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BEQ     _tar_ctor_L18
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -640,7 +619,6 @@ _tar_ctor_L18
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
 _tar_ctor_L17
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -675,7 +653,6 @@ _tar_ctor_L17
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -710,7 +687,6 @@ _tar_ctor_L17
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -745,7 +721,6 @@ _tar_ctor_L17
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -780,8 +755,7 @@ _tar_ctor_L17
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                LDA     #2
-                PHA
+                PEA     2
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -797,7 +771,6 @@ _tar_ctor_L17
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
 _tar_ctor_L19
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24

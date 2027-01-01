@@ -68,7 +68,6 @@ fill_stkok        TCS
                 STA     [_fcc_img20]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_img20],Y
                 TXA
                 LDA     _fcc_img17
@@ -142,7 +141,6 @@ fill_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -512,7 +510,6 @@ main_stkok        TCS
                 STA     [_fcc_img18]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_img18],Y
                 TXA
                 LDA     #16
@@ -795,8 +792,7 @@ _addr_member_elem_L28
                 BEQ     _addr_member_elem_L30
 _addr_member_elem_L31
                 LDA     25,S   ; fccstk d=0 b=25
-                CLC
-                ADC     #1
+                INC
                 STA     25,S   ; fccstk d=0 b=25
 _addr_member_elem_L30
                 LDA     #0
@@ -919,8 +915,8 @@ _addr_member_elem_L35
                 ASL
                 CLC
                 ADC     _fcc_fpr0
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     #0
                 STA     [_fcc_fpr0]
@@ -1027,7 +1023,6 @@ _addr_member_elem_L38
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA

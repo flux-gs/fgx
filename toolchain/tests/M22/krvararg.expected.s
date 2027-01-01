@@ -8,8 +8,7 @@
 main            ENT
 main_stkok
                 PEA     99
-                LDA     #42
-                PHA
+                PEA     42
                 FGX2_FARCALL knr
                 PLY
                 PLY

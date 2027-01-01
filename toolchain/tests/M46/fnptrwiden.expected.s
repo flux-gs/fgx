@@ -205,8 +205,7 @@ _fnptrwiden_L4
                 STA     3,S   ; fccstk d=0 b=3
 _fnptrwiden_L6
                 STZ     _fcc_long_hi
-                LDA     #$0007
-                PHA
+                PEA     7
                 FGX2_FARCALL rnd
                 PLY
                 CMP     #7

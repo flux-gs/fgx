@@ -132,7 +132,6 @@ main_stkok        TCS
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #2
 _struct_arg_member_L0
                 LDA     [_fcc_fpr1],Y
@@ -154,7 +153,6 @@ _struct_arg_member_L0
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #2
 _struct_arg_member_L1
                 LDA     [_fcc_fpr1],Y

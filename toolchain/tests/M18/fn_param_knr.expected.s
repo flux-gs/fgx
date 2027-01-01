@@ -24,9 +24,8 @@ call2            ENT
 call2_stkovf       JMP     _fcc_stkoflow
 call2_stkok        TCS
                 LDA     6+call2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     4+call2_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     6+call2_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 PHA
                 LDA     14+call2_FRAMESIZE,S   ; fccstk d=4 b=10 fs
                 PHA
@@ -64,8 +63,7 @@ call2_STKGUARD    EQU     1
 main            ENT
 main_stkok
                 PEA     2
-                LDA     #40
-                PHA
+                PEA     40
                 LDA     _fn_param_knr_FA1+2
                 STA     _fcc_fpr0+2
                 LDA     _fn_param_knr_FA1

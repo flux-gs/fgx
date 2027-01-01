@@ -352,24 +352,17 @@ _ptr_cmp_inplace_L16
                 REP     #$20
                 MX      %00
                 BCS     _ptr_cmp_inplace_L18
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 LDA     _fcc_img1
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img2]
                 REP     #$20
                 MX      %00
                 INC     _fcc_img0
 _ptr_cmp_inplace_L17
                 LDA     _fcc_img3
                 STA     _fcc_ptr+2
-                LDA     _fcc_img2
-                CLC
-                ADC     #1
-                STA     _fcc_img2
+                INC     _fcc_img2
                 BRA     _ptr_cmp_inplace_L16
 _ptr_cmp_inplace_L18
                 LDA     _fcc_img0
@@ -1027,8 +1020,7 @@ _ptr_cmp_inplace_L39
                 STA     gend
                 LDA     _fcc_fpr0+2
                 STA     gend+2
-                LDA     #120
-                PHA
+                PEA     120
                 FGX2_FARCALL fill
                 PLY
                 CMP     #11
@@ -1061,8 +1053,7 @@ _ptr_cmp_inplace_L41
                 STA     gend
                 LDA     _fcc_fpr0+2
                 STA     gend+2
-                LDA     #121
-                PHA
+                PEA     121
                 FGX2_FARCALL fill
                 PLY
                 CMP     #0

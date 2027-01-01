@@ -45,7 +45,6 @@ main_stkok        TCS
                 MX      %00
                 LDA     [_fcc_img0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -53,7 +52,6 @@ main_stkok        TCS
                 LDA     #42
                 LDY     #4
                 STA     [_fcc_fpr0],Y
-                LDY     #4
                 LDA     [_fcc_img2],Y
                 CMP     #42
                 BEQ     _instruct_chain_L0

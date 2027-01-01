@@ -31,8 +31,7 @@ retbig_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL retneg
                 PLY
                 LDX     #65535
@@ -48,8 +47,7 @@ _retlongneg_L2
                 LDA     #1
                 RTL
 _retlongneg_L1
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL retneg
                 PLY
                 LDX     #0
@@ -66,8 +64,7 @@ _retlongneg_L4
                 LDA     #2
                 RTL
 _retlongneg_L3
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL retneg
                 PLY
                 LDX     #65

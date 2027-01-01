@@ -171,7 +171,6 @@ _memfnptr_L3
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -217,7 +216,6 @@ _memfnptr_L5
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -297,14 +295,12 @@ _memfnptr_L9
                 PEI     _fcc_fpr0
                 LDA     [_fcc_img16]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr1+2
                 PLA
                 STA     _fcc_fpr1
                 LDA     [_fcc_fpr1]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr1],Y
                 STA     _fcc_fpr1+2
                 PLA

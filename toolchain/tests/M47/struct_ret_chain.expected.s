@@ -100,14 +100,12 @@ _struct_ret_chain_middle_stkok        TCS
                 LDA     18+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=0 b=18 fs
                 BEQ     _struct_ret_chain_L3
                 LDA     16+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=0 b=16 fs
-                STA     _fcc_fpr0+2
-                LDA     14+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     16+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=2 b=14 fs
                 PHA
                 LDA     16+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=4 b=12 fs
-                STA     _fcc_fpr0+2
-                LDA     14+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=4 b=10 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     16+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=6 b=10 fs
                 PHA
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
@@ -154,14 +152,12 @@ _struct_ret_chain_L3
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     20+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=4 b=16 fs
-                STA     _fcc_fpr1+2
-                LDA     18+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=4 b=14 fs
-                PEI     _fcc_fpr1+2
+                PHA
+                LDA     20+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=6 b=14 fs
                 PHA
                 LDA     20+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=8 b=12 fs
-                STA     _fcc_fpr1+2
-                LDA     18+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=8 b=10 fs
-                PEI     _fcc_fpr1+2
+                PHA
+                LDA     20+_struct_ret_chain_middle_FRAMESIZE,S   ; fccstk d=10 b=10 fs
                 PHA
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
@@ -395,7 +391,6 @@ _struct_ret_chain_L11
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _struct_ret_chain_L13
                 LDA     [_fcc_fpr1],Y

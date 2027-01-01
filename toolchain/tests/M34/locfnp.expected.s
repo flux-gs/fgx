@@ -42,7 +42,6 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     13,S   ; fccstk d=0 b=13
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -71,7 +70,6 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -102,7 +100,6 @@ main_stkok        TCS
                 PLA
                 LDA     13,S   ; fccstk d=0 b=13
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -113,7 +110,6 @@ main_stkok        TCS
                 STA     _fcc_ptr
                 PLA
                 STZ     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2
@@ -149,7 +145,6 @@ _locfnp_L2
                 CLC
                 ADC     _fcc_tmp_b
                 STA     13,S   ; fccstk d=0 b=13
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -191,7 +186,6 @@ _locfnp_L3
                 CLC
                 ADC     _fcc_tmp_b
                 STA     13,S   ; fccstk d=0 b=13
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -220,7 +214,6 @@ _locfnp_L3
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -251,7 +244,6 @@ _locfnp_L3
                 PLA
                 LDA     13,S   ; fccstk d=0 b=13
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -262,7 +254,6 @@ _locfnp_L3
                 STA     _fcc_ptr
                 PLA
                 STZ     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2
@@ -297,7 +288,6 @@ _locfnp_L6
                 CLC
                 ADC     _fcc_tmp_b
                 STA     13,S   ; fccstk d=0 b=13
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
@@ -334,7 +324,6 @@ _locfnp_L6
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
@@ -379,7 +368,6 @@ _locfnp_L6
                 MX      %00
                 LDA     13,S   ; fccstk d=0 b=13
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
@@ -390,7 +378,6 @@ _locfnp_L6
                 STA     _fcc_ptr
                 PLA
                 STZ     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2

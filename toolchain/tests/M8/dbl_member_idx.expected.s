@@ -226,7 +226,6 @@ _dbl_member_idx_L4
                 STA     _fcc_long_hi
                 LDY     #0
                 LDA     [_fcc_fpr1],Y
-                LDY     #0
                 STA     [_fcc_fpr0],Y
                 TAX
                 LDA     _fcc_long_hi

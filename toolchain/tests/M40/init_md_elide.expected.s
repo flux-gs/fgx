@@ -7,8 +7,7 @@
                 FGX2_EXPORT _init_md_elide_sl
 _init_md_elide_sl            ENT
 _init_md_elide_sl_stkok
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -19,8 +18,7 @@ _init_md_elide_sl_stkok
                 AND     #$00FF
                 CMP     #83
                 BNE     _init_md_elide_L1
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -31,8 +29,7 @@ _init_md_elide_sl_stkok
                 AND     #$00FF
                 CMP     #110
                 BNE     _init_md_elide_L1
-                LDA     #3
-                PHA
+                PEA     3
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -47,8 +44,7 @@ _init_md_elide_L1
                 LDA     #13
                 RTL
 _init_md_elide_L0
-                LDA     #18
-                PHA
+                PEA     18
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -59,8 +55,7 @@ _init_md_elide_L0
                 AND     #$00FF
                 CMP     #83
                 BNE     _init_md_elide_L3
-                LDA     #18
-                PHA
+                PEA     18
                 LDA     #1
                 CLC
                 ADC     1,S
@@ -71,8 +66,7 @@ _init_md_elide_L0
                 AND     #$00FF
                 CMP     #97
                 BNE     _init_md_elide_L3
-                LDA     #18
-                PHA
+                PEA     18
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -87,8 +81,7 @@ _init_md_elide_L3
                 LDA     #14
                 RTL
 _init_md_elide_L2
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -98,8 +91,7 @@ _init_md_elide_L2
                 LDA:    _init_md_elide_sl_sl_dm,X
                 CMP     #4
                 BNE     _init_md_elide_L5
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -109,8 +101,7 @@ _init_md_elide_L2
                 LDA:    _init_md_elide_sl_sl_dm,X
                 CMP     #0
                 BNE     _init_md_elide_L5
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -127,8 +118,7 @@ _init_md_elide_L4
                 LDA     #8
                 CMP     #8
                 BNE     _init_md_elide_L7
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -138,8 +128,7 @@ _init_md_elide_L4
                 LDA:    _init_md_elide_sl_sl_sz,X
                 CMP     #3
                 BNE     _init_md_elide_L7
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -161,8 +150,7 @@ _init_md_elide_sl_STKGUARD    EQU     0
 main            ENT
                 PHA
 main_stkok
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -212,8 +200,7 @@ _init_md_elide_L11
                 CMP     #0
                 BEQ     *+5
                 BRL     _init_md_elide_L9
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #8
                 CLC
                 ADC     1,S
@@ -262,8 +249,7 @@ _init_md_elide_L12
 _init_md_elide_L13
                 CMP     #0
                 BNE     _init_md_elide_L9
-                LDA     #12
-                PHA
+                PEA     12
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -317,8 +303,7 @@ _init_md_elide_L9
                 PLX
                 RTL
 _init_md_elide_L8
-                LDA     #24
-                PHA
+                PEA     24
                 LDA     #8
                 CLC
                 ADC     1,S
@@ -368,8 +353,7 @@ _init_md_elide_L19
                 CMP     #0
                 BEQ     *+5
                 BRL     _init_md_elide_L17
-                LDA     #36
-                PHA
+                PEA     36
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -417,8 +401,7 @@ _init_md_elide_L20
 _init_md_elide_L21
                 CMP     #0
                 BNE     _init_md_elide_L17
-                LDA     #36
-                PHA
+                PEA     36
                 LDA     #8
                 CLC
                 ADC     1,S
@@ -471,8 +454,7 @@ _init_md_elide_L17
                 PLX
                 RTL
 _init_md_elide_L16
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -482,8 +464,7 @@ _init_md_elide_L16
                 LDA:    ml,X
                 CMP     #28
                 BNE     _init_md_elide_L25
-                LDA     #24
-                PHA
+                PEA     24
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -493,8 +474,7 @@ _init_md_elide_L16
                 LDA:    ml,X
                 CMP     #29
                 BNE     _init_md_elide_L25
-                LDA     #24
-                PHA
+                PEA     24
                 LDA     #22
                 CLC
                 ADC     1,S
@@ -509,8 +489,7 @@ _init_md_elide_L25
                 PLX
                 RTL
 _init_md_elide_L24
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -520,8 +499,7 @@ _init_md_elide_L24
                 LDA:    mix,X
                 CMP     #2
                 BNE     _init_md_elide_L27
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -531,8 +509,7 @@ _init_md_elide_L24
                 LDA:    mix,X
                 CMP     #3
                 BNE     _init_md_elide_L27
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -547,8 +524,7 @@ _init_md_elide_L27
                 PLX
                 RTL
 _init_md_elide_L26
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -558,8 +534,7 @@ _init_md_elide_L26
                 LDA:    mix,X
                 CMP     #5
                 BNE     _init_md_elide_L29
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -581,8 +556,7 @@ _init_md_elide_L28
                 PLX
                 RTL
 _init_md_elide_L30
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -592,8 +566,7 @@ _init_md_elide_L30
                 LDA:    unsized,X
                 CMP     #4
                 BNE     _init_md_elide_L32
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -603,8 +576,7 @@ _init_md_elide_L30
                 LDA:    unsized,X
                 CMP     #0
                 BNE     _init_md_elide_L32
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -619,8 +591,7 @@ _init_md_elide_L32
                 PLX
                 RTL
 _init_md_elide_L31
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -634,8 +605,7 @@ _init_md_elide_L31
                 LDA:    cube,X
                 CMP     #1
                 BNE     _init_md_elide_L34
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -654,8 +624,7 @@ _init_md_elide_L34
                 PLX
                 RTL
 _init_md_elide_L33
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -669,8 +638,7 @@ _init_md_elide_L33
                 LDA:    cube,X
                 CMP     #3
                 BNE     _init_md_elide_L36
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -689,8 +657,7 @@ _init_md_elide_L36
                 PLX
                 RTL
 _init_md_elide_L35
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -704,8 +671,7 @@ _init_md_elide_L35
                 LDA:    cube,X
                 CMP     #4
                 BNE     _init_md_elide_L38
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -724,8 +690,7 @@ _init_md_elide_L38
                 PLX
                 RTL
 _init_md_elide_L37
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -744,8 +709,7 @@ _init_md_elide_L37
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _init_md_elide_L40
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -764,8 +728,7 @@ _init_md_elide_L37
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _init_md_elide_L40
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -790,8 +753,7 @@ _init_md_elide_L40
                 PLX
                 RTL
 _init_md_elide_L39
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -801,8 +763,7 @@ _init_md_elide_L39
                 LDA:    trail,X
                 CMP     #3
                 BNE     _init_md_elide_L43
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #2
                 CLC
                 ADC     1,S

@@ -1515,7 +1515,6 @@ _llong_mem_L37
                 STA     _fcc_fpr0+2
                 LDA     p
                 STA     _fcc_fpr0
-                LDY     #6
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_q3
                 LDY     #4
@@ -1636,7 +1635,6 @@ _llong_mem_L40
                 CLC
                 ADC     #8
                 STA     _fcc_fpr0
-                LDY     #6
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_q3
                 LDY     #4
@@ -1700,7 +1698,6 @@ _llong_mem_L40
                 CLC
                 ADC     #8
                 STA     _fcc_fpr0
-                LDY     #6
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_q3
                 LDY     #4
@@ -2694,7 +2691,6 @@ _llong_mem_L68
                 STA     _fcc_fpr0+2
                 LDA     p
                 STA     _fcc_fpr0
-                LDY     #6
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_q3
                 LDY     #4
@@ -2830,7 +2826,6 @@ _llong_mem_L71
                 CLC
                 ADC     #24
                 STA     _fcc_fpr0
-                LDY     #6
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_q3
                 LDY     #4
@@ -2980,7 +2975,6 @@ _llong_mem_L74
                 INC
                 INC
                 STA     _fcc_fpr0
-                LDY     #6
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_q3
                 LDY     #4

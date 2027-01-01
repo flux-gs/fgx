@@ -225,11 +225,8 @@ _sizeof_paren_postfix_L21
                 TYA
                 RTL
 _sizeof_paren_postfix_L20
-                LDA     #0
-                STA     _fcc_fpr0
-                STZ     _fcc_fpr0+2
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PEA     0
+                PEA     0
                 FGX2_FARCALL row
                 PLY
                 PLY

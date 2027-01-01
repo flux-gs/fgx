@@ -13,7 +13,6 @@ main_stkok
                 STA     b
                 REP     #$20
                 MX      %00
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     a+0

@@ -35,8 +35,7 @@ classify_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL classify
                 PLY
                 RTL

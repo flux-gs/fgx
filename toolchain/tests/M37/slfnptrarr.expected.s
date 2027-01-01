@@ -71,8 +71,7 @@ sl_run_stkok        TCS
                 LDA:    sl_run_sl_two,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -118,8 +117,7 @@ _slfnptrarr_L0
                 LDA:    sl_run_sl_func,X
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -152,13 +150,11 @@ sl_run_STKGUARD    EQU     1
 main            ENT
                 PHA
 main_stkok
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL sl_run
                 PLY
                 PHA
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL sl_run
                 PLY
                 STA     _fcc_tmp_b
@@ -166,16 +162,14 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL sl_run
                 PLY
                 CMP     #12
                 BNE     _slfnptrarr_L5
                 LDA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL sl_run
                 PLY
                 STA     _fcc_tmp_b

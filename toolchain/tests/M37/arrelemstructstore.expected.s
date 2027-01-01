@@ -273,7 +273,6 @@ main_stkok
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _arrelemstructstore_L8
                 LDA     [_fcc_fpr1],Y
@@ -373,7 +372,6 @@ _arrelemstructstore_L13
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _arrelemstructstore_L14
                 LDA     [_fcc_fpr1],Y
@@ -635,7 +633,6 @@ _arrelemstructstore_L33
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _arrelemstructstore_L34
                 LDA     [_fcc_fpr1],Y

@@ -18,8 +18,7 @@ main            ENT
 main_stkok
                 LDA     #1
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #42
-                PHA
+                PEA     42
                 FGX2_FARCALL set
                 PLY
                 LDA     g

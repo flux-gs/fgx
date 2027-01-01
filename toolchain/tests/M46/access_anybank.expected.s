@@ -82,8 +82,7 @@ _access_anybank_L1
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC
@@ -122,8 +121,7 @@ _access_anybank_L2
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC

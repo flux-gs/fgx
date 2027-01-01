@@ -240,7 +240,6 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -277,7 +276,6 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -314,7 +312,6 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -325,7 +322,6 @@ main_stkok        TCS
                 STA     _fcc_ptr
                 PLA
                 STZ     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2
@@ -339,7 +335,6 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -350,7 +345,6 @@ main_stkok        TCS
                 STA     _fcc_ptr
                 PLA
                 STZ     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2
@@ -364,7 +358,6 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -375,7 +368,6 @@ main_stkok        TCS
                 STA     _fcc_ptr
                 PLA
                 STZ     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2
@@ -389,7 +381,6 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -400,7 +391,6 @@ main_stkok        TCS
                 STA     _fcc_ptr
                 PLA
                 STZ     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2
@@ -416,7 +406,6 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -427,7 +416,6 @@ main_stkok        TCS
                 STA     _fcc_ptr
                 PLA
                 STZ     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2
@@ -442,7 +430,6 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -453,7 +440,6 @@ main_stkok        TCS
                 STA     _fcc_ptr
                 PLA
                 STZ     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2

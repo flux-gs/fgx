@@ -1210,14 +1210,22 @@ ir_promote_locals(void)
     {
         int s;
         for (s = 0; s < g_ir_n; s++) {
-            Local *pc; int st, t, safe;
+            Local *pc; int st, t, safe, in = 0;
             if (g_ir[s].op != IR_WALK_STORE_SETUP_IMG) continue;
             pc = (Local *)g_ir[s].ptr;
-            /* paired store = next IR_WALK_STORE with the same ptr (no nesting: a
-             * statement RHS can't hold another statement-level `*q++ =`). */
+            /* The paired store is the next IR_WALK_STORE of the same pointer that
+             * no SETUP of it in between has claimed: an assignment used for its
+             * value can stand in another's right side. */
             st = -1;
-            for (t = s + 1; t < g_ir_n; t++)
-                if (g_ir[t].op == IR_WALK_STORE && g_ir[t].ptr == pc) { st = t; break; }
+            for (t = s + 1; t < g_ir_n; t++) {
+                IrOp op = g_ir[t].op;
+                if (g_ir[t].ptr != pc) continue;
+                if (op == IR_WALK_STORE_SETUP_IMG || op == IR_WALK_STORE_SETUP_NONE) in++;
+                else if ((op == IR_WALK_STORE || op == IR_WALK_STORE_IMG) && in-- == 0) {
+                    st = t;
+                    break;
+                }
+            }
             if (st < 0) continue;                         /* unpaired (shouldn't happen) */
             safe = 1;
             for (t = s + 1; t < st; t++) {

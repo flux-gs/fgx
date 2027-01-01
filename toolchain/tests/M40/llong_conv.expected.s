@@ -2437,7 +2437,6 @@ _llong_conv_L69
                 BRL     _llong_conv_L68
                 INC     _fcc_img16
                 LDA     _fcc_img16
-                TAX
                 CMP     #2
                 BEQ     *+5
                 BRL     _llong_conv_L70

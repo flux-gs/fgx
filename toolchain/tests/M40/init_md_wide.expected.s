@@ -7,8 +7,7 @@
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -27,8 +26,7 @@ main_stkok
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _init_md_wide_L1
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -52,8 +50,7 @@ _init_md_wide_L1
                 LDA     #1
                 RTL
 _init_md_wide_L0
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -72,8 +69,7 @@ _init_md_wide_L0
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _init_md_wide_L4
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -97,8 +93,7 @@ _init_md_wide_L4
                 LDA     #2
                 RTL
 _init_md_wide_L3
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -147,8 +142,7 @@ _init_md_wide_L8
 _init_md_wide_L9
                 CMP     #0
                 BNE     _init_md_wide_L7
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -207,8 +201,7 @@ _init_md_wide_L7
                 LDA     #3
                 RTL
 _init_md_wide_L6
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -257,8 +250,7 @@ _init_md_wide_L14
 _init_md_wide_L15
                 CMP     #0
                 BNE     _init_md_wide_L13
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #4
                 CLC
                 ADC     1,S

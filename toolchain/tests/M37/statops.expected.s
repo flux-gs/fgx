@@ -103,8 +103,7 @@ _statops_L4
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _statops_L5
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL strerror
                 PLY
                 LDA     [_fcc_fpr0]

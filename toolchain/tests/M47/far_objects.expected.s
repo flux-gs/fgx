@@ -76,19 +76,15 @@ _far_objects_L1
                 BRL     main_bandx
 _far_objects_L2
                 LDA     #62400
-                TAX
                 CMP     #62400
                 BNE     _far_objects_L3
                 LDA     #5200
-                TAX
                 CMP     #5200
                 BNE     _far_objects_L3
                 LDA     #5200
-                TAX
                 CMP     #5200
                 BNE     _far_objects_L3
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -100,7 +96,6 @@ _far_objects_L4
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #5200
                 BVC     _far_objects_L7
@@ -159,7 +154,6 @@ _far_objects_L6
                 ADC     #62388
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #5199
                 BNE     _far_objects_L8
                 LDA     weapons_p+2
@@ -174,13 +168,7 @@ _far_objects_L6
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                PHA
-                LDA     #4321
-                TAX
-                AND     #255
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #225
                 BNE     _far_objects_L8
                 LDA     weapons_p+2
                 STA     _fcc_fpr0+2
@@ -207,7 +195,6 @@ _far_objects_L6
                 MX      %00
                 BNE     _far_objects_L8
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #8
                 STA     1,S   ; fccstk d=0 b=1
@@ -219,7 +206,6 @@ _far_objects_L9
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #851
                 BVC     _far_objects_L12
@@ -245,7 +231,6 @@ _far_objects_L12
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     _fcc_img18
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]

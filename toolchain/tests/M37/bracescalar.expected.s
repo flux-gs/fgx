@@ -118,8 +118,7 @@ _bracescalar_L1
                 ADC     #7
                 STA     1,S   ; fccstk d=0 b=1
 _bracescalar_L2
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL f
                 PLY
                 PHA

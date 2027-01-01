@@ -13,7 +13,6 @@ via            ENT
 via_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -117,12 +116,9 @@ main_stkok        TCS
                 STA     13,S   ; fccstk d=0 b=13
                 LDA     #0
                 STA     17,S   ; fccstk d=0 b=17
-                LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #7
-                PHA
+                PEA     7
                 FGX2_FARCALL via
                 PLY
                 CLC
@@ -140,12 +136,9 @@ main_stkok        TCS
                 ADC     #10
                 STA     17,S   ; fccstk d=0 b=17
 _idxcall_L0
-                LDA     7,S   ; fccstk d=0 b=7
-                STA     _fcc_ptr+2
                 LDA     5,S   ; fccstk d=0 b=5
                 PHA
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL via
                 PLY
                 ASL
@@ -163,12 +156,9 @@ _idxcall_L0
                 ADC     #10
                 STA     17,S   ; fccstk d=0 b=17
 _idxcall_L1
-                LDA     11,S   ; fccstk d=0 b=11
-                STA     _fcc_ptr+2
                 LDA     9,S   ; fccstk d=0 b=9
                 PHA
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL via
                 PLY
                 ASL
@@ -204,12 +194,9 @@ _idxcall_L1
                 ADC     #10
                 STA     17,S   ; fccstk d=0 b=17
 _idxcall_L2
-                LDA     15,S   ; fccstk d=0 b=15
-                STA     _fcc_ptr+2
                 LDA     13,S   ; fccstk d=0 b=13
                 PHA
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL via
                 PLY
                 ASL
@@ -237,12 +224,9 @@ _idxcall_L2
                 ADC     #5
                 STA     17,S   ; fccstk d=0 b=17
 _idxcall_L3
-                LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL via
                 PLY
                 CLC
@@ -284,12 +268,9 @@ _idxcall_L3
                 ADC     #4
                 STA     17,S   ; fccstk d=0 b=17
 _idxcall_L4
-                LDA     gp+2
-                STA     _fcc_ptr+2
                 LDA     gp
                 PHA
-                LDA     #4
-                PHA
+                PEA     4
                 FGX2_FARCALL via
                 PLY
                 CLC

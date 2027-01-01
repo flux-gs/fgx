@@ -72,11 +72,7 @@ _m20_long_L3
                 STA     _fcc_img3
                 TYA
 _m20_long_L1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _m20_long_L0
 _m20_long_L2
                 LDA     _fcc_img3

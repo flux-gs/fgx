@@ -17,7 +17,6 @@ _addr_deep_chain_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #2
                 BVC     _addr_deep_chain_L3

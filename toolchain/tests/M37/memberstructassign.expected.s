@@ -206,7 +206,6 @@ main_stkok        TCS
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _memberstructassign_L6
                 LDA     [_fcc_fpr1],Y
@@ -214,7 +213,6 @@ _memberstructassign_L6
                 DEY
                 DEY
                 BPL     _memberstructassign_L6
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_landed
@@ -223,7 +221,6 @@ _memberstructassign_L6
                 CMP     #0
                 BEQ     _memberstructassign_L7
                 PEA     10
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_landed
@@ -248,7 +245,6 @@ _memberstructassign_L7
                 STA     _fcc_img21
                 LDA     _fcc_fpr0
                 STA     _fcc_img20
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_clear
@@ -271,7 +267,6 @@ _memberstructassign_L8
                 DEY
                 DEY
                 BPL     _memberstructassign_L8
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_landed
@@ -280,7 +275,6 @@ _memberstructassign_L8
                 CMP     #0
                 BEQ     _memberstructassign_L9
                 PEA     20
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_landed
@@ -324,7 +318,6 @@ _memberstructassign_L9
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _memberstructassign_L10
                 LDA     [_fcc_fpr1],Y
@@ -332,7 +325,6 @@ _memberstructassign_L10
                 DEY
                 DEY
                 BPL     _memberstructassign_L10
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_clear
@@ -357,7 +349,6 @@ _memberstructassign_L11
                 DEY
                 DEY
                 BPL     _memberstructassign_L11
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_landed
@@ -366,7 +357,6 @@ _memberstructassign_L11
                 CMP     #0
                 BEQ     _memberstructassign_L12
                 PEA     30
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_landed
@@ -440,7 +430,6 @@ _memberstructassign_L15
                 DEY
                 DEY
                 BPL     _memberstructassign_L15
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_clear
@@ -467,7 +456,6 @@ _memberstructassign_L16
                 DEY
                 DEY
                 BPL     _memberstructassign_L16
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_landed
@@ -476,7 +464,6 @@ _memberstructassign_L16
                 CMP     #0
                 BEQ     _memberstructassign_L17
                 PEA     40
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_landed
@@ -519,7 +506,6 @@ _memberstructassign_L17
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _memberstructassign_L18
                 LDA     [_fcc_fpr1],Y
@@ -529,7 +515,6 @@ _memberstructassign_L18
                 BPL     _memberstructassign_L18
                 LDA     #1
                 STA     _fcc_img24
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_clear
@@ -555,7 +540,6 @@ _memberstructassign_L18
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _memberstructassign_L19
                 LDA     [_fcc_fpr1],Y
@@ -563,7 +547,6 @@ _memberstructassign_L19
                 DEY
                 DEY
                 BPL     _memberstructassign_L19
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_landed
@@ -572,7 +555,6 @@ _memberstructassign_L19
                 CMP     #0
                 BEQ     _memberstructassign_L20
                 PEA     50
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_landed
@@ -610,7 +592,6 @@ _memberstructassign_L20
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _memberstructassign_L21
                 LDA     [_fcc_fpr1],Y
@@ -670,7 +651,6 @@ _memberstructassign_L24
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _memberstructassign_L25
                 LDA     [_fcc_fpr1],Y
@@ -740,7 +720,6 @@ _memberstructassign_L26
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _memberstructassign_L28
                 LDA     [_fcc_fpr1],Y
@@ -772,7 +751,6 @@ _memberstructassign_L29
                 TAY
                 BRL     main_bandx
 _memberstructassign_L31
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_clear
@@ -792,7 +770,6 @@ _memberstructassign_L31
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _memberstructassign_L32
                 LDA     [_fcc_fpr1],Y
@@ -800,7 +777,6 @@ _memberstructassign_L32
                 DEY
                 DEY
                 BPL     _memberstructassign_L32
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_landed
@@ -809,7 +785,6 @@ _memberstructassign_L32
                 CMP     #0
                 BEQ     _memberstructassign_L33
                 PEA     70
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_landed
@@ -924,7 +899,6 @@ _memberstructassign_L39
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL _memberstructassign_clear
@@ -958,7 +932,6 @@ _memberstructassign_L38
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _memberstructassign_L40
                 LDA     [_fcc_fpr1],Y
@@ -1118,7 +1091,6 @@ _memberstructassign_L44
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _memberstructassign_L46
                 LDA     [_fcc_fpr1],Y
@@ -1269,7 +1241,6 @@ _memberstructassign_L52
                 TAY
                 BRL     main_bandx
 _memberstructassign_L53
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _memberstructassign_clear
@@ -1289,7 +1260,6 @@ _memberstructassign_L53
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _memberstructassign_L54
                 LDA     [_fcc_fpr1],Y

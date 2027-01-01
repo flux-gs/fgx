@@ -21,14 +21,12 @@ _p33_setjmp_local_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #8
                 BVC     _p33_setjmp_local_L3
                 EOR     #$8000
 _p33_setjmp_local_L3
                 BPL     _p33_setjmp_local_L2
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC

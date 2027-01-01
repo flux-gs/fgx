@@ -18,7 +18,6 @@ _ldiv_sweep_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #14
                 BVC     _ldiv_sweep_L3
@@ -198,7 +197,6 @@ _ldiv_sweep_L11
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #11
                 BVC     _ldiv_sweep_L14

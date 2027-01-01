@@ -17,7 +17,6 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #2
                 STA     9,S   ; fccstk d=0 b=9
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC

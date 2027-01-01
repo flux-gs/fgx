@@ -601,7 +601,6 @@ _paren_postincdec_value_L32
                 TYA
                 RTL
 _paren_postincdec_value_L31
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -621,7 +620,6 @@ _paren_postincdec_value_L31
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -940,7 +938,6 @@ _paren_postincdec_value_L43
                 TYA
                 RTL
 _paren_postincdec_value_L42
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4

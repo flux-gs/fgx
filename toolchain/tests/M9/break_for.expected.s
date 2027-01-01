@@ -25,19 +25,14 @@ _break_for_L3
                 BPL     _break_for_L2
                 LDA     _fcc_img0
                 CMP     #6
-                BNE     _break_for_L4
-                BRA     _break_for_L2
+                BEQ     _break_for_L2
 _break_for_L4
                 LDA     _fcc_img1
                 CLC
                 ADC     #7
                 STA     _fcc_img1
 _break_for_L1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _break_for_L0
 _break_for_L2
                 LDA     _fcc_img1

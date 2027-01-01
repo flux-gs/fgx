@@ -136,8 +136,7 @@ _functypedef_L3
                 LDA     _functypedef_FA4+2
                 STA     ft_c+2
                 PEA     2
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     ft_c+2
                 STA     _fcc_fpr0+2
                 LDA     ft_c
@@ -160,8 +159,7 @@ _functypedef_L6
                 CMP     #0
                 BEQ     _functypedef_L5
                 PEA     1
-                LDA     #2
-                PHA
+                PEA     2
                 LDA     ft_c+2
                 STA     _fcc_fpr0+2
                 LDA     ft_c

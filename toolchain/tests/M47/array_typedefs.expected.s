@@ -21,7 +21,6 @@ _array_typedefs_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #8
                 BVC     _array_typedefs_L3
@@ -103,7 +102,6 @@ _array_typedefs_L8
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img19
-                TAX
                 SEC
                 SBC     #8
                 BVC     _array_typedefs_L11
@@ -270,12 +268,10 @@ _array_typedefs_L14
                 PLY
                 LDA     colors+29
                 AND     #$00FF
-                TAX
                 CMP     #15
                 BNE     _array_typedefs_L15
                 LDA     colors+6
                 AND     #$00FF
-                TAX
                 CMP     #99
                 BNE     _array_typedefs_L15
                 LDA     #palettes+32
@@ -291,11 +287,9 @@ _array_typedefs_L14
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #17
                 BNE     _array_typedefs_L15
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #5
                 STA     1,S   ; fccstk d=0 b=1
@@ -346,7 +340,6 @@ _array_typedefs_L15
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
@@ -377,7 +370,6 @@ _array_typedefs_L15
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2
@@ -424,10 +416,8 @@ _array_typedefs_L15
                 MX      %00
                 BNE     _array_typedefs_L16
                 LDA     md+62
-                CMP     #0
                 BNE     _array_typedefs_L16
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #5
                 STA     1,S   ; fccstk d=0 b=1
@@ -439,7 +429,6 @@ _array_typedefs_L17
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #3
                 BVC     _array_typedefs_L20
@@ -506,8 +495,7 @@ _array_typedefs_L18
                 INC     _fcc_img18
                 BRA     _array_typedefs_L17
 _array_typedefs_L19
-                LDA     #12
-                PHA
+                PEA     12
                 LDA     #5
                 CLC
                 ADC     1,S
@@ -518,8 +506,7 @@ _array_typedefs_L19
                 AND     #$00FF
                 CMP     #17
                 BNE     _array_typedefs_L25
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #0
                 CLC
                 ADC     1,S

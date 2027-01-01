@@ -101,8 +101,7 @@ _m18_fnptr_L2
                 PLY
                 STA     13,S   ; fccstk d=0 b=13
                 PHA
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     _m18_fnptr_FA3+2
                 STA     _fcc_fpr0+2
                 LDA     _m18_fnptr_FA3

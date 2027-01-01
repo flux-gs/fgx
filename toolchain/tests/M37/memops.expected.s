@@ -17,8 +17,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 STZ     _fcc_img17
                 PEA     8
-                LDA     #65
-                PHA
+                PEA     65
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -30,8 +29,7 @@ main_stkok        TCS
                 PLY
                 PLY
                 PLY
-                LDA     #8
-                PHA
+                PEA     8
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -55,15 +53,12 @@ main_stkok        TCS
                 TCS
                 PEA     2
                 PEA     66
-                LDA     #4
-                CLC
-                ADC     #gbuf
+                LDA     #gbuf+4
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL memset
@@ -105,7 +100,6 @@ _memops_L3
                 CMP     _fcc_tmp_b
                 BNE     _memops_L4
                 LDA     _fcc_img17
-                TAX
                 CLC
                 ADC     #5
                 STA     _fcc_img17
@@ -114,8 +108,7 @@ _memops_L1
                 INC     _fcc_img16
                 BRA     _memops_L0
 _memops_L2
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #90
                 PHA
                 PHA

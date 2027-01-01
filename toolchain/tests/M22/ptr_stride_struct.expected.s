@@ -588,9 +588,7 @@ _ptr_stride_struct_L14
                 LDA     [_fcc_img16],Y
                 CLC
                 ADC     #12
-                LDY     #8
                 STA     [_fcc_img16],Y
-                LDY     #8
                 LDA     [_fcc_img16],Y
                 PHA
                 INY
@@ -626,9 +624,7 @@ _ptr_stride_struct_L15
                 LDA     [_fcc_img16],Y
                 CLC
                 ADC     #6
-                LDY     #8
                 STA     [_fcc_img16],Y
-                LDY     #8
                 LDA     [_fcc_img16],Y
                 PHA
                 INY
@@ -870,7 +866,6 @@ _ptr_stride_struct_L21
                 LDA     [_fcc_fpr0],Y
                 CLC
                 ADC     #6
-                LDY     #8
                 STA     [_fcc_fpr0],Y
                 LDY     #4
                 LDA     [_fcc_img16],Y
@@ -1296,9 +1291,7 @@ _ptr_stride_struct_L31
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                LDY     #8
                 STA     [_fcc_img16],Y
-                LDY     #8
                 LDA     [_fcc_img16],Y
                 PHA
                 INY
@@ -1516,9 +1509,7 @@ _ptr_stride_struct_L36
                 LDA     [_fcc_img16],Y
                 SEC
                 SBC     #6
-                LDY     #8
                 STA     [_fcc_img16],Y
-                LDY     #8
                 LDA     [_fcc_img16],Y
                 PHA
                 INY
@@ -1830,7 +1821,6 @@ _ptr_stride_struct_L44
                 ADC     _fcc_tmp_b
                 LDY     #12
                 STA     [_fcc_img16],Y
-                LDY     #12
                 LDA     [_fcc_img16],Y
                 PHA
                 INY

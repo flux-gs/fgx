@@ -161,34 +161,29 @@ _memsetbig_L8
                 INC
                 PHA
                 LDA     5,S   ; fccstk d=2 b=3
-                STA     _fcc_fpr0+2
-                LDA     3,S   ; fccstk d=2 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     5,S   ; fccstk d=4 b=1
                 PHA
                 FGX2_FARCALL _memsetbig_poison
                 PLY
                 PLY
                 PLY
                 PEA     40000
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL memset
                 PLY
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                PHA
+                PEA     0
                 PEA     40000
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL _memsetbig_check
                 PLY
@@ -248,9 +243,8 @@ _memsetbig_L10
                 INC
                 PHA
                 LDA     5,S   ; fccstk d=2 b=3
-                STA     _fcc_fpr0+2
-                LDA     3,S   ; fccstk d=2 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     5,S   ; fccstk d=4 b=1
                 PHA
                 FGX2_FARCALL _memsetbig_poison
                 PLY
@@ -259,22 +253,19 @@ _memsetbig_L10
                 PEA     40000
                 PEA     92
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL memset
                 PLY
                 PLY
                 PLY
                 PLY
-                LDA     #92
-                PHA
+                PEA     92
                 PEA     40000
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL _memsetbig_check
                 PLY
@@ -334,34 +325,29 @@ _memsetbig_L13
                 INC
                 PHA
                 LDA     5,S   ; fccstk d=2 b=3
-                STA     _fcc_fpr0+2
-                LDA     3,S   ; fccstk d=2 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     5,S   ; fccstk d=4 b=1
                 PHA
                 FGX2_FARCALL _memsetbig_poison
                 PLY
                 PLY
                 PLY
                 PEA     32766
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL memset
                 PLY
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                PHA
+                PEA     0
                 PEA     32766
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL _memsetbig_check
                 PLY
@@ -398,9 +384,8 @@ _memsetbig_L15
                 INC
                 PHA
                 LDA     5,S   ; fccstk d=2 b=3
-                STA     _fcc_fpr0+2
-                LDA     3,S   ; fccstk d=2 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     5,S   ; fccstk d=4 b=1
                 PHA
                 FGX2_FARCALL _memsetbig_poison
                 PLY
@@ -409,27 +394,23 @@ _memsetbig_L15
                 LDA     #32766
                 INC
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL memset
                 PLY
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #32766
                 INC
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL _memsetbig_check
                 PLY
@@ -467,9 +448,8 @@ _memsetbig_L17
                 INC
                 PHA
                 LDA     5,S   ; fccstk d=2 b=3
-                STA     _fcc_fpr0+2
-                LDA     3,S   ; fccstk d=2 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     5,S   ; fccstk d=4 b=1
                 PHA
                 FGX2_FARCALL _memsetbig_poison
                 PLY
@@ -479,28 +459,24 @@ _memsetbig_L17
                 INC
                 INC
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL memset
                 PLY
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #32766
                 INC
                 INC
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL _memsetbig_check
                 PLY
@@ -539,22 +515,18 @@ _memsetbig_L19
                 INC
                 PHA
                 LDA     5,S   ; fccstk d=2 b=3
-                STA     _fcc_fpr0+2
-                LDA     3,S   ; fccstk d=2 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     5,S   ; fccstk d=4 b=1
                 PHA
                 FGX2_FARCALL _memsetbig_poison
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                PHA
-                LDA     #0
-                PHA
+                PEA     0
+                PEA     0
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL memset
                 PLY
@@ -588,9 +560,8 @@ _memsetbig_L21
                 INC
                 PHA
                 LDA     5,S   ; fccstk d=2 b=3
-                STA     _fcc_fpr0+2
-                LDA     3,S   ; fccstk d=2 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     5,S   ; fccstk d=4 b=1
                 PHA
                 FGX2_FARCALL _memsetbig_poison
                 PLY
@@ -598,21 +569,18 @@ _memsetbig_L21
                 PLY
                 PEA     40000
                 LDA     9,S   ; fccstk d=2 b=7
-                STA     _fcc_fpr0+2
-                LDA     7,S   ; fccstk d=2 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     9,S   ; fccstk d=4 b=5
                 PHA
                 FGX2_FARCALL bzero
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                PHA
+                PEA     0
                 PEA     40000
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL _memsetbig_check
                 PLY

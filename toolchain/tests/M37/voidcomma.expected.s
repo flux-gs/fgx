@@ -21,9 +21,8 @@ step            ENT
                 PHA
 step_stkok
                 LDA     6+step_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     4+step_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     6+step_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 PHA
                 FGX2_FARCALL clear
                 PLY

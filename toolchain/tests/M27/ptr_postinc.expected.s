@@ -66,11 +66,7 @@ _ptr_postinc_L4
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img1
-                LDA     _fcc_img0
-                TAX
-                SEC
-                SBC     #1
-                STA     _fcc_img0
+                DEC     _fcc_img0
                 BRA     _ptr_postinc_L2
 _ptr_postinc_L3
                 LDA     _fcc_img1
@@ -101,22 +97,14 @@ _ptr_postinc_L7
                 LDA     _fcc_img1
                 PHA
                 LDA     [_fcc_img2]
-                PHA
-                LDA     _fcc_img2
-                DEC
-                DEC
-                STA     _fcc_img2
-                PLA
+                DEC     _fcc_img2
+                DEC     _fcc_img2
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img1
-                LDA     _fcc_img0
-                TAX
-                SEC
-                SBC     #1
-                STA     _fcc_img0
+                DEC     _fcc_img0
                 BRA     _ptr_postinc_L5
 _ptr_postinc_L6
                 LDA     _fcc_img1

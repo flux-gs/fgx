@@ -22,8 +22,7 @@ f_STKGUARD    EQU     0
 main            ENT
 main_stkok
                 PEA     1
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL f
                 PLY
                 PLY
@@ -33,8 +32,7 @@ main_stkok
                 RTL
 _bra_next_L2
                 PEA     2
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL f
                 PLY
                 PLY

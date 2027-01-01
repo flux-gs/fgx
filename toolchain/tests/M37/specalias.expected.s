@@ -7,8 +7,7 @@
                 FGX2_EXPORT kc_panic
 kc_panic            ENT
 kc_panic_stkok
-                LDA     #99
-                PHA
+                PEA     99
                 FGX2_FARCALL exit
                 PLY
                 RTL
@@ -102,11 +101,7 @@ _specalias_L5
                 ASL
                 TAX
                 LDA:    _specalias_trace,X
-                TAX
-                LDA     _fcc_img1
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                CMP     _fcc_img1
                 BNE     _specalias_L6
                 LDA     #1
                 PLX
@@ -131,8 +126,7 @@ _specalias_op_nop_STKGUARD    EQU     0
                 FGX2_EXPORT _specalias_fs_close
 _specalias_fs_close            ENT
 _specalias_fs_close_stkok
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL _specalias_note
                 PLY
                 LDA     #0
@@ -142,8 +136,7 @@ _specalias_fs_close_STKGUARD    EQU     0
                 FGX2_EXPORT _specalias_fs_inactive
 _specalias_fs_inactive            ENT
 _specalias_fs_inactive_stkok
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL _specalias_note
                 PLY
                 LDA     #0
@@ -153,8 +146,7 @@ _specalias_fs_inactive_STKGUARD    EQU     0
                 FGX2_EXPORT _specalias_fs_reclaim
 _specalias_fs_reclaim            ENT
 _specalias_fs_reclaim_stkok
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL _specalias_note
                 PLY
                 LDA     #0
@@ -164,8 +156,7 @@ _specalias_fs_reclaim_STKGUARD    EQU     0
                 FGX2_EXPORT _specalias_sp_close
 _specalias_sp_close            ENT
 _specalias_sp_close_stkok
-                LDA     #4
-                PHA
+                PEA     4
                 FGX2_FARCALL _specalias_note
                 PLY
                 LDA     #0
@@ -175,8 +166,7 @@ _specalias_sp_close_STKGUARD    EQU     0
                 FGX2_EXPORT _specalias_sp_lock
 _specalias_sp_lock            ENT
 _specalias_sp_lock_stkok
-                LDA     #5
-                PHA
+                PEA     5
                 FGX2_FARCALL _specalias_note
                 PLY
                 LDA     #0
@@ -186,8 +176,7 @@ _specalias_sp_lock_STKGUARD    EQU     0
                 FGX2_EXPORT _specalias_sp_unlock
 _specalias_sp_unlock            ENT
 _specalias_sp_unlock_stkok
-                LDA     #6
-                PHA
+                PEA     6
                 FGX2_FARCALL _specalias_note
                 PLY
                 LDA     #0
@@ -197,8 +186,7 @@ _specalias_sp_unlock_STKGUARD    EQU     0
                 FGX2_EXPORT _specalias_sp_inactive
 _specalias_sp_inactive            ENT
 _specalias_sp_inactive_stkok
-                LDA     #7
-                PHA
+                PEA     7
                 FGX2_FARCALL _specalias_note
                 PLY
                 LDA     #0
@@ -208,8 +196,7 @@ _specalias_sp_inactive_STKGUARD    EQU     0
                 FGX2_EXPORT _specalias_sp_reclaim
 _specalias_sp_reclaim            ENT
 _specalias_sp_reclaim_stkok
-                LDA     #8
-                PHA
+                PEA     8
                 FGX2_FARCALL _specalias_note
                 PLY
                 LDA     #0
@@ -408,8 +395,7 @@ _specalias_L19
                 INC     _fcc_img18
                 BRA     _specalias_L18
 _specalias_L20
-                LDA     #2800
-                PHA
+                PEA     2800
                 LDA     specinfo_pool+2
                 STA     _fcc_fpr0+2
                 LDA     specinfo_pool
@@ -457,8 +443,7 @@ _specalias_L20
                 LDA     #200
                 STA     numvnodes
                 STZ     freevnodes
-                LDA     #32800
-                PHA
+                PEA     32800
                 LDA     vnode_pool+2
                 STA     _fcc_fpr0+2
                 LDA     vnode_pool
@@ -508,7 +493,6 @@ _specalias_L25
                 LDA     #8
                 LDY     #52
                 STA     [_fcc_img16],Y
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vfree
@@ -894,7 +878,6 @@ _specalias_L36
                 PLY
                 PLY
 _specalias_L37
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vremfree
@@ -905,7 +888,6 @@ _specalias_L37
                 TAX
                 CMP     #8
                 BEQ     _specalias_L38
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vgone
@@ -1025,7 +1007,6 @@ _specalias_L38
                 PLA
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 LDA     5,S
@@ -1053,11 +1034,9 @@ _specalias_L40
                 TYA
 _specalias_L39
                 LDA     8+getnewvnode_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
-                LDA     6+getnewvnode_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     8+getnewvnode_FRAMESIZE,S   ; fccstk d=2 b=6 fs
+                PHA
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL insmntque
@@ -1128,7 +1107,6 @@ _specalias_L41
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 INC
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 RTL
 vref_FRAMESIZE   EQU     0
@@ -1148,7 +1126,6 @@ vget_stkok
                 LDA     [_fcc_img16]
                 ORA     #512
                 STA     [_fcc_img16]
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL kc_sleep
@@ -1160,7 +1137,6 @@ _specalias_L43
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 BNE     _specalias_L44
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vremfree
@@ -1170,7 +1146,6 @@ _specalias_L44
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 INC
-                LDY     #2
                 STA     [_fcc_img16],Y
                 LDA     #0
 vget_bandx
@@ -1221,9 +1196,7 @@ _specalias_L45
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 DEC
-                LDY     #2
                 STA     [_fcc_img16],Y
-                LDY     #2
                 LDA     [_fcc_img16],Y
                 STA     _fcc_tmp_b
                 LDA     #0
@@ -1236,7 +1209,6 @@ _specalias_L48
                 TAY
                 BRA     vrele_bandx
 _specalias_L47
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vfree
@@ -1261,7 +1233,6 @@ _specalias_L47
                 PLA
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 LDA     5,S
@@ -1311,7 +1282,6 @@ vhold_stkok
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 INC
-                LDY     #4
                 STA     [_fcc_fpr0],Y
                 RTL
 vhold_FRAMESIZE   EQU     0
@@ -1351,7 +1321,6 @@ _specalias_L50
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 DEC
-                LDY     #4
                 STA     [_fcc_fpr0],Y
                 RTL
 holdrele_FRAMESIZE   EQU     0
@@ -1592,7 +1561,6 @@ _specalias_L56
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #200
                 BVC     _specalias_L59
@@ -1858,7 +1826,6 @@ _specalias_L62
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 PHA
-                LDY     #52
                 LDA     [_fcc_img16],Y
                 STA     _fcc_tmp_b
                 PLA
@@ -1871,7 +1838,6 @@ _specalias_L65
                 LDA     [_fcc_img16],Y
                 CMP     #0
                 BNE     _specalias_L67
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vgone
@@ -1882,7 +1848,6 @@ _specalias_L65
                 JSR     _fcc_safepoint
                 BRL     checkalias_uL_loop
 _specalias_L67
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vget
@@ -1931,13 +1896,11 @@ _specalias_L64
                 BNE     *+5
                 BRL     _specalias_L69
 _specalias_L70
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr1+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr1+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL _specalias_specalloc
                 PLY
@@ -2055,7 +2018,6 @@ _specalias_L70
                 LDA     [_fcc_img16]
                 ORA     #2048
                 STA     [_fcc_img16]
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vrele
@@ -2068,9 +2030,7 @@ _specalias_L71
                 TAY
                 BRA     checkalias_bandx
 _specalias_L69
-                LDA     #0
-                PHA
-                LDA     _fcc_img16
+                PEA     0
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vclean
@@ -2099,17 +2059,14 @@ _specalias_L69
                 STA     _fcc_fpr0
                 LDY     #58
                 LDA     [_fcc_img18],Y
-                LDY     #58
                 STA     [_fcc_img16],Y
                 LDA     #0
                 LDY     #52
                 STA     [_fcc_img18],Y
                 LDA     12+checkalias_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_fpr0+2
-                LDA     10+checkalias_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
+                LDA     12+checkalias_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                PHA
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL insmntque
@@ -2186,13 +2143,9 @@ _specalias_L72
                 LDA     _specalias_vfs_specops
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #0
-                STA     _fcc_fpr0
-                STZ     _fcc_fpr0+2
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #0
-                PHA
+                PEA     0
+                PEA     0
+                PEA     0
                 FGX2_FARCALL getnewvnode
                 TAY
                 TSC
@@ -2215,7 +2168,7 @@ _specalias_L72
                 MX      %00
                 LDA     9,S   ; fccstk d=0 b=9
                 TAY
-                BRL     bdevvp_bandx
+                BRA     bdevvp_bandx
 _specalias_L73
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
@@ -2228,14 +2181,10 @@ _specalias_L73
                 LDA     #3
                 LDY     #52
                 STA     [_fcc_img16],Y
-                LDA     #0
-                STA     _fcc_fpr0
-                STZ     _fcc_fpr0+2
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PEA     0
+                PEA     0
                 LDA     10+bdevvp_FRAMESIZE,S   ; fccstk d=4 b=6 fs
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL checkalias
@@ -2257,7 +2206,6 @@ _specalias_L73
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BEQ     _specalias_L74
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vput
@@ -2498,8 +2446,7 @@ _specalias_L83
                 LDA     _fcc_img17
                 AND     #$00FF
                 ORA     _fcc_img16
-                BNE     *+5
-                BRL     _specalias_L85
+                BEQ     _specalias_L85
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -2511,11 +2458,7 @@ _specalias_L83
                 STA     _fcc_fpr0
                 LDY     #12
                 LDA     [_fcc_fpr0],Y
-                TAX
-                LDA     _fcc_img18
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                CMP     _fcc_img18
                 BNE     _specalias_L87
                 LDY     #52
                 LDA     [_fcc_img16],Y
@@ -2635,7 +2578,6 @@ vcount_stkok        TCS
                 LDA     [_fcc_img18]
                 TAX
                 AND     #2048
-                CMP     #0
                 BNE     _specalias_L91
                 LDY     #2
                 LDA     [_fcc_img18],Y
@@ -2662,7 +2604,6 @@ vcount_uL_loop
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -2710,7 +2651,6 @@ _specalias_L92
                 LDY     #52
                 LDA     [_fcc_img16],Y
                 PHA
-                LDY     #52
                 LDA     [_fcc_img18],Y
                 STA     _fcc_tmp_b
                 PLA
@@ -2721,9 +2661,7 @@ _specalias_L96
 _specalias_L95
                 LDY     #2
                 LDA     [_fcc_img16],Y
-                CMP     #0
                 BNE     _specalias_L97
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vgone
@@ -2824,7 +2762,6 @@ vput_stkok        TCS
                 PLA
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 LDA     5,S
@@ -2850,7 +2787,6 @@ _specalias_L98
                 ADC     #8
                 TCS
                 TYA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vrele
@@ -2891,7 +2827,6 @@ vclean_stkok        TCS
                 LDA     [_fcc_img16],Y
                 STA     5,S   ; fccstk d=0 b=5
                 BEQ     _specalias_L99
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vref
@@ -2934,7 +2869,6 @@ _specalias_L100
                 PLA
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 LDA     5,S
@@ -2964,7 +2898,6 @@ _specalias_L101
                 AND     #4
                 BEQ     _specalias_L102
                 PEA     1
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vinvalbuf
@@ -3017,7 +2950,6 @@ _specalias_L102
                 PLA
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 LDA     5,S
@@ -3044,8 +2976,7 @@ _specalias_L103
                 TCS
                 TYA
                 LDA     5,S   ; fccstk d=0 b=5
-                BNE     *+5
-                BRL     _specalias_L104
+                BEQ     _specalias_L104
                 LDA     8+vclean_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 AND     #4
                 BEQ     _specalias_L105
@@ -3059,14 +2990,9 @@ _specalias_L103
                 PLA
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #0
-                STA     _fcc_fpr0
-                STZ     _fcc_fpr0+2
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #0
-                PHA
-                LDA     _fcc_img16
+                PEA     0
+                PEA     0
+                PEA     0
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 LDA     11,S
@@ -3103,7 +3029,6 @@ _specalias_L105
                 PLA
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 LDA     5,S
@@ -3140,7 +3065,6 @@ _specalias_L104
                 PLA
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 LDA     5,S
@@ -3180,7 +3104,6 @@ _specalias_L109
 _specalias_L108
                 LDA     5,S   ; fccstk d=0 b=5
                 BEQ     _specalias_L110
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vrele
@@ -3196,7 +3119,6 @@ _specalias_L110
                 LDA     [_fcc_img16]
                 AND     #65023
                 STA     [_fcc_img16]
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL kc_wakeup
@@ -3242,7 +3164,6 @@ vgone_stkok        TCS
                 LDA     [_fcc_img16]
                 ORA     #512
                 STA     [_fcc_img16]
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL kc_sleep
@@ -3252,19 +3173,14 @@ vgone_stkok        TCS
                 BRL     vgone_bandx
 _specalias_L112
                 PEA     4
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vclean
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                STA     _fcc_fpr0
-                STZ     _fcc_fpr0+2
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     _fcc_img16
+                PEA     0
+                PEA     0
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL insmntque
@@ -3326,7 +3242,6 @@ _specalias_L115
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -3403,7 +3318,6 @@ _specalias_L116
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -3533,7 +3447,6 @@ _specalias_L117
                 LDA     [_fcc_img16]
                 TAX
                 AND     #2048
-                CMP     #0
                 BNE     *+5
                 BRL     _specalias_L124
                 LDA     #0
@@ -3561,7 +3474,6 @@ _specalias_L117
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -3579,8 +3491,7 @@ _specalias_L125
                 LDA     _fcc_img19
                 AND     #$00FF
                 ORA     _fcc_img18
-                BNE     *+5
-                BRL     _specalias_L127
+                BEQ     _specalias_L127
                 LDY     #54
                 LDA     [_fcc_img18],Y
                 PHA
@@ -3611,7 +3522,6 @@ _specalias_L125
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 PHA
-                LDY     #52
                 LDA     [_fcc_img16],Y
                 STA     _fcc_tmp_b
                 PLA
@@ -3719,7 +3629,6 @@ _specalias_L113
                 ORA     _fcc_fpr0
                 BNE     *+5
                 BRL     _specalias_L132
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vremfree
@@ -3966,15 +3875,12 @@ _specalias_L141
                 LDA     [_fcc_img16]
                 TAX
                 AND     #4
-                CMP     #0
                 BEQ     _specalias_L142
                 BRL     _specalias_L137
 _specalias_L142
                 LDY     #2
                 LDA     [_fcc_img16],Y
-                CMP     #0
                 BNE     _specalias_L143
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vgone
@@ -3985,8 +3891,7 @@ _specalias_L143
                 LDA     _fcc_img22
                 TAX
                 AND     #2
-                BNE     *+5
-                BRL     _specalias_L144
+                BEQ     _specalias_L144
                 LDY     #52
                 LDA     [_fcc_img16],Y
                 CMP     #3
@@ -3995,7 +3900,6 @@ _specalias_L143
                 LDA     [_fcc_img16],Y
                 CMP     #4
                 BEQ     _specalias_L145
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vgone
@@ -4003,9 +3907,7 @@ _specalias_L143
                 PLY
                 BRA     _specalias_L146
 _specalias_L145
-                LDA     #0
-                PHA
-                LDA     _fcc_img16
+                PEA     0
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vclean
@@ -4016,7 +3918,6 @@ _specalias_L145
                 AND     #$00FF
                 ORA     _specalias_vfs_specops
                 BNE     _specalias_L147
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vgone
@@ -4039,12 +3940,8 @@ _specalias_L147
                 MX      %00
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-                LDA     #0
-                STA     _fcc_fpr0
-                STZ     _fcc_fpr0+2
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     _fcc_img16
+                PEA     0
+                PEA     0
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL insmntque
@@ -4056,17 +3953,12 @@ _specalias_L146
                 BRA     _specalias_L137
 _specalias_L144
                 LDA     9,S   ; fccstk d=0 b=9
-                CLC
-                ADC     #1
+                INC
                 STA     9,S   ; fccstk d=0 b=9
 _specalias_L137
                 LDA     _fcc_img21
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img20
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     _fcc_img17
-                LDA     _fcc_fpr0
+                LDA     _fcc_img20
                 STA     _fcc_img16
                 BRL     _specalias_L136
 _specalias_L138
@@ -4230,7 +4122,6 @@ _specalias_L156
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 PEA     158
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL bzero
@@ -4332,7 +4223,6 @@ _specalias_L156
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
@@ -4479,7 +4369,6 @@ _specalias_L157
                 PLA
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 LDA     5,S
@@ -4527,7 +4416,6 @@ _specalias_L159
                 PHA
                 LDA     12+vfs_dounmount_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 LDA     7,S
@@ -4635,13 +4523,11 @@ _specalias_L162
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
                 LDA     [_fcc_img16]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -4724,7 +4610,6 @@ _specalias_L163
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL vrele
@@ -4824,7 +4709,6 @@ _specalias_ncinshash_stkok
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_img0],Y
                 REP     #$20
                 MX      %00
@@ -4897,13 +4781,11 @@ _specalias_ncremhash_stkok
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
                 LDA     [_fcc_img0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -5242,7 +5124,6 @@ _specalias_ncdetach_stkok
                 STA     _fcc_img16
                 LDA     6+_specalias_ncdetach_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img17
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _specalias_ncremhash
@@ -5366,7 +5247,6 @@ _specalias_L170
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #64
                 BVC     _specalias_L173
@@ -5448,8 +5328,7 @@ _specalias_L172
 _specalias_L174
                 LDA     #200
                 TAX
-                SEC
-                SBC     #1
+                DEC
                 STA     _fcc_img20
 _specalias_L175
                 LDAL    KFGX_YIELD_MIRROR
@@ -5552,7 +5431,6 @@ _specalias_L175
                 STA     _fcc_fpr0
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _specalias_nclru_tohead
@@ -5800,15 +5678,10 @@ cache_purge_stkok        TCS
                 LDY     #16
                 STA     [_fcc_img3],Y
                 TXA
-                LDA     _fcc_img4
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0
-                LDY     #16
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img3],Y
                 STA     _fcc_long_hi
                 LDY     #14
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img3],Y
                 LDX     #0
                 STX     _fcc_long_b_lo
                 LDX     #0
@@ -6121,19 +5994,16 @@ _specalias_L203
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _specalias_ncdetach
                 PLY
                 PLY
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _specalias_nclru_remove
                 PLY
                 PLY
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _specalias_nclru_tohead
@@ -6141,12 +6011,8 @@ _specalias_L203
                 PLY
 _specalias_L200
                 LDA     _fcc_img21
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img20
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     _fcc_img17
-                LDA     _fcc_fpr0
+                LDA     _fcc_img20
                 STA     _fcc_img16
                 BRL     _specalias_L199
 _specalias_L201
@@ -6386,9 +6252,7 @@ _specalias_L212
                 ADC     #10
                 TCS
                 TYA
-                CMP     #0
-                BNE     _specalias_L213
-                BRA     _specalias_L211
+                BEQ     _specalias_L211
 _specalias_L213
 _specalias_L210
                 LDA     [_fcc_img16]
@@ -6510,7 +6374,6 @@ _specalias_L215
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _specalias_nclru_totail
@@ -6606,7 +6469,6 @@ _specalias_L219
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _specalias_nclru_totail
@@ -6640,19 +6502,16 @@ _specalias_L219
 _specalias_L221
 _specalias_L218
 _specalias_L216
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _specalias_nclru_remove
                 PLY
                 PLY
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _specalias_ncdetach
                 PLY
                 PLY
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _specalias_nclru_tohead
@@ -6729,13 +6588,11 @@ _specalias_L223
                 TAY
                 BRL     cache_enter_bandx
 _specalias_L225
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _specalias_nclru_remove
                 PLY
                 PLY
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _specalias_ncremhash
@@ -6823,6 +6680,10 @@ _specalias_L227
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
+                LDA     _fcc_fpr1
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr1+2
+                STA     _fcc_fpr0+2
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 PHA
@@ -6844,21 +6705,13 @@ _specalias_L227
                 LDY     #22
                 STA     [_fcc_img16],Y
                 TXA
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     _fcc_img19
-                STA     _fcc_fpr1+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr1
                 LDY     #42
-                LDA     [_fcc_fpr1],Y
+                LDA     [_fcc_img18],Y
                 AND     #$00FF
                 SEP     #$20
                 MX      %10
                 LDY     #32
-                STA     [_fcc_fpr0],Y
+                STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
                 LDA     #0
@@ -6972,7 +6825,6 @@ _specalias_L230
                 PLY
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _specalias_ncinshash
@@ -7013,7 +6865,6 @@ _specalias_L232
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #200
                 BVC     _specalias_L235
@@ -7100,11 +6951,8 @@ _specalias_L237
                 LDA     #200
                 INC
                 INC
-                STA     _fcc_tmp_b
-                PLA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
+                PLX
+                STX     _fcc_tmp_b
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _specalias_L241
@@ -7330,8 +7178,7 @@ _specalias_L243
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL getnewvnode
                 TAY
                 TSC
@@ -7370,9 +7217,8 @@ _specalias_L244
                 PEI     _fcc_fpr0
                 PEA     769
                 LDA     9,S   ; fccstk d=6 b=3
-                STA     _fcc_fpr0+2
-                LDA     7,S   ; fccstk d=6 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     9,S   ; fccstk d=8 b=1
                 PHA
                 FGX2_FARCALL checkalias
                 TAY
@@ -7436,8 +7282,7 @@ _specalias_L246
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL getnewvnode
                 TAY
                 TSC
@@ -7476,9 +7321,8 @@ _specalias_L247
                 PEI     _fcc_fpr0
                 PEA     769
                 LDA     13,S   ; fccstk d=6 b=7
-                STA     _fcc_fpr0+2
-                LDA     11,S   ; fccstk d=6 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     13,S   ; fccstk d=8 b=5
                 PHA
                 FGX2_FARCALL checkalias
                 TAY
@@ -7755,8 +7599,7 @@ _specalias_L257
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL getnewvnode
                 TAY
                 TSC
@@ -7802,9 +7645,8 @@ _specalias_L259
                 PEI     _fcc_fpr0
                 PEA     769
                 LDA     17,S   ; fccstk d=6 b=11
-                STA     _fcc_fpr0+2
-                LDA     15,S   ; fccstk d=6 b=9
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     17,S   ; fccstk d=8 b=9
                 PHA
                 FGX2_FARCALL checkalias
                 TAY
@@ -8014,8 +7856,7 @@ _specalias_L268
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL getnewvnode
                 TAY
                 TSC
@@ -8054,9 +7895,8 @@ _specalias_L269
                 PEI     _fcc_fpr0
                 PEA     777
                 LDA     21,S   ; fccstk d=6 b=15
-                STA     _fcc_fpr0+2
-                LDA     19,S   ; fccstk d=6 b=13
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     21,S   ; fccstk d=8 b=13
                 PHA
                 FGX2_FARCALL checkalias
                 TAY
@@ -8211,8 +8051,7 @@ _specalias_L274
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL getnewvnode
                 TAY
                 TSC
@@ -8251,9 +8090,8 @@ _specalias_L276
                 PEI     _fcc_fpr0
                 PEA     769
                 LDA     25,S   ; fccstk d=6 b=19
-                STA     _fcc_fpr0+2
-                LDA     23,S   ; fccstk d=6 b=17
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     25,S   ; fccstk d=8 b=17
                 PHA
                 FGX2_FARCALL checkalias
                 TAY
@@ -8410,8 +8248,7 @@ _specalias_L283
                 PEI     _fcc_fpr0+2
                 PHA
                 PEA     3
-                LDA     #769
-                PHA
+                PEA     769
                 FGX2_FARCALL vfinddev
                 PLY
                 PLY
@@ -8490,8 +8327,7 @@ _specalias_L285
                 PEI     _fcc_fpr0+2
                 PHA
                 PEA     4
-                LDA     #769
-                PHA
+                PEA     769
                 FGX2_FARCALL vfinddev
                 PLY
                 PLY
@@ -8547,8 +8383,7 @@ _specalias_L289
                 PEI     _fcc_fpr0+2
                 PHA
                 PEA     3
-                LDA     #770
-                PHA
+                PEA     770
                 FGX2_FARCALL vfinddev
                 PLY
                 PLY
@@ -8568,9 +8403,8 @@ _specalias_L289
                 RTL
 _specalias_L291
                 LDA     7,S   ; fccstk d=0 b=7
-                STA     _fcc_fpr0+2
-                LDA     5,S   ; fccstk d=0 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     7,S   ; fccstk d=2 b=5
                 PHA
                 FGX2_FARCALL vcount
                 PLY
@@ -8589,17 +8423,15 @@ _specalias_L291
                 RTL
 _specalias_L292
                 LDA     11,S   ; fccstk d=0 b=11
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=0 b=9
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=2 b=9
                 PHA
                 FGX2_FARCALL vref
                 PLY
                 PLY
                 LDA     7,S   ; fccstk d=0 b=7
-                STA     _fcc_fpr0+2
-                LDA     5,S   ; fccstk d=0 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     7,S   ; fccstk d=2 b=5
                 PHA
                 FGX2_FARCALL vcount
                 PLY
@@ -8618,9 +8450,8 @@ _specalias_L292
                 RTL
 _specalias_L293
                 LDA     11,S   ; fccstk d=0 b=11
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=0 b=9
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=2 b=9
                 PHA
                 FGX2_FARCALL vcount
                 PLY
@@ -8639,17 +8470,15 @@ _specalias_L293
                 RTL
 _specalias_L294
                 LDA     11,S   ; fccstk d=0 b=11
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=0 b=9
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=2 b=9
                 PHA
                 FGX2_FARCALL vrele
                 PLY
                 PLY
                 LDA     15,S   ; fccstk d=0 b=15
-                STA     _fcc_fpr0+2
-                LDA     13,S   ; fccstk d=0 b=13
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     15,S   ; fccstk d=2 b=13
                 PHA
                 FGX2_FARCALL vcount
                 PLY
@@ -8679,9 +8508,8 @@ _specalias_L295
                 FGX2_FARCALL _specalias_spec_inuse
                 STA     25,S   ; fccstk d=0 b=25
                 LDA     11,S   ; fccstk d=0 b=11
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=0 b=9
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=2 b=9
                 PHA
                 FGX2_FARCALL vgone
                 PLY
@@ -8978,9 +8806,8 @@ _specalias_L307
                 RTL
 _specalias_L308
                 LDA     19,S   ; fccstk d=0 b=19
-                STA     _fcc_fpr0+2
-                LDA     17,S   ; fccstk d=0 b=17
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     19,S   ; fccstk d=2 b=17
                 PHA
                 FGX2_FARCALL vgone
                 PLY
@@ -9048,8 +8875,7 @@ _specalias_L311
                 ADC     #0
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #770
-                PHA
+                PEA     770
                 FGX2_FARCALL bdevvp
                 PLY
                 PLY
@@ -9243,8 +9069,7 @@ _specalias_L319
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL getnewvnode
                 TAY
                 TSC
@@ -9285,9 +9110,8 @@ _specalias_L320
                 PEI     _fcc_fpr0
                 PEA     770
                 LDA     13,S   ; fccstk d=6 b=7
-                STA     _fcc_fpr0+2
-                LDA     11,S   ; fccstk d=6 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     13,S   ; fccstk d=8 b=5
                 PHA
                 FGX2_FARCALL checkalias
                 TAY
@@ -9513,8 +9337,7 @@ _specalias_L330
                 TYA
                 RTL
 _specalias_L331
-                LDA     #8
-                PHA
+                PEA     8
                 FGX2_FARCALL _specalias_saw
                 PLY
                 CMP     #0
@@ -9530,8 +9353,7 @@ _specalias_L331
                 TYA
                 RTL
 _specalias_L332
-                LDA     #4
-                PHA
+                PEA     4
                 FGX2_FARCALL _specalias_saw
                 PLY
                 CMP     #0
@@ -9561,9 +9383,8 @@ _specalias_L333
                 RTL
 _specalias_L334
                 LDA     7,S   ; fccstk d=0 b=7
-                STA     _fcc_fpr0+2
-                LDA     5,S   ; fccstk d=0 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     7,S   ; fccstk d=2 b=5
                 PHA
                 FGX2_FARCALL vput
                 PLY
@@ -9595,8 +9416,7 @@ _specalias_L334
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL getnewvnode
                 TAY
                 TSC
@@ -9635,9 +9455,8 @@ _specalias_L335
                 PEI     _fcc_fpr0
                 PEA     769
                 LDA     9,S   ; fccstk d=6 b=3
-                STA     _fcc_fpr0+2
-                LDA     7,S   ; fccstk d=6 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     9,S   ; fccstk d=8 b=1
                 PHA
                 FGX2_FARCALL checkalias
                 TAY
@@ -9662,9 +9481,8 @@ _specalias_L335
                 RTL
 _specalias_L336
                 LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_fpr0+2
-                LDA     1,S   ; fccstk d=0 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     3,S   ; fccstk d=2 b=1
                 PHA
                 FGX2_FARCALL vrele
                 PLY
@@ -9734,8 +9552,7 @@ _specalias_L337
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL getnewvnode
                 TAY
                 TSC
@@ -9803,9 +9620,8 @@ _specalias_L340
                 PEI     _fcc_fpr0
                 PEA     769
                 LDA     13,S   ; fccstk d=6 b=7
-                STA     _fcc_fpr0+2
-                LDA     11,S   ; fccstk d=6 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     13,S   ; fccstk d=8 b=5
                 PHA
                 FGX2_FARCALL checkalias
                 TAY
@@ -9991,8 +9807,7 @@ _specalias_L347
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL getnewvnode
                 TAY
                 TSC
@@ -10031,9 +9846,8 @@ _specalias_L348
                 PEI     _fcc_fpr0
                 PEA     769
                 LDA     9,S   ; fccstk d=6 b=3
-                STA     _fcc_fpr0+2
-                LDA     7,S   ; fccstk d=6 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     9,S   ; fccstk d=8 b=1
                 PHA
                 FGX2_FARCALL checkalias
                 TAY
@@ -10057,8 +9871,7 @@ _specalias_L348
                 TYA
                 RTL
 _specalias_L349
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -10363,8 +10176,7 @@ _specalias_L361
                 TYA
                 RTL
 _specalias_L362
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL _specalias_saw
                 PLY
                 CMP     #0
@@ -10380,8 +10192,7 @@ _specalias_L362
                 TYA
                 RTL
 _specalias_L363
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL _specalias_saw
                 PLY
                 CMP     #0

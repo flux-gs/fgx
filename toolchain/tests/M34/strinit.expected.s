@@ -290,7 +290,6 @@ _strinit_L3
                 MX      %00
                 LDA     _fcc_img0
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #18

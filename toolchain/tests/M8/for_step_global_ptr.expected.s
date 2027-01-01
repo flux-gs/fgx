@@ -53,7 +53,6 @@ _for_step_global_ptr_L0
                 AND     #$00FF
                 BEQ     _for_step_global_ptr_L2
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #14
                 STA     _fcc_img0
@@ -61,8 +60,7 @@ _for_step_global_ptr_L1
                 LDA     Cursor+2
                 STA     _fcc_ptr+2
                 LDA     Cursor
-                CLC
-                ADC     #1
+                INC
                 STA     Cursor
                 TAY
                 LDA     _fcc_ptr+2

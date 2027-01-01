@@ -87,7 +87,6 @@ _putcsize_L4
                 AND     #$00FF
                 BRA     _putcsize_L6
 _putcsize_L5
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 LDY     #2
@@ -109,7 +108,6 @@ _putcsize_L5
 _putcsize_L6
                 BRA     _putcsize_L3
 _putcsize_L2
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 LDA     8+put_FRAMESIZE,S   ; fccstk d=4 b=4 fs
@@ -173,8 +171,7 @@ main_stkok        TCS
                 INC
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #97
-                PHA
+                PEA     97
                 FGX2_FARCALL put
                 PLY
                 PLY
@@ -187,8 +184,7 @@ main_stkok        TCS
                 INC
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #98
-                PHA
+                PEA     98
                 FGX2_FARCALL put
                 PLY
                 PLY
@@ -200,8 +196,7 @@ main_stkok        TCS
                 ADC     #20
                 STA     1,S   ; fccstk d=0 b=1
 _putcsize_L7
-                LDA     #2
-                ORA     #128
+                LDA     #130
                 STA     15,S   ; fccstk d=0 b=15
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
@@ -209,8 +204,7 @@ _putcsize_L7
                 INC
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #99
-                PHA
+                PEA     99
                 FGX2_FARCALL put
                 PLY
                 PLY

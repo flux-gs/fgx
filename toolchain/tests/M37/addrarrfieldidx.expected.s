@@ -17,7 +17,6 @@ _addrarrfieldidx_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #3
                 BVC     _addrarrfieldidx_L3
@@ -42,21 +41,6 @@ _addrarrfieldidx_L3
                 STA     _fcc_fpr0+2
                 LDA     #4369
                 STA     [_fcc_fpr0]
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #earr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #8738
                 LDY     #18
                 STA     [_fcc_fpr0],Y
@@ -169,7 +153,6 @@ _addrarrfieldidx_L2
                 CLC
                 ADC     #8
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -404,7 +387,6 @@ _addrarrfieldidx_L19
                 INC
                 INC
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -493,7 +475,6 @@ _addrarrfieldidx_L22
                 CLC
                 ADC     #12
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -516,9 +497,7 @@ _addrarrfieldidx_L24
                 TYA
                 RTL
 _addrarrfieldidx_L23
-                LDY     #18
                 LDA     earr+58
-                TAX
                 CMP     #8738
                 BEQ     _addrarrfieldidx_L25
                 LDA     #13
@@ -610,7 +589,6 @@ _addrarrfieldidx_L28
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #2
                 BVC     _addrarrfieldidx_L31
@@ -632,18 +610,6 @@ _addrarrfieldidx_L31
                 STA     _fcc_fpr0+2
                 LDA     #13107
                 STA     [_fcc_fpr0]
-                LDA     _fcc_img0
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #harr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #17476
                 LDY     #14
                 STA     [_fcc_fpr0],Y

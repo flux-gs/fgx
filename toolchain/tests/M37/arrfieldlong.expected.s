@@ -31,19 +31,15 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_img1],Y
                 TXA
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
                 LDA     #$3333
                 STA     _fcc_long_hi
                 LDA     #$4444
                 LDY     #32
-                STA     [_fcc_fpr0],Y
+                STA     [_fcc_img1],Y
                 TAX
                 LDA     _fcc_long_hi
                 LDY     #34
-                STA     [_fcc_fpr0],Y
+                STA     [_fcc_img1],Y
                 TXA
                 LDA     #0
                 STA     _fcc_img0
@@ -136,7 +132,6 @@ _arrfieldlong_L2
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -303,7 +298,6 @@ _arrfieldlong_L12
                 CLC
                 ADC     #12
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -383,7 +377,6 @@ _arrfieldlong_L15
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -459,7 +452,6 @@ _arrfieldlong_L19
                 CLC
                 ADC     #8
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]

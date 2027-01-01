@@ -66,7 +66,6 @@ _local_array_index_deref_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #8
                 BVC     _local_array_index_deref_L3
@@ -113,7 +112,6 @@ _local_array_index_deref_L3
                 TYA
                 STA:    $0000,X
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32
@@ -136,7 +134,6 @@ _local_array_index_deref_L3
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #48
@@ -159,7 +156,6 @@ _local_array_index_deref_L3
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -231,13 +227,11 @@ _local_array_index_deref_L3
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #96
                 PHA
-                LDA     #16
-                PHA
+                PEA     16
                 LDA     _fcc_img16
                 ASL
                 CLC
@@ -260,13 +254,11 @@ _local_array_index_deref_L3
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #96
                 PHA
-                LDA     #32
-                PHA
+                PEA     32
                 LDA     _fcc_img16
                 ASL
                 CLC
@@ -383,7 +375,6 @@ _local_array_index_deref_L7
                 LDY     #6
                 STA     [_fcc_fpr0],Y
                 TXA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #192
@@ -589,7 +580,6 @@ _local_array_index_deref_L9
 _local_array_index_deref_L10
                 LDA     #5
                 STA     _fcc_img16
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32
@@ -614,7 +604,6 @@ _local_array_index_deref_L10
                 LDA     [_fcc_ptr]
                 CMP     #72
                 BNE     _local_array_index_deref_L13
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32
@@ -645,7 +634,6 @@ _local_array_index_deref_L13
                 TAY
                 BRL     main_bandx
 _local_array_index_deref_L12
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #48
@@ -670,7 +658,6 @@ _local_array_index_deref_L12
                 LDA     [_fcc_ptr]
                 CMP     #82
                 BNE     _local_array_index_deref_L15
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #48
@@ -701,7 +688,6 @@ _local_array_index_deref_L15
                 TAY
                 BRL     main_bandx
 _local_array_index_deref_L14
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -726,7 +712,6 @@ _local_array_index_deref_L14
                 AND     #$00FF
                 CMP     #92
                 BNE     _local_array_index_deref_L17
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -751,7 +736,6 @@ _local_array_index_deref_L17
                 TAY
                 BRL     main_bandx
 _local_array_index_deref_L16
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #64
@@ -797,7 +781,6 @@ _local_array_index_deref_L19
                 TAY
                 BRL     main_bandx
 _local_array_index_deref_L18
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32
@@ -832,7 +815,6 @@ _local_array_index_deref_L18
                 LDA     [_fcc_ptr]
                 CMP     #72
                 BNE     _local_array_index_deref_L21
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32
@@ -840,9 +822,8 @@ _local_array_index_deref_L18
                 LDA     _fcc_img16
                 PHA
                 LDA     15,S   ; fccstk d=4 b=11
-                STA     _fcc_fpr0+2
-                LDA     13,S   ; fccstk d=4 b=9
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     15,S   ; fccstk d=6 b=9
                 PHA
                 FGX2_FARCALL get
                 PLY
@@ -862,7 +843,6 @@ _local_array_index_deref_L21
                 TAY
                 BRL     main_bandx
 _local_array_index_deref_L20
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #96
@@ -907,13 +887,11 @@ _local_array_index_deref_L20
                 LDA     [_fcc_ptr]
                 CMP     #302
                 BNE     _local_array_index_deref_L23
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #96
                 PHA
-                LDA     #16
-                PHA
+                PEA     16
                 LDA     15,S   ; fccstk d=4 b=11
                 STA     _fcc_ptr+2
                 LDA     13,S   ; fccstk d=4 b=9
@@ -1037,7 +1015,6 @@ _local_array_index_deref_L25
                 TAY
                 BRL     main_bandx
 _local_array_index_deref_L24
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #192
@@ -1074,7 +1051,6 @@ _local_array_index_deref_L24
                 TAY
                 BRL     main_bandx
 _local_array_index_deref_L27
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #48
@@ -1128,7 +1104,6 @@ _local_array_index_deref_L27
                 TAY
                 BRL     main_bandx
 _local_array_index_deref_L28
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -1190,7 +1165,6 @@ _local_array_index_deref_L28
                 TAY
                 BRL     main_bandx
 _local_array_index_deref_L29
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -1224,7 +1198,6 @@ _local_array_index_deref_L29
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #64
@@ -1248,7 +1221,6 @@ _local_array_index_deref_L29
                 PLA
                 TYA
                 TAY
-                STZ     _fcc_ptr+2
                 TYA
                 PHA
                 LDA     1,S
@@ -1296,7 +1268,6 @@ _local_array_index_deref_L29
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #64
@@ -1330,7 +1301,6 @@ _local_array_index_deref_L31
                 TAY
                 BRL     main_bandx
 _local_array_index_deref_L30
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #64
@@ -1497,7 +1467,6 @@ _local_array_index_deref_L35
                 TAY
                 BRL     main_bandx
 _local_array_index_deref_L34
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32
@@ -1520,7 +1489,6 @@ _local_array_index_deref_L34
                 PLA
                 TYA
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -1567,7 +1535,6 @@ _local_array_index_deref_L34
                 TAY
                 BRL     main_bandx
 _local_array_index_deref_L36
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -1589,7 +1556,6 @@ _local_array_index_deref_L36
                 PLA
                 TYA
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32
@@ -1649,7 +1615,6 @@ _local_array_index_deref_L37
                 EOR     #$8000
 _local_array_index_deref_L40
                 BPL     _local_array_index_deref_L38
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32
@@ -1683,12 +1648,10 @@ _local_array_index_deref_L39
                 TAY
                 BRL     main_bandx
 _local_array_index_deref_L41
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32
@@ -1752,7 +1715,6 @@ _local_array_index_deref_L42
                 STA     31,S   ; fccstk d=0 b=31
                 LDA     _fcc_fpr0
                 STA     29,S   ; fccstk d=0 b=29
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32
@@ -1772,7 +1734,6 @@ _local_array_index_deref_L42
                 LDA     [_fcc_ptr]
                 CMP     #92
                 BNE     _local_array_index_deref_L44
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #48
@@ -1792,7 +1753,6 @@ _local_array_index_deref_L42
                 LDA     [_fcc_ptr]
                 CMP     #88
                 BNE     _local_array_index_deref_L44
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #64
@@ -1962,7 +1922,6 @@ _local_array_index_deref_L48
                 LDA     [_fcc_ptr]
                 CMP     #400
                 BNE     _local_array_index_deref_L51
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #96
@@ -2033,7 +1992,6 @@ _local_array_index_deref_L50
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _local_array_index_deref_L53
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #192

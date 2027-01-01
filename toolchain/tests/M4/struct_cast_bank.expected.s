@@ -26,21 +26,11 @@ _struct_cast_bank_L0
                 DEC
                 STA     _fcc_img0
                 LDA     _fcc_tmp_b
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _struct_cast_bank_L2
-                EOR     #$8000
+                BMI     _struct_cast_bank_L1
+                BEQ     _struct_cast_bank_L1
 _struct_cast_bank_L2
-                BPL     _struct_cast_bank_L1
                 LDA     [_fcc_img3]
                 INC     _fcc_img3
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_img1]
@@ -72,7 +62,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 STZ     _fcc_ptr+2
@@ -82,7 +71,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL copyout

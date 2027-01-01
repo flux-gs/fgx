@@ -535,10 +535,7 @@ _long_cmp_branch_L30
                 BCS     _long_cmp_branch_L31
                 LDA     _fcc_img2
                 STA     _fcc_ptr+2
-                LDA     _fcc_img1
-                CLC
-                ADC     #1
-                STA     _fcc_img1
+                INC     _fcc_img1
                 INC     _fcc_img0
                 BRA     _long_cmp_branch_L30
 _long_cmp_branch_L31

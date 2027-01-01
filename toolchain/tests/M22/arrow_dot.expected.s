@@ -173,7 +173,6 @@ _arrow_dot_L3
                 INC
                 STA     _fcc_fpr1
                 LDA     [_fcc_fpr1]
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]

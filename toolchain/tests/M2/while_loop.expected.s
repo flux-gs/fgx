@@ -21,11 +21,7 @@ _while_loop_L0
                 EOR     #$8000
 _while_loop_L2
                 BPL     _while_loop_L1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _while_loop_L0
 _while_loop_L1
                 LDA     _fcc_img0

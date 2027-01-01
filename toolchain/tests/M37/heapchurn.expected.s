@@ -38,12 +38,8 @@ main_stkok        TCS
                 BRL     main_bandx
 _heapchurn_L0
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     15,S   ; fccstk d=0 b=15
-                LDA     _fcc_fpr0
+                LDA     _fcc_img16
                 STA     13,S   ; fccstk d=0 b=13
                 LDA     #0
                 STA     _fcc_img18
@@ -52,7 +48,6 @@ _heapchurn_L1
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #46
                 BVC     _heapchurn_L4
@@ -154,11 +149,8 @@ _heapchurn_L5
                 ADC     #30
                 STA     13,S   ; fccstk d=0 b=13
                 INC     _fcc_img21
-                LDX     _fcc_img21
-                LDA     _fcc_img20
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                LDA     _fcc_img21
+                CMP     _fcc_img20
                 BEQ     *+5
                 BRL     _heapchurn_L6
                 LDA     _fcc_img20
@@ -178,7 +170,6 @@ _heapchurn_L5
                 STX     _fcc_long_hi
                 PEI     _fcc_long_hi
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL realloc
@@ -233,12 +224,8 @@ _heapchurn_L2
                 BRL     _heapchurn_L1
 _heapchurn_L3
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     15,S   ; fccstk d=0 b=15
-                LDA     _fcc_fpr0
+                LDA     _fcc_img16
                 STA     13,S   ; fccstk d=0 b=13
                 LDA     #0
                 STA     _fcc_img18
@@ -247,7 +234,6 @@ _heapchurn_L8
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #46
                 BVC     _heapchurn_L11
@@ -284,11 +270,7 @@ _heapchurn_L11
                 LDA     13,S   ; fccstk d=0 b=13
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
-                LDA     _fcc_img18
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                CMP     _fcc_img18
                 BEQ     _heapchurn_L12
                 LDA     _fcc_img18
                 CLC
@@ -380,12 +362,8 @@ _heapchurn_L9
                 BRL     _heapchurn_L8
 _heapchurn_L10
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     15,S   ; fccstk d=0 b=15
-                LDA     _fcc_fpr0
+                LDA     _fcc_img16
                 STA     13,S   ; fccstk d=0 b=13
                 LDA     #0
                 STA     _fcc_img18
@@ -417,8 +395,6 @@ _heapchurn_L21
                 FGX2_FARCALL free
                 PLY
                 PLY
-                LDA     15,S   ; fccstk d=0 b=15
-                STA     _fcc_ptr+2
                 LDA     13,S   ; fccstk d=0 b=13
                 CLC
                 ADC     #30
@@ -427,7 +403,6 @@ _heapchurn_L19
                 INC     _fcc_img18
                 BRA     _heapchurn_L18
 _heapchurn_L20
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL free

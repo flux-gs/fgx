@@ -16,8 +16,7 @@ f_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #37
-                PHA
+                PEA     37
                 FGX2_FARCALL f
                 PLY
                 RTL

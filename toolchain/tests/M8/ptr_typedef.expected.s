@@ -75,7 +75,6 @@ main_stkok        TCS
                 TYA
                 RTL
 _ptr_typedef_L0
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -121,8 +120,6 @@ _ptr_typedef_L0
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #4
@@ -131,7 +128,6 @@ _ptr_typedef_L0
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -142,7 +138,6 @@ _ptr_typedef_L0
                 STA     _fcc_ptr
                 PLA
                 STZ     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr1+2
@@ -152,7 +147,6 @@ _ptr_typedef_L0
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
@@ -164,7 +158,6 @@ _ptr_typedef_L0
                 PHA
                 SEP     #$20
                 MX      %10
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_ptr+2
                 REP     #$20

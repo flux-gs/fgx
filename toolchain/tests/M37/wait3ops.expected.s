@@ -179,8 +179,7 @@ _wait3ops_L10
                 ADC     #16
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -330,7 +329,6 @@ _wait3ops_L27
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                CMP     #0
                 BEQ     _wait3ops_L28
                 LDA     #0
                 STA     _fcc_img1

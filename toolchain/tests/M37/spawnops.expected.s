@@ -104,8 +104,7 @@ _spawnops_L1
                 ADC     #10
                 STA     5,S   ; fccstk d=0 b=5
 _spawnops_L0
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC
@@ -202,8 +201,7 @@ _spawnops_L4
                 BMI     _spawnops_L5
                 BEQ     _spawnops_L5
 _spawnops_L6
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC

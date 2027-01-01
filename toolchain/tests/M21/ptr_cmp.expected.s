@@ -38,8 +38,8 @@ _ptr_cmp_L1
                 LDA     _fcc_img2
                 STA     _fcc_ptr+2
                 LDA     _fcc_img1
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_img1
                 BRA     _ptr_cmp_L0
 _ptr_cmp_L2
@@ -142,8 +142,7 @@ _ptr_cmp_L5
                 RTL
 _ptr_cmp_L6
                 PEA     5
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL icmp
                 PLY
                 PLY
@@ -153,10 +152,8 @@ _ptr_cmp_L6
                 PLX
                 RTL
 _ptr_cmp_L7
-                LDA     #0
-                PHA
-                LDA     #$FFFF
-                PHA
+                PEA     0
+                PEA     65535
                 FGX2_FARCALL icmp
                 PLY
                 PLY

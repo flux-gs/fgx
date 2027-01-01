@@ -113,9 +113,7 @@ main_stkok        TCS
                 STA     13,S   ; fccstk d=0 b=13
                 LDA     _fcc_ptr+2
                 STA     15,S   ; fccstk d=0 b=15
-                LDA     _fcc_tmp_b
                 PEA     3
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _chainptridx_fill

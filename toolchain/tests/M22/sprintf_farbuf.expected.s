@@ -99,9 +99,8 @@ _sprintf_farbuf_L0
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     9,S   ; fccstk d=6 b=3
-                STA     _fcc_fpr0+2
-                LDA     7,S   ; fccstk d=6 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     9,S   ; fccstk d=8 b=1
                 PHA
                 FGX2_FARCALL sprintf
                 TSC
@@ -116,9 +115,8 @@ _sprintf_farbuf_L0
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     7,S   ; fccstk d=4 b=3
-                STA     _fcc_fpr0+2
-                LDA     5,S   ; fccstk d=4 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     7,S   ; fccstk d=6 b=1
                 PHA
                 FGX2_FARCALL strcmp
                 PLY

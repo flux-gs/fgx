@@ -128,8 +128,7 @@ _int_to_ptr_implicit_L2
 _int_to_ptr_implicit_L3
                 LDA     #1
                 STA     dolg
-                LDA     #9
-                PHA
+                PEA     9
                 FGX2_FARCALL pick
                 PLY
                 LDA     _fcc_fpr0+2
@@ -145,8 +144,7 @@ _int_to_ptr_implicit_L3
                 TYA
                 RTL
 _int_to_ptr_implicit_L4
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL pick
                 PLY
                 LDA     _fcc_fpr0

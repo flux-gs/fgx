@@ -165,11 +165,8 @@ _qsortops_L4
                 ASL
                 TAX
                 LDA:    iv,X
-                STA     _fcc_tmp_b
-                PLA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
+                PLX
+                STX     _fcc_tmp_b
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _qsortops_L6
@@ -412,7 +409,6 @@ _qsortops_L17
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #200
                 BVC     _qsortops_L20
@@ -447,18 +443,9 @@ _qsortops_L20
                 STA     _fcc_img19
                 TYA
                 LDA     _fcc_img20
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _qsortops_L22
-                EOR     #$8000
+                BMI     _qsortops_L21
+                BEQ     _qsortops_L21
 _qsortops_L22
-                BPL     _qsortops_L21
                 LDA     _fcc_img20
                 DEC
                 ASL
@@ -469,11 +456,8 @@ _qsortops_L22
                 ASL
                 TAX
                 LDA:    lv,X
-                STA     _fcc_tmp_b
-                PLA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
+                PLX
+                STX     _fcc_tmp_b
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _qsortops_L23
@@ -485,10 +469,9 @@ _qsortops_L23
 _qsortops_L21
 _qsortops_L18
                 INC     _fcc_img20
-                BRL     _qsortops_L17
+                BRA     _qsortops_L17
 _qsortops_L19
                 LDA     _fcc_img22
-                CMP     #0
                 BEQ     _qsortops_L24
                 LDA     _fcc_img17
                 STA     _fcc_long_hi
@@ -512,7 +495,6 @@ _qsortops_L19
                 CMP     _fcc_long_b_hi
                 BNE     _qsortops_L24
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
@@ -671,7 +653,6 @@ _qsortops_L34
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #30
                 BVC     _qsortops_L37
@@ -699,11 +680,7 @@ _qsortops_L37
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_fpr0]
-                TAX
-                LDA     _fcc_img20
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                CMP     _fcc_img20
                 BEQ     _qsortops_L38
                 LDA     #0
                 STA     _fcc_img22
@@ -772,10 +749,8 @@ _qsortops_L35
                 BRL     _qsortops_L34
 _qsortops_L36
                 LDA     _fcc_img22
-                CMP     #0
                 BEQ     _qsortops_L44
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
@@ -846,7 +821,6 @@ _qsortops_L50
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #200
                 BVC     _qsortops_L53
@@ -857,11 +831,7 @@ _qsortops_L53
                 ASL
                 TAX
                 LDA:    lv,X
-                TAX
-                LDA     _fcc_img20
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                CMP     _fcc_img20
                 BEQ     _qsortops_L54
                 LDA     #0
                 STA     _fcc_img22
@@ -936,7 +906,6 @@ _qsortops_L60
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #200
                 BVC     _qsortops_L63
@@ -947,11 +916,7 @@ _qsortops_L63
                 ASL
                 TAX
                 LDA:    lv,X
-                TAX
-                LDA     _fcc_img20
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                CMP     _fcc_img20
                 BEQ     _qsortops_L64
                 LDA     #0
                 STA     _fcc_img22

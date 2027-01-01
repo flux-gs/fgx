@@ -15,13 +15,11 @@ mk            ENT
                 SBC     #mk_FRAMESIZE-8
 mk_stkok        TCS
                 LDA     6+mk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     4+mk_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     6+mk_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 PHA
                 PEA     28
-                LDA     #4
-                PHA
+                PEA     4
                 FGX2_FARCALL calloc
                 PLY
                 PLY
@@ -116,9 +114,8 @@ mk_STKGUARD    EQU     0
 grow            ENT
 grow_stkok
                 LDA     6+grow_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     4+grow_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     6+grow_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 PHA
                 LDA     #224
                 LDX     #0
@@ -146,7 +143,6 @@ grow_stkok
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr1
                 PEI     _fcc_fpr1+2
                 PEI     _fcc_fpr1
                 FGX2_FARCALL realloc
@@ -181,7 +177,6 @@ grow_stkok
                 PHA
                 SEP     #$20
                 MX      %10
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_ptr+2
                 REP     #$20
@@ -351,9 +346,8 @@ _pptr_L9
                 BRA     main_bandx
 _pptr_L10
                 LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_fpr0+2
-                LDA     1,S   ; fccstk d=0 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     3,S   ; fccstk d=2 b=1
                 PHA
                 FGX2_FARCALL free
                 PLY

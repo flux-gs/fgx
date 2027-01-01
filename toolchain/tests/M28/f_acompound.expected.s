@@ -261,7 +261,6 @@ _f_acompound_L5
                 TYA
                 RTL
 _f_acompound_L4
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -289,7 +288,6 @@ _f_acompound_L4
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -344,7 +342,6 @@ _f_acompound_L4
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -385,7 +382,6 @@ _f_acompound_L7
                 TYA
                 RTL
 _f_acompound_L6
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -413,7 +409,6 @@ _f_acompound_L6
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -470,7 +465,6 @@ _f_acompound_L6
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -875,7 +869,6 @@ _f_acompound_L11
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
@@ -940,7 +933,6 @@ _f_acompound_L12
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
@@ -997,7 +989,6 @@ _f_acompound_L12
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14

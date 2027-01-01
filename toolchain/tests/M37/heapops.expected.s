@@ -40,9 +40,8 @@ _heapops_L0
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     7,S   ; fccstk d=4 b=3
-                STA     _fcc_fpr0+2
-                LDA     5,S   ; fccstk d=4 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     7,S   ; fccstk d=6 b=1
                 PHA
                 FGX2_FARCALL strcpy
                 PLY
@@ -57,9 +56,8 @@ _heapops_L0
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     7,S   ; fccstk d=4 b=3
-                STA     _fcc_fpr0+2
-                LDA     5,S   ; fccstk d=4 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     7,S   ; fccstk d=6 b=1
                 PHA
                 FGX2_FARCALL strcmp
                 PLY
@@ -79,9 +77,8 @@ _heapops_L1
                 PEI     _fcc_long_hi
                 PHA
                 LDA     7,S   ; fccstk d=4 b=3
-                STA     _fcc_fpr0+2
-                LDA     5,S   ; fccstk d=4 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     7,S   ; fccstk d=6 b=1
                 PHA
                 FGX2_FARCALL realloc
                 PLY
@@ -109,9 +106,8 @@ _heapops_L2
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL strcmp
                 PLY
@@ -126,9 +122,8 @@ _heapops_L2
                 STA     9,S   ; fccstk d=0 b=9
 _heapops_L3
                 LDA     7,S   ; fccstk d=0 b=7
-                STA     _fcc_fpr0+2
-                LDA     5,S   ; fccstk d=0 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     7,S   ; fccstk d=2 b=5
                 PHA
                 FGX2_FARCALL free
                 PLY

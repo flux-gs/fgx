@@ -8,8 +8,7 @@
 main            ENT
                 PHA
 main_stkok
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -24,8 +23,7 @@ main_stkok
                 PLX
                 RTL
 _str2d_init_L0
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #1
                 CLC
                 ADC     1,S
@@ -40,8 +38,7 @@ _str2d_init_L0
                 PLX
                 RTL
 _str2d_init_L1
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -56,8 +53,7 @@ _str2d_init_L1
                 PLX
                 RTL
 _str2d_init_L2
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #3
                 CLC
                 ADC     1,S
@@ -71,8 +67,7 @@ _str2d_init_L2
                 PLX
                 RTL
 _str2d_init_L3
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -87,8 +82,7 @@ _str2d_init_L3
                 PLX
                 RTL
 _str2d_init_L4
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -102,8 +96,7 @@ _str2d_init_L4
                 PLX
                 RTL
 _str2d_init_L5
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -117,8 +110,7 @@ _str2d_init_L5
                 PLX
                 RTL
 _str2d_init_L6
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -128,8 +120,7 @@ _str2d_init_L6
                 LDA:    dig,X
                 AND     #$00FF
                 PHA
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #1
                 CLC
                 ADC     1,S

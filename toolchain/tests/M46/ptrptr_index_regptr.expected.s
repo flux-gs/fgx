@@ -160,7 +160,6 @@ _ptrptr_index_regptr_L6
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 SEC
                 SBC     #4
                 BVC     _ptrptr_index_regptr_L9
@@ -211,7 +210,6 @@ _ptrptr_index_regptr_L10
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #4
                 BVC     _ptrptr_index_regptr_L13
@@ -393,7 +391,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -413,7 +410,6 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -439,8 +435,7 @@ main_stkok        TCS
                 ADC     #0
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL f
                 PLY
                 PLY

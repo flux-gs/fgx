@@ -22,18 +22,13 @@ main_uL_dec_block
 main_uL_inc_loop
                 LDA     _fcc_img1
                 CMP     #7
-                BNE     _goto_test_L0
-                BRA     main_uL_done
+                BEQ     main_uL_done
 _goto_test_L0
                 LDA     _fcc_img0
                 CLC
                 ADC     #6
                 STA     _fcc_img0
-                LDA     _fcc_img1
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img1
+                INC     _fcc_img1
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint

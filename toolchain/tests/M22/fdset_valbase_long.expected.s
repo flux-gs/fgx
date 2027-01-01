@@ -46,7 +46,6 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -80,7 +79,6 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -140,7 +138,6 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 STZ     _fcc_fpr0+2
@@ -150,7 +147,6 @@ main_stkok        TCS
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -192,8 +188,6 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 STA     _fcc_fpr0
-                LDY     #2
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -224,7 +218,6 @@ _fdset_valbase_long_L0
                 CLC
                 ADC     #0
                 STA     _fcc_fpr0
-                LDY     #2
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
@@ -261,7 +254,6 @@ _fdset_valbase_long_L1
                 ADC     #0
                 STA     _fcc_fpr0
                 LDY     #2
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -296,7 +288,6 @@ _fdset_valbase_long_L2
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]

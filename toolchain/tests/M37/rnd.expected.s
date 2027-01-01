@@ -9,8 +9,7 @@ main            ENT
                 PHA
                 PHA
 main_stkok
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL srand
                 PLY
                 FGX2_FARCALL rand
@@ -37,8 +36,7 @@ _rnd_L1
                 PLX
                 RTL
 _rnd_L2
-                LDA     #7
-                PHA
+                PEA     7
                 FGX2_FARCALL srandom
                 PLY
                 FGX2_FARCALL random
@@ -89,8 +87,7 @@ _rnd_L6
                 PLX
                 RTL
 _rnd_L5
-                LDA     #42
-                PHA
+                PEA     42
                 FGX2_FARCALL srand
                 PLY
                 FGX2_FARCALL rand
@@ -137,14 +134,12 @@ _rnd_L8
                 PLX
                 RTL
 _rnd_L7
-                LDA     #$FFF9
-                PHA
+                PEA     65529
                 FGX2_FARCALL abs
                 PLY
                 CMP     #7
                 BNE     _rnd_L10
-                LDA     #7
-                PHA
+                PEA     7
                 FGX2_FARCALL abs
                 PLY
                 CMP     #7

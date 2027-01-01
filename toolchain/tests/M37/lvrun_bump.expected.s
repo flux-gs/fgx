@@ -660,8 +660,7 @@ _lvrun_bump_L9
 _lvrun_bump_L10
                 LDA     #_lvrun_bump_m2
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -682,8 +681,7 @@ _lvrun_bump_L10
                 PLA
                 LDA     #_lvrun_bump_m2
                 PHA
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -704,8 +702,7 @@ _lvrun_bump_L10
                 PLA
                 LDA     #_lvrun_bump_m2
                 PHA
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -732,8 +729,7 @@ _lvrun_bump_L10
                 STA     _fcc_img1
                 CMP     #3
                 BNE     _lvrun_bump_L11
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -743,8 +739,7 @@ _lvrun_bump_L10
                 LDA:    _lvrun_bump_m2,X
                 CMP     #4
                 BNE     _lvrun_bump_L11
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -754,8 +749,7 @@ _lvrun_bump_L10
                 LDA:    _lvrun_bump_m2,X
                 CMP     #1
                 BNE     _lvrun_bump_L11
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -794,8 +788,7 @@ _lvrun_bump_L11
                 STA     _fcc_img1
                 CMP     #9
                 BNE     _lvrun_bump_L12
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -805,8 +798,7 @@ _lvrun_bump_L11
                 LDA:    _lvrun_bump_m2,X
                 CMP     #8
                 BNE     _lvrun_bump_L12
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -816,8 +808,7 @@ _lvrun_bump_L11
                 LDA:    _lvrun_bump_m2,X
                 CMP     #0
                 BNE     _lvrun_bump_L12
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -836,8 +827,7 @@ _lvrun_bump_L12
                 STA     _fcc_tmp_b
                 INC
                 STA     _lvrun_bump_m2
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -847,8 +837,7 @@ _lvrun_bump_L12
                 LDA:    _lvrun_bump_m2,X
                 CMP     #1
                 BNE     _lvrun_bump_L13
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #2
                 CLC
                 ADC     1,S

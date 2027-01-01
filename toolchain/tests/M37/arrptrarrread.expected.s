@@ -17,7 +17,6 @@ _arrptrarrread_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #4
                 BVC     _arrptrarrread_L3
@@ -34,7 +33,6 @@ _arrptrarrread_L3
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
-                TAX
                 INC
                 STA     _fcc_tmp_b
                 ASL
@@ -188,7 +186,6 @@ _arrptrarrread_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00

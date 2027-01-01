@@ -128,7 +128,6 @@ elems_sfok         STA     _fcc_sfp
                 LDA     #0
                 LDY     #12
                 STA     [_fcc_sfp],Y
-                LDY     #12
                 LDA     [_fcc_sfp],Y
                 STA     _fcc_img0
                 LDA     4+elems_FRAMESIZE,S   ; fccstk d=0 b=4 fs
@@ -419,7 +418,6 @@ rowsum_sfok         STA     _fcc_sfp
                 LDA     #0
                 LDY     #4
                 STA     [_fcc_sfp],Y
-                LDY     #4
                 LDA     [_fcc_sfp],Y
                 STA     _fcc_img0
                 LDA     4+rowsum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
@@ -429,7 +427,6 @@ _p33_soft_addr_L9
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #3
                 BVC     _p33_soft_addr_L12
@@ -444,8 +441,7 @@ _p33_soft_addr_L12
                 CLC
                 ADC     #8
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     _fcc_img0
                 ASL
                 CLC
@@ -475,8 +471,7 @@ _p33_soft_addr_L12
                 CLC
                 ADC     #8
                 PHA
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     _fcc_img0
                 ASL
                 CLC
@@ -701,7 +696,6 @@ _p33_soft_addr_L17
                 PLY
                 LDY     #6
                 STA     [_fcc_sfp],Y
-                LDY     #6
                 LDA     [_fcc_sfp],Y
                 BPL     _p33_soft_addr_L18
                 LDA     #$FFFF
@@ -736,8 +730,7 @@ crosspath_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL addr_of
                 PLY
                 CMP     #6
@@ -745,8 +738,7 @@ main_stkok
                 LDA     #1
                 RTL
 _p33_soft_addr_L19
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL elems
                 PLY
                 LDX     #15
@@ -762,8 +754,7 @@ _p33_soft_addr_L21
                 LDA     #2
                 RTL
 _p33_soft_addr_L20
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL rowsum
                 PLY
                 CMP     #18
@@ -771,8 +762,7 @@ _p33_soft_addr_L20
                 LDA     #3
                 RTL
 _p33_soft_addr_L22
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL crosspath
                 PLY
                 CMP     #9

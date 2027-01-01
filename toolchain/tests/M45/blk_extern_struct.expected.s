@@ -47,15 +47,13 @@ pick_STKGUARD    EQU     0
 main            ENT
 main_stkok
                 PEA     1
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL pick
                 PLY
                 PLY
                 PHA
                 PEA     1
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL pick
                 PLY
                 PLY

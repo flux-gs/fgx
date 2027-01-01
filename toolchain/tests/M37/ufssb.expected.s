@@ -348,12 +348,9 @@ ufs_sbdecode_stkok
                 STA     _fcc_img18
                 LDA     10+ufs_sbdecode_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_img19
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
-                LDA     #0
-                PHA
-                LDA     _fcc_img16
+                PEA     0
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _ufssb_sb_u16
@@ -367,11 +364,9 @@ ufs_sbdecode_stkok
                 STA     _fcc_fpr0+2
                 TYA
                 STA     [_fcc_fpr0]
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 PEA     2
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _ufssb_sb_u32
@@ -391,11 +386,9 @@ ufs_sbdecode_stkok
                 LDY     #4
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 PEA     6
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _ufssb_sb_u16
@@ -410,11 +403,9 @@ ufs_sbdecode_stkok
                 TYA
                 LDY     #6
                 STA     [_fcc_fpr0],Y
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 PEA     208
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _ufssb_sb_u16
@@ -429,11 +420,9 @@ ufs_sbdecode_stkok
                 TYA
                 LDY     #208
                 STA     [_fcc_fpr0],Y
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 PEA     414
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _ufssb_sb_u32
@@ -453,11 +442,9 @@ ufs_sbdecode_stkok
                 LDY     #412
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 PEA     418
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _ufssb_sb_u32
@@ -477,11 +464,9 @@ ufs_sbdecode_stkok
                 LDY     #416
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 PEA     422
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _ufssb_sb_u16
@@ -496,11 +481,9 @@ ufs_sbdecode_stkok
                 TYA
                 LDY     #418
                 STA     [_fcc_fpr0],Y
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 PEA     424
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _ufssb_sb_u16
@@ -515,11 +498,9 @@ ufs_sbdecode_stkok
                 TYA
                 LDY     #420
                 STA     [_fcc_fpr0],Y
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 PEA     426
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _ufssb_sb_u16
@@ -534,11 +515,9 @@ ufs_sbdecode_stkok
                 TYA
                 LDY     #422
                 STA     [_fcc_fpr0],Y
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 PEA     440
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _ufssb_sb_u16
@@ -553,11 +532,9 @@ ufs_sbdecode_stkok
                 TYA
                 LDY     #424
                 STA     [_fcc_fpr0],Y
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 PEA     442
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _ufssb_sb_u16
@@ -572,11 +549,9 @@ ufs_sbdecode_stkok
                 TYA
                 LDY     #426
                 STA     [_fcc_fpr0],Y
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 PEA     444
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _ufssb_sb_u16
@@ -642,10 +617,6 @@ ufs_sbdecode_stkok
                 STA     [_fcc_img18],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
                 LDA     _fcc_img17
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
@@ -660,7 +631,7 @@ ufs_sbdecode_stkok
                 SEP     #$20
                 MX      %10
                 LDY     #433
-                STA     [_fcc_fpr0],Y
+                STA     [_fcc_img18],Y
                 REP     #$20
                 MX      %00
                 LDA     #0
@@ -670,7 +641,6 @@ _ufssb_L1
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #50
                 BVC     _ufssb_L4
@@ -699,7 +669,6 @@ _ufssb_L4
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _ufssb_sb_u32
@@ -755,7 +724,6 @@ _ufssb_L8
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _ufssb_sb_u16
@@ -806,9 +774,7 @@ ufs_sbencode_stkok
                 STA     _fcc_img19
                 LDA     [_fcc_img16]
                 PHA
-                LDA     #0
-                PHA
-                LDA     _fcc_img18
+                PEA     0
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p16
@@ -824,7 +790,6 @@ ufs_sbencode_stkok
                 PEI     _fcc_long_hi
                 PHA
                 PEA     2
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p32
@@ -836,7 +801,6 @@ ufs_sbencode_stkok
                 LDA     [_fcc_img16],Y
                 PHA
                 PEA     6
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p16
@@ -848,7 +812,6 @@ ufs_sbencode_stkok
                 LDA     [_fcc_img16],Y
                 PHA
                 PEA     208
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p16
@@ -864,7 +827,6 @@ ufs_sbencode_stkok
                 PEI     _fcc_long_hi
                 PHA
                 PEA     414
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p32
@@ -880,7 +842,6 @@ ufs_sbencode_stkok
                 PEI     _fcc_long_hi
                 PHA
                 PEA     418
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p32
@@ -892,7 +853,6 @@ ufs_sbencode_stkok
                 LDA     [_fcc_img16],Y
                 PHA
                 PEA     422
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p16
@@ -904,7 +864,6 @@ ufs_sbencode_stkok
                 LDA     [_fcc_img16],Y
                 PHA
                 PEA     424
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p16
@@ -916,7 +875,6 @@ ufs_sbencode_stkok
                 LDA     [_fcc_img16],Y
                 PHA
                 PEA     426
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p16
@@ -928,7 +886,6 @@ ufs_sbencode_stkok
                 LDA     [_fcc_img16],Y
                 PHA
                 PEA     440
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p16
@@ -940,7 +897,6 @@ ufs_sbencode_stkok
                 LDA     [_fcc_img16],Y
                 PHA
                 PEA     442
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p16
@@ -952,7 +908,6 @@ ufs_sbencode_stkok
                 LDA     [_fcc_img16],Y
                 PHA
                 PEA     444
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p16
@@ -1071,12 +1026,8 @@ ufs_sbencode_stkok
                 PHA
                 TYA
                 PHA
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
                 LDY     #433
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 AND     #$00FF
                 TAY
                 LDA     1,S
@@ -1099,7 +1050,6 @@ _ufssb_L9
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #50
                 BVC     _ufssb_L12
@@ -1133,7 +1083,6 @@ _ufssb_L12
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p32
@@ -1179,7 +1128,6 @@ _ufssb_L16
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p16
@@ -1285,9 +1233,8 @@ ufs_dput32_stkok
                 LDA     12+ufs_dput32_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 PHA
                 LDA     12+ufs_dput32_FRAMESIZE,S   ; fccstk d=6 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     10+ufs_dput32_FRAMESIZE,S   ; fccstk d=6 b=4 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     12+ufs_dput32_FRAMESIZE,S   ; fccstk d=8 b=4 fs
                 PHA
                 FGX2_FARCALL _ufssb_sb_p32
                 TSC
@@ -1305,9 +1252,8 @@ ufs_dput16_stkok
                 LDA     10+ufs_dput16_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 PHA
                 LDA     10+ufs_dput16_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     8+ufs_dput16_FRAMESIZE,S   ; fccstk d=4 b=4 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     10+ufs_dput16_FRAMESIZE,S   ; fccstk d=6 b=4 fs
                 PHA
                 FGX2_FARCALL _ufssb_sb_p16
                 PLY
@@ -1349,12 +1295,9 @@ ufs_fblkdecode_stkok
                 STA     _fcc_img18
                 LDA     6+ufs_fblkdecode_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img19
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #0
-                PHA
-                LDA     _fcc_img18
+                PEA     0
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_u16
@@ -1404,7 +1347,6 @@ _ufssb_L20
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_u32
@@ -1461,9 +1403,7 @@ ufs_fblkencode_stkok
                 LDY     #6
                 LDA     [_fcc_img16],Y
                 PHA
-                LDA     #0
-                PHA
-                LDA     _fcc_img18
+                PEA     0
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p16
@@ -1511,7 +1451,6 @@ _ufssb_L24
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL _ufssb_sb_p32

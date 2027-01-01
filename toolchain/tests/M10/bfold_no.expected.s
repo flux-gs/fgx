@@ -51,8 +51,7 @@ main_stkok
                 STA     3,S   ; fccstk d=0 b=3
                 PHA
                 PEA     1
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL _bfold_no_viacomplex
                 PLY
                 PLY
@@ -62,8 +61,7 @@ main_stkok
                 ADC     _fcc_tmp_b
                 STA     3,S   ; fccstk d=0 b=3
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL _bfold_no_viaparam
                 PLY
                 STA     _fcc_tmp_b

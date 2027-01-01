@@ -36,8 +36,6 @@ _array_row_params_L0
                 BEQ     _array_row_params_L2
                 INC     fails
 _array_row_params_L2
-                LDA     6+kr1_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                STA     _fcc_ptr+2
                 LDA     4+kr1_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #16
@@ -414,8 +412,7 @@ kr9_stkok
                 STA     _fcc_ptr+2
                 LDA     4+kr9_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                LDA     #48
-                PHA
+                PEA     48
                 LDA     #24
                 CLC
                 ADC     1,S
@@ -438,12 +435,9 @@ kr9_stkok
                 BEQ     _array_row_params_L27
                 INC     fails
 _array_row_params_L27
-                LDA     6+kr9_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                STA     _fcc_ptr+2
                 LDA     4+kr9_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                LDA     #48
-                PHA
+                PEA     48
                 LDA     #24
                 CLC
                 ADC     1,S
@@ -469,12 +463,9 @@ _array_row_params_L27
                 LDA     [_fcc_fpr0]
                 CMP     #1120
                 BNE     _array_row_params_L29
-                LDA     6+kr9_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                STA     _fcc_ptr+2
                 LDA     4+kr9_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                LDA     #48
-                PHA
+                PEA     48
                 LDA     #24
                 CLC
                 ADC     1,S
@@ -603,8 +594,7 @@ _array_row_params_L35
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #16
-                PHA
+                PEA     16
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -689,8 +679,7 @@ _array_row_params_L39
                 LDY     #2
                 STA     [_fcc_img0],Y
                 TXA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -887,7 +876,6 @@ _array_row_params_L51
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #3
                 BVC     _array_row_params_L54
@@ -986,8 +974,7 @@ _array_row_params_L58
                 ASL
                 CLC
                 ADC     _fcc_img19
-                CLC
-                ADC     #1
+                INC
                 TAY
                 LDA     1,S
                 TAX
@@ -1008,8 +995,7 @@ _array_row_params_L52
 _array_row_params_L53
                 LDA     #u
                 PHA
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -1035,7 +1021,6 @@ _array_row_params_L59
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #2
                 BVC     _array_row_params_L62
@@ -1065,7 +1050,6 @@ _array_row_params_L67
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img19
-                TAX
                 SEC
                 SBC     #4
                 BVC     _array_row_params_L70
@@ -1324,8 +1308,7 @@ _array_row_params_L73
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #7
-                PHA
+                PEA     7
                 FGX2_FARCALL kr3
                 PLY
                 PLY
@@ -1432,8 +1415,7 @@ _array_row_params_L73
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #7
-                PHA
+                PEA     7
                 FGX2_FARCALL an2
                 PLY
                 PLY

@@ -20,9 +20,8 @@ _ftrunc_sizeof_path_stkok        TCS
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     12+_ftrunc_sizeof_path_FRAMESIZE,S   ; fccstk d=4 b=8 fs
-                STA     _fcc_fpr0+2
-                LDA     10+_ftrunc_sizeof_path_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     12+_ftrunc_sizeof_path_FRAMESIZE,S   ; fccstk d=6 b=6 fs
                 PHA
                 FGX2_FARCALL stat
                 PLY
@@ -70,9 +69,7 @@ main_stkok        TCS
                 LDA     #0
                 STA     5,S   ; fccstk d=0 b=5
                 PEA     420
-                LDA     #2
-                ORA     #512
-                ORA     #1024
+                LDA     #1538
                 PHA
                 PHB
                 PHB
@@ -180,8 +177,7 @@ _ftrunc_L3
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
 _ftrunc_L4
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -202,8 +198,7 @@ _ftrunc_L4
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _ftrunc_L5
-                LDA     #32
-                PHA
+                PEA     32
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -312,8 +307,7 @@ _ftrunc_L7
                 CMP     #0
                 BEQ     *+5
                 BRL     _ftrunc_L9
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -334,8 +328,7 @@ _ftrunc_L7
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _ftrunc_L9
-                LDA     #32
-                PHA
+                PEA     32
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC

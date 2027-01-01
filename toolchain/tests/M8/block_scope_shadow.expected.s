@@ -30,7 +30,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     #42
                 STA     [_fcc_fpr0]
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -50,7 +49,6 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

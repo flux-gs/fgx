@@ -288,7 +288,6 @@ _ptrarrmem_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
@@ -313,7 +312,6 @@ _ptrarrmem_L7
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -470,7 +468,6 @@ _ptrarrmem_L11
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -548,7 +545,6 @@ _ptrarrmem_L13
                 STA     _fcc_fpr0+2
                 LDA     _ptrarrmem_tbl+2
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 PHA
                 INY

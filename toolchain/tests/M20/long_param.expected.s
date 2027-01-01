@@ -69,11 +69,7 @@ _long_param_L3
                 STA     _fcc_img3
                 TYA
 _long_param_L1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _long_param_L0
 _long_param_L2
                 LDA     _fcc_img3

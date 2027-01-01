@@ -49,8 +49,7 @@ main_stkok
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
                 PEA     40
-                LDA     #20
-                PHA
+                PEA     20
                 FGX2_FARCALL pick
                 PLY
                 PLY
@@ -60,8 +59,7 @@ main_stkok
                 ADC     _fcc_tmp_b
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #274
-                PHA
+                PEA     274
                 FGX2_FARCALL mask
                 PLY
                 STA     _fcc_tmp_b

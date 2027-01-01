@@ -10,9 +10,8 @@ _renameover_put            ENT
 _renameover_put_stkok
                 PEA     420
                 LDA     8+_renameover_put_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     6+_renameover_put_FRAMESIZE,S   ; fccstk d=2 b=4 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     8+_renameover_put_FRAMESIZE,S   ; fccstk d=4 b=4 fs
                 PHA
                 FGX2_FARCALL creat
                 PLY
@@ -28,9 +27,8 @@ _renameover_L0
                 LDA     12+_renameover_put_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 PHA
                 LDA     12+_renameover_put_FRAMESIZE,S   ; fccstk d=2 b=10 fs
-                STA     _fcc_fpr0+2
-                LDA     10+_renameover_put_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     12+_renameover_put_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 PHA
                 LDA     7,S   ; fccstk d=6 b=1
                 PHA
@@ -186,8 +184,7 @@ _renameover_L4
                 CMP     #0
                 BPL     *+5
                 BRL     _renameover_L5
-                LDA     #6
-                PHA
+                PEA     6
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC

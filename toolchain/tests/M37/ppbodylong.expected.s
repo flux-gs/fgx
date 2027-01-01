@@ -45,15 +45,12 @@ _ppbodylong_L0
                 DEC
                 CLC
                 ADC     #3
-                TAX
                 SEC
                 SBC     #3
                 STA     acc
 _ppbodylong_L1
                 LDA     #0
-                CMP     #0
-                BEQ     _ppbodylong_L2
-                BRA     _ppbodylong_L0
+                BNE     _ppbodylong_L0
 _ppbodylong_L2
                 LDA     acc
                 CLC

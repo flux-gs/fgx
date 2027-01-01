@@ -48,7 +48,6 @@ _fseek_ftell_L0
                 LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fseek
@@ -56,7 +55,6 @@ _fseek_ftell_L0
                 CLC
                 ADC     #10
                 TCS
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL ftell
@@ -67,7 +65,6 @@ _fseek_ftell_L0
                 LDA     _fcc_long_hi
                 STA     7,S   ; fccstk d=0 b=7
                 TYA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
