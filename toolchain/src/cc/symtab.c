@@ -377,11 +377,11 @@ globals_lookup(const char *name, int name_len)
      * check the per-function alias table first. */
     for (int i = 0; i < g_n_static_aliases; i++) {
         if (g_static_aliases[i].name == cn)
-            return &g_globals[g_static_aliases[i].global_idx];
+            return g_globals[g_static_aliases[i].global_idx];
     }
     for (int i = 0; i < g_n_globals; i++) {
-        if (g_globals[i].name == cn)              /* T2-1: pointer scan */
-            return &g_globals[i];
+        if (g_globals[i]->name == cn)              /* T2-1: pointer scan */
+            return g_globals[i];
     }
     return NULL;
 }
@@ -524,8 +524,14 @@ globals_declare(const char *name, int name_len, LocalType type,
         int fi = funcs_lookup(name, name_len);
         if (fi >= 0 && !g_funcs[fi].is_from_sigs)
             die_object_and_function(name, name_len, line, col);
-        FCC_GROW(g_globals, g_n_globals, g_globals_cap, Global);
-        g = &g_globals[g_n_globals++];
+        FCC_GROW(g_globals, g_n_globals, g_globals_cap, Global *);
+        g = calloc(1, sizeof *g);
+        if (g == NULL) {
+            fprintf(stderr, "fcc: out of memory for a global\n");
+            exit(1);
+        }
+        g->index = g_n_globals;
+        g_globals[g_n_globals++] = g;
         g->name = lex_intern_ident(name, name_len);
     }
     g->type      = type;
@@ -1512,9 +1518,9 @@ int
 block_offset(Global *g)
 {
     int off = 0;
-    for (int i = 0; i < g_n_globals && &g_globals[i] != g; i++)
-        if (g_globals[i].member == g->member && is_block_static(&g_globals[i]))
-            off += g_globals[i].n_bytes;
+    for (int i = 0; i < g_n_globals && g_globals[i] != g; i++)
+        if (g_globals[i]->member == g->member && is_block_static(g_globals[i]))
+            off += g_globals[i]->n_bytes;
     return off;
 }
 
@@ -1524,9 +1530,9 @@ block_members(const char **out, int max)
 {
     int n = 0;
     for (int i = 0; i < g_n_globals; i++) {
-        const char *m = g_globals[i].member;
+        const char *m = g_globals[i]->member;
         int j;
-        if (!is_block_static(&g_globals[i])) continue;
+        if (!is_block_static(g_globals[i])) continue;
         for (j = 0; j < n; j++)
             if (out[j] == m) break;
         if (j == n) {
@@ -1554,7 +1560,7 @@ blocks_emit(const char *path)
         int off = 0, first = 1;
         fprintf(f, "%s\n  \"%s\": {\"statics\": [", j ? "," : "", mem[j]);
         for (int i = 0; i < g_n_globals; i++) {
-            Global *g = &g_globals[i];
+            Global *g = g_globals[i];
             if (g->member != mem[j] || !is_block_static(g)) continue;
             fprintf(f, "%s\n    {\"name\": \"%s\", \"offset\": %d, \"bytes\": %d, "
                        "\"init\": %s}", first ? "" : ",", gname(g), off,

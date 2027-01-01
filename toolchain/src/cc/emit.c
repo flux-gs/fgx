@@ -50,7 +50,7 @@ void
 refuse_block_static_in_asm(const char *t, int tl, int line, int col)
 {
     for (int i = 0; i < g_n_globals; i++) {
-        Global *g = &g_globals[i];
+        Global *g = g_globals[i];
         const char *nm, *p;
         int nl;
         if (!is_block_static(g)) continue;
@@ -6233,7 +6233,7 @@ emit_block_templates(void)
         emit_mac_export(1, "%s__BT", mem[j]);
         fprintf(dst, "%s__BT          ANOP\n", mem[j]);
         for (int i = 0; i < g_n_globals; i++) {
-            Global *g = &g_globals[i];
+            Global *g = g_globals[i];
             if (g->member != mem[j] || !is_block_static(g)) continue;
             {
                 /* The code addresses this static at block_offset(g); assert
@@ -6388,7 +6388,7 @@ emit_one_global(Global *g)
                          * index (low 16) + member byte offset (high 16); the
                          * reloc resolves label+offset (telnet Setlist's
                          * `char *charp = &nttyb.sg_erase`). */
-                        Global *tg = &g_globals[v & 0xFFFF];
+                        Global *tg = g_globals[v & 0xFFFF];
                         int goff = (int)(short)(v >> 16);
                         if (goff != 0)
                             emit_mac_dataptr("_Ga", "%s+%d", gname(tg), goff);
@@ -6467,7 +6467,7 @@ emit_one_global(Global *g)
                      * `int *variable = &autoflush`). */
                     if (prefix_needed) fprintf(dst, "                ");
                     if (provided && g->init_values_hi[idx] == 3) {
-                        Global *tg = &g_globals[v & 0xFFFF];
+                        Global *tg = g_globals[v & 0xFFFF];
                         int goff = (int)(short)(v >> 16);
                         if (goff != 0)
                             emit_mac_dataptr("_Ga", "%s+%d", gname(tg), goff);
@@ -6537,7 +6537,7 @@ emit_one_global(Global *g)
                 if (g->init_values_hi[j] == 3) {
                     /* &global(+offset): the index low, a signed byte offset
                      * high, as for a pointer struct field. */
-                    Global *tg = &g_globals[g->init_values[j] & 0xFFFF];
+                    Global *tg = g_globals[g->init_values[j] & 0xFFFF];
                     int goff = (int)(short)(g->init_values[j] >> 16);
                     if (goff != 0)
                         emit_mac_dataptr("_Ga", "%s+%d", gname(tg), goff);
@@ -6557,7 +6557,7 @@ emit_one_global(Global *g)
                  * mode: same-segment far pointer (assembly-resolved
                  * offset + bank reloc — works for extern targets in
                  * another TU).  Single-bank: baked address. */
-                Global *tg = &g_globals[g->init_values[j] & 0xFFFF];
+                Global *tg = g_globals[g->init_values[j] & 0xFFFF];
                 int goff = (int)(short)(g->init_values[j] >> 16);
                 if (g->init_values[j] == PTR_INIT_NULL) {
                     fprintf(dst, "DA      $0000\n");
@@ -6622,7 +6622,7 @@ emit_one_global(Global *g)
          * extern targets defined in another TU).  Single-bank: baked
          * DA + DFB ^bank (own-bank link ORG; emit_load_global recovers
          * via the stored byte / PHK).  4-byte long-pointer storage. */
-        Global *tg = &g_globals[g->init_global_idx];
+        Global *tg = g_globals[g->init_global_idx];
         /* The relocation carries the addend: `label+off' for `&arr[k]',
          * `&obj.member' and `arr + k' (K&R A.7.19 -- "the address of a
          * previously declared external or static object plus or minus a
@@ -6732,8 +6732,8 @@ emit_globals_section(void)
     fprintf(dst, "; M7 globals\n");
     fprintf(dst, ";-------------------------------\n");
     for (int i = 0; i < g_n_globals; i++)
-        if (!is_block_static(&g_globals[i]))
-            emit_one_global(&g_globals[i]);
+        if (!is_block_static(g_globals[i]))
+            emit_one_global(g_globals[i]);
     emit_block_templates();
 }
 

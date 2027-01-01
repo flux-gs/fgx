@@ -9,7 +9,7 @@ FCC_VERSION := $(shell git describe --tags --match 'v*' --always --dirty 2>/dev/
 
 CC_SRCS := $(wildcard src/cc/*.c)
 
-.PHONY: all clean test test-peephole test-lex test-libs hooks
+.PHONY: all clean test test-peephole test-lex test-libs test-grow hooks
 all: hooks fcc fas piles
 
 # Enable the repo's git hooks (the pre-push guard) on build -- core.hooksPath is
@@ -183,7 +183,14 @@ test-libs: fcc lib/libc.so.1.0 lib/libtermlib.so.1.0 lib/libcurses.so.1.0 lib/li
 test-warn: fcc
 	python3 tests/warn/test_uninit_warn.py
 
-test: fcc test-libs test-warn
+# Every fixture again, by an fcc whose tables move at each append
+# (FCC_GROW_MOVES): a pointer held into one gives other code, or a crash.  It
+# is built here, where its headers are.
+test-grow:
+	$(CC) $(CFLAGS) -DFCC_GROW_MOVES -DFCC_VERSION='"$(FCC_VERSION)"' -o fcc_moves $(CC_SRCS)
+	python3 tests/grow/test_grow.py ./fcc_moves; r=$$?; rm -f fcc_moves; exit $$r
+
+test: fcc test-libs test-warn test-grow
 	tests/run.sh
 
 test-peephole:

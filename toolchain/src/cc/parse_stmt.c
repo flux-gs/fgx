@@ -341,9 +341,9 @@ parse_struct_def(const char *tag_ptr, int tag_len, int is_union)
     /* An object declared extern while this struct was incomplete gets its
      * size now that the type is complete (K&R A.8.3). */
     for (int gi = 0; gi < g_n_globals; gi++)
-        if (g_globals[gi].type == LT_STRUCT && g_globals[gi].struct_id == sid &&
-            g_globals[gi].n_bytes == 0)
-            g_globals[gi].n_bytes = s->total_size;
+        if (g_globals[gi]->type == LT_STRUCT && g_globals[gi]->struct_id == sid &&
+            g_globals[gi]->n_bytes == 0)
+            g_globals[gi]->n_bytes = s->total_size;
     return sid;
 }
 
@@ -3706,7 +3706,7 @@ build_decl(TypeSpec t)
                     lex_peek_restore(&end_pk);
                     if (g_n_static_aliases != alias_mark + 1)
                         die(line, col, "internal: array image alias");
-                    Global *img = &g_globals[
+                    Global *img = g_globals[
                         g_static_aliases[alias_mark].global_idx];
                     g_n_static_aliases = alias_mark;   /* name -> the local */
                     int nbytes = (new_lc->array_bytes + 1) & ~1;
@@ -4440,7 +4440,7 @@ sfld_ptr_addr_init(Global *g, int idx)
         break;
     }
     lex_peek_restore(&pk);             /* leave g_cur AT the last value token */
-    g->init_values[idx]    = (unsigned)(tg - g_globals) | ((unsigned)off << 16);
+    g->init_values[idx]    = (unsigned)tg->index | ((unsigned)off << 16);
     g->init_values_hi[idx] = 3;        /* &global */
     tg->is_reloc_target    = 1;
 }
@@ -5154,7 +5154,7 @@ ptr_addr_init(Global *g, int groups)
         die(g_cur.line, g_cur.col,
             "pointer initializer must name a prior global");
     g->is_initialised  = 1;
-    g->init_global_idx = (int)(tg - g_globals);
+    g->init_global_idx = tg->index;
     tg->is_reloc_target = 1;
     next_tok();
     /* A CONSTANT DISPLACEMENT ON THAT ADDRESS -- `&arr[k]',
@@ -5269,7 +5269,7 @@ parse_static_local(TypeSpec t)              /* `static <type>' already consumed 
             }
             StaticAlias *a = &g_static_aliases[g_n_static_aliases++];
             a->name = lex_intern_ident(fp_nm, fp_nl);
-            a->global_idx = (int)(g - g_globals);
+            a->global_idx = g->index;
             if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
             break;
         }
@@ -5377,7 +5377,7 @@ parse_static_local(TypeSpec t)              /* `static <type>' already consumed 
             {
                 StaticAlias *a = &g_static_aliases[g_n_static_aliases++];
                 a->name = lex_intern_ident(nm, nl);
-                a->global_idx = (int)(g - g_globals);
+                a->global_idx = g->index;
             }
             if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
             break;
@@ -5400,7 +5400,7 @@ parse_static_local(TypeSpec t)              /* `static <type>' already consumed 
             {
                 StaticAlias *a = &g_static_aliases[g_n_static_aliases++];
                 a->name = lex_intern_ident(nm, nl);
-                a->global_idx = (int)(g - g_globals);
+                a->global_idx = g->index;
             }
             if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
             break;
@@ -5476,7 +5476,7 @@ parse_static_local(TypeSpec t)              /* `static <type>' already consumed 
             {
                 StaticAlias *a = &g_static_aliases[g_n_static_aliases++];
                 a->name = lex_intern_ident(nm, nl);
-                a->global_idx = (int)(g - g_globals);
+                a->global_idx = g->index;
             }
             if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
             break;
@@ -5583,7 +5583,7 @@ scalar_done:
 
     StaticAlias *a = &g_static_aliases[g_n_static_aliases++];
     a->name = lex_intern_ident(nm, nl);
-    a->global_idx = (int)(g - g_globals);
+    a->global_idx = g->index;
     if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
     break;
     }   /* for each comma-separated declarator */
