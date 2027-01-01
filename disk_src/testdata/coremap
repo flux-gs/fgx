@@ -1,5 +1,20 @@
-# Spawn/exit churn, then fifty failed execs of a truncated image.
+# Spawn/exit churn, then fifty failed execs of a truncated image, then fifty-
+# seven programs in one order after another: the text table holds forty-eight,
+# so texts are reclaimed in an order that is not the one they lie in.  Then
+# twenty large processes, which take the cached texts back all at once.
 sh /testdata/textchurn
 i=0
 while [ $i -lt 50 ]; do /testbin/trunc 2>/dev/null; i=`expr $i + 1`; done
+PATH=/bin:/usr/bin:/sbin:/usr/sbin:/usr/ucb; cd /tmp
+for p in nm stat tr split hostname last date rm nl fold df tee id rev tsort expand wc grep mount echo join head chmod cal pr uniq diff strings; do $p -Z </dev/null >/dev/null 2>&1; done
+for p in paste cmp cut od du arch sum comm sort mkdir uname ps ln cp dd cat who ed printenv basename sed touch sync tty size kill w expr tail; do $p -Z </dev/null >/dev/null 2>&1; done
+for p in comm split nm tty touch cal tee paste printenv ed cp tr who cat size cmp rm echo last grep nl hostname du fold pr diff rev mount; do $p -Z </dev/null >/dev/null 2>&1; done
+for p in tsort cut sync sort sed stat df id ps tail kill uniq wc w uname arch strings sum expand join chmod expr date dd od ln basename head mkdir; do $p -Z </dev/null >/dev/null 2>&1; done
+for p in last uname arch kill sed pr od expr comm nl stat sync who mkdir rev ed printenv mount chmod nm tee echo cut sum tsort w cp basename; do $p -Z </dev/null >/dev/null 2>&1; done
+for p in diff tty split strings cat dd ps wc uniq tr df touch id head hostname sort fold size date ln tail rm join du cmp paste cal grep expand; do $p -Z </dev/null >/dev/null 2>&1; done
+for p in mount w comm head od hostname cat arch sum rm echo du strings diff chmod ed tr paste ln tee basename tsort kill pr cal nm size wc; do $p -Z </dev/null >/dev/null 2>&1; done
+for p in touch expr cut split cmp stat join who df sort mkdir cp expand nl uname last fold ps id uniq tty rev sync sed dd tail printenv date grep; do $p -Z </dev/null >/dev/null 2>&1; done
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do tcsh -f -c "sleep 9" & done; for i in 1 2 3 4; do zsh -f -c "sleep 9" & done; wait
+sleep 2
+echo LOST `grep -c 'coremap: overflow' /usr/adm/messages`
 echo CHURNED

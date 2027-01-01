@@ -218,8 +218,8 @@
   },
   {
    "frame": 9095,
-   "symbol": "_coremap",
-   "hex": "0100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100",
+   "symbol": "_rmMapLen",
+   "hex": "0400",
    "restore_frame": 9150
   },
   {
@@ -414,7 +414,7 @@
     "contains": ["cda: /dev/cda is device 20", "fgx on Apple IIgs: "]
    },
    "banksnoend": {
-    "contains": ["the coremap has no zero-size end in its 32 slots"]
+    "contains": ["the coremap has no zero-size end in its 1 slots"]
    },
    "devunknown": {
     "lacks": ["net serial bpf"]

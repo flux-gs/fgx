@@ -2559,9 +2559,11 @@ _Sys_VmSysctl   MX      %00
                 LDA     #ENOTSUP
                 CLC
                 RTS
-@vm_coremap     LDX     #_coremap
-                LDA     #KMem_Coremap_end-_coremap
-                BRA     @vm_rdstruct
+@vm_coremap     LDA     _rmMap+2                ; in the tty bank
+                STA     _shTmp2
+                LDX     _rmMap
+                LDA     _rmMapLen
+                BRA     @vm_rdfrom
 @vm_cptime      LDX     #_cp_time
                 LDA     #CPUSTATES*4
                 BRA     @vm_rdstruct
@@ -2590,7 +2592,13 @@ _Sys_VmSysctl   MX      %00
                 LDX     #_Sys_PathBuf
                 LDA     #VMT_SIZE
 
-@vm_rdstruct    STA     _shTmp0                 ; len
+@vm_rdstruct    PHA
+                PHB
+                PHB
+                PLA
+                STA     _shTmp2                 ; the source's bank: this one
+                PLA
+@vm_rdfrom      STA     _shTmp0                 ; len
                 STX     _shTmp1                 ; source
                 LDY     #6
                 LDA     [_libcTmp2],Y           ; flags
@@ -2633,6 +2641,14 @@ _Sys_VmSysctl   MX      %00
                 MX      %00
                 LDX     _shTmp1
                 LDY     #0
+                PHB
+                SEP     #$20
+                MX      %10
+                LDA     _shTmp2
+                PHA
+                REP     #$20
+                MX      %00
+                PLB
 @vm_copy        LDA:    $0000,X                 ; `copyout(sp, oldp, len)'
                 STA     [_libcTmp2],Y
                 INX
@@ -2641,6 +2657,7 @@ _Sys_VmSysctl   MX      %00
                 INY
                 CPY     _shTmp0
                 BCC     @vm_copy
+                PLB
 @vm_done        LDA     #0
                 SEC
                 RTS
@@ -2678,18 +2695,9 @@ _Vm_Zero        MX      %00
 ;------------------------------------------------------------------------------
 _Vm_Total       MX      %00
                 JSR     _Vm_Zero
-                LDX     #0
-@vt_free        LDA     _coremap,X              ; size; 0 ends the map
-                BEQ     @vt_procs
-                CLC
-                ADC     _Sys_PathBuf+40
+                LDA     _freemem
                 STA     _Sys_PathBuf+40
-                INX
-                INX
-                INX
-                INX
-                BRA     @vt_free
-@vt_procs       LSR     _Sys_PathBuf+40
+                LSR     _Sys_PathBuf+40
                 LSR     _Sys_PathBuf+40         ; pages / 4 = kb
                 LDX     #FGX_TASK_TBL_OFF
 @vt_proc        LDA:    TCB_Status,X

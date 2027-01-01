@@ -156,7 +156,8 @@
   {
    "name": "cn_Coremap",
    "symbol": "KMem_Coremap_canary",
-   "len": 1
+   "len": 1,
+   "ttybank": true
   },
   {
    "name": "cn_ConAltSave",

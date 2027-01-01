@@ -31,7 +31,7 @@
 
 static int fails;
 static struct vmsum vs;                 /* in the data bank */
-static unsigned cmap[128];              /* {size, addr} pieces */
+static unsigned cmap[1024];             /* {size, addr} pieces */
 
 static void
 report(name, ok)

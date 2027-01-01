@@ -255,7 +255,6 @@ FGX_Entry
                 JSR     _JT_Init                ; build $00:032E bank-0 JT gateway
                                                 ; (was $02FE00; relocatable kernel)
                 JSR     _Sys_InstallVectors     ; COP vector + bank-0 trampoline
-                JSR     Bank_Init               ; the user pool's page map
                 JSR     Task_Init               ; zero task table; _curTask = 0
 
                 ; Phase 5.2: init tty[0] (the console).  FgPgrp=0 = "no foreground
@@ -339,6 +338,7 @@ FGX_Entry
                 ; up the far one and for the same reasons; nothing on the boot
                 ; path calls into it yet, so it has no `MUST precede' of its own.
                 JSR     Tty_Init                ; the THIRD bank, same mechanism
+                JSR     Bank_Init               ; the user pool's page map, in it
 _kfp020         JSL     KFAR_CAPTURE_BOOTTIME   ; far bank; freeze wall-clock for uptime
                 JSR     _DetectHardware         ; populate RAMBanks/RAMSizeKB/
                                                 ; ROMVersion/CPUSpeedMHz (silent;
@@ -1435,7 +1435,6 @@ _KMem_WriteCanaries
                 STA    |KMem_fsCwd_canary
                 STA    |KMem_busTable_canary
                 STA    |KMem_diskStates_canary
-                STA    |KMem_Coremap_canary
                 STA    |KMem_CurFontName_canary
                 STA    |KMem_Arenas_canary
                 STA    |KMem_TypeStats_canary

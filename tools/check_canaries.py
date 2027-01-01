@@ -11,9 +11,9 @@ guard in the source and nothing in the machine:
   - NO READER.  Nothing compared them at all; they were read only when someone
     thought to write a throwaway manifest.
 
-So: every canary declared in include/memmap.s (the core bank) or
-src/kernel/far/far.s (the far bank) must be the target of an `STA' in one of
-those two files' stampers, and must be a memory region of the smoke test with
+So: every canary declared in include/memmap.s (the core bank),
+src/kernel/far/far.s (the far bank) or src/kernel/tty/rmap.s (the tty bank)
+must be the target of an `STA' in main.s, far.s or rmap.s, and must be a memory region of the smoke test with
 an expectation that it reads a5.  smoke is in the gate, so an overrun of any
 guarded region turns the gate red.
 
@@ -26,8 +26,10 @@ import re
 import sys
 
 DECLS = {"core": pathlib.Path("include/memmap.s"),
-         "far":  pathlib.Path("src/kernel/far/far.s")}
-WRITERS = [pathlib.Path("src/kernel/main.s"), pathlib.Path("src/kernel/far/far.s")]
+         "far":  pathlib.Path("src/kernel/far/far.s"),
+         "tty":  pathlib.Path("src/kernel/tty/rmap.s")}
+WRITERS = [pathlib.Path("src/kernel/main.s"), pathlib.Path("src/kernel/far/far.s"),
+           pathlib.Path("src/kernel/tty/rmap.s")]
 SMOKE = pathlib.Path("tools/mame_test/tests/smoke.json")
 
 DECL_RE = re.compile(r"^(KMem_\w+_canary)\s+DS\s+1\b", re.M)
@@ -57,7 +59,8 @@ def read_by_smoke(manifest):
     for r in manifest.get("memory_regions", []):
         sym = r.get("symbol", "")
         if sym.endswith("_canary"):
-            regions[r["name"]] = (sym, "far" if r.get("farbank") else "core")
+            regions[r["name"]] = (sym, "far" if r.get("farbank") else
+                                  "tty" if r.get("ttybank") else "core")
     out = {}
     for chk in manifest.get("expect", {}).get("memory", []):
         if chk.get("name") in regions and \
