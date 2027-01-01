@@ -185,6 +185,12 @@ Task_Alloc      ENT
                 STZ:     TCB_Utime+2,X
                 STZ:     TCB_Stime,X
                 STZ:     TCB_Stime+2,X
+                ; Nor is a signal posted to the slot's last owner and never
+                ; taken its own: a process that closes its line as it exits is
+                ; sent SIGHUP by the close.  2.11BSD's exit and wait1 both say
+                ; `p->p_sig = 0' (usr/sys/sys/kern_exit.c).
+                STZ:     TCB_PendingSig,X
+                STZ:     TCB_PendingSig+2,X
                 ; Clear this pid's signal ENTRY slot.  Stale on pid reuse;
                 ; the kernel now posts SIGCHLD at every child exit (2026-07-27), so
                 ; a recycled slot would deliver into the PREVIOUS occupant's

@@ -1059,6 +1059,9 @@
    "name": "execbig"
   },
   {
+   "name": "spawnsig"
+  },
+  {
    "name": "fdact"
   },
   {
@@ -2521,6 +2524,10 @@
   {
    "src": "bin/execbig.bin",
    "dst": "disk_src/testbin/execbig"
+  },
+  {
+   "src": "bin/spawnsig.bin",
+   "dst": "disk_src/testbin/spawnsig"
   },
   {
    "src": "bin/fdact.bin",

@@ -730,16 +730,14 @@ _vf_common
                 STA:    TCB_ParentID,X
                 ; Scrub the aliased/stale fields a recycled slot may carry
                 ; BEFORE any rollback can run: DataBank+Reserved1 pair, exit
-                ; code, wait bookkeeping, pending-signal words.  (Task_Alloc
-                ; zeroes only BankList; Task_Free zeroes only SE_Flags + the
-                ; per-resource handles.)
+                ; code, wait bookkeeping.  (What every new process needs
+                ; cleared, the pending signals too, Task_Alloc has; Task_Free
+                ; zeroes only SE_Flags + the per-resource handles.)
                 LDA     #0
                 STA:    TCB_DataBank,X              ; + TCB_Reserved1 (adjacent, 0)
                 STA:    TCB_ExitCode,X
                 STA:    TCB_WaitingOn,X             ; = TCB_SavedPC alias
                 STA:    TCB_WaitType,X              ; = TCB_SavedPB alias
-                STA:    TCB_MsgQHead,X              ; = TCB_PendingSig lo
-                STA:    TCB_MsgQTail,X              ; = TCB_PendingSig hi
                 STA:    TCB_MsgQCount,X             ; = TCB_SigIgnore (unused; see #54)
 
                 ; 2. Kernel context: per-task kernel stack + u-area.

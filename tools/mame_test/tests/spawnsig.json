@@ -1,0 +1,10 @@
+{
+ "name": "spawnsig",
+ "description": "A SIGNAL A DEAD PROCESS NEVER TOOK IS NOT ITS SUCCESSOR'S.  Process slots are used again in turn.  A telnetd whose client hangs up at once is sent SIGHUP by the close of its own line while it exits, and the signal stayed in the slot: the next telnetd inetd spawned there died of it before it said a word, so after twenty dropped connections the next twenty were closed at once.  spawnsig spawns forty children that each exit with SIGHUP pending, and every one has to end by its own exit.  Discriminates: with the pending signals cleared in fork only, the second round of slots fails with status 1, killed by SIGHUP.",
+ "command": "/testbin/spawnsig",
+ "timeout_s": 60,
+ "expect": {
+  "screen_contains": ["SPAWNSIG OK"],
+  "screen_lacks": ["FAIL", "PANIC", "BRK"]
+ }
+}
