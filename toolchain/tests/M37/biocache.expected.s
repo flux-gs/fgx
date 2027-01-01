@@ -1697,8 +1697,7 @@ _biocache_L49
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _biocache_L50
-                BRA     _biocache_L48
+                BEQ     _biocache_L48
 _biocache_L50
 _biocache_L47
                 INC     _fcc_img22
@@ -2366,8 +2365,7 @@ _biocache_L89
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #8712
-                BEQ     _biocache_L90
-                BRA     _biocache_L88
+                BNE     _biocache_L88
 _biocache_L90
 _biocache_L87
                 INC     _fcc_img20
@@ -2654,8 +2652,7 @@ _biocache_L109
                 LDA     [_fcc_img16]
                 TAX
                 AND     #2048
-                BEQ     _biocache_L110
-                BRA     _biocache_L107
+                BNE     _biocache_L107
 _biocache_L110
 _biocache_L106
                 LDY     #10
@@ -2696,8 +2693,7 @@ _biocache_L111
                 BNE     _biocache_L113
                 FGX2_FARCALL _biocache_bufgrow
                 CMP     #0
-                BEQ     _biocache_L113
-                BRA     _biocache_L103
+                BNE     _biocache_L103
 _biocache_L113
                 LDY     #10
                 LDA     [_fcc_img18],Y
@@ -4132,8 +4128,7 @@ brelvp_stkok
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _biocache_L167
-                BRA     brelvp_bandx
+                BEQ     brelvp_bandx
 _biocache_L167
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4335,8 +4330,7 @@ _biocache_L172
                 STA     _fcc_img20
                 LDA     [_fcc_img16]
                 AND     #8
-                BEQ     _biocache_L175
-                BRA     _biocache_L173
+                BNE     _biocache_L173
 _biocache_L175
                 LDA     [_fcc_img16]
                 AND     #512
@@ -4680,8 +4674,7 @@ _biocache_L194
                 LDA     [_fcc_img16]
                 TAX
                 AND     #512
-                BNE     _biocache_L195
-                BRA     _biocache_L192
+                BEQ     _biocache_L192
 _biocache_L195
                 LDA     _fcc_img18
                 CMP     #65535
@@ -4693,8 +4686,7 @@ _biocache_L195
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L196
-                BRA     _biocache_L192
+                BNE     _biocache_L192
 _biocache_L196
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4794,8 +4786,7 @@ _biocache_L197
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _biocache_L200
-                BRA     _biocache_L201
+                BNE     _biocache_L201
 _biocache_L200
                 LDY     #42
                 LDA     [_fcc_img18],Y
@@ -4813,8 +4804,7 @@ _biocache_L200
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _biocache_L202
-                BRA     _biocache_L203
+                BNE     _biocache_L203
 _biocache_L202
                 BRL     _biocache_L199
 _biocache_L203

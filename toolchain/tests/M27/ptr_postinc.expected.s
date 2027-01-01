@@ -97,12 +97,8 @@ _ptr_postinc_L7
                 LDA     _fcc_img1
                 PHA
                 LDA     [_fcc_img2]
-                PHA
-                LDA     _fcc_img2
-                DEC
-                DEC
-                STA     _fcc_img2
-                PLA
+                DEC     _fcc_img2
+                DEC     _fcc_img2
                 STA     _fcc_tmp_b
                 PLA
                 CLC

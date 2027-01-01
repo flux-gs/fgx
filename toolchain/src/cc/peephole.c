@@ -4020,6 +4020,109 @@ pat_ldy_again(Line *lines, size_t n)
     }
 }
 
+/* Pattern: the byte mask of a char on its way to a byte store,
+ *     AND #$00FF ; SEP #$20 ; STA m ; REP #$20
+ * goes when the value is masked again after the store, or not read: the store
+ * takes the low byte alone.  A step of a pointer may stand between. */
+static void
+pat_mask_before_byte_store(Line *lines, size_t n)
+{
+    size_t i;
+    for (i = 0; i < n; i++) {
+        long j = (long)i;
+        int st = 0, narrow = 0, again = 0;
+        if (lines[i].dead || lines[i].label[0] || strcmp(lines[i].mnem, "AND") != 0 ||
+            imm16(lines[i].operand) != 0xFF || !m16_at(lines, i)) continue;
+        for (;;) {
+            const char *m;
+            if ((j = next_insn_no_label(lines, n, (size_t)j + 1)) < 0) break;
+            m = lines[j].mnem;
+            if (strcmp(m, "MX") == 0) continue;
+            if (strcmp(m, "SEP") == 0 && strcmp(lines[j].operand, "#$20") == 0 && !narrow && !st) {
+                narrow = 1;
+                continue;
+            }
+            if (strcmp(m, "STA") == 0 && narrow) { st = 1; continue; }
+            if (strcmp(m, "REP") == 0 && strcmp(lines[j].operand, "#$20") == 0 && narrow && st) {
+                narrow = 0;
+                continue;
+            }
+            if (st && !narrow && lines[j].operand[0] &&
+                (strcmp(m, "INC") == 0 || strcmp(m, "DEC") == 0)) continue;
+            again = strcmp(m, "AND") == 0 && imm16(lines[j].operand) == 0xFF;
+            break;
+        }
+        if (j < 0 || !st || narrow) continue;
+        if (again ? nz_dead(lines, n, i)
+                  : nz_dead(lines, n, i) && dead_on_paths(lines, n, (size_t)j, 4, a_effect))
+            lines[i].dead = 1;
+    }
+}
+
+/* Pattern: a word pointer stepped round the value it gave,
+ *     PHA ; LDA m ; INC ; INC ; STA m ; PLA  ->  INC m ; INC m
+ * (or DEC).  A is the same; N and Z are m's and not A's, so nothing may read
+ * them before they are set again. */
+static void
+pat_step_word(Line *lines, size_t n)
+{
+    size_t i;
+    for (i = 0; i < n; i++) {
+        long j[5];
+        int k;
+        const char *mn;
+        char m[PH_TOK];
+        if (lines[i].dead || lines[i].label[0] || strcmp(lines[i].mnem, "PHA") != 0 ||
+            !m16_at(lines, i)) continue;
+        j[0] = next_insn_no_label(lines, n, i + 1);
+        for (k = 1; k < 5 && j[k - 1] >= 0; k++)
+            j[k] = next_insn_no_label(lines, n, (size_t)j[k - 1] + 1);
+        if (k < 5 || j[4] < 0) continue;
+        mn = lines[j[1]].mnem;
+        if (strcmp(lines[j[0]].mnem, "LDA") != 0 || strncmp(lines[j[0]].operand, "_fcc_img", 8) != 0 ||
+            (strcmp(mn, "INC") != 0 && strcmp(mn, "DEC") != 0) || lines[j[1]].operand[0] ||
+            strcmp(lines[j[2]].mnem, mn) != 0 || lines[j[2]].operand[0] ||
+            strcmp(lines[j[3]].mnem, "STA") != 0 ||
+            strcmp(lines[j[3]].operand, lines[j[0]].operand) != 0 ||
+            strcmp(lines[j[4]].mnem, "PLA") != 0) continue;
+        if (!nz_dead(lines, n, (size_t)j[4])) continue;
+        snprintf(m, sizeof m, "%s", lines[j[0]].operand);
+        if (!set_insn(&lines[j[1]], mn, m) || !set_insn(&lines[j[2]], lines[j[1]].mnem, m)) continue;
+        lines[i].dead = lines[j[0]].dead = lines[j[3]].dead = lines[j[4]].dead = 1;
+    }
+}
+
+/* Pattern: a branch around a branch, `BEQ X ; BRA Y ; X' -> `BNE Y ; X': the foot
+ * of a `while'.  BRA's target is in its reach, and the branch that takes its
+ * place is no further from it. */
+static void
+pat_branch_over(Line *lines, size_t n)
+{
+    static const char *const pair[][2] = {
+        { "BEQ", "BNE" }, { "BNE", "BEQ" }, { "BCC", "BCS" }, { "BCS", "BCC" },
+        { "BMI", "BPL" }, { "BPL", "BMI" }, { "BVC", "BVS" }, { "BVS", "BVC" }
+    };
+    size_t i, k;
+    for (i = 0; i < n; i++) {
+        long j, t;
+        char y[PH_TOK];
+        if (lines[i].dead || lines[i].label[0] || lines[i].operand[0] == '*') continue;
+        for (k = 0; k < sizeof pair / sizeof pair[0]; k++)
+            if (strcmp(lines[i].mnem, pair[k][0]) == 0) break;
+        if (k == sizeof pair / sizeof pair[0]) continue;
+        j = next_insn_no_label(lines, n, i + 1);
+        if (j < 0 || strcmp(lines[j].mnem, "BRA") != 0 || lines[j].operand[0] == '*') continue;
+        for (t = j + 1; (size_t)t < n; t++)      /* X: among the labels that come next */
+            if (!lines[t].dead && (lines[t].mnem[0] || lines[t].label[0])) {
+                if (!lines[t].label[0] || strcmp(lines[t].label, lines[i].operand) == 0 ||
+                    lines[t].mnem[0]) break;
+            }
+        if ((size_t)t >= n || strcmp(lines[t].label, lines[i].operand) != 0) continue;
+        snprintf(y, sizeof y, "%s", lines[j].operand);
+        if (set_insn(&lines[i], pair[k][1], y)) lines[j].dead = 1;
+    }
+}
+
 char *
 peephole_optimize(const char *asm_text)
 {
@@ -4091,6 +4194,7 @@ peephole_optimize(const char *asm_text)
         pat_sym_offset(lines, n);
         pat_data_ptr(lines, n, 1);
         pat_inc_mem(lines, n);
+        pat_step_word(lines, n);
         pat_push_const(lines, n);
         pat_push_frame_ptr(lines, n);
         pat_dead_lda_paths(lines, n);
@@ -4101,7 +4205,9 @@ peephole_optimize(const char *asm_text)
         if (tmpb_block_local(lines, n)) pat_above_zero(lines, n);
         pat_cmp_zero_after_nz(lines, n);
         pat_inc_mem(lines, n);              /* `LDA m ; DEC ; STA m ; CMP #0' had A read */
+        pat_mask_before_byte_store(lines, n);
         pat_relax_branches(lines, n);
+        pat_branch_over(lines, n);
     }
     {   /* the emitter's notes have been read */
         size_t i;

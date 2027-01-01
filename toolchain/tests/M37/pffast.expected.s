@@ -425,7 +425,6 @@ _pffast_L17
                 STA     _fcc_fpr0
                 LDA     [_fcc_img20]
                 INC     _fcc_img20
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -465,7 +464,6 @@ _pffast_L23
                 STA     _fcc_fpr0
                 LDA     [_fcc_img20]
                 INC     _fcc_img20
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -949,8 +947,7 @@ _pffast_L88
                 LDA     [_fcc_fpr0]
                 INC
                 STA     [_fcc_fpr0]
-                BEQ     _pffast_L89
-                BRA     _pffast_L87
+                BNE     _pffast_L87
 _pffast_L89
 _pffast_L86
                 INC     _fcc_img30
@@ -1136,8 +1133,7 @@ _pffast_L98
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BCC     _pffast_L99
-                BRA     _pffast_L97
+                BCS     _pffast_L97
 _pffast_L99
                 LDA     _fcc_img30
                 STA     63,S   ; fccstk d=0 b=63
@@ -2616,7 +2612,6 @@ _pffast_L172
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -2640,8 +2635,7 @@ _pffast_L173
                 STA     _fcc_long_hi
                 LDA     _fcc_img26
                 ORA     _fcc_long_hi
-                BEQ     _pffast_L174
-                BRA     _pffast_L172
+                BNE     _pffast_L172
 _pffast_L174
                 BRL     _pffast_L168
 _pffast_L170
@@ -2857,7 +2851,6 @@ _pffast_L179
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -2881,8 +2874,7 @@ _pffast_L180
                 STA     _fcc_long_hi
                 LDA     _fcc_img26
                 ORA     _fcc_long_hi
-                BEQ     _pffast_L181
-                BRA     _pffast_L179
+                BNE     _pffast_L179
 _pffast_L181
 _pffast_L168
                 PHB
@@ -3211,7 +3203,6 @@ _pffast_L188
                 LDA     _fcc_tmp_b
                 STA     _fcc_fpr0
                 LDA     65,S   ; fccstk d=0 b=65
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -3249,7 +3240,6 @@ _pffast_L209
                 PLA
                 STA     _fcc_fpr0
                 LDA     65,S   ; fccstk d=0 b=65
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -3428,7 +3418,6 @@ _pffast_L214
                 LDA     _fcc_tmp_b
                 STA     _fcc_fpr0
                 LDA     [_fcc_img22]
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -3466,7 +3455,6 @@ _pffast_L224
                 PLA
                 STA     _fcc_fpr0
                 LDA     [_fcc_img22]
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -4028,7 +4016,6 @@ _pffast_L263
                 STA     _fcc_fpr0
                 LDA     [_fcc_img20]
                 INC     _fcc_img20
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -4068,7 +4055,6 @@ _pffast_L269
                 STA     _fcc_fpr0
                 LDA     [_fcc_img20]
                 INC     _fcc_img20
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -4574,7 +4560,6 @@ _pffast_L67
                 LDA     _fcc_tmp_b
                 STA     _fcc_fpr0
                 LDA     [_fcc_img22]
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -4612,7 +4597,6 @@ _pffast_L310
                 PLA
                 STA     _fcc_fpr0
                 LDA     [_fcc_img22]
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]

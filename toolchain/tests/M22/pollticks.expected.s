@@ -15,8 +15,7 @@ _pollticks_L0
                 JSR     _fcc_safepoint
                 FGX2_FARCALL pollkey
                 CMP     #0
-                BMI     _pollticks_L1
-                BRA     _pollticks_L0
+                BPL     _pollticks_L0
 _pollticks_L1
                 FGX2_FARCALL yield
                 CMP     #0

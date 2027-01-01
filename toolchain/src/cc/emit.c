@@ -2871,9 +2871,9 @@ emit_walk_store_lower(Local *lc)
 }
 
 /* COLLAPSED STORE lowering: img{k} still holds OLD p (SETUP_NONE emitted nothing),
- * so store the RHS (in A) through it, THEN bump img{k} by stride.  A holds the
- * statement result, discarded in this (statement) context — the only context
- * routed to the walk-store ops — so the int path's bump may clobber A. */
+ * so store the RHS (in A) through it, THEN bump img{k} by stride.  The bump is
+ * in memory and leaves A, which is the value of an assignment that is used for
+ * one; N and Z are the bump's. */
 static void
 emit_walk_store_img_lower(Local *lc, unsigned k, int is_inc, int stride)
 {
@@ -2893,16 +2893,10 @@ emit_walk_store_img_lower(Local *lc, unsigned k, int is_inc, int stride)
         ir_emitf("                MX      %%00\n");
         ir_emitf("                %s     _fcc_img%u\n", is_inc ? "INC" : "DEC", k);
     } else {
+        int j;
         ir_emitf("                STA     [_fcc_img%u]\n", k);   /* store word at old p */
-        ir_emitf("                LDA     _fcc_img%u\n", k);
-        if (is_inc) {
-            ir_emitf("                CLC\n");
-        ir_emitf("                ADC     #%d\n", stride);
-        } else {
-            ir_emitf("                SEC\n");
-        ir_emitf("                SBC     #%d\n", stride);
-        }
-        ir_emitf("                STA     _fcc_img%u\n", k);
+        for (j = 0; j < stride; j++)
+            ir_emitf("                %s     _fcc_img%u\n", is_inc ? "INC" : "DEC", k);
     }
 }
 

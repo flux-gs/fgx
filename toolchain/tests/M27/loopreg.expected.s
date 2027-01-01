@@ -88,8 +88,7 @@ _loopreg_L7
                 BPL     _loopreg_L6
                 LDA     _fcc_img16
                 CMP     #3
-                BNE     _loopreg_L8
-                BRA     _loopreg_L6
+                BEQ     _loopreg_L6
 _loopreg_L8
                 LDA     _fcc_img17
                 CLC
@@ -140,8 +139,7 @@ _loopreg_L12
                 BPL     _loopreg_L11
                 LDA     _fcc_img16
                 CMP     #2
-                BNE     _loopreg_L13
-                BRA     _loopreg_L10
+                BEQ     _loopreg_L10
 _loopreg_L13
                 LDA     _fcc_img17
                 CLC
@@ -195,8 +193,7 @@ _loopreg_L17
                 STA     _fcc_img17
                 LDA     _fcc_img16
                 CMP     #2
-                BNE     _loopreg_L18
-                BRA     _loopreg_with_goto_uL_done
+                BEQ     _loopreg_with_goto_uL_done
 _loopreg_L18
 _loopreg_L15
                 INC     _fcc_img16

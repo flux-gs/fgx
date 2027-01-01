@@ -22,8 +22,7 @@ main_uL_dec_block
 main_uL_inc_loop
                 LDA     _fcc_img1
                 CMP     #7
-                BNE     _goto_test_L0
-                BRA     main_uL_done
+                BEQ     main_uL_done
 _goto_test_L0
                 LDA     _fcc_img0
                 CLC

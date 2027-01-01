@@ -6095,8 +6095,7 @@ _namecache_L205
                 ADC     #10
                 TCS
                 TYA
-                BNE     _namecache_L206
-                BRA     _namecache_L204
+                BEQ     _namecache_L204
 _namecache_L206
 _namecache_L203
                 LDA     [_fcc_img16]
@@ -8545,7 +8544,6 @@ _namecache_L300
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     main_sl_nm+1

@@ -23,7 +23,6 @@ _strcopy_test_L0
                 AND     #$00FF
                 BEQ     _strcopy_test_L1
                 LDA     [_fcc_img0]
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_img2]

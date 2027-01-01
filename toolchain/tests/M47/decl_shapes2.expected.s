@@ -27,30 +27,28 @@ thrice_STKGUARD    EQU     0
 copy            ENT
                 PHA
 copy_stkok
-                LDA     8+copy_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     4+copy_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img1
-                LDA     10+copy_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     6+copy_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img2
+                LDA     8+copy_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                STA     _fcc_img3
+                LDA     10+copy_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_img4
                 LDA     #0
                 STA     _fcc_img0
 _decl_shapes2_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     6+copy_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     4+copy_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                STA     _fcc_fpr0
-                INC
-                STA     4+copy_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                LDA     [_fcc_img1]
-                INC     _fcc_img1
-                AND     #$00FF
+                LDA     [_fcc_img3]
+                INC     _fcc_img3
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img1]
                 REP     #$20
                 MX      %00
+                INC     _fcc_img1
                 AND     #$00FF
                 BEQ     _decl_shapes2_L1
                 INC     _fcc_img0

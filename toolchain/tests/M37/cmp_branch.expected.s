@@ -704,8 +704,7 @@ _cmp_branch_L67
                 BVC     _cmp_branch_L69
                 EOR     #$8000
 _cmp_branch_L69
-                BPL     _cmp_branch_L68
-                BRA     _cmp_branch_L66
+                BMI     _cmp_branch_L66
 _cmp_branch_L68
                 LDA     5,S   ; fccstk d=0 b=5
                 CMP     #10

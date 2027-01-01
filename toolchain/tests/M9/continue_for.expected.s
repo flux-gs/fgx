@@ -31,8 +31,7 @@ _continue_for_L3
                 BVC     _continue_for_L5
                 EOR     #$8000
 _continue_for_L5
-                BPL     _continue_for_L4
-                BRA     _continue_for_L1
+                BMI     _continue_for_L1
 _continue_for_L4
                 LDA     _fcc_img1
                 CLC

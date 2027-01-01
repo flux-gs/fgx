@@ -172,7 +172,6 @@ _row_rank2_L10
                 LDA     _fcc_img16
                 CLC
                 ADC     #97
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]

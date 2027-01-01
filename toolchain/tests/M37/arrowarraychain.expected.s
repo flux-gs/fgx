@@ -22,8 +22,7 @@ _arrowarraychain_L0
                 BVC     _arrowarraychain_L3
                 EOR     #$8000
 _arrowarraychain_L3
-                BMI     *+5
-                BRL     _arrowarraychain_L2
+                BPL     _arrowarraychain_L2
                 LDA     #pool
                 STA     _fcc_fpr0
                 PHB
@@ -41,7 +40,6 @@ _arrowarraychain_L3
                 LDA     _fcc_img0
                 CLC
                 ADC     #16
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -64,7 +62,6 @@ _arrowarraychain_L3
                 LDA     _fcc_img0
                 CLC
                 ADC     #32
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]

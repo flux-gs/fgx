@@ -40,10 +40,10 @@ _modFnPtrTab    ANOP
                 DA      $2B0D
                 DA      $2B11
                 DA      $2B15
-                DA      $3966
-                DA      $396A
-                DA      $396E
-                DA      $3972
-                DA      $3976
-                DA      $397A
+                DA      $3963
+                DA      $3967
+                DA      $396B
+                DA      $396F
+                DA      $3973
+                DA      $3977
 _modFnPtrBytes  EQU     76      ; 38 cell(s), 2 bytes of table each

@@ -20,8 +20,7 @@ _dowhile_once_L0
                 STA     _fcc_img0
 _dowhile_once_L1
                 LDA     _fcc_img0
-                BPL     _dowhile_once_L2
-                BRA     _dowhile_once_L0
+                BMI     _dowhile_once_L0
 _dowhile_once_L2
                 LDA     _fcc_img0
                 PLX

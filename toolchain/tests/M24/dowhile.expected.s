@@ -28,8 +28,7 @@ _dowhile_L1
                 BVC     _dowhile_L3
                 EOR     #$8000
 _dowhile_L3
-                BPL     _dowhile_L2
-                BRA     _dowhile_L0
+                BMI     _dowhile_L0
 _dowhile_L2
                 LDA     _fcc_img1
                 PLX

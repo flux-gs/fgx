@@ -66,8 +66,7 @@ _dref_postinc_compound_L0
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                BEQ     _dref_postinc_compound_L1
-                BRA     _dref_postinc_compound_L0
+                BNE     _dref_postinc_compound_L0
 _dref_postinc_compound_L1
                 LDX     #0
                 LDA:    bytes,X

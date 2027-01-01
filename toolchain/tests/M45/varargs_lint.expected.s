@@ -44,12 +44,8 @@ _varargs_lint_L2
                 LDA     _fcc_img0
                 PHA
                 LDA     [_fcc_img2]
-                PHA
-                LDA     _fcc_img2
-                INC
-                INC
-                STA     _fcc_img2
-                PLA
+                INC     _fcc_img2
+                INC     _fcc_img2
                 STA     _fcc_tmp_b
                 PLA
                 CLC

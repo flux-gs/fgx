@@ -296,8 +296,7 @@ _long_truth_L31
                 STA     _fcc_long_hi
                 LDA     _fcc_img16
                 ORA     _fcc_long_hi
-                BEQ     _long_truth_L32
-                BRA     _long_truth_L30
+                BNE     _long_truth_L30
 _long_truth_L32
                 LDA     _fcc_img18
                 CMP     #1
@@ -334,8 +333,7 @@ _long_truth_L34
                 BVC     _long_truth_L37
                 EOR     #$8000
 _long_truth_L37
-                BPL     _long_truth_L36
-                BRA     _long_truth_L35
+                BMI     _long_truth_L35
 _long_truth_L36
                 BRA     _long_truth_L34
 _long_truth_L35

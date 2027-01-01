@@ -24,7 +24,6 @@ _walkcopy_L0
                 BEQ     _walkcopy_L1
                 LDA     [_fcc_img0]
                 INC     _fcc_img0
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_img2]
@@ -69,17 +68,11 @@ _walkcopy_L2
 _walkcopy_L4
                 BPL     _walkcopy_L3
                 LDA     [_fcc_img3]
-                PHA
-                LDA     _fcc_img3
-                INC
-                INC
-                STA     _fcc_img3
-                PLA
+                INC     _fcc_img3
+                INC     _fcc_img3
                 STA     [_fcc_img1]
-                LDA     _fcc_img1
-                INC
-                INC
-                STA     _fcc_img1
+                INC     _fcc_img1
+                INC     _fcc_img1
                 DEC     _fcc_img0
                 BRA     _walkcopy_L2
 _walkcopy_L3

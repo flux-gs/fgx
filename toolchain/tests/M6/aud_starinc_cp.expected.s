@@ -270,7 +270,6 @@ _aud_starinc_cp_L0
                 BEQ     _aud_starinc_cp_L1
                 LDA     [_fcc_img0]
                 INC     _fcc_img0
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_img2]

@@ -1499,8 +1499,7 @@ _vreclaim_L37
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _vreclaim_L38
-                BRA     _vreclaim_L36
+                BEQ     _vreclaim_L36
 _vreclaim_L38
 _vreclaim_L35
                 INC     _fcc_img22
@@ -2168,8 +2167,7 @@ _vreclaim_L77
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #8712
-                BEQ     _vreclaim_L78
-                BRA     _vreclaim_L76
+                BNE     _vreclaim_L76
 _vreclaim_L78
 _vreclaim_L75
                 INC     _fcc_img20
@@ -2456,8 +2454,7 @@ _vreclaim_L97
                 LDA     [_fcc_img16]
                 TAX
                 AND     #2048
-                BEQ     _vreclaim_L98
-                BRA     _vreclaim_L95
+                BNE     _vreclaim_L95
 _vreclaim_L98
 _vreclaim_L94
                 LDY     #10
@@ -2498,8 +2495,7 @@ _vreclaim_L99
                 BNE     _vreclaim_L101
                 FGX2_FARCALL _vreclaim_bufgrow
                 CMP     #0
-                BEQ     _vreclaim_L101
-                BRA     _vreclaim_L91
+                BNE     _vreclaim_L91
 _vreclaim_L101
                 LDY     #10
                 LDA     [_fcc_img18],Y
@@ -3934,8 +3930,7 @@ brelvp_stkok
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _vreclaim_L155
-                BRA     brelvp_bandx
+                BEQ     brelvp_bandx
 _vreclaim_L155
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4137,8 +4132,7 @@ _vreclaim_L160
                 STA     _fcc_img20
                 LDA     [_fcc_img16]
                 AND     #8
-                BEQ     _vreclaim_L163
-                BRA     _vreclaim_L161
+                BNE     _vreclaim_L161
 _vreclaim_L163
                 LDA     [_fcc_img16]
                 AND     #512
@@ -4482,8 +4476,7 @@ _vreclaim_L182
                 LDA     [_fcc_img16]
                 TAX
                 AND     #512
-                BNE     _vreclaim_L183
-                BRA     _vreclaim_L180
+                BEQ     _vreclaim_L180
 _vreclaim_L183
                 LDA     _fcc_img18
                 CMP     #65535
@@ -4495,8 +4488,7 @@ _vreclaim_L183
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L184
-                BRA     _vreclaim_L180
+                BNE     _vreclaim_L180
 _vreclaim_L184
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4596,8 +4588,7 @@ _vreclaim_L185
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L188
-                BRA     _vreclaim_L189
+                BNE     _vreclaim_L189
 _vreclaim_L188
                 LDY     #42
                 LDA     [_fcc_img18],Y
@@ -4615,8 +4606,7 @@ _vreclaim_L188
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L190
-                BRA     _vreclaim_L191
+                BNE     _vreclaim_L191
 _vreclaim_L190
                 BRL     _vreclaim_L187
 _vreclaim_L191
@@ -11530,8 +11520,7 @@ _vreclaim_L423
                 ADC     #10
                 TCS
                 TYA
-                BNE     _vreclaim_L424
-                BRA     _vreclaim_L422
+                BEQ     _vreclaim_L422
 _vreclaim_L424
 _vreclaim_L421
                 LDA     [_fcc_img16]

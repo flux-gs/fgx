@@ -442,8 +442,7 @@ _libcadds_L10
                 PLY
                 PLY
                 CMP     #0
-                BMI     _libcadds_L11
-                BRA     _libcadds_L10
+                BPL     _libcadds_L10
 _libcadds_L11
                 PEI     _fcc_img17
                 PEI     _fcc_img16

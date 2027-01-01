@@ -231,7 +231,6 @@ _far_objects_L12
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     _fcc_img18
-                AND     #$00FF
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]

@@ -64,13 +64,11 @@ _m9_ctrl_test_L11
                 BPL     _m9_ctrl_test_L10
                 LDA     _fcc_img16
                 CMP     #1
-                BNE     _m9_ctrl_test_L12
-                BRA     _m9_ctrl_test_L9
+                BEQ     _m9_ctrl_test_L9
 _m9_ctrl_test_L12
                 LDA     _fcc_img16
                 CMP     #5
-                BNE     _m9_ctrl_test_L13
-                BRA     _m9_ctrl_test_L10
+                BEQ     _m9_ctrl_test_L10
 _m9_ctrl_test_L13
                 LDA     _fcc_img17
                 PHA

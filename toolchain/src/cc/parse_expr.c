@@ -10204,6 +10204,27 @@ walk_expr_body(int n)
         int post = (int)g_ast[n].val_hi - 1;
         int is_byte = (g_ast[n].flags & AF_IS_BYTE) != 0;
         int is_ptr  = (g_ast[n].flags & AF_IS_PTRSTORE) != 0;
+        /* `*p++ = e' for its value, in a loop: `while (*t++ = *s++)'.  The
+         * statement's SETUP/STORE pair (S_DSTORE_LOCAL) leaves p free to live
+         * in the register file, where the slot store below pins it to the
+         * frame, and its store leaves the value in A: K&R A.7.17, "the value
+         * is the value stored in the left operand after the assignment has
+         * taken place". */
+        if (g_loop_depth && dlc && post && !pre && !is_ptr &&
+            g_ast[n].op == TOK_EQ && ir_ptr_promotable(dlc) &&
+            (pt == LT_CHAR_PTR || pt == LT_VOID_PTR || pt == LT_INT_PTR)) {
+            int st = elem_size_for(pt, dlc->struct_id);
+            if (st == 0) st = 1;
+            emit_walk_store_setup(dlc, st, post > 0);
+            walk_val(g_ast[n].a);
+            emit_assign_conv(is_byte ? LT_CHAR : LT_INT);
+            emit_walk_store(dlc, st, post > 0);
+            g_fpr_res        = -1;
+            g_expr_type      = is_byte ? LT_CHAR : LT_INT;
+            g_expr_struct_id = -1;
+            g_expr_unsigned  = dlc->is_unsigned;
+            break;
+        }
         int kd = fpr_load_sym(dlc, dgv);       /* dest pointer home value */
         if (pre || post) {
             /* `*p++' bumps p by ITS pointee; ptr_stride returns 0 for a

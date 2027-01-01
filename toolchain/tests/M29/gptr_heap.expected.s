@@ -245,12 +245,8 @@ _gptr_heap_L7
                 LDA     _fcc_img18
                 PHA
                 LDA     [_fcc_img16]
-                PHA
-                LDA     _fcc_img16
-                INC
-                INC
-                STA     _fcc_img16
-                PLA
+                INC     _fcc_img16
+                INC     _fcc_img16
                 PHA
                 FGX2_FARCALL consume
                 PLY
@@ -268,8 +264,7 @@ _gptr_heap_L8
                 SBC     _fcc_img17
                 REP     #$20
                 MX      %00
-                BCC     _gptr_heap_L9
-                BRA     _gptr_heap_L7
+                BCS     _gptr_heap_L7
 _gptr_heap_L9
                 LDA     _fcc_img18
                 CMP     #18

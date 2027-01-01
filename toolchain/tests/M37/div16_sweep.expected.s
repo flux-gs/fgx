@@ -103,8 +103,7 @@ _div16_sweep_L9
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BCS     _div16_sweep_L10
-                BRA     _div16_sweep_L7
+                BCC     _div16_sweep_L7
 _div16_sweep_L10
                 LDA     _fcc_img20
                 PHA

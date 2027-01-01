@@ -6252,8 +6252,7 @@ _specalias_L212
                 ADC     #10
                 TCS
                 TYA
-                BNE     _specalias_L213
-                BRA     _specalias_L211
+                BEQ     _specalias_L211
 _specalias_L213
 _specalias_L210
                 LDA     [_fcc_img16]

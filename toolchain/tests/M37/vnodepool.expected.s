@@ -6139,8 +6139,7 @@ _vnodepool_L205
                 ADC     #10
                 TCS
                 TYA
-                BNE     _vnodepool_L206
-                BRA     _vnodepool_L204
+                BEQ     _vnodepool_L204
 _vnodepool_L206
 _vnodepool_L203
                 LDA     [_fcc_img16]
