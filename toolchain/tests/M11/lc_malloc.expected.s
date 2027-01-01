@@ -288,13 +288,11 @@ _lc_malloc_L2
                 PHA
                 LDA     11,S   ; fccstk d=2 b=9
                 PHA
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 LDA     11,S   ; fccstk d=8 b=3
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=8 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=10 b=1
                 PHA
                 PHB
                 PHB
@@ -309,17 +307,15 @@ _lc_malloc_L2
                 ADC     #16
                 TCS
                 LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_fpr0+2
-                LDA     1,S   ; fccstk d=0 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     3,S   ; fccstk d=2 b=1
                 PHA
                 FGX2_FARCALL free
                 PLY
                 PLY
                 LDA     7,S   ; fccstk d=0 b=7
-                STA     _fcc_fpr0+2
-                LDA     5,S   ; fccstk d=0 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     7,S   ; fccstk d=2 b=5
                 PHA
                 FGX2_FARCALL free
                 PLY

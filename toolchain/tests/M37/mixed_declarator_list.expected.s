@@ -48,7 +48,6 @@ main_stkok        TCS
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     _fcc_fpr0
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 LDA     1,S
@@ -95,9 +94,8 @@ _mixed_declarator_list_L2
                 LDA     #5
                 STA     17,S   ; fccstk d=0 b=17
                 LDA     15,S   ; fccstk d=0 b=15
-                STA     _fcc_fpr0+2
-                LDA     13,S   ; fccstk d=0 b=13
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     15,S   ; fccstk d=2 b=13
                 PHA
                 LDA     1,S
                 STA     _fcc_fpr0

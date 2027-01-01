@@ -72,13 +72,11 @@ _ptrmemidx_L3
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #10
                 STA     [_fcc_fpr0]
                 LDA     [_fcc_img2]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img2],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -88,8 +86,8 @@ _ptrmemidx_L3
                 ASL
                 CLC
                 ADC     _fcc_fpr0
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     _fcc_img0
                 STA     [_fcc_fpr0]
@@ -108,7 +106,6 @@ _ptrmemidx_L2
                 STA     _fcc_fpr0
                 LDA     [_fcc_img2]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img2],Y
                 STA     _fcc_fpr1+2
                 PLA
@@ -119,7 +116,6 @@ _ptrmemidx_L2
                 STA     [_fcc_fpr0]
                 LDA     [_fcc_img2]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img2],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -181,7 +177,6 @@ _ptrmemidx_L6
                 PHA
                 LDA     [_fcc_img2]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img2],Y
                 STA     _fcc_fpr0+2
                 PLA

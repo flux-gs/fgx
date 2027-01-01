@@ -21,7 +21,6 @@ _walkcopy_L0
                 JSR     _fcc_safepoint
                 LDA     [_fcc_img0]
                 AND     #$00FF
-                CMP     #0
                 BEQ     _walkcopy_L1
                 LDA     [_fcc_img0]
                 INC     _fcc_img0
@@ -81,11 +80,7 @@ _walkcopy_L4
                 INC
                 INC
                 STA     _fcc_img1
-                LDA     _fcc_img0
-                TAX
-                SEC
-                SBC     #1
-                STA     _fcc_img0
+                DEC     _fcc_img0
                 BRA     _walkcopy_L2
 _walkcopy_L3
                 RTL

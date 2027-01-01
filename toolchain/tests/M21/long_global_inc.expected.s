@@ -63,11 +63,7 @@ _long_global_inc_L3
                 ADC     #0
                 STA     g_n+2
 _long_global_inc_L1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _long_global_inc_L0
 _long_global_inc_L2
                 LDA     g_n+2

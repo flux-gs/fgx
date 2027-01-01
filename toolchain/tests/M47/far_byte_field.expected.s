@@ -68,8 +68,7 @@ first_stkovf       JMP     _fcc_stkoflow
 first_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #900
-                PHA
+                PEA     900
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -148,8 +147,7 @@ second_stkok        TCS
                 PLA
                 STA     [_fcc_fp]
                 STZ     _fcc_long_hi
-                LDA     #$0009
-                PHA
+                PEA     9
                 TSC
                 CLC
                 ADC     #717
@@ -166,8 +164,7 @@ second_stkok        TCS
                 STZ     _fcc_fp+2
                 PLA
                 STA     [_fcc_fp]
-                LDA     #0
-                PHA
+                PEA     0
                 TSC
                 CLC
                 ADC     #721
@@ -191,8 +188,7 @@ second_stkok        TCS
                 STA     [_fcc_fp]
                 REP     #$20
                 MX      %00
-                LDA     #700
-                PHA
+                PEA     700
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC

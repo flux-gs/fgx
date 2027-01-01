@@ -157,7 +157,6 @@ _dirops_L2
                 AND     #$00FF
                 ORA     _fcc_img20
                 BEQ     _dirops_L3
-                LDA     _fcc_img20
                 PEI     _fcc_img21
                 PEI     _fcc_img20
                 FGX2_FARCALL readdir
@@ -173,14 +172,12 @@ _dirops_L2
                 BEQ     _dirops_L4
                 LDY     #2
                 LDA     [_fcc_img18],Y
-                CMP     #0
                 BNE     _dirops_L4
                 LDA     21,S   ; fccstk d=0 b=21
                 CLC
                 ADC     #9
                 STA     21,S   ; fccstk d=0 b=21
 _dirops_L4
-                LDA     _fcc_img20
                 PEI     _fcc_img21
                 PEI     _fcc_img20
                 FGX2_FARCALL closedir
@@ -191,7 +188,6 @@ _dirops_L5
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL readdir
@@ -320,7 +316,6 @@ _dirops_L14
                 ADC     #8
                 STA     21,S   ; fccstk d=0 b=21
 _dirops_L15
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL closedir
@@ -346,7 +341,6 @@ _dirops_L15
                 AND     #$00FF
                 ORA     _fcc_img18
                 BEQ     _dirops_L17
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL readdir
@@ -379,7 +373,6 @@ _dirops_L15
                 ADC     #9
                 STA     21,S   ; fccstk d=0 b=21
 _dirops_L18
-                LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL closedir

@@ -82,8 +82,6 @@ _typedef_ary_param_L2
                 BEQ     _typedef_ary_param_L4
                 INC     _fcc_img0
 _typedef_ary_param_L3
-                LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #6

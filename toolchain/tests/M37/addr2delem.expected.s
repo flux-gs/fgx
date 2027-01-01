@@ -17,7 +17,6 @@ _addr2delem_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #3
                 BVC     _addr2delem_L3
@@ -198,7 +197,6 @@ _addr2delem_L8
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #2
                 BVC     _addr2delem_L11
@@ -228,7 +226,6 @@ _addr2delem_L16
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img2
-                TAX
                 SEC
                 SBC     #4
                 BVC     _addr2delem_L19
@@ -370,8 +367,7 @@ _addr2delem_L21
                 TYA
                 RTL
 _addr2delem_L22
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -455,8 +451,7 @@ _addr2delem_L24
                 TYA
                 RTL
 _addr2delem_L25
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -485,8 +480,7 @@ _addr2delem_L25
                 TYA
                 RTL
 _addr2delem_L26
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #3
                 CLC
                 ADC     1,S
@@ -516,8 +510,7 @@ _addr2delem_L26
                 TYA
                 RTL
 _addr2delem_L27
-                LDA     #16
-                PHA
+                PEA     16
                 LDA     #8
                 CLC
                 ADC     1,S
@@ -546,8 +539,7 @@ _addr2delem_L29
                 TYA
                 RTL
 _addr2delem_L28
-                LDA     #16
-                PHA
+                PEA     16
                 LDA     #8
                 CLC
                 ADC     1,S
@@ -663,8 +655,7 @@ _addr2delem_L35
                 TYA
                 RTL
 _addr2delem_L34
-                LDA     #24
-                PHA
+                PEA     24
                 LDA     #16
                 CLC
                 ADC     1,S
@@ -697,8 +688,7 @@ _addr2delem_L34
                 TYA
                 RTL
 _addr2delem_L36
-                LDA     #24
-                PHA
+                PEA     24
                 LDA     #16
                 CLC
                 ADC     1,S
@@ -749,8 +739,7 @@ _addr2delem_L37
                 TYA
                 RTL
 _addr2delem_L38
-                LDA     #16
-                PHA
+                PEA     16
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -769,8 +758,7 @@ _addr2delem_L38
                 STA     _fcc_img3
                 LDA     [_fcc_img3]
                 PHA
-                LDA     #16
-                PHA
+                PEA     16
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -791,8 +779,7 @@ _addr2delem_L38
                 TYA
                 RTL
 _addr2delem_L39
-                LDA     #32
-                PHA
+                PEA     32
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -818,8 +805,7 @@ _addr2delem_L39
                 LDA     [_fcc_ptr]
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #32
-                PHA
+                PEA     32
                 LDA     #4
                 CLC
                 ADC     1,S

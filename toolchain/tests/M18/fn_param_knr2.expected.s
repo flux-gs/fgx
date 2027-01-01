@@ -85,7 +85,6 @@ use_stkok
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2
@@ -184,7 +183,6 @@ _fn_param_knr2_L3
                 STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 LDA     _fcc_img16

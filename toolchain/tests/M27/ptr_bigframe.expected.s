@@ -45,7 +45,6 @@ _ptr_bigframe_bigframe_stkok        TCS
                 STA     _fcc_img4
                 LDA     #0
                 STA     _fcc_img1
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #10
@@ -75,12 +74,9 @@ _ptr_bigframe_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img0
-                LDA     _fcc_img2
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img2
                 BVC     _ptr_bigframe_L3
                 EOR     #$8000
 _ptr_bigframe_L3
@@ -94,12 +90,7 @@ _ptr_bigframe_L3
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img1
-                LDA     _fcc_img4
-                STA     _fcc_ptr+2
-                LDA     _fcc_img3
-                CLC
-                ADC     #1
-                STA     _fcc_img3
+                INC     _fcc_img3
 _ptr_bigframe_L1
                 INC     _fcc_img0
                 BRA     _ptr_bigframe_L0

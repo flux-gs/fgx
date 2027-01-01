@@ -43,8 +43,7 @@ main            ENT
 main_stkok
                 STZ     root+8
                 STZ     calls
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL lookup
                 PLY
                 LDA     _fcc_fpr0
@@ -59,8 +58,7 @@ main_stkok
                 LDA     #1
                 RTL
 _callchain_stmt_L0
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL lookup
                 PLY
                 LDA     _fcc_fpr0
@@ -76,8 +74,7 @@ _callchain_stmt_L0
                 LDA     #2
                 RTL
 _callchain_stmt_L1
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL lookup
                 PLY
                 LDA     _fcc_fpr0

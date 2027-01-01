@@ -70,12 +70,9 @@ _misc_c99_decls_L2
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img0
-                LDA     _fcc_img2
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img2
                 BVC     _misc_c99_decls_L5
                 EOR     #$8000
 _misc_c99_decls_L5
@@ -135,8 +132,7 @@ _misc_c99_decls_L6
                 ADC     #8
                 STA     1,S   ; fccstk d=0 b=1
 _misc_c99_decls_L7
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL pick
                 PLY
                 LDA     #buf+1
@@ -181,8 +177,7 @@ _misc_c99_decls_L8
                 TAY
                 STZ     g+2
                 TYA
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL pick
                 PLY
                 PHA

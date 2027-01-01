@@ -62,8 +62,6 @@ walk_uL_top
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img0
-                LDA     6+walk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                STA     _fcc_ptr+2
                 LDA     4+walk_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #4
@@ -71,7 +69,6 @@ walk_uL_top
                 LDA     8+walk_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 DEC
                 STA     8+walk_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                CMP     #0
                 BEQ     _fprjoin_L4
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
@@ -111,7 +108,6 @@ sel_stkok
                 STA     _fcc_fpr0+2
                 LDA     10+sel_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b
                 PLA
@@ -149,8 +145,7 @@ main_stkok
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL pick
                 TAY
                 TSC
@@ -185,8 +180,7 @@ _fprjoin_L6
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL pick
                 TAY
                 TSC

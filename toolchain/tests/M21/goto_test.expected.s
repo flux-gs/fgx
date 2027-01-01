@@ -29,11 +29,7 @@ _goto_test_L0
                 CLC
                 ADC     #6
                 STA     _fcc_img0
-                LDA     _fcc_img1
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img1
+                INC     _fcc_img1
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint

@@ -48,8 +48,7 @@ main            ENT
 main_stkok
                 PEA     12
                 PEA     20
-                LDA     #10
-                PHA
+                PEA     10
                 FGX2_FARCALL calc
                 PLY
                 PLY

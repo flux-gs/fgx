@@ -87,7 +87,6 @@ main_stkok        TCS
                 SBC     #15
                 STA     _fcc_long_hi
                 TXA
-                LDY     #6
                 STA     [_fcc_img0],Y
                 TAX
                 LDA     _fcc_long_hi

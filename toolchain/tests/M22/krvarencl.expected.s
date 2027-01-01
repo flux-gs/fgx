@@ -8,8 +8,7 @@
 main            ENT
 main_stkok
                 PEA     3
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL relay
                 PLY
                 PLY

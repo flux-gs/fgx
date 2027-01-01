@@ -7,9 +7,7 @@
                 FGX2_EXPORT feed
 feed            ENT
 feed_stkok
-                LDA     g_n
-                DEC
-                STA     g_n
+                DEC     g_n
                 BPL     _assign_in_while_L0
                 LDA     #0
                 DEC

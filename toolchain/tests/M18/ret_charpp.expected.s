@@ -131,7 +131,6 @@ main_stkok
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2

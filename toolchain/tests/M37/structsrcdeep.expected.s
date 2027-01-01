@@ -265,8 +265,8 @@ _structsrcdeep_L7
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
-                CLC
-                ADC     #2
+                INC
+                INC
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL _structsrcdeep_fill
@@ -297,8 +297,7 @@ _structsrcdeep_L6
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -329,8 +328,7 @@ _structsrcdeep_L8
                 DEY
                 DEY
                 BPL     _structsrcdeep_L8
-                LDA     #100
-                PHA
+                PEA     100
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -348,8 +346,7 @@ _structsrcdeep_L8
                 ADC     #6
                 STA     17,S   ; fccstk d=0 b=17
 _structsrcdeep_L9
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -383,8 +380,7 @@ _structsrcdeep_L10
                 DEY
                 DEY
                 BPL     _structsrcdeep_L10
-                LDA     #100
-                PHA
+                PEA     100
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -443,8 +439,7 @@ _structsrcdeep_L12
                 TAX
                 CMP     #17410
                 BNE     _structsrcdeep_L13
-                LDA     #320
-                PHA
+                PEA     320
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -504,8 +499,7 @@ _structsrcdeep_L14
                 LDA     27,S   ; fccstk d=0 b=27
                 CMP     #17408
                 BNE     _structsrcdeep_L15
-                LDA     #300
-                PHA
+                PEA     300
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -528,8 +522,7 @@ _structsrcdeep_L14
 _structsrcdeep_L15
                 LDA     #1
                 STA     _fcc_img20
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -572,8 +565,7 @@ _structsrcdeep_L16
                 DEY
                 DEY
                 BPL     _structsrcdeep_L16
-                LDA     #310
-                PHA
+                PEA     310
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -627,8 +619,7 @@ _structsrcdeep_L18
                 TAX
                 CMP     #8738
                 BNE     _structsrcdeep_L19
-                LDA     #100
-                PHA
+                PEA     100
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC

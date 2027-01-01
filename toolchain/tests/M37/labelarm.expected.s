@@ -57,10 +57,8 @@ main            ENT
 main_stkok
                 PEA     1
                 PEA     1
-                LDA     #0
-                PHA
-                LDA     #1
-                PHA
+                PEA     0
+                PEA     1
                 FGX2_FARCALL probe
                 PLY
                 PLY
@@ -72,12 +70,9 @@ main_stkok
                 RTL
 _labelarm_L8
                 PEA     1
-                LDA     #0
-                PHA
-                LDA     #0
-                PHA
-                LDA     #1
-                PHA
+                PEA     0
+                PEA     0
+                PEA     1
                 FGX2_FARCALL probe
                 PLY
                 PLY
@@ -89,12 +84,9 @@ _labelarm_L8
                 RTL
 _labelarm_L9
                 PEA     1
-                LDA     #0
-                PHA
-                LDA     #0
-                PHA
-                LDA     #0
-                PHA
+                PEA     0
+                PEA     0
+                PEA     0
                 FGX2_FARCALL probe
                 PLY
                 PLY
@@ -106,11 +98,9 @@ _labelarm_L9
                 RTL
 _labelarm_L10
                 PEA     1
-                LDA     #0
-                PHA
+                PEA     0
                 PEA     1
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL probe
                 PLY
                 PLY

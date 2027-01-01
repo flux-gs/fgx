@@ -74,7 +74,6 @@ main_stkok        TCS
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     _declinit_ptr_FA0+2
                 STA     9,S   ; fccstk d=0 b=9
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -109,7 +108,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 BNE     _declinit_ptr_L2
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -144,7 +142,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 BNE     _declinit_ptr_L2
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -170,7 +167,6 @@ _declinit_ptr_L2
                 TAY
                 BRL     main_bandx
 _declinit_ptr_L1
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -361,7 +357,6 @@ _declinit_ptr_L10
                 LDA     [_fcc_img16]
                 INC
                 STA     [_fcc_img16]
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -399,7 +394,6 @@ _declinit_ptr_L12
                 TAY
                 BRL     main_bandx
 _declinit_ptr_L11
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24

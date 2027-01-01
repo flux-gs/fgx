@@ -13,7 +13,6 @@ main            ENT
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -37,7 +36,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -61,7 +59,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -85,7 +82,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -109,7 +105,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -166,11 +161,7 @@ _char_walk_L2
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _char_walk_L0
 _char_walk_L1
                 LDA     _fcc_img1

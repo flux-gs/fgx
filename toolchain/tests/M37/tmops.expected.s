@@ -167,7 +167,6 @@ _tmops_L2
                 LDA     #_tmops_S0
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL asctime

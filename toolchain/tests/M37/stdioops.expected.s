@@ -71,11 +71,9 @@ _stdioops_L0
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
 _stdioops_L1
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #88
-                PHA
+                PEA     88
                 FGX2_FARCALL fputc
                 PLY
                 PLY
@@ -87,7 +85,6 @@ _stdioops_L1
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
 _stdioops_L2
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
@@ -120,11 +117,9 @@ _stdioops_L2
                 AND     #$00FF
                 ORA     _fcc_img16
                 BEQ     _stdioops_L3
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #32
-                PHA
+                PEA     32
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -189,7 +184,6 @@ _stdioops_L5
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
 _stdioops_L4
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fgetc
@@ -202,7 +196,6 @@ _stdioops_L4
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
 _stdioops_L6
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fgetc
@@ -225,13 +218,11 @@ _stdioops_L6
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
 _stdioops_L7
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #1
                 JSR     _fcc_long_from_int
                 PEI     _fcc_long_hi
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fseek
@@ -252,7 +243,6 @@ _stdioops_L7
                 JSR     _fcc_ne16
                 CMP     #0
                 BNE     _stdioops_L8
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fgetc
@@ -260,7 +250,6 @@ _stdioops_L7
                 PLY
                 CMP     #101
                 BNE     _stdioops_L8
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL ftell
@@ -280,7 +269,6 @@ _stdioops_L7
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
 _stdioops_L8
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
@@ -323,7 +311,6 @@ _stdioops_L8
                 PLY
                 PLY
                 PLY
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
@@ -355,8 +342,7 @@ _stdioops_L8
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 PEA     32
-                LDA     #1
-                PHA
+                PEA     1
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -406,7 +392,6 @@ _stdioops_L9
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
 _stdioops_L10
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose

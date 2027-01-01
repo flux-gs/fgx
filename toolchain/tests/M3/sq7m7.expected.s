@@ -19,8 +19,7 @@ sq_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #7
-                PHA
+                PEA     7
                 FGX2_FARCALL sq
                 PLY
                 SEC

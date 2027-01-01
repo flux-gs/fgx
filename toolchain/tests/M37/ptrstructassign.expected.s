@@ -260,7 +260,6 @@ _ptrstructassign_L6
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #8
 _ptrstructassign_L8
                 LDA     [_fcc_fpr1],Y
@@ -393,7 +392,6 @@ _ptrstructassign_L12
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _ptrstructassign_L14
                 LDA     [_fcc_fpr1],Y
@@ -479,7 +477,6 @@ _ptrstructassign_L18
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #0
 _ptrstructassign_L19
                 LDA     [_fcc_fpr1],Y
@@ -914,7 +911,6 @@ _ptrstructassign_L31
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #8
 _ptrstructassign_L32
                 LDA     [_fcc_fpr1],Y
@@ -1007,7 +1003,6 @@ _ptrstructassign_L34
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #8
 _ptrstructassign_L36
                 LDA     [_fcc_fpr1],Y

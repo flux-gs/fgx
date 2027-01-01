@@ -20,8 +20,7 @@ big_STKGUARD    EQU     0
 main            ENT
 main_stkok
                 STZ     _fcc_long_hi
-                LDA     #$9C40
-                PHA
+                PEA     40000
                 FGX2_FARCALL big
                 PLY
                 RTL

@@ -84,7 +84,6 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 PHB
@@ -205,7 +204,6 @@ main_stkok        TCS
                 CLC
                 ADC     #38
                 STA     _fcc_fpr1
-                LDY     #6
                 LDA     [_fcc_fpr1],Y
                 STA     _fcc_q3
                 LDY     #4
@@ -312,7 +310,6 @@ main_stkok        TCS
                 CLC
                 ADC     #46
                 STA     _fcc_fpr1
-                LDY     #6
                 LDA     [_fcc_fpr1],Y
                 STA     _fcc_q3
                 LDY     #4
@@ -448,7 +445,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA

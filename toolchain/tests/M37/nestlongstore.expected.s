@@ -50,7 +50,6 @@ main_stkok
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -111,7 +110,6 @@ _nestlongstore_L4
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -157,7 +155,6 @@ _nestlongstore_L8
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -203,7 +200,6 @@ _nestlongstore_L11
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -291,7 +287,6 @@ _nestlongstore_L14
                 CLC
                 ADC     #10
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
@@ -372,7 +367,6 @@ _nestlongstore_L20
                 CLC
                 ADC     #10
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]

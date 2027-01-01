@@ -206,7 +206,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -252,7 +251,6 @@ _chain_index_arrow_read_L1
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA

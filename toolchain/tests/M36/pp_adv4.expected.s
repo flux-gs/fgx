@@ -55,11 +55,7 @@ _pp_adv4_L0
                 BMI     _pp_adv4_L1
                 BEQ     _pp_adv4_L1
 _pp_adv4_L2
-                LDA     _fcc_img16
-                TAX
-                SEC
-                SBC     #1
-                STA     _fcc_img16
+                DEC     _fcc_img16
                 BRA     _pp_adv4_L0
 _pp_adv4_L1
                 LDA     1,S   ; fccstk d=0 b=1
@@ -138,8 +134,7 @@ _pp_adv4_L4
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
                 PEA     3
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL take2
                 PLY
                 PLY

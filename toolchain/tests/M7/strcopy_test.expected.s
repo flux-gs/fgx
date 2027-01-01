@@ -22,24 +22,15 @@ _strcopy_test_L0
                 LDA     [_fcc_img0]
                 AND     #$00FF
                 BEQ     _strcopy_test_L1
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 LDA     [_fcc_img0]
                 AND     #$00FF
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img2]
                 REP     #$20
                 MX      %00
                 INC     _fcc_img2
-                LDA     _fcc_img1
-                STA     _fcc_ptr+2
-                LDA     _fcc_img0
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _strcopy_test_L0
 _strcopy_test_L1
                 LDA     #0
@@ -71,12 +62,7 @@ _strcopy_test_L2
                 LDA     [_fcc_img0]
                 AND     #$00FF
                 BEQ     _strcopy_test_L3
-                LDA     _fcc_img1
-                STA     _fcc_ptr+2
-                LDA     _fcc_img0
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _strcopy_test_L2
 _strcopy_test_L3
                 LDA     6+strlen__FRAMESIZE,S   ; fccstk d=0 b=6 fs

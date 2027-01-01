@@ -2503,7 +2503,6 @@ _ldouble_arith_L66
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                LDY     #6
                 LDA     [_fcc_img16],Y
                 STA     _fcc_q3
                 LDY     #4

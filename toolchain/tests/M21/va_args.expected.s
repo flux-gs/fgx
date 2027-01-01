@@ -20,8 +20,7 @@ main            ENT
 main_stkok
                 PEA     1
                 PEA     21
-                LDA     #20
-                PHA
+                PEA     20
                 FGX2_FARCALL sum3
                 PLY
                 PLY

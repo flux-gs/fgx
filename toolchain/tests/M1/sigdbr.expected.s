@@ -34,8 +34,7 @@ main_stkok
                 LDA     _sigdbr_FA1
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL signal
                 PLY
                 PLY
@@ -46,13 +45,11 @@ main_stkok
                 PLX
                 RTL
 _sigdbr_L0
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL churn
                 PLY
                 PHA
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL churn
                 PLY
                 STA     _fcc_tmp_b
@@ -66,8 +63,7 @@ _sigdbr_L0
                 PLX
                 RTL
 _sigdbr_L2
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL getpid
                 PHA
                 FGX2_FARCALL kill

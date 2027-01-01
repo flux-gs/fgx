@@ -29,7 +29,6 @@ _m2d_row_L0
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                CMP     #0
                 BEQ     _m2d_row_L1
                 INC     _fcc_img0
                 BRA     _m2d_row_L0

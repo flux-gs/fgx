@@ -47,7 +47,6 @@ _static_struct_ptr_L0
                 STA     _fcc_fpr0+2
                 LDA     get_sl_dp
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b
                 PLA

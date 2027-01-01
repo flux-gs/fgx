@@ -21,7 +21,6 @@ _memcmp_words_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #9
                 BVC     _memcmp_words_L3
@@ -73,7 +72,6 @@ _memcmp_words_L4
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img17
-                TAX
                 SEC
                 SBC     #9
                 BVC     _memcmp_words_L7
@@ -337,7 +335,6 @@ _memcmp_words_L14
                 MX      %00
                 PLA
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #8
                 BVC     _memcmp_words_L22
@@ -364,8 +361,7 @@ _memcmp_words_L22
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
-                CLC
-                ADC     #1
+                INC
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]

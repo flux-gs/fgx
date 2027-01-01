@@ -155,7 +155,6 @@ _frame_long_edge_f234_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #2
                 STA     _fcc_tmp_b
@@ -167,7 +166,6 @@ _frame_long_edge_f234_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #3
                 STA     _fcc_tmp_b
@@ -179,7 +177,6 @@ _frame_long_edge_f234_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -194,7 +191,6 @@ _frame_long_edge_f234_stkok        TCS
                 JSR     _fcc_long_from_int
                 LDA     _fcc_long_hi
                 STA     9,S   ; fccstk d=0 b=9
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #244
@@ -222,7 +218,6 @@ _frame_long_edge_f234_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #244
@@ -234,7 +229,6 @@ _frame_long_edge_f234_stkok        TCS
                 PLA
                 TYA
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #244
@@ -272,7 +266,6 @@ _frame_long_edge_L0
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #260
@@ -299,7 +292,6 @@ _frame_long_edge_L0
                 PLA
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #260
@@ -367,8 +359,7 @@ _frame_long_edge_L0
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #234
-                PHA
+                PEA     234
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -382,7 +373,6 @@ _frame_long_edge_L0
                 CLC
                 ADC     1,S   ; fccstk d=0 b=1
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #244
@@ -404,7 +394,6 @@ _frame_long_edge_L0
                 LDA     _fcc_long_b_lo
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #244
@@ -454,7 +443,6 @@ _frame_long_edge_L0
                 JSR     _fcc_long_add
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #244
@@ -485,7 +473,6 @@ _frame_long_edge_L0
                 JSR     _fcc_long_add
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #260
@@ -561,7 +548,6 @@ _frame_long_edge_L0
                 PHA
                 TYA
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #244
@@ -654,7 +640,6 @@ _frame_long_edge_f236_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -668,7 +653,6 @@ _frame_long_edge_f236_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #2
                 STA     _fcc_tmp_b
@@ -680,7 +664,6 @@ _frame_long_edge_f236_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #3
                 STA     _fcc_tmp_b
@@ -692,7 +675,6 @@ _frame_long_edge_f236_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -707,7 +689,6 @@ _frame_long_edge_f236_stkok        TCS
                 JSR     _fcc_long_from_int
                 LDA     _fcc_long_hi
                 STA     9,S   ; fccstk d=0 b=9
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #246
@@ -735,7 +716,6 @@ _frame_long_edge_f236_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #246
@@ -747,7 +727,6 @@ _frame_long_edge_f236_stkok        TCS
                 PLA
                 TYA
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #246
@@ -785,7 +764,6 @@ _frame_long_edge_L1
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #262
@@ -812,7 +790,6 @@ _frame_long_edge_L1
                 PLA
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #262
@@ -880,8 +857,7 @@ _frame_long_edge_L1
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #236
-                PHA
+                PEA     236
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -895,7 +871,6 @@ _frame_long_edge_L1
                 CLC
                 ADC     1,S   ; fccstk d=0 b=1
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #246
@@ -917,7 +892,6 @@ _frame_long_edge_L1
                 LDA     _fcc_long_b_lo
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #246
@@ -967,7 +941,6 @@ _frame_long_edge_L1
                 JSR     _fcc_long_add
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #246
@@ -998,7 +971,6 @@ _frame_long_edge_L1
                 JSR     _fcc_long_add
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #262
@@ -1074,7 +1046,6 @@ _frame_long_edge_L1
                 PHA
                 TYA
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #246
@@ -1167,7 +1138,6 @@ _frame_long_edge_f238_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -1181,7 +1151,6 @@ _frame_long_edge_f238_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #2
                 STA     _fcc_tmp_b
@@ -1193,7 +1162,6 @@ _frame_long_edge_f238_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #3
                 STA     _fcc_tmp_b
@@ -1205,7 +1173,6 @@ _frame_long_edge_f238_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -1220,7 +1187,6 @@ _frame_long_edge_f238_stkok        TCS
                 JSR     _fcc_long_from_int
                 LDA     _fcc_long_hi
                 STA     9,S   ; fccstk d=0 b=9
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #248
@@ -1248,7 +1214,6 @@ _frame_long_edge_f238_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #248
@@ -1260,7 +1225,6 @@ _frame_long_edge_f238_stkok        TCS
                 PLA
                 TYA
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #248
@@ -1298,7 +1262,6 @@ _frame_long_edge_L2
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #264
@@ -1325,7 +1288,6 @@ _frame_long_edge_L2
                 PLA
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #264
@@ -1393,8 +1355,7 @@ _frame_long_edge_L2
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #238
-                PHA
+                PEA     238
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -1408,7 +1369,6 @@ _frame_long_edge_L2
                 CLC
                 ADC     1,S   ; fccstk d=0 b=1
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #248
@@ -1430,7 +1390,6 @@ _frame_long_edge_L2
                 LDA     _fcc_long_b_lo
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #248
@@ -1480,7 +1439,6 @@ _frame_long_edge_L2
                 JSR     _fcc_long_add
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #248
@@ -1511,7 +1469,6 @@ _frame_long_edge_L2
                 JSR     _fcc_long_add
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #264
@@ -1587,7 +1544,6 @@ _frame_long_edge_L2
                 PHA
                 TYA
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #248
@@ -1674,7 +1630,6 @@ _frame_long_edge_f240_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 STZ     _fcc_tmp_b
                 TSC
@@ -1685,7 +1640,6 @@ _frame_long_edge_f240_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -1699,7 +1653,6 @@ _frame_long_edge_f240_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #2
                 STA     _fcc_tmp_b
@@ -1711,7 +1664,6 @@ _frame_long_edge_f240_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #3
                 STA     _fcc_tmp_b
@@ -1723,7 +1675,6 @@ _frame_long_edge_f240_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -1738,7 +1689,6 @@ _frame_long_edge_f240_stkok        TCS
                 JSR     _fcc_long_from_int
                 LDA     _fcc_long_hi
                 STA     9,S   ; fccstk d=0 b=9
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #250
@@ -1766,7 +1716,6 @@ _frame_long_edge_f240_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #250
@@ -1778,7 +1727,6 @@ _frame_long_edge_f240_stkok        TCS
                 PLA
                 TYA
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #250
@@ -1816,7 +1764,6 @@ _frame_long_edge_L3
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #266
@@ -1843,7 +1790,6 @@ _frame_long_edge_L3
                 PLA
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #266
@@ -1911,8 +1857,7 @@ _frame_long_edge_L3
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #240
-                PHA
+                PEA     240
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -1926,7 +1871,6 @@ _frame_long_edge_L3
                 CLC
                 ADC     1,S   ; fccstk d=0 b=1
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #250
@@ -1948,7 +1892,6 @@ _frame_long_edge_L3
                 LDA     _fcc_long_b_lo
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #250
@@ -1998,7 +1941,6 @@ _frame_long_edge_L3
                 JSR     _fcc_long_add
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #250
@@ -2029,7 +1971,6 @@ _frame_long_edge_L3
                 JSR     _fcc_long_add
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #266
@@ -2105,7 +2046,6 @@ _frame_long_edge_L3
                 PHA
                 TYA
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #250
@@ -2192,7 +2132,6 @@ _frame_long_edge_f242_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 STZ     _fcc_tmp_b
                 TSC
@@ -2203,7 +2142,6 @@ _frame_long_edge_f242_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -2217,7 +2155,6 @@ _frame_long_edge_f242_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #2
                 STA     _fcc_tmp_b
@@ -2229,7 +2166,6 @@ _frame_long_edge_f242_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #3
                 STA     _fcc_tmp_b
@@ -2241,7 +2177,6 @@ _frame_long_edge_f242_stkok        TCS
                 LDA     _fcc_tmp_b
                 STA     [_fcc_fp]
                 LDA     #0
-                LDY     #2
                 STA     [_fcc_fp],Y
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -2256,7 +2191,6 @@ _frame_long_edge_f242_stkok        TCS
                 JSR     _fcc_long_from_int
                 LDA     _fcc_long_hi
                 STA     9,S   ; fccstk d=0 b=9
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #252
@@ -2284,7 +2218,6 @@ _frame_long_edge_f242_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #252
@@ -2296,7 +2229,6 @@ _frame_long_edge_f242_stkok        TCS
                 PLA
                 TYA
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #252
@@ -2334,7 +2266,6 @@ _frame_long_edge_L4
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #268
@@ -2361,7 +2292,6 @@ _frame_long_edge_L4
                 PLA
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #268
@@ -2429,8 +2359,7 @@ _frame_long_edge_L4
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #242
-                PHA
+                PEA     242
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -2444,7 +2373,6 @@ _frame_long_edge_L4
                 CLC
                 ADC     1,S   ; fccstk d=0 b=1
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #252
@@ -2466,7 +2394,6 @@ _frame_long_edge_L4
                 LDA     _fcc_long_b_lo
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #252
@@ -2516,7 +2443,6 @@ _frame_long_edge_L4
                 JSR     _fcc_long_add
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #252
@@ -2547,7 +2473,6 @@ _frame_long_edge_L4
                 JSR     _fcc_long_add
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #268
@@ -2623,7 +2548,6 @@ _frame_long_edge_L4
                 PHA
                 TYA
                 PHA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #252

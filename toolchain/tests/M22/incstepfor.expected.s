@@ -32,11 +32,7 @@ _incstepfor_L3
                 ADC     _fcc_img0
                 STA     _fcc_img1
 _incstepfor_L1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _incstepfor_L0
 _incstepfor_L2
                 LDA     _fcc_img1
@@ -48,8 +44,7 @@ sumto_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #5
-                PHA
+                PEA     5
                 FGX2_FARCALL sumto
                 PLY
                 CMP     #15
@@ -57,8 +52,7 @@ main_stkok
                 LDA     #1
                 RTL
 _incstepfor_L4
-                LDA     #10
-                PHA
+                PEA     10
                 FGX2_FARCALL sumto
                 PLY
                 CMP     #55

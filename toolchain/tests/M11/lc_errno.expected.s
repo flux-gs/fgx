@@ -83,8 +83,7 @@ _lc_errno_L3
                 LDA     #_lc_errno_S2
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL strerror
                 PLY
                 PEI     _fcc_fpr0+2
@@ -108,8 +107,7 @@ _lc_errno_L4
                 LDA     #_lc_errno_S3
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #22
-                PHA
+                PEA     22
                 FGX2_FARCALL strerror
                 PLY
                 PEI     _fcc_fpr0+2
@@ -133,8 +131,7 @@ _lc_errno_L5
                 LDA     #_lc_errno_S4
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #9999
-                PHA
+                PEA     9999
                 FGX2_FARCALL strerror
                 PLY
                 PEI     _fcc_fpr0+2
@@ -158,8 +155,7 @@ _lc_errno_L6
                 LDA     #_lc_errno_S5
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #51
-                PHA
+                PEA     51
                 FGX2_FARCALL strerror
                 PLY
                 PEI     _fcc_fpr0+2

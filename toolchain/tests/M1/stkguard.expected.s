@@ -17,7 +17,6 @@ recurse_stkovf       JMP     _fcc_stkoflow
 recurse_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -97,8 +96,7 @@ recurse_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL recurse
                 PLY
                 RTL

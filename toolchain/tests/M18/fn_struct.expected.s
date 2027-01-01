@@ -30,7 +30,6 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     _fcc_ptr+2
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     _fcc_tmp_b
                 PEA     35
                 LDA     5,S   ; fccstk d=2 b=3
                 STA     _fcc_fpr0+2

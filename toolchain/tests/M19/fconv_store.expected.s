@@ -172,7 +172,6 @@ _fconv_store_L2
                 STA     _fcc_fpr0+2
                 LDA     GP
                 STA     _fcc_fpr0
-                LDY     #10
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDY     #8

@@ -11,11 +11,9 @@ main            ENT
 main_stkok
                 LDA     #0
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     #0
-                PHA
+                PEA     0
                 PEA     2
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL socket
                 PLY
                 PLY
@@ -40,8 +38,7 @@ _sockops_L0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #99
-                PHA
+                PEA     99
                 FGX2_FARCALL bind
                 PLY
                 PLY
@@ -66,8 +63,7 @@ _sockops_L1
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #99
-                PHA
+                PEA     99
                 FGX2_FARCALL connect
                 PLY
                 PLY
@@ -80,8 +76,7 @@ _sockops_L1
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
 _sockops_L2
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #4
                 PHA
                 PHA
@@ -94,8 +89,7 @@ _sockops_L2
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #99
-                PHA
+                PEA     99
                 FGX2_FARCALL send
                 TAY
                 TSC
@@ -110,8 +104,7 @@ _sockops_L2
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
 _sockops_L3
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #8
                 PHA
                 PHA
@@ -124,8 +117,7 @@ _sockops_L3
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #99
-                PHA
+                PEA     99
                 FGX2_FARCALL recv
                 TAY
                 TSC
@@ -152,12 +144,9 @@ _sockops_L4
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #0
-                PHA
-                LDA     #0
-                PHA
-                LDA     #99
-                PHA
+                PEA     0
+                PEA     0
+                PEA     99
                 FGX2_FARCALL setsockopt
                 TAY
                 TSC
@@ -184,8 +173,7 @@ _sockops_L5
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #4
                 PHA
                 PHA
@@ -198,8 +186,7 @@ _sockops_L5
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #99
-                PHA
+                PEA     99
                 FGX2_FARCALL sendto
                 TAY
                 TSC
@@ -229,8 +216,7 @@ _sockops_L6
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #8
                 PHA
                 PHA
@@ -243,8 +229,7 @@ _sockops_L6
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #99
-                PHA
+                PEA     99
                 FGX2_FARCALL recvfrom
                 TAY
                 TSC
@@ -260,8 +245,7 @@ _sockops_L6
                 STA     3,S   ; fccstk d=0 b=3
 _sockops_L7
                 PEA     1
-                LDA     #99
-                PHA
+                PEA     99
                 FGX2_FARCALL listen
                 PLY
                 PLY
@@ -284,8 +268,7 @@ _sockops_L8
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #99
-                PHA
+                PEA     99
                 FGX2_FARCALL sendmsg
                 PLY
                 PLY
@@ -310,8 +293,7 @@ _sockops_L9
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #99
-                PHA
+                PEA     99
                 FGX2_FARCALL recvmsg
                 PLY
                 PLY

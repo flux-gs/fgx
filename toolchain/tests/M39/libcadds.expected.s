@@ -24,7 +24,6 @@ main_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     3,S   ; fccstk d=0 b=3
                 TYA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #16
@@ -94,7 +93,6 @@ _libcadds_L0
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL memmove
@@ -306,8 +304,7 @@ _libcadds_L7
                 TYA
                 RTL
 _libcadds_L5
-                LDA     #42
-                PHA
+                PEA     42
                 STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC

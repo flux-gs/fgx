@@ -100,7 +100,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     tc
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 PHA
                 INY

@@ -49,8 +49,7 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PEA     4
-                LDA     #3
-                PHA
+                PEA     3
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -82,7 +81,6 @@ _p33_localagg_L0
                 FGX2_FARCALL psum
                 PLY
                 PLY
-                TAX
                 CMP     #7
                 BEQ     _p33_localagg_L2
                 LDA     #2
@@ -96,7 +94,6 @@ _p33_localagg_L3
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #3
                 BVC     _p33_localagg_L6
@@ -117,7 +114,6 @@ _p33_localagg_L7
                 EOR     #$8000
 _p33_localagg_L10
                 BPL     _p33_localagg_L9
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -167,8 +163,7 @@ _p33_localagg_L5
                 CLC
                 ADC     #8
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -189,8 +184,7 @@ _p33_localagg_L11
                 CLC
                 ADC     #8
                 PHA
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -212,8 +206,7 @@ _p33_localagg_L12
                 CLC
                 ADC     #8
                 PHA
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #0
                 CLC
                 ADC     1,S

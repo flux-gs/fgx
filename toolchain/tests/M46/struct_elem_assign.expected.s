@@ -67,7 +67,6 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     #0
@@ -97,7 +96,6 @@ main_stkok        TCS
                 STA     [_fcc_fpr1]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr1],Y
                 TXA
                 PHA
@@ -111,7 +109,6 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     7,S   ; fccstk d=0 b=7
@@ -134,7 +131,6 @@ main_stkok        TCS
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #4
 _struct_elem_assign_L0
                 LDA     [_fcc_fpr1],Y
@@ -163,7 +159,6 @@ _struct_elem_assign_L0
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #4
 _struct_elem_assign_L1
                 LDA     [_fcc_fpr1],Y

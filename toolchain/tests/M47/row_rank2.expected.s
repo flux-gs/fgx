@@ -59,27 +59,21 @@ _row_rank2_L1
                 BRL     main_bandx
 _row_rank2_L0
                 LDA     #512
-                TAX
                 CMP     #512
                 BNE     _row_rank2_L2
                 LDA     #512
-                TAX
                 CMP     #512
                 BNE     _row_rank2_L2
                 LDA     #256
-                TAX
                 CMP     #256
                 BNE     _row_rank2_L2
                 LDA     #396
-                TAX
                 CMP     #396
                 BNE     _row_rank2_L2
                 LDA     #36
-                TAX
                 CMP     #36
                 BNE     _row_rank2_L2
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #8
                 STA     1,S   ; fccstk d=0 b=1
@@ -91,7 +85,6 @@ _row_rank2_L3
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #13
                 BVC     _row_rank2_L6
@@ -115,8 +108,7 @@ _row_rank2_L10
                 BMI     *+5
                 BRL     _row_rank2_L9
                 PEA     256
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     sp+2
                 STA     _fcc_fpr0+2
                 LDA     sp
@@ -281,7 +273,6 @@ _row_rank2_L5
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #102
                 BEQ     *+5
                 BRL     _row_rank2_L11
@@ -296,7 +287,6 @@ _row_rank2_L5
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #1
                 BNE     _row_rank2_L11
                 LDA     sp+2
@@ -320,7 +310,6 @@ _row_rank2_L5
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #109
                 BNE     _row_rank2_L11
                 LDA     sp+2
@@ -341,11 +330,9 @@ _row_rank2_L5
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #1
                 BNE     _row_rank2_L11
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #8
                 STA     1,S   ; fccstk d=0 b=1
@@ -357,7 +344,6 @@ _row_rank2_L12
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #15
                 BVC     _row_rank2_L15
@@ -581,8 +567,7 @@ _row_rank2_L20
                 CLC
                 ADC     #10
                 PHA
-                LDA     #1024
-                PHA
+                PEA     1024
                 LDA     #256
                 CLC
                 ADC     1,S

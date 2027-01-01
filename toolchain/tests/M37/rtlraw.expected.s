@@ -24,7 +24,6 @@ vsum2_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA     #2
-                TAX
                 INC
                 AND     #65534
                 CLC
@@ -63,7 +62,6 @@ _rtlraw_L2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
                 LDA     #2
-                TAX
                 INC
                 AND     #65534
                 STA     _fcc_tmp_b
@@ -133,8 +131,7 @@ probe_stkok        TCS
                 STA     _fcc_long_hi
                 LDA     12+probe_FRAMESIZE,S   ; fccstk d=8 b=4 fs
                 PHA
-                LDA     #5
-                PHA
+                PEA     5
                 FGX2_FARCALL vsum2
                 TAY
                 TSC

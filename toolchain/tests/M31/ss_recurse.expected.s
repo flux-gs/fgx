@@ -47,7 +47,6 @@ _ss_recurse_L0
                 EOR     #$8000
 _ss_recurse_L3
                 BPL     _ss_recurse_L2
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -161,8 +160,7 @@ rec_STKGUARD    EQU     1
 main            ENT
 main_stkok
                 PEA     9
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL rec
                 PLY
                 PLY

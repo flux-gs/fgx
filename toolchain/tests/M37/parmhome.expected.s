@@ -135,8 +135,7 @@ kinds_stkok        TCS
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_img19
                 STZ     _fcc_img20
-                LDA     #1
-                PHA
+                PEA     1
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -193,8 +192,7 @@ _parmhome_L0
                 LDA     _fcc_long_hi
                 STA     7,S   ; fccstk d=0 b=7
                 TYA
-                LDA     #2
-                PHA
+                PEA     2
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -353,8 +351,7 @@ _parmhome_L12
                 TAY
                 STZ     _fcc_img19
                 TYA
-                LDA     #3
-                PHA
+                PEA     3
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -409,8 +406,7 @@ addr_stkovf       JMP     _fcc_stkoflow
 addr_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #4
-                PHA
+                PEA     4
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -500,7 +496,6 @@ main            ENT
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
@@ -524,7 +519,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
@@ -548,7 +542,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
@@ -604,10 +597,8 @@ main_stkok        TCS
                 LDA     #$1170
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$FFFB
-                PHA
-                LDA     #120
-                PHA
+                PEA     65531
+                PEA     120
                 FGX2_FARCALL kinds
                 TAY
                 TSC
@@ -662,8 +653,7 @@ _parmhome_L18
                 RTL
 _parmhome_L17
                 PEA     36
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL addr
                 PLY
                 PLY

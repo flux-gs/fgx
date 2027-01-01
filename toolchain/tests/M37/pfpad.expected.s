@@ -321,8 +321,7 @@ _pfpad_L3
 _pfpad_L4
                 PEA     7
                 PEA     42
-                LDA     #$FFF9
-                PHA
+                PEA     65529
                 PEA     42
                 LDA     #42
                 PHA
@@ -890,8 +889,7 @@ _pfpad_L11
                 ADC     #3
                 STA     1,S   ; fccstk d=0 b=1
 _pfpad_L12
-                LDA     #$FFFB
-                PHA
+                PEA     65531
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$1170
@@ -900,10 +898,8 @@ _pfpad_L12
                 PHA
                 PEA     255
                 PEA     5
-                LDA     #$FFF4
-                PHA
-                LDA     #$FFFB
-                PHA
+                PEA     65524
+                PEA     65531
                 LDA     #$FFFB
                 PHA
                 PHB
@@ -960,9 +956,8 @@ _pfpad_L13
                 PEA     3
                 PEA     99
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL memchr
                 PLY
@@ -988,9 +983,8 @@ _pfpad_L13
                 PEA     3
                 PEA     122
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL memchr
                 PLY
@@ -1002,12 +996,10 @@ _pfpad_L13
                 ORA     _fcc_fpr0
                 BNE     _pfpad_L14
                 PEA     10
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL memchr
                 PLY
@@ -1035,13 +1027,11 @@ _pfpad_L13
                 INC
                 STA     1,S   ; fccstk d=0 b=1
 _pfpad_L14
-                LDA     #0
-                PHA
+                PEA     0
                 PEA     97
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL memchr
                 PLY
@@ -1055,9 +1045,8 @@ _pfpad_L14
                 PEA     1
                 PEA     97
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL memchr
                 PLY
@@ -1081,9 +1070,8 @@ _pfpad_L14
                 PEA     1
                 PEA     98
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL memchr
                 PLY
@@ -1099,7 +1087,6 @@ _pfpad_L14
                 INC
                 STA     1,S   ; fccstk d=0 b=1
 _pfpad_L15
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -1123,7 +1110,6 @@ _pfpad_L15
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -1147,7 +1133,6 @@ _pfpad_L15
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -1171,7 +1156,6 @@ _pfpad_L15
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -1196,8 +1180,7 @@ _pfpad_L15
                 MX      %00
                 PLA
                 PEA     4
-                LDA     #255
-                PHA
+                PEA     255
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -1226,8 +1209,7 @@ _pfpad_L15
                 MX      %00
                 BNE     _pfpad_L16
                 PEA     4
-                LDA     #128
-                PHA
+                PEA     128
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -1255,8 +1237,7 @@ _pfpad_L15
                 MX      %00
                 BNE     _pfpad_L16
                 PEA     4
-                LDA     #511
-                PHA
+                PEA     511
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC

@@ -40,8 +40,7 @@ main_stkok
                 STA     1,S   ; fccstk d=0 b=1
                 CMP     #0
                 BNE     _setjmp_jump_L0
-                LDA     #40
-                PHA
+                PEA     40
                 FGX2_FARCALL jump_from_deep
                 PLY
                 LDA     #1

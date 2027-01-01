@@ -17,7 +17,6 @@ main_stkok        TCS
                 INC
                 INC
                 STA     _fcc_img0
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -59,7 +58,6 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -101,7 +99,6 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC

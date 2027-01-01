@@ -7,10 +7,8 @@
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #0
-                PHA
-                LDA     #5
-                PHA
+                PEA     0
+                PEA     5
                 FGX2_FARCALL opt
                 PLY
                 PLY

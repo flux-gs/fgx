@@ -17,7 +17,6 @@ _arrowarraychain_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #28
                 BVC     _arrowarraychain_L3
@@ -142,13 +141,10 @@ _arrowarraychain_L2
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #64
-                CLC
-                ADC     #pool
+                LDA     #pool+64
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -168,7 +164,6 @@ _arrowarraychain_L2
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
@@ -197,7 +192,6 @@ _arrowarraychain_L4
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #4
                 BVC     _arrowarraychain_L7
@@ -290,7 +284,6 @@ _arrowarraychain_L6
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
@@ -399,7 +392,6 @@ _arrowarraychain_L11
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -464,7 +456,6 @@ _arrowarraychain_L13
                 STA     _fcc_fpr0
                 LDA     [_fcc_img3]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img3],Y
                 STA     _fcc_fpr1+2
                 PLA

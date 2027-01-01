@@ -124,7 +124,6 @@ _stdcells_L3
                 CMP     _fcc_long_b_hi
                 BEQ     _stdcells_L4
 _stdcells_L5
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
@@ -144,16 +143,13 @@ _stdcells_L5
                 TAY
                 BRA     main_bandx
 _stdcells_L4
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #120
-                PHA
+                PEA     120
                 FGX2_FARCALL fputc
                 PLY
                 PLY
                 PLY
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose

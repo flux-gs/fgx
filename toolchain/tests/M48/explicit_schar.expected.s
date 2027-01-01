@@ -64,8 +64,7 @@ _explicit_schar_L0
                 AND     #$00FF
                 JSR     _fcc_sx8
                 PHA
-                LDA     #$FF9D
-                PHA
+                PEA     65437
                 FGX2_FARCALL _explicit_schar_brightness_test
                 PLY
                 PLY
@@ -259,7 +258,6 @@ _explicit_schar_L18
                 BEQ     _explicit_schar_L20
                 LDA     _fcc_img16
                 AND     #$00FF
-                CMP     #0
                 BPL     _explicit_schar_L21
                 LDA     #16
                 TAY

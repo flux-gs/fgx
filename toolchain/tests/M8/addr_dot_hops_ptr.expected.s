@@ -84,12 +84,9 @@ main_stkok        TCS
                 LDY     #16
                 LDA     [_fcc_img0],Y
                 INC
-                LDY     #16
                 STA     [_fcc_img0],Y
-                LDY     #16
                 LDA     [_fcc_img0],Y
                 PHA
-                LDY     #16
                 LDA     [_fcc_img2],Y
                 STA     _fcc_tmp_b
                 PLA

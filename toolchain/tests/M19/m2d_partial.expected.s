@@ -48,11 +48,7 @@ _m2d_partial_L3
                 ADC     _fcc_tmp_b
                 STA     _fcc_img1
 _m2d_partial_L1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _m2d_partial_L0
 _m2d_partial_L2
                 LDA     _fcc_img1

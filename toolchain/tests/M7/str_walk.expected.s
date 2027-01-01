@@ -24,12 +24,7 @@ _str_walk_L0
                 LDA     [_fcc_img0]
                 AND     #$00FF
                 BEQ     _str_walk_L1
-                LDA     _fcc_img1
-                STA     _fcc_ptr+2
-                LDA     _fcc_img0
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _str_walk_L0
 _str_walk_L1
                 LDA     6+strlen__FRAMESIZE,S   ; fccstk d=0 b=6 fs

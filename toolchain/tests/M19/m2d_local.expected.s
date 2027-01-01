@@ -13,13 +13,11 @@ main            ENT
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -39,13 +37,11 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -65,13 +61,11 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -91,13 +85,11 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
                 PHA
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -117,13 +109,11 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
                 PHA
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -143,13 +133,11 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
                 PHA
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -174,8 +162,7 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -192,8 +179,7 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -214,8 +200,7 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #4
                 CLC
                 ADC     1,S
@@ -236,8 +221,7 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -258,8 +242,7 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #2
                 CLC
                 ADC     1,S
@@ -280,8 +263,7 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     #4
                 CLC
                 ADC     1,S

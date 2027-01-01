@@ -58,11 +58,7 @@ _ptr_pinc_wide_L2
                 LDA     _fcc_long_hi
                 STA     _fcc_img2
                 TYA
-                LDA     _fcc_img0
-                TAX
-                SEC
-                SBC     #1
-                STA     _fcc_img0
+                DEC     _fcc_img0
                 BRA     _ptr_pinc_wide_L0
 _ptr_pinc_wide_L1
                 LDA     _fcc_img2
@@ -135,11 +131,7 @@ _ptr_pinc_wide_L6
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img1
-                LDA     _fcc_img0
-                TAX
-                SEC
-                SBC     #1
-                STA     _fcc_img0
+                DEC     _fcc_img0
                 BRA     _ptr_pinc_wide_L4
 _ptr_pinc_wide_L5
                 LDA     _fcc_img1
@@ -208,11 +200,7 @@ _ptr_pinc_wide_L9
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img1
-                LDA     _fcc_img0
-                TAX
-                SEC
-                SBC     #1
-                STA     _fcc_img0
+                DEC     _fcc_img0
                 BRA     _ptr_pinc_wide_L7
 _ptr_pinc_wide_L8
                 LDA     _fcc_img1

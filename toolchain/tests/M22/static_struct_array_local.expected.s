@@ -42,7 +42,6 @@ _static_struct_array_local_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #3
                 BVC     _static_struct_array_local_L3

@@ -80,8 +80,7 @@ main_stkok
                 MX      %00
                 LDA     #2
                 STA     garr+4
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL getn
                 PLY
                 LDA     [_fcc_fpr0]
@@ -90,8 +89,7 @@ main_stkok
                 LDA     #1
                 RTL
 _call_postfix_L2
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL getn
                 PLY
                 LDY     #6
@@ -109,8 +107,7 @@ _call_postfix_L2
                 LDA     #2
                 RTL
 _call_postfix_L3
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL getn
                 PLY
                 LDA     _fcc_fpr0
@@ -135,14 +132,12 @@ _call_postfix_L4
                 LDA     #4
                 RTL
 _call_postfix_L5
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL getn
                 PLY
                 LDA     [_fcc_fpr0]
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL getn
                 PLY
                 LDY     #6

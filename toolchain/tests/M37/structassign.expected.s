@@ -84,7 +84,6 @@ _structassign_L2
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #32
 _structassign_L4
                 LDA     [_fcc_fpr1],Y
@@ -100,7 +99,6 @@ _structassign_L4
                 RTL
 _structassign_L5
                 LDA     dst+2
-                TAX
                 CMP     #22136
                 BEQ     _structassign_L6
                 LDA     #2
@@ -203,7 +201,6 @@ _structassign_L15
                 RTL
 _structassign_L14
                 LDA     src+32
-                TAX
                 CMP     #43981
                 BEQ     _structassign_L16
                 LDA     #6
@@ -386,7 +383,6 @@ _structassign_L25
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #2
 _structassign_L26
                 LDA     [_fcc_fpr1],Y

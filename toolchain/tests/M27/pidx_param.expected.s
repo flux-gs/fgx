@@ -21,7 +21,6 @@ _pidx_param_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #3
                 BVC     _pidx_param_L3

@@ -144,7 +144,6 @@ _struct_copy_effects_L1
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _struct_copy_effects_L2
                 LDA     [_fcc_fpr1],Y
@@ -250,7 +249,6 @@ _struct_copy_effects_L5
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _struct_copy_effects_L6
                 LDA     [_fcc_fpr1],Y
@@ -311,7 +309,6 @@ _struct_copy_effects_L7
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #6
 _struct_copy_effects_L8
                 LDA     [_fcc_fpr1],Y

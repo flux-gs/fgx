@@ -71,7 +71,6 @@ _typedef_sized_array_L1
                 TYA
                 RTL
 _typedef_sized_array_L0
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

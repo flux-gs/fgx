@@ -78,7 +78,6 @@ _preincparen_L1
                 LDY     #4
                 STA     [_fcc_img1],Y
                 TXA
-                LDY     #4
                 LDA     [_fcc_img1],Y
                 STA     _fcc_long_hi
                 LDY     #2

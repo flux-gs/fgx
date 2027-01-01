@@ -169,7 +169,6 @@ _row_rank2_arg_L1
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #4
                 BVC     _row_rank2_arg_L4
@@ -205,10 +204,7 @@ _row_rank2_arg_L4
                 PLY
                 PLY
 _row_rank2_arg_L2
-                LDA     _fcc_img18
-                CLC
-                ADC     #1
-                STA     _fcc_img18
+                INC     _fcc_img18
                 BRA     _row_rank2_arg_L1
 _row_rank2_arg_L3
                 LDA     #0
@@ -275,7 +271,6 @@ _row_rank2_arg_L9
                 ASL
                 TAX
                 LDA:    _row_rank2_arg_seen_size,X
-                TAX
                 CMP     #18
                 BEQ     _row_rank2_arg_L11
                 LDA     _fcc_img18
@@ -285,11 +280,8 @@ _row_rank2_arg_L9
                 BRL     main_bandx
 _row_rank2_arg_L11
 _row_rank2_arg_L6
-                LDA     _fcc_img18
-                CLC
-                ADC     #1
-                STA     _fcc_img18
-                BRL     _row_rank2_arg_L5
+                INC     _fcc_img18
+                BRA     _row_rank2_arg_L5
 _row_rank2_arg_L7
                 LDA     _fcc_img17
                 STA     _fcc_ptr+2

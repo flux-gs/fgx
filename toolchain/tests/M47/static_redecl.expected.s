@@ -43,13 +43,11 @@ main            ENT
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
-                LDA     #5
-                PHA
+                PEA     5
                 FGX2_FARCALL before
                 PLY
                 PHA
-                LDA     #4
-                PHA
+                PEA     4
                 FGX2_FARCALL _static_redecl_twice
                 PLY
                 STA     _fcc_tmp_b
@@ -57,8 +55,7 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #6
-                PHA
+                PEA     6
                 FGX2_FARCALL _static_redecl_thrice
                 PLY
                 STA     _fcc_tmp_b
@@ -66,8 +63,7 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #3
-                PHA
+                PEA     3
                 LDA     _static_redecl_fp+2
                 STA     _fcc_fpr0+2
                 LDA     _static_redecl_fp

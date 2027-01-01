@@ -26,10 +26,7 @@ _div16_sweep_L0
                 SEC
                 SBC     _fcc_img0
                 STA     ur
-                LDA     uq
-                CLC
-                ADC     #1
-                STA     uq
+                INC     uq
                 BRA     _div16_sweep_L0
 _div16_sweep_L1
                 LDA     #0
@@ -59,7 +56,6 @@ _div16_sweep_L2
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #16
                 BVC     _div16_sweep_L5
@@ -158,7 +154,6 @@ _div16_sweep_L13
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #14
                 BVC     _div16_sweep_L16

@@ -46,11 +46,9 @@ main_stkok        TCS
                 TAY
                 BRL     main_bandx
 _popen_L0
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #16
-                PHA
+                PEA     16
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -119,11 +117,9 @@ _popen_L3
                 TAY
                 BRL     main_bandx
 _popen_L2
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #16
-                PHA
+                PEA     16
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -145,7 +141,6 @@ _popen_L2
                 TAY
                 BRL     main_bandx
 _popen_L4
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL pclose
@@ -203,7 +198,6 @@ _popen_L6
                 PLY
                 PLY
                 PLY
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL pclose
@@ -246,7 +240,6 @@ _popen_L7
                 TAY
                 BRA     main_bandx
 _popen_L8
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL pclose

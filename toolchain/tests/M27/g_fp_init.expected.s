@@ -33,8 +33,7 @@ main            ENT
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     gh+2
                 STA     _fcc_fpr0+2
                 LDA     gh
@@ -54,8 +53,7 @@ main_stkok        TCS
 _g_fp_init_L0
                 PLY
                 PHA
-                LDA     #10
-                PHA
+                PEA     10
                 LDA     gh2+2
                 STA     _fcc_fpr0+2
                 LDA     gh2

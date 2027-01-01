@@ -180,7 +180,6 @@ _glptrvar_L6
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_ptr
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]

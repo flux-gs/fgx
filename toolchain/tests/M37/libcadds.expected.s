@@ -108,14 +108,12 @@ _libcadds_L0
                 CLC
                 ADC     #12
                 TCS
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
                 PLY
                 PLY
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 PHA
                 PHB
@@ -152,7 +150,6 @@ _libcadds_L0
                 AND     #$00FF
                 ORA     _fcc_img16
                 BEQ     _libcadds_L1
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 PEA     3
@@ -201,7 +198,6 @@ _libcadds_L3
                 AND     #$00FF
                 ORA     _fcc_img16
                 BEQ     _libcadds_L4
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
@@ -214,8 +210,7 @@ _libcadds_L4
                 FGX2_FARCALL close
                 PLY
 _libcadds_L5
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #1
                 PHA
                 PHB
@@ -252,7 +247,6 @@ _libcadds_L5
                 AND     #$00FF
                 ORA     _fcc_img16
                 BEQ     _libcadds_L6
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 PEA     1
@@ -270,7 +264,6 @@ _libcadds_L5
                 CLC
                 ADC     #12
                 TCS
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
@@ -329,7 +322,6 @@ _libcadds_L7
                 TCS
                 TYA
                 STA     11,S   ; fccstk d=0 b=11
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
@@ -384,18 +376,15 @@ _libcadds_L8
                 STA     9,S   ; fccstk d=0 b=9
                 CMP     #97
                 BNE     _libcadds_L9
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #90
-                PHA
+                PEA     90
                 FGX2_FARCALL ungetc
                 PLY
                 PLY
                 PLY
                 CMP     #90
                 BNE     _libcadds_L9
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fgetc
@@ -403,7 +392,6 @@ _libcadds_L8
                 PLY
                 CMP     #90
                 BNE     _libcadds_L9
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fgetc
@@ -416,7 +404,6 @@ _libcadds_L8
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
 _libcadds_L9
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
@@ -449,7 +436,6 @@ _libcadds_L10
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fgetc
@@ -459,18 +445,15 @@ _libcadds_L10
                 BMI     _libcadds_L11
                 BRA     _libcadds_L10
 _libcadds_L11
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #81
-                PHA
+                PEA     81
                 FGX2_FARCALL ungetc
                 PLY
                 PLY
                 PLY
                 CMP     #81
                 BNE     _libcadds_L12
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fgetc
@@ -483,7 +466,6 @@ _libcadds_L11
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
 _libcadds_L12
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose

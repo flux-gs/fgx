@@ -24,11 +24,7 @@ _incdec_img_L0
                 EOR     #$8000
 _incdec_img_L3
                 BPL     _incdec_img_L2
-                LDA     _fcc_img1
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img1
+                INC     _fcc_img1
 _incdec_img_L1
                 INC     _fcc_img0
                 BRA     _incdec_img_L0

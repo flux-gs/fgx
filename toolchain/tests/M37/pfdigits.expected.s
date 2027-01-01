@@ -8,9 +8,8 @@
 same            ENT
 same_stkok
                 LDA     6+same_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     4+same_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     6+same_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 PHA
                 PHA
                 PHB
@@ -195,8 +194,7 @@ _pfdigits_L2
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _pfdigits_L3
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -296,8 +294,7 @@ _pfdigits_L4
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _pfdigits_L5
-                LDA     #0
-                PHA
+                PEA     0
                 PEA     7
                 LDA     #$0001
                 STA     _fcc_long_hi

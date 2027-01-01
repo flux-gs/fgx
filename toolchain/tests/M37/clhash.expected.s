@@ -77,7 +77,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3
@@ -92,7 +91,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3
@@ -107,7 +105,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3
@@ -122,7 +119,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3
@@ -137,7 +133,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3
@@ -152,7 +147,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3
@@ -167,7 +161,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3
@@ -182,7 +175,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3
@@ -197,7 +189,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3
@@ -212,7 +203,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3
@@ -227,7 +217,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3
@@ -242,7 +231,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3
@@ -257,7 +245,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3
@@ -272,7 +259,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3
@@ -287,7 +273,6 @@ _clhash_L1
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     3,S   ; fccstk d=0 b=3

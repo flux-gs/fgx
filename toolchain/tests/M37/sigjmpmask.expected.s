@@ -31,8 +31,7 @@ main_stkok
                 LDA     _sigjmpmask_FA0
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL signal
                 PLY
                 PLY
@@ -51,8 +50,7 @@ main_stkok
                 EOR     #$8000
 _sigjmpmask_L2
                 BPL     _sigjmpmask_L1
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL getpid
                 PHA
                 FGX2_FARCALL kill

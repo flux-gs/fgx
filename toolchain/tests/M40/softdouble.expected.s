@@ -5085,8 +5085,7 @@ _softdouble_L88
                 STA     23,S   ; fccstk d=0 b=23
                 TYA
                 LDA     49,S   ; fccstk d=0 b=49
-                SEC
-                SBC     #1
+                DEC
                 STA     49,S   ; fccstk d=0 b=49
 _softdouble_L86
                 LDA     #16

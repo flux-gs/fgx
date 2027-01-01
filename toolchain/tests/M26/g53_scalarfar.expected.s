@@ -1786,8 +1786,7 @@ scalarfar_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #18
-                PHA
+                PEA     18
                 FGX2_FARCALL scalarfar
                 PLY
                 RTL

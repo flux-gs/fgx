@@ -55,7 +55,6 @@ main_stkok        TCS
                 STA     _fcc_ptr
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
@@ -109,7 +108,6 @@ _arraymemberdecay_L0
                 STA     _fcc_ptr
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
@@ -163,7 +161,6 @@ _arraymemberdecay_L2
                 STA     _fcc_ptr
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
@@ -229,7 +226,6 @@ _arraymemberdecay_L4
                 STA     _fcc_ptr
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
@@ -324,7 +320,6 @@ _arraymemberdecay_L6
                 PHA
                 SEP     #$20
                 MX      %10
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_ptr+2
                 REP     #$20
@@ -599,7 +594,6 @@ _arraymemberdecay_L17
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 PHA

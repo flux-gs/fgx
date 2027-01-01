@@ -660,11 +660,9 @@ _cmp_branch_L60
                 STA     hits
 _cmp_branch_L58
                 LDA     hits
-                TAX
                 CMP     #3
                 BNE     _cmp_branch_L61
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #8192
                 STA     1,S   ; fccstk d=0 b=1
@@ -679,7 +677,6 @@ _cmp_branch_L62
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #10
                 BVC     _cmp_branch_L65
@@ -702,7 +699,6 @@ _cmp_branch_L66
                 INC     a
 _cmp_branch_L67
                 LDA     a
-                TAX
                 SEC
                 SBC     #4
                 BVC     _cmp_branch_L69

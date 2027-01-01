@@ -17,7 +17,6 @@ _strblob_L0
                 LDX     _fcc_img0
                 LDA:    _strblob_big,X
                 AND     #$00FF
-                CMP     #0
                 BEQ     _strblob_L1
                 INC     _fcc_img0
                 BRA     _strblob_L0

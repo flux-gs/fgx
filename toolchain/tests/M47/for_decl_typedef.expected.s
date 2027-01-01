@@ -96,7 +96,6 @@ _for_decl_typedef_L2
                 CMP     _fcc_long_b_hi
                 BNE     _for_decl_typedef_L3
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #5
                 STA     _fcc_img0
@@ -167,7 +166,6 @@ _for_decl_typedef_L6
                 CMP     _fcc_long_b_hi
                 BNE     _for_decl_typedef_L7
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #5
                 STA     _fcc_img0
@@ -180,24 +178,20 @@ _for_decl_typedef_L8
                 JSR     _fcc_safepoint
                 LDA     _fcc_img1
                 AND     #$00FF
-                TAX
                 CMP     #2
                 BEQ     _for_decl_typedef_L10
                 INC     _fcc_img6
 _for_decl_typedef_L9
                 LDA     _fcc_img1
                 AND     #$00FF
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img1
                 BRA     _for_decl_typedef_L8
 _for_decl_typedef_L10
                 LDA     _fcc_img6
-                TAX
                 CMP     #15
                 BNE     _for_decl_typedef_L11
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #5
                 STA     _fcc_img0
@@ -218,7 +212,6 @@ _for_decl_typedef_L12
                 INC     _fcc_img0
 _for_decl_typedef_L13
                 LDA     _fcc_img2
-                TAX
                 CLC
                 ADC     #5
                 STA     _fcc_img2
@@ -231,12 +224,10 @@ _for_decl_typedef_L15
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img3
-                CMP     #0
                 BPL     _for_decl_typedef_L17
                 LDA     _fcc_img0
                 TAX
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img0
 _for_decl_typedef_L16
                 INC     _fcc_img3
@@ -260,7 +251,6 @@ _for_decl_typedef_L18
                 JSR     _fcc_safepoint
                 LDA     [_fcc_img7]
                 AND     #$00FF
-                CMP     #0
                 BEQ     _for_decl_typedef_L20
                 LDA     _fcc_img0
                 TAX
@@ -269,10 +259,7 @@ _for_decl_typedef_L18
 _for_decl_typedef_L19
                 LDA     _fcc_img8
                 STA     _fcc_ptr+2
-                LDA     _fcc_img7
-                CLC
-                ADC     #1
-                STA     _fcc_img7
+                INC     _fcc_img7
                 BRA     _for_decl_typedef_L18
 _for_decl_typedef_L20
                 LDA     #0

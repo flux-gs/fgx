@@ -146,7 +146,6 @@ main_stkok        TCS
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL _structval_fill
@@ -194,7 +193,6 @@ main_stkok        TCS
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL _structval_fill
@@ -226,7 +224,6 @@ main_stkok        TCS
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL _structval_fill
@@ -258,7 +255,6 @@ main_stkok        TCS
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL _structval_fill
@@ -279,8 +275,7 @@ main_stkok        TCS
                 STA     _structval_gp+2
                 PEA     12
                 PEA     11
-                LDA     #10
-                PHA
+                PEA     10
                 LDA     _structval_gp+2
                 STA     _fcc_fpr0+2
                 LDA     _structval_gp
@@ -313,8 +308,7 @@ _structval_L5
                 BRL     _structval_L4
                 PEA     22
                 PEA     21
-                LDA     #20
-                PHA
+                PEA     20
                 LDA     _structval_gp+2
                 STA     _fcc_fpr0+2
                 LDA     _structval_gp
@@ -355,8 +349,7 @@ _structval_L6
                 BEQ     _structval_L4
                 PEA     32
                 PEA     31
-                LDA     #30
-                PHA
+                PEA     30
                 FGX2_FARCALL mk
                 LDA     _fcc_fpr0
                 INC
@@ -393,8 +386,7 @@ _structval_L7
 _structval_L4
                 PEA     15
                 PEA     14
-                LDA     #13
-                PHA
+                PEA     13
                 LDA     _structval_gp+2
                 STA     _fcc_fpr0+2
                 LDA     _structval_gp
@@ -436,8 +428,7 @@ _structval_L9
                 BRL     _structval_L8
                 PEA     25
                 PEA     24
-                LDA     #23
-                PHA
+                PEA     23
                 LDA     _structval_gp+2
                 STA     _fcc_fpr0+2
                 LDA     _structval_gp
@@ -481,8 +472,7 @@ _structval_L10
                 BRL     _structval_L8
                 PEA     35
                 PEA     34
-                LDA     #33
-                PHA
+                PEA     33
                 FGX2_FARCALL mk
                 LDA     _fcc_fpr0
                 CLC
@@ -724,7 +714,6 @@ _structval_L16
                 DEY
                 BPL     _structval_L16
                 LDA     _fcc_img16
-                TAX
                 CMP     #1
                 BNE     _structval_L17
                 PEA     22
@@ -748,10 +737,8 @@ _structval_L16
                 ADC     #10
                 TCS
                 TYA
-                CMP     #0
                 BEQ     _structval_L17
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
@@ -848,7 +835,6 @@ _structval_L23
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL mk
@@ -903,7 +889,6 @@ _structval_L24
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL mk
@@ -1069,7 +1054,6 @@ _structval_L29
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL _structval_same

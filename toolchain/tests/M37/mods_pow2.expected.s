@@ -114,11 +114,7 @@ _mods_pow2_L13
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                CMP     _fcc_img0
                 BEQ     _mods_pow2_L10
                 INC     _fcc_img2
 _mods_pow2_L10

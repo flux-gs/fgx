@@ -53,8 +53,7 @@ apply_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #14
-                PHA
+                PEA     14
                 LDA     _fn_param_FA1+2
                 STA     _fcc_fpr0+2
                 LDA     _fn_param_FA1

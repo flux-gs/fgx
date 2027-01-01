@@ -22,11 +22,8 @@ main_stkok        TCS
                 LDA     #_tcops_S0
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #0
-                STA     _fcc_fpr0
-                STZ     _fcc_fpr0+2
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PEA     0
+                PEA     0
                 FGX2_FARCALL tgetent
                 PLY
                 PLY

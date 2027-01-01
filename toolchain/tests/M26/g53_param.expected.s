@@ -37,7 +37,6 @@ _g53_param_L0
                 EOR     #$8000
 _g53_param_L3
                 BPL     _g53_param_L2
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -50,7 +49,6 @@ _g53_param_L3
                 TYA
                 PHA
                 LDA     _fcc_img0
-                TAX
                 AND     #127
                 AND     #$00FF
                 TAY
@@ -102,8 +100,7 @@ bigframe_p_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #4
-                PHA
+                PEA     4
                 FGX2_FARCALL bigframe_p
                 PLY
                 RTL

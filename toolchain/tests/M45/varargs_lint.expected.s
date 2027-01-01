@@ -38,18 +38,9 @@ _varargs_lint_L0
                 DEC
                 STA     _fcc_img1
                 LDA     _fcc_tmp_b
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _varargs_lint_L2
-                EOR     #$8000
+                BMI     _varargs_lint_L1
+                BEQ     _varargs_lint_L1
 _varargs_lint_L2
-                BPL     _varargs_lint_L1
                 LDA     _fcc_img0
                 PHA
                 LDA     [_fcc_img2]
@@ -82,8 +73,7 @@ main_stkok
                 PEA     7
                 PEA     15
                 PEA     20
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL sum
                 PLY
                 PLY

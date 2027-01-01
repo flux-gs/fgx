@@ -9,14 +9,11 @@ _seekrw_filesize            ENT
                 PHA
                 PHA
 _seekrw_filesize_stkok
-                LDA     #0
-                PHA
-                LDA     #0
-                PHA
+                PEA     0
+                PEA     0
                 LDA     10+_seekrw_filesize_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     8+_seekrw_filesize_FRAMESIZE,S   ; fccstk d=4 b=4 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     10+_seekrw_filesize_FRAMESIZE,S   ; fccstk d=6 b=4 fs
                 PHA
                 FGX2_FARCALL open
                 PLY
@@ -100,9 +97,8 @@ _seekrw_L3
                 PEA     420
                 PEA     1537
                 LDA     10+_seekrw_mk35_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     8+_seekrw_mk35_FRAMESIZE,S   ; fccstk d=4 b=4 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     10+_seekrw_mk35_FRAMESIZE,S   ; fccstk d=6 b=4 fs
                 PHA
                 FGX2_FARCALL open
                 PLY
@@ -178,8 +174,7 @@ main_stkok        TCS
                 TAY
                 BRL     main_bandx
 _seekrw_L6
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_long_hi
                 LDA     #$0020
                 PEI     _fcc_long_hi
@@ -211,8 +206,7 @@ _seekrw_L6
                 PHA
                 FGX2_FARCALL close
                 PLY
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 PHA
                 PHB
@@ -271,7 +265,6 @@ _seekrw_L10
                 LDX     _fcc_img16
                 LDA:    buf,X
                 AND     #$00FF
-                CMP     #0
                 BEQ     _seekrw_L11
                 LDA     #0
                 STA     _fcc_img0
@@ -311,8 +304,7 @@ _seekrw_L12
                 FGX2_FARCALL _seekrw_mk35
                 PLY
                 PLY
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #1
                 PHA
                 PHB
@@ -328,8 +320,7 @@ _seekrw_L12
                 PLY
                 PLY
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -372,8 +363,7 @@ _seekrw_L12
                 PLY
                 PLY
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 PHA
                 PHB
@@ -445,8 +435,7 @@ _seekrw_L13
                 FGX2_FARCALL _seekrw_mk35
                 PLY
                 PLY
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #2
                 PHA
                 PHB
@@ -482,8 +471,7 @@ _seekrw_L13
                 PLY
                 PLY
                 STA     _fcc_img16
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -538,8 +526,7 @@ _seekrw_L15
                 PLY
                 PLY
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 PHA
                 PHB
@@ -614,8 +601,7 @@ _seekrw_L16
                 FGX2_FARCALL _seekrw_mk35
                 PLY
                 PLY
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #2
                 PHA
                 PHB
@@ -752,8 +738,7 @@ _seekrw_L19
                 PLY
                 PLY
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 PHA
                 PHB

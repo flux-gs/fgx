@@ -48,11 +48,7 @@ _struct_arr_init_L3
                 ADC     _fcc_tmp_b
                 STA     _fcc_img17
 _struct_arr_init_L1
-                LDA     _fcc_img16
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img16
+                INC     _fcc_img16
                 BRA     _struct_arr_init_L0
 _struct_arr_init_L2
                 PHB

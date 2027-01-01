@@ -84,11 +84,7 @@ _m10_flags_test_L6
                 ADC     _fcc_tmp_b
                 STA     _fcc_img17
 _m10_flags_test_L4
-                LDA     _fcc_img16
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img16
+                INC     _fcc_img16
                 BRA     _m10_flags_test_L3
 _m10_flags_test_L5
                 LDA     _fcc_img17

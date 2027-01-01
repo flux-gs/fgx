@@ -41,7 +41,6 @@ pp_add_stkok
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -64,7 +63,6 @@ pp_add_stkok
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -82,7 +80,6 @@ pp_add_stkok
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr1+2
@@ -111,7 +108,6 @@ pp_add_stkok
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -133,7 +129,6 @@ pp_add_stkok
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2
@@ -284,7 +279,6 @@ _pptrarrow_L1
                 STA     [_fcc_fpr0]
                 LDA     [_fcc_img16]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -300,7 +294,6 @@ _pptrarrow_L1
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr1+2

@@ -32,8 +32,7 @@ main            ENT
 main_stkok
                 LDA     #8
                 STA     nodes+26
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL lookup
                 PLY
                 LDA     _fcc_fpr0
@@ -43,8 +42,7 @@ main_stkok
                 LDA     [_fcc_fpr0]
                 ORA     #32
                 STA     [_fcc_fpr0]
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL lookup
                 PLY
                 LDA     _fcc_fpr0
@@ -55,8 +53,7 @@ main_stkok
                 INC
                 INC
                 STA     [_fcc_fpr0]
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL lookup
                 PLY
                 LDY     #12

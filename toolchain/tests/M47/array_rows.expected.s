@@ -42,7 +42,6 @@ _array_rows_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #3
                 BVC     _array_rows_L3
@@ -110,8 +109,7 @@ _array_rows_L7
                 ASL
                 CLC
                 ADC     _fcc_img19
-                CLC
-                ADC     #1
+                INC
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -143,7 +141,6 @@ _array_rows_L8
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #2
                 BVC     _array_rows_L11
@@ -267,7 +264,6 @@ _array_rows_L15
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 TAY
@@ -293,7 +289,6 @@ _array_rows_L16
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #2
                 BVC     _array_rows_L19
@@ -323,7 +318,6 @@ _array_rows_L24
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img19
-                TAX
                 SEC
                 SBC     #4
                 BVC     _array_rows_L27
@@ -508,8 +502,7 @@ _array_rows_L28
                 SBC     _fcc_fpr1
                 CMP     #32
                 BNE     _array_rows_L31
-                LDA     #24
-                PHA
+                PEA     24
                 LDA     #8
                 CLC
                 ADC     1,S
@@ -608,7 +601,6 @@ _array_rows_L35
 _array_rows_L34
                 INC     fails
 _array_rows_L33
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #10
@@ -679,7 +671,6 @@ _array_rows_L36
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL third
@@ -752,8 +743,7 @@ _array_rows_L38
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -764,8 +754,7 @@ _array_rows_L38
                 AND     #$00FF
                 CMP     #70
                 BNE     _array_rows_L41
-                LDA     #5
-                PHA
+                PEA     5
                 LDA     #1
                 CLC
                 ADC     1,S
@@ -776,13 +765,11 @@ _array_rows_L38
                 AND     #$00FF
                 CMP     #71
                 BNE     _array_rows_L41
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #10
                 PHA
-                LDA     #16
-                PHA
+                PEA     16
                 LDA     #0
                 CLC
                 ADC     1,S
@@ -832,10 +819,7 @@ _array_rows_L40
                 CMP     #8
                 BEQ     _array_rows_L43
 _array_rows_L44
-                LDA     fails
-                CLC
-                ADC     #1
-                STA     fails
+                INC     fails
 _array_rows_L43
                 LDA     #0
                 STA     _fcc_img20

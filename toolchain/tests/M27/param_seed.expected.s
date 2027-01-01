@@ -18,12 +18,9 @@ _param_seed_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img0
-                LDA     _fcc_img2
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img2
                 BVC     _param_seed_L3
                 EOR     #$8000
 _param_seed_L3
@@ -47,8 +44,7 @@ p_sum_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #6
-                PHA
+                PEA     6
                 FGX2_FARCALL p_sum
                 PLY
                 RTL

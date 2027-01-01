@@ -1191,8 +1191,7 @@ _ldouble_const_L29
                 LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #8
                 CLC
                 ADC     1,S
@@ -1205,7 +1204,6 @@ _ldouble_const_L29
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL _ldouble_const_is
@@ -1236,8 +1234,7 @@ _ldouble_const_L30
                 LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #16
-                PHA
+                PEA     16
                 LDA     #8
                 CLC
                 ADC     1,S
@@ -1250,7 +1247,6 @@ _ldouble_const_L30
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL _ldouble_const_is

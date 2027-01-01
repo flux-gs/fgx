@@ -20,14 +20,12 @@ _init_nested_local_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #24
                 BVC     _init_nested_local_L3
                 EOR     #$8000
 _init_nested_local_L3
                 BPL     _init_nested_local_L2
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC

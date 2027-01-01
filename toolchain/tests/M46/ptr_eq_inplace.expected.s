@@ -203,12 +203,7 @@ _ptr_eq_inplace_L14
                 MX      %00
                 BEQ     _ptr_eq_inplace_L15
 _ptr_eq_inplace_L16
-                LDA     _fcc_img2
-                STA     _fcc_ptr+2
-                LDA     _fcc_img1
-                CLC
-                ADC     #1
-                STA     _fcc_img1
+                INC     _fcc_img1
                 INC     _fcc_img0
                 BRA     _ptr_eq_inplace_L14
 _ptr_eq_inplace_L15
@@ -255,8 +250,7 @@ _ptr_eq_inplace_L18
                 LDA     gp+2
                 STA     _fcc_ptr+2
                 LDA     gp
-                CLC
-                ADC     #1
+                INC
                 STA     gp
                 TAY
                 LDA     _fcc_ptr+2
@@ -279,40 +273,37 @@ held_stkok        TCS
                 STA     _fcc_img14
                 LDA     6+held_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img15
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img14
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     31,S   ; fccstk d=0 b=31
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     29,S   ; fccstk d=0 b=29
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     _fcc_img3
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     _fcc_img2
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     _fcc_img5
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     _fcc_img4
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     _fcc_img7
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     _fcc_img6
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     _fcc_img9
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     _fcc_img8
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     _fcc_img11
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     _fcc_img10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     _fcc_img13
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     _fcc_img12
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     _fcc_img1
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     _fcc_img0
 _ptr_eq_inplace_L21
                 LDAL    KFGX_YIELD_MIRROR
@@ -341,11 +332,8 @@ _ptr_eq_inplace_L23
                 INC     _fcc_img6
                 INC     _fcc_img4
                 INC     _fcc_img2
-                LDA     31,S   ; fccstk d=0 b=31
-                STA     _fcc_ptr+2
                 LDA     29,S   ; fccstk d=0 b=29
-                CLC
-                ADC     #1
+                INC
                 STA     29,S   ; fccstk d=0 b=29
                 BRA     _ptr_eq_inplace_L21
 _ptr_eq_inplace_L22
@@ -374,12 +362,7 @@ _ptr_eq_inplace_L26
                 INC     _fcc_img8
                 INC     _fcc_img6
                 INC     _fcc_img4
-                LDA     _fcc_img3
-                STA     _fcc_ptr+2
-                LDA     _fcc_img2
-                CLC
-                ADC     #1
-                STA     _fcc_img2
+                INC     _fcc_img2
                 BRA     _ptr_eq_inplace_L24
 _ptr_eq_inplace_L25
                 LDA     gp+2
@@ -428,40 +411,37 @@ held_rel_stkok        TCS
                 STA     _fcc_img14
                 LDA     6+held_rel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img15
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img14
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     31,S   ; fccstk d=0 b=31
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     29,S   ; fccstk d=0 b=29
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     _fcc_img3
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     _fcc_img2
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     _fcc_img5
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     _fcc_img4
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     _fcc_img7
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     _fcc_img6
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     _fcc_img9
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     _fcc_img8
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     _fcc_img11
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     _fcc_img10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     _fcc_img13
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     _fcc_img12
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img15
                 STA     _fcc_img1
-                LDA     _fcc_fpr0
+                LDA     _fcc_img14
                 STA     _fcc_img0
 _ptr_eq_inplace_L28
                 LDAL    KFGX_YIELD_MIRROR
@@ -493,8 +473,7 @@ _ptr_eq_inplace_L30
                 LDA     31,S   ; fccstk d=0 b=31
                 STA     _fcc_ptr+2
                 LDA     29,S   ; fccstk d=0 b=29
-                CLC
-                ADC     #1
+                INC
                 STA     29,S   ; fccstk d=0 b=29
                 BRA     _ptr_eq_inplace_L28
 _ptr_eq_inplace_L29
@@ -525,10 +504,7 @@ _ptr_eq_inplace_L33
                 INC     _fcc_img4
                 LDA     _fcc_img3
                 STA     _fcc_ptr+2
-                LDA     _fcc_img2
-                CLC
-                ADC     #1
-                STA     _fcc_img2
+                INC     _fcc_img2
                 BRA     _ptr_eq_inplace_L31
 _ptr_eq_inplace_L32
                 LDA     gp+2
@@ -875,11 +851,8 @@ _ptr_eq_inplace_L40
                 STA     gp
                 LDA     _fcc_fpr0+2
                 STA     gp+2
-                LDA     #0
-                STA     _fcc_fpr0
-                STZ     _fcc_fpr0+2
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PEA     0
+                PEA     0
                 FGX2_FARCALL nul
                 PLY
                 PLY

@@ -97,18 +97,9 @@ _compound_literal_L3
                 DEC
                 STA     _fcc_img1
                 LDA     _fcc_tmp_b
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _compound_literal_L5
-                EOR     #$8000
+                BMI     _compound_literal_L4
+                BEQ     _compound_literal_L4
 _compound_literal_L5
-                BPL     _compound_literal_L4
                 LDA     _fcc_img0
                 PHA
                 LDA     [_fcc_img2]
@@ -173,7 +164,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 STZ     _fcc_fpr1+2
@@ -217,14 +207,10 @@ _compound_literal_L6
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                PEI     _fcc_fpr1+2
-                PEI     _fcc_fpr1
+                PEA     0
+                PEA     0
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
@@ -303,8 +289,7 @@ _compound_literal_L8
                 STA     43,S   ; fccstk d=0 b=43
                 REP     #$20
                 MX      %00
-                LDA     #3
-                PHA
+                PEA     3
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -328,8 +313,7 @@ _compound_literal_L8
                 STA     46,S   ; fccstk d=0 b=46
                 REP     #$20
                 MX      %00
-                LDA     #2
-                PHA
+                PEA     2
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -385,8 +369,7 @@ _compound_literal_L10
                 STA     50,S   ; fccstk d=0 b=50
                 REP     #$20
                 MX      %00
-                LDA     #4
-                PHA
+                PEA     4
                 STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC

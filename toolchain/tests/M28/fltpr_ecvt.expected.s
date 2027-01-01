@@ -151,9 +151,8 @@ main_stkok        TCS
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL streq
                 PLY
@@ -227,9 +226,8 @@ _fltpr_ecvt_L2
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL streq
                 PLY
@@ -308,9 +306,8 @@ _fltpr_ecvt_L4
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     11,S   ; fccstk d=6 b=5
                 PHA
                 FGX2_FARCALL streq
                 PLY

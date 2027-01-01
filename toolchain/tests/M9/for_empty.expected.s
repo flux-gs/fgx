@@ -27,11 +27,7 @@ _for_empty_L3
                 CLC
                 ADC     #6
                 STA     _fcc_img1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
 _for_empty_L1
                 BRA     _for_empty_L0
 _for_empty_L2

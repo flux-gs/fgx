@@ -217,7 +217,6 @@ _longptr_impl_L5
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
@@ -228,7 +227,6 @@ _longptr_impl_L5
                 STA     _fcc_ptr
                 PLA
                 STZ     _fcc_ptr+2
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr0+2
@@ -398,9 +396,8 @@ _longptr_impl_L8
                 STA     23,S   ; fccstk d=0 b=23
 _longptr_impl_L9
                 LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_fpr0+2
-                LDA     1,S   ; fccstk d=0 b=1
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     3,S   ; fccstk d=2 b=1
                 PHA
                 LDA     25,S   ; fccstk d=4 b=21
                 STA     _fcc_long_hi

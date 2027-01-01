@@ -43,7 +43,6 @@ _elemdot_chain_L0
                 LDA     #44
                 LDY     #2
                 STA     [_fcc_fpr0],Y
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 CMP     #44
                 BNE     _elemdot_chain_L1
@@ -62,14 +61,10 @@ _elemdot_chain_L1
                 LDA     [_fcc_fpr0],Y
                 INC
                 INC
-                LDY     #2
                 STA     [_fcc_fpr0],Y
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 INC
-                LDY     #2
                 STA     [_fcc_fpr0],Y
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 CMP     #47
                 BNE     _elemdot_chain_L2
@@ -220,7 +215,6 @@ _elemdot_chain_L5
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #4
 _elemdot_chain_L6
                 LDA     [_fcc_fpr1],Y

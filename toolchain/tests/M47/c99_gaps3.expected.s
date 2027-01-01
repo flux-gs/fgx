@@ -42,7 +42,6 @@ _c99_gaps3_getfn_stkok
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
@@ -420,11 +419,9 @@ _c99_gaps3_L5
                 STA     1,S   ; fccstk d=0 b=1
 _c99_gaps3_L6
                 LDA     #16
-                TAX
                 CMP     #16
                 BNE     _c99_gaps3_L7
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #3
                 STA     1,S   ; fccstk d=0 b=1
@@ -436,7 +433,6 @@ _c99_gaps3_L8
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #10
                 BVC     _c99_gaps3_L11

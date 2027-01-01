@@ -335,7 +335,6 @@ rl_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -363,7 +362,6 @@ rl_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -482,8 +480,7 @@ _assign_value_type_L15
                 TYA
                 RTL
 _assign_value_type_L16
-                LDA     #32768
-                PHA
+                PEA     32768
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC
@@ -512,8 +509,7 @@ _assign_value_type_L17
                 LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL h
                 PLY
                 PLY
@@ -560,8 +556,7 @@ _assign_value_type_L18
                 TYA
                 RTL
 _assign_value_type_L19
-                LDA     #65535
-                PHA
+                PEA     65535
                 FGX2_FARCALL d
                 PLY
                 CMP     #0
@@ -577,8 +572,7 @@ _assign_value_type_L19
                 TYA
                 RTL
 _assign_value_type_L20
-                LDA     #32768
-                PHA
+                PEA     32768
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -603,8 +597,7 @@ _assign_value_type_L20
                 RTL
 _assign_value_type_L21
                 PEA     36864
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL a
                 PLY
                 PLY
@@ -621,8 +614,7 @@ _assign_value_type_L21
                 TYA
                 RTL
 _assign_value_type_L22
-                LDA     #$FFFD
-                PHA
+                PEA     65533
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC
@@ -666,8 +658,7 @@ _assign_value_type_L23
                 LDA     _fcc_long_hi
                 STA:    $0002,X
                 PLA
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL rd
                 PLY
                 CMP     #0
@@ -703,8 +694,7 @@ _assign_value_type_L24
                 LDA     _fcc_long_hi
                 STA:    $0002,X
                 PLA
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL rs
                 PLY
                 CMP     #1
@@ -749,8 +739,7 @@ _assign_value_type_L25
                 TYA
                 RTL
 _assign_value_type_L26
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL rl
                 PLY
                 CMP     #0
@@ -766,8 +755,7 @@ _assign_value_type_L26
                 TYA
                 RTL
 _assign_value_type_L27
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL rl
                 PLY
                 CMP     #1

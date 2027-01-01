@@ -112,11 +112,9 @@ _fnptrwalk_L0
                 STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S

@@ -222,7 +222,6 @@ deep_stkok
                 PHA
                 SEP     #$20
                 MX      %10
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_ptr+2
                 REP     #$20
@@ -235,7 +234,6 @@ deep_stkok
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDY     #2
                 LDA     [_fcc_fpr1],Y
                 PHA
                 INY
@@ -262,7 +260,6 @@ deep_stkok
                 PHA
                 SEP     #$20
                 MX      %10
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_ptr+2
                 REP     #$20
@@ -285,7 +282,6 @@ deep_stkok
                 PHA
                 SEP     #$20
                 MX      %10
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_ptr+2
                 REP     #$20
@@ -549,7 +545,6 @@ _ptr_held_L13
                 INC
                 STA     9,S   ; fccstk d=0 b=9
 _ptr_held_L12
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -573,7 +568,6 @@ _ptr_held_L12
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -597,7 +591,6 @@ _ptr_held_L12
                 REP     #$20
                 MX      %00
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4

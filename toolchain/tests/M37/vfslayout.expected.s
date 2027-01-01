@@ -784,14 +784,7 @@ _vfslayout_L39
                 PLX
                 RTL
 _vfslayout_L40
-                LDA     #1
-                ORA     #2
-                ORA     #4
-                ORA     #256
-                ORA     #512
-                ORA     #1024
-                ORA     #2048
-                TAX
+                LDX     #3847
                 LDA     #1
                 TAY
                 TYA

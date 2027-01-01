@@ -931,7 +931,6 @@ _ldouble_store_L17
                 STA     _fcc_long_hi
                 LDY     #0
                 LDA     [_fcc_img16],Y
-                LDY     #0
                 STA     [_fcc_fpr0],Y
                 TAX
                 LDA     _fcc_long_hi
@@ -1137,7 +1136,6 @@ _ldouble_store_L22
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #10
 _ldouble_store_L23
                 LDA     [_fcc_fpr1],Y
@@ -1373,8 +1371,7 @@ _ldouble_store_L27
                 PHA
                 TYA
                 PHA
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL pick
                 TAY
                 TSC
@@ -1451,8 +1448,7 @@ _ldouble_store_L28
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL pick
                 TAY
                 TSC

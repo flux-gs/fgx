@@ -26,14 +26,12 @@ sub_STKGUARD    EQU     0
 main            ENT
 main_stkok
                 PEA     8
-                LDA     #20
-                PHA
+                PEA     20
                 FGX2_FARCALL sub
                 PLY
                 PLY
                 PHA
-                LDA     #30
-                PHA
+                PEA     30
                 FGX2_FARCALL add
                 PLY
                 PLY

@@ -32,12 +32,9 @@ _loopreg_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img16
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img16
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img0
                 BVC     _loopreg_L3
                 EOR     #$8000
 _loopreg_L3
@@ -90,7 +87,6 @@ _loopreg_L4
 _loopreg_L7
                 BPL     _loopreg_L6
                 LDA     _fcc_img16
-                TAX
                 CMP     #3
                 BNE     _loopreg_L8
                 BRA     _loopreg_L6
@@ -143,7 +139,6 @@ _loopreg_L9
 _loopreg_L12
                 BPL     _loopreg_L11
                 LDA     _fcc_img16
-                TAX
                 CMP     #2
                 BNE     _loopreg_L13
                 BRA     _loopreg_L10
@@ -199,7 +194,6 @@ _loopreg_L17
                 ADC     _fcc_img16
                 STA     _fcc_img17
                 LDA     _fcc_img16
-                TAX
                 CMP     #2
                 BNE     _loopreg_L18
                 BRA     _loopreg_with_goto_uL_done
@@ -223,14 +217,12 @@ _loopreg_with_goto_STKGUARD    EQU     0
 main            ENT
                 PHA
 main_stkok
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL _loopreg_helper
                 PLY
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #5
-                PHA
+                PEA     5
                 FGX2_FARCALL _loopreg_sum_loop
                 PLY
                 STA     _fcc_tmp_b
@@ -239,8 +231,7 @@ main_stkok
                 ADC     _fcc_tmp_b
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #10
-                PHA
+                PEA     10
                 FGX2_FARCALL _loopreg_with_break
                 PLY
                 STA     _fcc_tmp_b
@@ -249,8 +240,7 @@ main_stkok
                 ADC     _fcc_tmp_b
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #5
-                PHA
+                PEA     5
                 FGX2_FARCALL _loopreg_with_cont
                 PLY
                 STA     _fcc_tmp_b
@@ -259,8 +249,7 @@ main_stkok
                 ADC     _fcc_tmp_b
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #5
-                PHA
+                PEA     5
                 FGX2_FARCALL _loopreg_with_goto
                 PLY
                 STA     _fcc_tmp_b

@@ -93,11 +93,7 @@ _bsd_struct_test_L2
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _bsd_struct_test_L0
 _bsd_struct_test_L1
                 LDA     _fcc_img1
@@ -117,8 +113,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 PEA     65
                 PEA     7
-                LDA     #5
-                PHA
+                PEA     5
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -132,8 +127,7 @@ main_stkok        TCS
                 TCS
                 PEA     66
                 PEA     9
-                LDA     #8
-                PHA
+                PEA     8
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -150,8 +144,7 @@ main_stkok        TCS
                 TCS
                 PEA     67
                 PEA     7
-                LDA     #6
-                PHA
+                PEA     6
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -166,8 +159,7 @@ main_stkok        TCS
                 CLC
                 ADC     #10
                 TCS
-                LDA     #3
-                PHA
+                PEA     3
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC

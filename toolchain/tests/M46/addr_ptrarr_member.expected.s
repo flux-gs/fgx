@@ -44,7 +44,6 @@ f_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -501,8 +500,7 @@ _addr_ptrarr_member_L10
                 REP     #$20
                 MX      %00
                 PEA     3
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL f
                 PLY
                 PLY

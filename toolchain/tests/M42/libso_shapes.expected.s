@@ -275,7 +275,6 @@ main_stkok
                 STA     _fcc_tmp_b
                 INC
                 STA     [_fcc_fpr0]
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 LDA     _fcc_tmp_b
@@ -296,7 +295,6 @@ main_stkok
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA

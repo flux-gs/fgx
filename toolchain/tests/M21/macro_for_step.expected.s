@@ -10,11 +10,7 @@ main_stkok
                 STZ     gbefore
                 STZ     gafter
                 STZ     gbody
-                LDA     gbefore
-                TAX
-                CLC
-                ADC     #1
-                STA     gbefore
+                INC     gbefore
                 LDA     #1
                 STA     gv
 _macro_for_step_L0
@@ -32,11 +28,7 @@ _macro_for_step_L3
                 BPL     _macro_for_step_L2
                 INC     gbody
 _macro_for_step_L1
-                LDA     gafter
-                TAX
-                CLC
-                ADC     #1
-                STA     gafter
+                INC     gafter
                 LDA     #1
                 STA     gv
                 BRA     _macro_for_step_L0

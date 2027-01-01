@@ -29,8 +29,7 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PEA     12
-                LDA     #30
-                PHA
+                PEA     30
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC

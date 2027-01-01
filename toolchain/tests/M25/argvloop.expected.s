@@ -52,7 +52,6 @@ main_stkok        TCS
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr1+2
@@ -93,7 +92,6 @@ _argvloop_L0
 _argvloop_L2
                 LDA     [_fcc_img1]
                 AND     #$00FF
-                TAX
                 CMP     #47
                 BEQ     _argvloop_L3
                 LDA     #3
@@ -125,7 +123,6 @@ _argvloop_L3
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 AND     #$00FF
                 STA     _fcc_fpr1+2
@@ -157,12 +154,9 @@ _argvloop_L6
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img0
-                LDA     4+main_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     4+main_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 BVC     _argvloop_L9
                 EOR     #$8000
 _argvloop_L9

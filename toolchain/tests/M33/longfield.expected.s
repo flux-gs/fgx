@@ -59,7 +59,6 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     g+10

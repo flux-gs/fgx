@@ -59,7 +59,6 @@ _dref_postinc_compound_L0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 AND     #127
                 SEP     #$20
                 MX      %10
@@ -67,7 +66,6 @@ _dref_postinc_compound_L0
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                CMP     #0
                 BEQ     _dref_postinc_compound_L1
                 BRA     _dref_postinc_compound_L0
 _dref_postinc_compound_L1

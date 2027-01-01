@@ -50,7 +50,6 @@ main_stkok        TCS
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #2
 _struct_arg_olddecl_L0
                 LDA     [_fcc_fpr1],Y
@@ -192,9 +191,8 @@ _struct_arg_olddecl_L10
                 STA     27,S   ; fccstk d=0 b=27
 _struct_arg_olddecl_L8
                 LDA     25,S   ; fccstk d=0 b=25
-                STA     _fcc_fpr0+2
-                LDA     23,S   ; fccstk d=0 b=23
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     25,S   ; fccstk d=2 b=23
                 PHA
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
@@ -293,8 +291,7 @@ _struct_arg_olddecl_L16
                 ORA     #16
                 STA     27,S   ; fccstk d=0 b=27
 _struct_arg_olddecl_L15
-                LDA     #9
-                PHA
+                PEA     9
                 STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
@@ -321,8 +318,7 @@ _struct_arg_olddecl_L18
                 DEY
                 DEY
                 BPL     _struct_arg_olddecl_L18
-                LDA     #7
-                PHA
+                PEA     7
                 FGX2_FARCALL mid
                 PLY
                 PLY
@@ -343,8 +339,7 @@ _struct_arg_olddecl_L18
                 ORA     #32
                 STA     27,S   ; fccstk d=0 b=27
 _struct_arg_olddecl_L17
-                LDA     #5
-                PHA
+                PEA     5
                 STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
@@ -371,8 +366,7 @@ _struct_arg_olddecl_L20
                 DEY
                 DEY
                 BPL     _struct_arg_olddecl_L20
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL vsum
                 PLY
                 PLY

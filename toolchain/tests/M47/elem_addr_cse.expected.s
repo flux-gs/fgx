@@ -88,7 +88,6 @@ _elem_addr_cse_L3
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 LDA     _fcc_img16
-                TAX
                 AND     #1
                 AND     #$00FF
                 SEP     #$20
@@ -158,8 +157,12 @@ _elem_addr_cse_L4
                 ASL
                 CLC
                 ADC     #arr
-                TAX
-                LDA:    0,X
+                STA     _fcc_fpr0
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -191,10 +194,16 @@ _elem_addr_cse_L5
                 ASL
                 CLC
                 ADC     #arr
-                TAX
-                LDA:    2,X
+                STA     _fcc_fpr0
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
                 STA     _fcc_img17
-                LDA:    4,X
+                LDY     #4
+                LDA     [_fcc_fpr0],Y
                 AND     #$00FF
                 BEQ     _elem_addr_cse_L6
                 LDA     _fcc_img17
@@ -215,8 +224,13 @@ _elem_addr_cse_L5
                 ASL
                 CLC
                 ADC     #arr
-                TAX
-                LDA:    2,X
+                STA     _fcc_fpr0
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -241,8 +255,13 @@ _elem_addr_cse_L6
                 ASL
                 CLC
                 ADC     #arr
-                TAX
-                LDA:    2,X
+                STA     _fcc_fpr0
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDY     #2
+                LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -271,8 +290,13 @@ _elem_addr_cse_L7
                 ASL
                 CLC
                 ADC     #arr
-                TAX
-                LDA:    86,X
+                STA     _fcc_fpr0
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDY     #86
+                LDA     [_fcc_fpr0],Y
                 STA     _fcc_img17
                 CMP     #104
                 BNE     _elem_addr_cse_L8
@@ -311,7 +335,6 @@ _elem_addr_cse_L8
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img17
-                TAX
                 CMP     #1008
                 BEQ     _elem_addr_cse_L9
                 LDA     #3
@@ -326,7 +349,6 @@ _elem_addr_cse_L10
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #8
                 BVC     _elem_addr_cse_L13
@@ -381,7 +403,6 @@ _elem_addr_cse_L11
                 BRA     _elem_addr_cse_L10
 _elem_addr_cse_L12
                 LDA     _fcc_img17
-                TAX
                 CMP     #28
                 BEQ     _elem_addr_cse_L14
                 LDA     #4
@@ -396,7 +417,6 @@ _elem_addr_cse_L15
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #8
                 BVC     _elem_addr_cse_L18
@@ -438,7 +458,6 @@ _elem_addr_cse_L16
                 BRA     _elem_addr_cse_L15
 _elem_addr_cse_L17
                 LDA     _fcc_img17
-                TAX
                 CMP     #308
                 BEQ     _elem_addr_cse_L19
                 LDA     #5
@@ -456,7 +475,6 @@ _elem_addr_cse_L20
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #7
                 BVC     _elem_addr_cse_L22
@@ -536,7 +554,7 @@ _elem_addr_cse_L21
 _elem_addr_cse_L24
                 LDA     #6
                 TAY
-                BRL     main_bandx
+                BRA     main_bandx
 _elem_addr_cse_L23
                 LDA     #1
                 STA     _fcc_img16
@@ -574,7 +592,6 @@ main_uL_again
                 ADC     _fcc_tmp_b
                 STA     _fcc_img17
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #3
                 BVC     _elem_addr_cse_L26

@@ -567,8 +567,7 @@ main_stkok        TCS
                 ADC     #4
                 STA     9,S   ; fccstk d=0 b=9
 _struct_assign_expr_L22
-                LDA     #1
-                PHA
+                PEA     1
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -592,8 +591,7 @@ _struct_assign_expr_L22
                 ADC     #4
                 STA     9,S   ; fccstk d=0 b=9
 _struct_assign_expr_L23
-                LDA     #0
-                PHA
+                PEA     0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -755,7 +753,6 @@ _struct_assign_expr_L31
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 STZ     _fcc_fpr1+2

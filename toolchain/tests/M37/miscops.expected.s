@@ -80,8 +80,7 @@ _miscops_L1
                 STA     7,S   ; fccstk d=0 b=7
 _miscops_L2
                 PEA     9
-                LDA     #30000
-                PHA
+                PEA     30000
                 FGX2_FARCALL kill
                 PLY
                 PLY
@@ -92,16 +91,14 @@ _miscops_L2
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _miscops_L3
-                LDA     #1
-                PHA
+                PEA     1
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #$FFFF
-                PHA
+                PEA     65535
                 FGX2_FARCALL waitpid
                 PLY
                 PLY
@@ -116,10 +113,8 @@ _miscops_L3
 _miscops_L4
                 FGX2_FARCALL ticks
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     #0
-                PHA
-                LDA     #128
-                PHA
+                PEA     0
+                PEA     128
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC

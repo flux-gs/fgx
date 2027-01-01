@@ -274,7 +274,6 @@ _lc_atol_L0
                 PLA
                 PLA
                 TYA
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL atol

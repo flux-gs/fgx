@@ -30,9 +30,7 @@ _castsubsto_L3
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
+                INC
                 AND     #$00FF
                 SEP     #$20
                 MX      %10

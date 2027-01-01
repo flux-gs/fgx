@@ -21,7 +21,6 @@ fill_stkok        TCS
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 PHA
                 INY
@@ -61,17 +60,14 @@ fill_stkok        TCS
                 STA     [_fcc_img4]
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
                 STA     [_fcc_img4],Y
                 TXA
                 LDA     [_fcc_img2]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img2],Y
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 PHA
                 INY

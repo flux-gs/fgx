@@ -54,8 +54,7 @@ _pp_paste_L0
                 REP     #$20
                 MX      %00
                 LDA     _fcc_fpr0
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img2
                 BRA     _pp_paste_L0
 _pp_paste_L1

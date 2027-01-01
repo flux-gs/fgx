@@ -1375,7 +1375,10 @@ do_arms_effect(Line *lines, size_t n, size_t d, size_t *fin,
  * path: written, or the function returned, before anything reads it.  A
  * conditional branch that does not read it is followed to its label as well
  * as through, and BRA/BRL to theirs, `depth' branches deep.  A call `eff'
- * does not name, a jump, `__asm' text or a line this does not know reads it. */
+ * does not name, a jump, `__asm' text or a line this does not know reads it.
+ * The yield at the head of a loop (fcc_runtime.s, _fcc_safepoint) is walked
+ * past: it takes nothing in a register or a scratch cell, and what is dead on
+ * the far side of it is dead on this one. */
 static int is_helper_call(const Line *L);
 /* Set while the img alias asks: an _fcc_ runtime helper touches only the
  * runtime's own cells ($E8 and up), so it is walked past like any other line. */
@@ -1414,6 +1417,11 @@ dead_on_paths(Line *lines, size_t n, size_t from, int depth,
             long t;
             if (strcmp(tgt, "*+5") == 0 && m[1] != 'R') {  /* `B!cc *+5 ; BRL L' */
                 long j = next_insn_no_label(lines, n, i + 1);
+                if (j >= 0 && strcmp(lines[j].mnem, "JSR") == 0 &&
+                    strcmp(lines[j].operand, "_fcc_safepoint") == 0) {
+                    i = (size_t)j;             /* a loop's yield: see below */
+                    continue;
+                }
                 if (j < 0 || strcmp(lines[j].mnem, "BRL") != 0) return 0;
                 tgt = lines[j].operand;
                 i = (size_t)j;                 /* the fall-through is past it */
@@ -1528,6 +1536,18 @@ pat_dead_tax(Line *lines, size_t n)
  * over mostly empty slots: 71 cycles an iteration, of which these remove a
  * duplicated byte mask, an X copy made through A, and `b++' done in A. */
 
+static int is_call(const Line *L);
+
+/* A call of a C function takes its arguments on the stack and hands back what
+ * it will in A, so what A held is dead.  The runtime's helpers (_fcc_) and the
+ * setjmp family take theirs in registers. */
+static int
+is_c_call(const Line *L)
+{
+    return strcmp(L->mnem, "FGX2_FARCALL") == 0 &&
+           strncmp(L->operand, "_fcc_", 5) != 0 && !strstr(L->operand, "jmp");
+}
+
 /* What a line does to A first, for dead_on_paths: a branch does not touch A,
  * a full redefine writes it, an A-neutral line passes, anything else -- a
  * return included, since A carries the result -- reads it.  A redefine is a
@@ -1541,7 +1561,9 @@ a_effect(const Line *L)
     };
     if (mn_is(L->mnem, br)) return C_NONE;
     if (strcmp(L->mnem, "SEP") == 0) return C_READ;
-    if (defines_a(L->mnem)) return C_WRITE;
+    if (defines_a(L->mnem) || is_c_call(L)) return C_WRITE;
+    if (strcmp(L->mnem, "LDAL") == 0) return C_WRITE;
+    if (strcmp(L->mnem, "PEI") == 0 || strcmp(L->mnem, "PEA") == 0) return C_NONE;
     if (is_a_neutral(L)) return C_NONE;
     return C_READ;
 }
@@ -3766,6 +3788,238 @@ pat_data_ptr(Line *lines, size_t n, int computed)
     }
 }
 
+/* ---- what a loop's yield and a C call leave dead ---------------------------
+ * The passes below ask dead_on_paths about one cell of the runtime's direct
+ * page: _fcc_ptr and _fcc_ptr+2, where a pointer's value passes from one
+ * expression to the next, or a far-pointer register. */
+static const char *g_cell;                       /* the cell asked about */
+static Line *g_cell_lines;
+
+/* What a line does to g_cell first.  A C call neither takes it nor keeps it; a
+ * helper may take it.  _fcc_fpr0 holds the value of a function that returns a
+ * pointer, and _fcc_ptr no function's.  A store of one byte leaves the other, so
+ * it does not count as a write. */
+static int
+cell_effect(const Line *L)
+{
+    if (reads_loc(L, g_cell)) return C_READ;
+    if (is_store_mn(L->mnem) && strcmp(L->operand, g_cell) == 0)
+        return m16_at(g_cell_lines, (size_t)(L - g_cell_lines)) ? C_WRITE : C_READ;
+    if (is_c_call(L)) return C_WRITE;
+    if (is_call(L)) return C_READ;
+    if (is_return(L->mnem) && strncmp(g_cell, "_fcc_ptr", 8) != 0) return C_READ;
+    return C_NONE;
+}
+
+static int
+cell_dead(Line *lines, size_t n, size_t from, const char *cell)
+{
+    g_cell = cell;
+    g_cell_lines = lines;
+    return dead_on_paths(lines, n, from, 4, cell_effect);
+}
+
+/* N and Z as line `i' leaves them are not read: in the lines after it that stay,
+ * something sets them or leaves the function before a branch on them. */
+static int
+nz_dead(Line *lines, size_t n, size_t i)
+{
+    for (i++; i < n; i++) {
+        const Line *L = &lines[i];
+        if (L->dead || (!L->mnem[0] && !L->label[0])) continue;
+        if (L->label[0] || reads_nz(L->mnem)) return 0;
+        if (is_return(L->mnem) || is_c_call(L) || sets_nz(L->mnem)) return 1;
+        if (is_control(L->mnem)) return 0;
+    }
+    return 0;
+}
+
+static int
+a_dead(Line *lines, size_t n, size_t i)
+{
+    return dead_on_paths(lines, n, i + 1, 4, a_effect);
+}
+
+/* Pattern: a store of _fcc_ptr or its bank that nothing reads.  `p++' as a
+ * statement leaves the pointer there for an expression around it.  K&R
+ * A.7.3.4: "The value of the expression is the value of the operand.  After
+ * the value is noted, the operand is incremented"; with nothing to note it
+ * for, the store goes, and pat_inc_mem makes the rest one INC. */
+static void
+pat_dead_ptr_store(Line *lines, size_t n)
+{
+    size_t i;
+    for (i = 0; i < n; i++) {
+        Line *L = &lines[i];
+        if (L->dead || L->label[0] ||
+            (strcmp(L->mnem, "STA") != 0 && strcmp(L->mnem, "STZ") != 0)) continue;
+        if (strcmp(L->operand, "_fcc_ptr") != 0 && strcmp(L->operand, "_fcc_ptr+2") != 0)
+            continue;
+        if (!m16_at(lines, i)) continue;
+        if (cell_dead(lines, n, i + 1, L->operand)) L->dead = 1;
+    }
+}
+
+/* Pattern: a load whose value no path reads, across branches, a loop's yield
+ * and the calls it is left over from: `LDA p ; PEI p+2 ; PEI p ; call'. */
+static void
+pat_dead_lda_paths(Line *lines, size_t n)
+{
+    size_t i;
+    for (i = 0; i < n; i++) {
+        if (lines[i].dead || lines[i].label[0] || strcmp(lines[i].mnem, "LDA") != 0) continue;
+        if (!m16_at(lines, i)) continue;
+        if (nz_dead(lines, n, i) && a_dead(lines, n, i)) lines[i].dead = 1;
+    }
+}
+
+/* Pattern: `LDA #a ; ORA #b' (AND, EOR) -> `LDA #(a|b)'.  K&R A.7.19 has a
+ * constant expression evaluated by the compiler where one is required; here it
+ * is only cheaper. */
+static void
+pat_const_fold(Line *lines, size_t n)
+{
+    size_t i;
+    for (i = 0; i < n; i++) {
+        if (lines[i].dead || lines[i].label[0] || strcmp(lines[i].mnem, "LDA") != 0 ||
+            !m16_at(lines, i)) continue;
+        for (;;) {
+            long a = imm16(lines[i].operand), b, j = next_insn_no_label(lines, n, i + 1);
+            char op[16];
+            if (a < 0 || j < 0 || (b = imm16(lines[j].operand)) < 0) break;
+            if (strcmp(lines[j].mnem, "ORA") == 0) a |= b;
+            else if (strcmp(lines[j].mnem, "AND") == 0) a &= b;
+            else if (strcmp(lines[j].mnem, "EOR") == 0) a ^= b;
+            else break;
+            snprintf(op, sizeof op, "#%ld", a);
+            if (!set_insn(&lines[i], "LDA", op)) break;
+            lines[j].dead = 1;
+        }
+    }
+}
+
+/* Pattern: a constant on its way to the stack.  `LDA #n ; PHA' -> `PEA n', and
+ * a constant pointer through a far-pointer register,
+ *     LDA #n ; STA fpr ; STZ fpr+2 ; PEI fpr+2 ; PEI fpr  ->  PEA 0 ; PEA n. */
+static void
+pat_push_const(Line *lines, size_t n)
+{
+    size_t i;
+    for (i = 0; i < n; i++) {
+        long v, j[4];
+        int k;
+        char op[16], hi[PH_TOK + 4];
+        const char *f;
+        if (lines[i].dead || lines[i].label[0] || strcmp(lines[i].mnem, "LDA") != 0 ||
+            (v = imm16(lines[i].operand)) < 0 || !m16_at(lines, i)) continue;
+        snprintf(op, sizeof op, "%ld", v);
+        j[0] = next_insn_no_label(lines, n, i + 1);
+        if (j[0] < 0) continue;
+        if (strcmp(lines[j[0]].mnem, "PHA") == 0) {
+            if (!nz_dead(lines, n, (size_t)j[0]) || !a_dead(lines, n, (size_t)j[0])) continue;
+            if (set_insn(&lines[i], "PEA", op)) lines[j[0]].dead = 1;
+            continue;
+        }
+        f = lines[j[0]].operand;
+        if (strcmp(lines[j[0]].mnem, "STA") != 0 || strncmp(f, "_fcc_fpr", 8) != 0 ||
+            strchr(f, '+')) continue;
+        snprintf(hi, sizeof hi, "%s+2", f);
+        for (k = 1; k < 4; k++)
+            if ((j[k] = next_insn_no_label(lines, n, (size_t)j[k - 1] + 1)) < 0) break;
+        if (k < 4 || strcmp(lines[j[1]].mnem, "STZ") != 0 || strcmp(lines[j[1]].operand, hi) != 0 ||
+            strcmp(lines[j[2]].mnem, "PEI") != 0 || strcmp(lines[j[2]].operand, hi) != 0 ||
+            strcmp(lines[j[3]].mnem, "PEI") != 0 || strcmp(lines[j[3]].operand, f) != 0) continue;
+        if (!nz_dead(lines, n, (size_t)j[3]) || !a_dead(lines, n, (size_t)j[3]) ||
+            !cell_dead(lines, n, (size_t)j[3] + 1, f) ||
+            !cell_dead(lines, n, (size_t)j[3] + 1, hi)) continue;
+        if (!set_insn(&lines[j[2]], "PEA", "0") || !set_insn(&lines[j[3]], "PEA", op)) continue;
+        lines[i].dead = lines[j[0]].dead = lines[j[1]].dead = 1;
+    }
+}
+
+/* Pattern: a pointer argument out of the frame,
+ *     LDA b,S ; STA fpr+2 ; LDA o,S ; PEI fpr+2 ; PHA
+ * ->  LDA b,S ; PHA ; LDA o+2,S ; PHA
+ * when nothing reads the register's bank after it.  The second load is one
+ * push deeper, in its displacement and in the emitter's note of it. */
+static void
+pat_push_frame_ptr(Line *lines, size_t n)
+{
+    size_t i;
+    for (i = 0; i < n; i++) {
+        long j[4];
+        int k, disp, d, b, len;
+        char sym[PH_TOK], tail[8], buf[PH_TOK * 3], *dup;
+        const char *o;
+        tail[0] = '\0';
+        if (lines[i].dead || lines[i].label[0] || strcmp(lines[i].mnem, "LDA") != 0 ||
+            !strstr(lines[i].operand, ",S") || !m16_at(lines, i)) continue;
+        j[0] = next_insn_no_label(lines, n, i + 1);
+        for (k = 1; k < 4 && j[k - 1] >= 0; k++)
+            j[k] = next_insn_no_label(lines, n, (size_t)j[k - 1] + 1);
+        if (k < 4 || j[3] < 0) continue;
+        o = lines[j[0]].operand;
+        len = (int)strlen(o);
+        if (strcmp(lines[j[0]].mnem, "STA") != 0 || strncmp(o, "_fcc_fpr", 8) != 0 ||
+            len < 3 || strcmp(o + len - 2, "+2") != 0 ||
+            strcmp(lines[j[1]].mnem, "LDA") != 0 ||
+            strcmp(lines[j[2]].mnem, "PEI") != 0 || strcmp(lines[j[2]].operand, o) != 0 ||
+            strcmp(lines[j[3]].mnem, "PHA") != 0) continue;
+        if (!cell_dead(lines, n, (size_t)j[3] + 1, o)) continue;
+        /* o+<sym>_FRAMESIZE,S   ; fccstk d=<delta> b=<base> [fs] */
+        if (sscanf(lines[j[1]].operand, "%d+%63[A-Za-z0-9_],S%n", &disp, sym, &len) == 2 &&
+            lines[j[1]].operand[len] == '\0')
+            ;
+        else if (sscanf(lines[j[1]].operand, "%d,S%n", &disp, &len) == 1 &&
+                 lines[j[1]].operand[len] == '\0')
+            sym[0] = '\0';
+        else continue;
+        {
+            const char *note = strstr(lines[j[1]].raw, "; fccstk d=");
+            if (!note || sscanf(note, "; fccstk d=%d b=%d%7[ fs]", &d, &b, tail) < 2) continue;
+        }
+        if (disp + 2 > 250) continue;
+        if (sym[0])
+            snprintf(buf, sizeof buf, "                LDA     %d+%s,S   ; fccstk d=%d b=%d%s",
+                     disp + 2, sym, d + 2, b, tail);
+        else
+            snprintf(buf, sizeof buf, "                LDA     %d,S   ; fccstk d=%d b=%d%s",
+                     disp + 2, d + 2, b, tail);
+        if (!(dup = dup_range(buf, strlen(buf)))) continue;
+        if (!set_insn(&lines[j[0]], "PHA", "")) { free(dup); continue; }
+        free(lines[j[1]].raw);
+        lines[j[1]].raw = dup;
+        parse_fields(&lines[j[1]]);
+        lines[j[2]].dead = 1;
+    }
+}
+
+/* Pattern: `LDY #k' with k in Y already, in a straight line. */
+static void
+pat_ldy_again(Line *lines, size_t n)
+{
+    static const char *const w[] = { "TAY","TXY","INY","DEY","PLY","SEP","REP","PLP","MVN","MVP", NULL };
+    size_t i;
+    long y = -1;
+    for (i = 0; i < n; i++) {
+        Line *L = &lines[i];
+        if (L->dead || (!L->mnem[0] && !L->label[0])) continue;
+        if (L->label[0]) y = -1;
+        if (!L->mnem[0]) continue;
+        if (strcmp(L->mnem, "LDY") == 0) {
+            long v = imm16(L->operand);
+            if (v >= 0 && v == y && !L->label[0] && nz_dead(lines, n, i)) L->dead = 1;
+            y = v;
+        } else if ((strcmp(L->mnem, "SEP") == 0 || strcmp(L->mnem, "REP") == 0) &&
+                   strcmp(L->operand, "#$20") == 0) {
+            continue;                                /* A's width alone */
+        } else if (mn_is(L->mnem, w) || is_call(L) || is_return(L->mnem) ||
+                   (is_control(L->mnem) && !reads_nz(L->mnem)) || insn_size_ub(L) < 0) {
+            y = -1;
+        }
+    }
+}
+
 char *
 peephole_optimize(const char *asm_text)
 {
@@ -3801,6 +4055,7 @@ peephole_optimize(const char *asm_text)
         pat_frames(lines, n);
     pat_bra_to_next(lines, n);
     pat_neg_const(lines, n);
+    pat_const_fold(lines, n);
     {
         int local = tmpb_block_local(lines, n);
         if (have_labels) {
@@ -3813,6 +4068,8 @@ peephole_optimize(const char *asm_text)
                 pat_tmpb_operand(lines, n);
             }
             pat_tmpb_const(lines, n);
+            pat_const_fold(lines, n);           /* operands it has just put in place */
+            pat_tmpb_const(lines, n);
             pat_tmpb_dead_store(lines, n);
         }
     }
@@ -3820,6 +4077,7 @@ peephole_optimize(const char *asm_text)
     pat_repsep_adjacent(lines, n);
     pat_clcadc_to_ina(lines, n);
     pat_dead_store(lines, n);
+    if (have_labels) pat_dead_ptr_store(lines, n);
     pat_dead_lda(lines, n);
     pat_empty_width_roundtrip(lines, n);
     pat_and_dup(lines, n);
@@ -3833,11 +4091,16 @@ peephole_optimize(const char *asm_text)
         pat_sym_offset(lines, n);
         pat_data_ptr(lines, n, 1);
         pat_inc_mem(lines, n);
+        pat_push_const(lines, n);
+        pat_push_frame_ptr(lines, n);
+        pat_dead_lda_paths(lines, n);
+        pat_ldy_again(lines, n);
         pat_tax_txa(lines, n);
         pat_dead_tax(lines, n);
         pat_relax_branches(lines, n);       /* the carry walk follows Bcc L */
         if (tmpb_block_local(lines, n)) pat_above_zero(lines, n);
         pat_cmp_zero_after_nz(lines, n);
+        pat_inc_mem(lines, n);              /* `LDA m ; DEC ; STA m ; CMP #0' had A read */
         pat_relax_branches(lines, n);
     }
     {   /* the emitter's notes have been read */

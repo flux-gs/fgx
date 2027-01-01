@@ -321,8 +321,6 @@ _m2d_row2_L6
                 STA     _fcc_img5
                 LDA     _fcc_fpr0
                 STA     _fcc_img4
-                LDA     _fcc_img5
-                STA     _fcc_ptr+2
                 INC     _fcc_img4
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b

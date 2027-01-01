@@ -150,7 +150,6 @@ _struct_ecopy_L7
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                LDA     _fcc_fpr1
                 LDY     #8
 _struct_ecopy_L8
                 LDA     [_fcc_fpr1],Y

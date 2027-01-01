@@ -23,8 +23,7 @@ noop_STKGUARD    EQU     0
 main            ENT
 main_stkok
                 FGX2_FARCALL noop
-                LDA     #35
-                PHA
+                PEA     35
                 FGX2_FARCALL add7
                 PLY
                 RTL

@@ -19,7 +19,6 @@ main_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     #20
                 STA     5,S   ; fccstk d=0 b=5
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #20
@@ -53,7 +52,6 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #20
@@ -87,7 +85,6 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_ptr],Y
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #20
@@ -147,7 +144,6 @@ main_stkok        TCS
                 PHA
                 SEP     #$20
                 MX      %10
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_ptr+2
                 REP     #$20
@@ -183,7 +179,6 @@ main_stkok        TCS
                 PHA
                 SEP     #$20
                 MX      %10
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_ptr+2
                 REP     #$20
@@ -219,7 +214,6 @@ main_stkok        TCS
                 PHA
                 SEP     #$20
                 MX      %10
-                LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_ptr+2
                 REP     #$20

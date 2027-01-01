@@ -139,8 +139,7 @@ _nullptr_L4
                 CLC
                 ADC     _fcc_tmp_b
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL pick
                 PLY
                 LDA     _fcc_fpr0+2
@@ -171,8 +170,7 @@ _nullptr_L4
                 ADC     _fcc_tmp_b
                 STA     5,S   ; fccstk d=0 b=5
                 PHA
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL pick
                 PLY
                 STZ     _fcc_fpr1

@@ -20,14 +20,12 @@ _ss_array_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #4
                 BVC     _ss_array_L3
                 EOR     #$8000
 _ss_array_L3
                 BPL     _ss_array_L2
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -63,14 +61,12 @@ _ss_array_L4
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #4
                 BVC     _ss_array_L7
                 EOR     #$8000
 _ss_array_L7
                 BPL     _ss_array_L6
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -83,9 +79,7 @@ _ss_array_L7
                 TYA
                 PHA
                 LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
+                INC
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
@@ -109,7 +103,6 @@ _ss_array_L8
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #4
                 BVC     _ss_array_L11

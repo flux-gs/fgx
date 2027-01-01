@@ -40,7 +40,6 @@ main_stkok
                 STA     _fcc_fpr0+2
                 LDA     sp
                 STA     _fcc_fpr0
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b
                 PLA

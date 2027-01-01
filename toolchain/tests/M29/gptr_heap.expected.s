@@ -34,8 +34,8 @@ store_stkok        TCS
                 LDA     dot+2
                 STA     _fcc_fpr0+2
                 LDA     dot
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_fpr0
                 STA     dot
                 LDA     _fcc_fpr0+2
@@ -71,8 +71,8 @@ _gptr_heap_L0
                 LDA     _fcc_img1
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
-                SEC
-                SBC     #2
+                DEC
+                DEC
                 STA     _fcc_img0
                 STA     _fcc_fpr1
                 SEP     #$20
@@ -197,28 +197,23 @@ _gptr_heap_L4
                 STA     dot
                 LDA     zero+2
                 STA     dot+2
-                LDA     #2
-                PHA
+                PEA     2
                 FGX2_FARCALL store
                 PLY
-                LDA     #6
-                PHA
+                PEA     6
                 FGX2_FARCALL store
                 PLY
-                LDA     #10
-                PHA
+                PEA     10
                 FGX2_FARCALL store
                 PLY
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL parse
                 PLY
                 LDA     _fcc_fpr0
                 STA     addr1
                 LDA     _fcc_fpr0+2
                 STA     addr1+2
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL parse
                 PLY
                 LDA     _fcc_fpr0
@@ -238,15 +233,10 @@ _gptr_heap_L6
                 TAY
                 BRA     main_bandx
 _gptr_heap_L5
-                LDA     #0
-                STA     _fcc_img18
+                STZ     _fcc_img18
                 LDA     addr1+2
-                STA     _fcc_fpr0+2
-                LDA     addr1
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     _fcc_img17
-                LDA     _fcc_fpr0
+                LDA     addr1
                 STA     _fcc_img16
 _gptr_heap_L7
                 LDAL    KFGX_YIELD_MIRROR

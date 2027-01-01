@@ -66,7 +66,6 @@ main_stkok        TCS
                 STA     [_fcc_img2]
                 LDA     [_fcc_img0]
                 PHA
-                LDY     #2
                 PLA
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr1+2

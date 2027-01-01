@@ -101,7 +101,6 @@ _fprhold_L3
 _fprhold_L6
                 BPL     _fprhold_L4
                 LDA     _fcc_img18
-                TAX
                 INC
                 ASL
                 ASL
@@ -175,8 +174,6 @@ _fprhold_L2
                 TAY
                 BRL     main_bandx
 _fprhold_L7
-                LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #8
@@ -392,9 +389,8 @@ _fprhold_L13
                 LDA     _fcc_img19
                 PHA
                 LDA     [_fcc_fpr0]
-                LDX     #2
                 STA     _fcc_tmp_b
-                TXA
+                LDA     #2
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _fprhold_L18
@@ -489,7 +485,6 @@ _fprhold_L20
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL same

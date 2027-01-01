@@ -88,7 +88,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -96,7 +95,6 @@ main_stkok        TCS
                 PHA
                 LDA     [_fcc_img16]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -143,7 +141,6 @@ _arrowruncall_L1
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -151,7 +148,6 @@ _arrowruncall_L1
                 PHA
                 LDA     [_fcc_img16]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA

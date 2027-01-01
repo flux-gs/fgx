@@ -7,8 +7,7 @@
                 FGX2_EXPORT early
 early            ENT
 early_stkok
-                LDA     #3
-                PHA
+                PEA     3
                 FGX2_FARCALL _fwd_static_call_helper
                 PLY
                 PHA
@@ -54,8 +53,7 @@ main            ENT
 main_stkok
                 FGX2_FARCALL early
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #0
-                PHA
+                PEA     0
                 FGX2_FARCALL _fwd_static_call_helper
                 PLY
                 STA     3,S   ; fccstk d=0 b=3

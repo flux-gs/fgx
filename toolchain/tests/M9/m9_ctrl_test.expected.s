@@ -102,8 +102,7 @@ _m9_ctrl_test_L15
 _m9_ctrl_test_L9
                 LDA     _fcc_img16
                 TAX
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img16
                 BRA     _m9_ctrl_test_L8
 _m9_ctrl_test_L10

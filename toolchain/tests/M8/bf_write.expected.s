@@ -12,13 +12,11 @@ main_stkok
                 AND     #$FF00
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #100
-                AND     #$00FF
                 ORA     1,S   ; fccstk d=0 b=1
                 STA     1,S   ; fccstk d=0 b=1
                 AND     #$00FF
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #200
-                AND     #$00FF
                 ASL
                 ASL
                 ASL
@@ -32,7 +30,6 @@ main_stkok
                 AND     #$FF00
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #42
-                AND     #$00FF
                 ORA     1,S   ; fccstk d=0 b=1
                 STA     1,S   ; fccstk d=0 b=1
                 AND     #$00FF

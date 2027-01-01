@@ -58,7 +58,6 @@ main_stkok
                 CMP     #0
                 BNE     _vspf_L0
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #20
                 STA     1,S   ; fccstk d=0 b=1
@@ -165,7 +164,6 @@ _vspf_L5
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL bcopy
@@ -210,13 +208,11 @@ fmtit_stkok
                 STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 LDA     10+fmtit_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                STA     _fcc_fpr0+2
-                LDA     8+fmtit_FRAMESIZE,S   ; fccstk d=4 b=4 fs
-                PEI     _fcc_fpr0+2
+                PHA
+                LDA     10+fmtit_FRAMESIZE,S   ; fccstk d=6 b=4 fs
                 PHA
                 PHA
                 PHB

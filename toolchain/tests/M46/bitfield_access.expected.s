@@ -104,13 +104,11 @@ main_stkok        TCS
                 AND     #$FFF8
                 STA     gh+2
                 LDA     #1
-                AND     #$0007
                 ORA     gh+2
                 STA     gh+2
                 AND     #$00FF
                 STA     gh+2
                 LDA     #2
-                AND     #$00FF
                 ASL
                 ASL
                 ASL
@@ -175,7 +173,6 @@ main_stkok        TCS
                 AND     #$FF07
                 STA     gh+2
                 LDA     #3
-                AND     #$001F
                 ASL
                 ASL
                 ASL
@@ -549,7 +546,6 @@ _bitfield_access_L12
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL _bitfield_access_ok

@@ -197,8 +197,7 @@ main_stkok        TCS
                 STA     arr+56
                 LDA     #30
                 STA     arr+84
-                LDA     #3
-                PHA
+                PEA     3
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC

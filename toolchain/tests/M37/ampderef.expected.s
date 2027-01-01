@@ -88,7 +88,6 @@ _ampderef_L1
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                LDY     #2
                 LDA     [_fcc_img2],Y
                 CMP     #30
                 BEQ     _ampderef_L2

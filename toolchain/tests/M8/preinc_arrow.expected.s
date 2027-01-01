@@ -32,11 +32,9 @@ main_stkok        TCS
                 LDY     #2
                 LDA     [_fcc_img0],Y
                 DEC
-                LDY     #2
                 STA     [_fcc_img0],Y
                 LDA     [_fcc_img0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img0],Y
                 STA     _fcc_tmp_b
                 PLA

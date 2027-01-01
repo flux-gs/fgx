@@ -23,7 +23,6 @@ _dowhile_brk_L0
 _dowhile_brk_L3
 _dowhile_brk_L1
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #10
                 BVC     _dowhile_brk_L4

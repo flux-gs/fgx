@@ -26,9 +26,8 @@ _indir_promote_L0
 _indir_promote_L3
                 BPL     _indir_promote_L2
                 LDA     _fcc_img1
-                TAX
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_img1
 _indir_promote_L1
                 INC     _fcc_img0

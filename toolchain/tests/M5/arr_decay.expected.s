@@ -44,7 +44,6 @@ main            ENT
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -64,7 +63,6 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -84,8 +82,7 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                LDA     #2
-                PHA
+                PEA     2
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC

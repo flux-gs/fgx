@@ -81,7 +81,6 @@ _freadn_L2
                 AND     #$00FF
                 ORA     _fcc_img16
                 BEQ     _freadn_L4
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 PEA     3
@@ -111,7 +110,6 @@ _freadn_L2
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
 _freadn_L4
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
@@ -186,7 +184,6 @@ _freadn_L4
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
 _freadn_L5
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 PEA     2
@@ -217,7 +214,6 @@ _freadn_L5
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
 _freadn_L6
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 PEA     1
@@ -247,7 +243,6 @@ _freadn_L6
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
 _freadn_L7
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
@@ -306,7 +301,6 @@ _freadn_L7
                 ADC     #6
                 STA     5,S   ; fccstk d=0 b=5
 _freadn_L8
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
@@ -341,7 +335,6 @@ _freadn_L8
                 PLY
                 PLY
                 STA     11,S   ; fccstk d=0 b=11
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 PEA     2
@@ -392,7 +385,6 @@ _freadn_L8
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
 _freadn_L9
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose

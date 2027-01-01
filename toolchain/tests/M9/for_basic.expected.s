@@ -28,11 +28,7 @@ _for_basic_L3
                 ADC     #7
                 STA     _fcc_img1
 _for_basic_L1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _for_basic_L0
 _for_basic_L2
                 LDA     _fcc_img1

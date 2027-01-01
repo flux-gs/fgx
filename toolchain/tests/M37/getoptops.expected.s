@@ -368,8 +368,7 @@ _getoptops_L2
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #7
-                PHA
+                PEA     7
                 FGX2_FARCALL getopt
                 TAY
                 TSC
@@ -385,7 +384,6 @@ _getoptops_L2
                 CMP     #108
                 BNE     _getoptops_L4
                 LDA     _fcc_img17
-                TAX
                 ORA     #1
                 STA     _fcc_img17
                 BRL     _getoptops_L5
@@ -394,7 +392,6 @@ _getoptops_L4
                 CMP     #97
                 BNE     _getoptops_L6
                 LDA     _fcc_img17
-                TAX
                 ORA     #2
                 STA     _fcc_img17
                 BRL     _getoptops_L7
@@ -454,11 +451,9 @@ _getoptops_L12
                 BRA     _getoptops_L13
 _getoptops_L11
                 LDA     _fcc_img16
-                TAX
                 CMP     #63
                 BNE     _getoptops_L14
                 LDA     optopt
-                TAX
                 CMP     #122
                 BNE     _getoptops_L15
                 LDA     #1

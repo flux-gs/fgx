@@ -30,14 +30,12 @@ _bfold_far_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #126
                 BVC     _bfold_far_L3
                 EOR     #$8000
 _bfold_far_L3
                 BPL     _bfold_far_L2
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8

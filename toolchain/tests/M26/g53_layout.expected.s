@@ -31,14 +31,12 @@ _g53_layout_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #300
                 BVC     _g53_layout_L3
                 EOR     #$8000
 _g53_layout_L3
                 BPL     _g53_layout_L2
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #20
@@ -51,7 +49,6 @@ _g53_layout_L3
                 TYA
                 PHA
                 LDA     _fcc_img0
-                TAX
                 AND     #127
                 AND     #$00FF
                 TAY
@@ -129,7 +126,6 @@ _g53_layout_L8
                 EOR     #$8000
 _g53_layout_L11
                 BPL     _g53_layout_L10
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #520
@@ -250,8 +246,7 @@ layout_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
 main_stkok
-                LDA     #4
-                PHA
+                PEA     4
                 FGX2_FARCALL layout
                 PLY
                 RTL

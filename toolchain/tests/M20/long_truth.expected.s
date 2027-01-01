@@ -300,7 +300,6 @@ _long_truth_L31
                 BRA     _long_truth_L30
 _long_truth_L32
                 LDA     _fcc_img18
-                TAX
                 CMP     #1
                 BEQ     _long_truth_L33
                 LDA     #16

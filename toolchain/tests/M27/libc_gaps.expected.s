@@ -21,7 +21,6 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
                 PEA     119
-                LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL strchr
@@ -41,8 +40,7 @@ main_stkok        TCS
                 LDA     #_libc_gaps_S1
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #1
-                PHA
+                PEA     1
                 FGX2_FARCALL write
                 PLY
                 PLY

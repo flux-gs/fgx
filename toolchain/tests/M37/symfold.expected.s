@@ -114,9 +114,7 @@ main_stkok        TCS
                 STA     tab+30
                 REP     #$20
                 MX      %00
-                LDA     tab+16
-                DEC
-                STA     tab+16
+                DEC     tab+16
                 BMI     _symfold_L0
                 LDA     tab+18
                 STA     _fcc_tmp_b
@@ -145,9 +143,7 @@ _symfold_L1
                 TAY
                 BRL     main_bandx
 _symfold_L2
-                LDA     tab+16
-                DEC
-                STA     tab+16
+                DEC     tab+16
                 BMI     _symfold_L3
                 LDA     tab+18
                 STA     _fcc_tmp_b
@@ -221,9 +217,7 @@ _symfold_L10
                 TAY
                 BRL     main_bandx
 _symfold_L9
-                LDA     tab+16
-                DEC
-                STA     tab+16
+                DEC     tab+16
                 BMI     _symfold_L12
                 LDA     tab+18
                 STA     _fcc_tmp_b
@@ -535,7 +529,7 @@ _symfold_L26
 _symfold_L29
                 LDA     #14
                 TAY
-                BRL     main_bandx
+                BRA     main_bandx
 _symfold_L28
                 PHA
                 PHB
@@ -578,7 +572,6 @@ _symfold_L28
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL below

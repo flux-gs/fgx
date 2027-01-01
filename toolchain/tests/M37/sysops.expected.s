@@ -70,11 +70,8 @@ _sysops_L0
                 ADC     #11
                 STA     11,S   ; fccstk d=0 b=11
 _sysops_L1
-                LDA     #0
-                STA     _fcc_fpr0
-                STZ     _fcc_fpr0+2
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PEA     0
+                PEA     0
                 FGX2_FARCALL time
                 PLY
                 PLY

@@ -30,7 +30,6 @@ _g53_bigframe_L0
                 EOR     #$8000
 _g53_bigframe_L3
                 BPL     _g53_bigframe_L2
-                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
@@ -43,7 +42,6 @@ _g53_bigframe_L3
                 TYA
                 PHA
                 LDA     _fcc_img0
-                TAX
                 AND     #127
                 AND     #$00FF
                 TAY

@@ -33,11 +33,7 @@ _break_for_L4
                 ADC     #7
                 STA     _fcc_img1
 _break_for_L1
-                LDA     _fcc_img0
-                TAX
-                CLC
-                ADC     #1
-                STA     _fcc_img0
+                INC     _fcc_img0
                 BRA     _break_for_L0
 _break_for_L2
                 LDA     _fcc_img1

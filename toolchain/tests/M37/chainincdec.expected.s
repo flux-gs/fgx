@@ -149,7 +149,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -219,7 +218,6 @@ _chainincdec_L4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -245,7 +243,6 @@ _chainincdec_L5
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -257,14 +254,12 @@ _chainincdec_L5
                 STA     [_fcc_fpr0]
                 LDA     [_fcc_img16]
                 PHA
-                LDY     #2
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -309,7 +304,6 @@ _chainincdec_L7
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -358,7 +352,6 @@ _chainincdec_L9
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -407,7 +400,6 @@ _chainincdec_L11
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -456,7 +448,6 @@ _chainincdec_L13
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -597,7 +588,6 @@ _chainincdec_L23
                 INC
                 STA     [_fcc_fpr0]
                 LDA     L+2
-                TAX
                 CMP     #12
                 BEQ     _chainincdec_L24
                 LDA     #67
@@ -612,7 +602,6 @@ _chainincdec_L25
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
-                TAX
                 SEC
                 SBC     #5
                 BVC     _chainincdec_L28
@@ -628,7 +617,6 @@ _chainincdec_L28
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
@@ -636,8 +624,7 @@ _chainincdec_L28
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                CLC
-                ADC     #1
+                INC
                 STA     [_fcc_fpr0]
 _chainincdec_L26
                 INC     _fcc_img20

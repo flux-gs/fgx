@@ -58,8 +58,7 @@ main_stkok
                 PLX
                 RTL
 _sigsfwd_L0
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 PHA
                 PHA
@@ -91,8 +90,7 @@ _sigsfwd_L0
                 PLX
                 RTL
 _sigsfwd_L1
-                LDA     #0
-                PHA
+                PEA     0
                 LDA     #0
                 PHA
                 PHA

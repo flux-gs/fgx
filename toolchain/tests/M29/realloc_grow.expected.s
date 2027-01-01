@@ -62,9 +62,7 @@ _realloc_grow_L4
                 TYA
                 PHA
                 LDA     _fcc_img18
-                TAX
-                CLC
-                ADC     #1
+                INC
                 AND     #$00FF
                 TAY
                 LDA     1,S
@@ -88,7 +86,6 @@ _realloc_grow_L3
                 JSR     _fcc_long_from_int
                 PEI     _fcc_long_hi
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL realloc
@@ -115,7 +112,6 @@ _realloc_grow_L6
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #16
                 BVC     _realloc_grow_L9
@@ -136,7 +132,6 @@ _realloc_grow_L9
                 AND     #255
                 PHA
                 LDA     _fcc_img18
-                TAX
                 INC
                 STA     _fcc_tmp_b
                 PLA
@@ -157,7 +152,6 @@ _realloc_grow_L11
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #200
                 BVC     _realloc_grow_L14
@@ -180,7 +174,6 @@ _realloc_grow_L14
                 TYA
                 PHA
                 LDA     _fcc_img18
-                TAX
                 AND     #127
                 AND     #$00FF
                 TAY
@@ -229,7 +222,6 @@ _realloc_grow_L18
                 AND     #255
                 PHA
                 LDA     _fcc_img18
-                TAX
                 INC
                 STA     _fcc_tmp_b
                 PLA
@@ -247,7 +239,6 @@ _realloc_grow_L17
                 JSR     _fcc_long_from_int
                 PEI     _fcc_long_hi
                 PHA
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL realloc
@@ -294,7 +285,6 @@ _realloc_grow_L24
                 AND     #255
                 PHA
                 LDA     _fcc_img18
-                TAX
                 INC
                 STA     _fcc_tmp_b
                 PLA
@@ -308,7 +298,6 @@ _realloc_grow_L22
                 INC     _fcc_img18
                 BRA     _realloc_grow_L21
 _realloc_grow_L23
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL free
@@ -318,11 +307,8 @@ _realloc_grow_L23
                 JSR     _fcc_long_from_int
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #0
-                STA     _fcc_fpr0
-                STZ     _fcc_fpr0+2
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PEA     0
+                PEA     0
                 FGX2_FARCALL realloc
                 PLY
                 PLY
@@ -436,7 +422,6 @@ _realloc_grow_L27
                 TAY
                 BRA     main_bandx
 _realloc_grow_L28
-                LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL free
