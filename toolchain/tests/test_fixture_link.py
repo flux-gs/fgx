@@ -37,6 +37,22 @@ def stage(tmp, mdir, name):
     shutil.copy(src + ".expected.data.s", os.path.join(tmp, name + ".data.s"))
 
 
+def empty_array(tmp):
+    """An array that starts empty is bss, with data behind it or not."""
+    stage(tmp, "M0", "return_42")
+    with open(os.path.join(tmp, "return_42.data.s"), "a") as f:
+        f.write("%-15s DS      4096\n%-15s DA      1\n" % ("tl_empty", "tl_after"))
+    out = os.path.join(tmp, "empty.bin")
+    ok, log = fixture_link.link(tmp, os.path.join(tmp, "ld"), ["return_42.s"],
+                                ["return_42.data.s"], out)
+    check(ok, "a program with an empty array links", log[-300:])
+    if not ok:
+        return
+    data = open(out, "rb").read()
+    bss = struct.unpack_from("<HH", data, 16 + 8 * data[7])[1]
+    check(bss >= 4096, "its 4,096 bytes are bss, not in the file", "bss %d" % bss)
+
+
 def plain(tmp):
     stage(tmp, "M0", "return_42")
     out = os.path.join(tmp, "r42.bin")
@@ -54,8 +70,8 @@ def plain(tmp):
     lst = os.path.join(tmp, "ld", "seg0_Output.txt")
     check(not libc_so_check.label_addrs(lst, {"_crt0_start"}),
           "no _crt0_start in the link")
-    check(not ffltpr_linked(os.path.join(tmp, "ld")),
-          "a program that does not reach printf gets no ffltpr")
+    check(not sdoprnt_linked(os.path.join(tmp, "ld")),
+          "a program that does not reach printf gets no sdoprnt")
 
 
 def recipe(tmp):
@@ -93,10 +109,10 @@ def bad_key(tmp):
     check(False, "an unknown recipe key is refused", "no SystemExit")
 
 
-def ffltpr_linked(ld):
-    """ffltpr is program source, so its __lc_pf_float is in segment 0; libc's
-    is in a libc bank."""
-    return defines(ld, "__lc_pf_float", r"^seg0\.link\.s$")
+def sdoprnt_linked(ld):
+    """sdoprnt is program source, so its _doprnt is in segment 0; libc's is
+    in a libc bank."""
+    return defines(ld, "_doprnt", r"^seg0\.link\.s$")
 
 
 def defines(ld, name, files=r"^(bank\d+|seg0)\.link\.s$|^bank\d+\.s$"):
@@ -118,7 +134,7 @@ def defines(ld, name, files=r"^(bank\d+|seg0)\.link\.s$|^bank\d+\.s$"):
 def fltpr(tmp):
     """2.11BSD's fltused/ffltpr split, for a static link: a program with no
     `]__lc_fltused' marker in any object -- its own code, a --code-seg file
-    or a --lib library -- gets ffltpr's `?' printer and none of fltpr's
+    or a --lib library -- gets the small _doprnt and none of fltpr's
     digits (ecvt/fcvt); the same program with the marker in any of them gets
     fltpr.  fltpr.s: "If the compiler notices any floating point type stuff
     going on in a C object, it automatically outputs a reference to the
@@ -164,8 +180,8 @@ def fltpr(tmp):
             continue
         check(defines(ld, "ecvt") == marked,
               "fltpr's ecvt is %slinked with %s" % ("" if marked else "not ", what))
-        check(ffltpr_linked(ld) != marked,
-              "ffltpr's __lc_pf_float is %slinked with %s" % ("not " if marked else "", what))
+        check(sdoprnt_linked(ld) != marked,
+              "the small _doprnt is %slinked with %s" % ("not " if marked else "", what))
 
 def oracle_flags(tmp):
     """run_runtime's differential build compiles a fixture as run.sh does,
@@ -190,7 +206,7 @@ def oracle_flags(tmp):
 
 tmp = tempfile.mkdtemp(prefix="fixture_link.")
 try:
-    for t in (plain, recipe, bad_key, fltpr, oracle_flags):
+    for t in (plain, empty_array, recipe, bad_key, fltpr, oracle_flags):
         t(tmp)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)

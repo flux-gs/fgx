@@ -1218,7 +1218,7 @@ def main():
 
     # "bss": "tail": a data segment's zeros at its end are bss, which the loader
     # clears, so the file and the read are that much shorter.  A reloc's bytes
-    # stay.  fgx_dyn asks for it; ld.mod, which loads the libraries, has no bss.
+    # stay.  Programs ask for it; ld.mod, which loads the libraries, has no bss.
     for i, s in enumerate(segs):
         if s.get("bss", 0) != "tail":
             continue

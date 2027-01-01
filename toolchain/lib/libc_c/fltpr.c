@@ -17,7 +17,7 @@
  * returned.  libc.so's one printf serves every dynamic program, as in SunOS
  * 4.1.3's shared libc, which has no fltused.  A static link (fgx_static)
  * takes this member only for a program that carries the marker; any other
- * gets toolchain/lib/ffltpr.c's __lc_pf_float, which gives a `?'.
+ * gets toolchain/lib/sdoprnt.c's _doprnt, which prints a `?'.
  *
  * THE DIGITS are ecvt(3) and fcvt(3)'s (ecvt.c), as fltpr.s's pfloat and
  * pscien call _fcvt and _ecvt.  THE LAYOUT is K&R 2nd ed B.1.2, p.203, rather

@@ -227,26 +227,6 @@ def read(p):
     return open(p, errors="replace").read().split("\n")
 
 
-DS_ROW = re.compile(r"^(\w+)\s+DS\s+(\d+)\s*$")
-
-
-def split_zero(rows, least=32):
-    """(rows, zero rows): the arrays of `least' bytes or more that a program starts
-    with empty, taken out to stand last in the data segment, where fgx_ld turns
-    them into bss: bytes the loader clears and the file does not have.  A row
-    right after a bare label stays, since the label may be its name too."""
-    keep, zero = [], []
-    for r in rows:
-        m = DS_ROW.match(r)
-        prev = keep[-1].split(";")[0].rstrip() if keep else ""
-        if (m and int(m[2]) >= least
-                and not re.match(r"^[\w:\]@]+$", prev)):
-            zero.append(r)
-        else:
-            keep.append(r)
-    return keep, zero
-
-
 def link_data(d, data_rows, libs, shift, shadowed, gen):
     """Segment 1 in d with the libraries' data EQUs `shift' below their
     prebound addresses, and the layout files every code segment PUTs.
@@ -265,7 +245,7 @@ def link_data(d, data_rows, libs, shift, shadowed, gen):
                 f.write("%-18s EQU    $%04X\n" % (n, a - shift))
         for n, a in DP.items():
             f.write("%-18s EQU    $%02X\n" % (n, a))
-    data_rows, zero = split_zero(data_rows)
+    data_rows, zero = fgx_libso.split_zero(data_rows)
     with open(os.path.join(d, "prog.data.s"), "w") as f:
         f.write("\n".join(data_rows) + "\n")
     with open(os.path.join(d, "zero.data.s"), "w") as f:
@@ -883,12 +863,6 @@ def self_test():
     assert fit_error("t", 0xF6A3 - 296, 0xF6A3, 0, 0xF6A3, 294) is None
     assert fit_error("t", 0xF000, 0xF6A3, 0x700, 0xF6A3, 294) is not None
     assert ld_work_size() == 294, ld_work_size()
-    # Empty arrays go last; a small one, one with a second name and one with bytes stay.
-    keep, zero = split_zero(["a               DS      2", "big             DS      64",
-                             "name", "named           DS      64", "s               HEX     00",
-                             "                FGX2_EXPORT x", "x               DS      32"])
-    assert zero == ["big             DS      64", "x               DS      32"], zero
-    assert len(keep) == 5 and keep[2] == "named           DS      64", keep
     print("fgx_dyn: self-test OK")
 
 

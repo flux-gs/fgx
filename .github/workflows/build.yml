@@ -94,7 +94,7 @@ jobs:
           # The fixtures link against these; `ninja release' builds only what
           # the image needs, which leaves libtermlib out.
           ninja build/static_libs/libfgx.s build/static_libs/libtermlib.s \
-                build/static_libs/ffltpr.s
+                build/static_libs/sdoprnt.s
           bash toolchain/tests/run.sh > fixtures.log 2>&1 || true
           s=$(grep -E '[0-9]+ passed, [0-9]+ failed' fixtures.log | tail -1)
           echo "fixtures: ${s:-no summary}"

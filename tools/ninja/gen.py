@@ -1492,7 +1492,7 @@ STATIC_INPUTS = [
     "toolchain/lib/args_data.s", "toolchain/tools/gen_seg1_layout.py",
     "toolchain/lib/libc_so.s", "toolchain/lib/libc_so_data.s",
     "toolchain/lib/libc_so.blocks.json", "build/libc.sigs",
-    "build/static_libs/ffltpr.s", "build/static_libs/ffltpr.data.s",
+    "build/static_libs/sdoprnt.s", "build/static_libs/sdoprnt.data.s",
 ] + sorted(glob.glob("toolchain/lib/libllong/*.s")) + [
     "toolchain/lib/libdouble/d_stub.s",
 ]
@@ -2466,12 +2466,12 @@ def emit(tools, out_path):
         "build build/static_libs/libfgx.s | build/static_libs/libfgx.data.s: fcc_c "
         "toolchain/lib/libfgx_c/libfgx.c | $fcc build/libc.sigs\n"
         "  data = build/static_libs/libfgx.data.s\n  flags = --sections\n  softscc =")
-    # ffltpr: printf's float conversions for a static program with no
-    # fltused marker (fgx_static links it in place of libc's fltpr).
+    # sdoprnt: the small _doprnt for a static program with no fltused marker
+    # (fgx_static links it in place of libc's).
     lines.append(
-        "build build/static_libs/ffltpr.s | build/static_libs/ffltpr.data.s: fcc_c "
-        "toolchain/lib/ffltpr.c | $fcc build/libc.sigs\n"
-        "  data = build/static_libs/ffltpr.data.s\n  flags = --sections\n  softscc =")
+        "build build/static_libs/sdoprnt.s | build/static_libs/sdoprnt.data.s: fcc_c "
+        "toolchain/lib/sdoprnt.c | $fcc build/libc.sigs\n"
+        "  data = build/static_libs/sdoprnt.data.s\n  flags = --sections\n  softscc =")
     lines.append(
         "build build/static_libs/libutil.s | build/static_libs/libutil.data.s: fcc_c "
         "toolchain/lib/libutil_c/libutil.c | $fcc build/libc.sigs\n"

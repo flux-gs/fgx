@@ -25,8 +25,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 STATIC = os.path.join(REPO, "toolchain", "src", "ld", "fgx_static.py")
 LIBFGX = ("build/static_libs/libfgx.s", "build/static_libs/libfgx.data.s")
-# fgx_static's ffltpr, which it links into a program with no fltused marker.
-FFLTPR = ("build/static_libs/ffltpr.s", "build/static_libs/ffltpr.data.s")
+# fgx_static's small _doprnt, for a program with no fltused marker.
+SDOPRNT = ("build/static_libs/sdoprnt.s", "build/static_libs/sdoprnt.data.s")
 KEYS = ("code", "data", "lib")
 
 
@@ -46,7 +46,7 @@ def command(mdir, scratch, code, data, out, name="fixture", code_segs=()):
     here = lambda p: os.path.join(os.path.abspath(mdir), p)
     repo = lambda p: os.path.join(REPO, p)
     libs = [LIBFGX] + [tuple(l) for l in r["lib"]]
-    missing = [p for l in libs + [FFLTPR] for p in l if not os.path.exists(repo(p))]
+    missing = [p for l in libs + [SDOPRNT] for p in l if not os.path.exists(repo(p))]
     if missing:
         print("fixture_link: %s not built: run ninja first" % ", ".join(missing),
               file=sys.stderr)

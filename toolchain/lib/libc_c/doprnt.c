@@ -14,9 +14,10 @@
  *   is 4.4BSD's: the four words are divided in place, 32 bits at a time,
  *   because this pile cannot reach the long long runtime.
  * - The %e/%f/%g digits are __lc_pf_float's, with cvt's interface: fltpr.c,
- *   or ffltpr's `?' in a static program that prints no float, as 2.11BSD
+ *   cvt itself is double arithmetic.  A static program that prints no
+ *   float takes toolchain/lib/sdoprnt.c in place of this file, as 2.11BSD
  *   splits pdp/stdio/fltpr.s from doprnt.s so that a program with no
- *   floating point loads none.  cvt itself is double arithmetic.
+ *   floating point loads none.
  * - The [diouxX] digits are 4.4BSD's (netbsd-0-9 vfprintf.c): octal and
  *   hex by mask and shift, decimal by a loop that leaves the last digit
  *   undivided.  A decimal value that fits in 16 bits finishes in u_int,
