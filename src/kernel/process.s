@@ -2363,19 +2363,8 @@ Img_HandOff     ENT
                 BRA     @iho_rowL
 @iho_rowsDone   ; The leaver's image-cache home for the range it gave away.
                 LDX    |_il_tcb
-                LDA:    TCB_TaskID,X
-                AND     #$00FF
-                DEC
-                ASL
-                TAY
                 LDA    |_ho_base
-                SEC
-                SBC     #256
-                CMP    |_uiHomeBase,Y
-                BNE     @iho_done
-                LDA:    TCB_TaskID,X
-                JSR     Uimg_HomeFree
-@iho_done       RTS
+                JMP     Uimg_HomeDone
 
 ;------------------------------------------------------------------------------
 ;------------------------------------------------------------------------------
@@ -3102,9 +3091,12 @@ _kfp958         JSL     KFAR_LOADER_STAGEARGS
                 JSR     Task_StkUnlock
                 BCS     @evf_argsOK
                 STA     _ps_savedErr
-                ; free the new stack too, then the shared roll-down
+                ; free the new stack too, and take back the home the carve
+                ; dropped for it; then the shared roll-down
                 LDX     _ps_childTCB
                 JSR     Task_FreeStack
+                LDA:    TCB_TaskID,X
+                JSR     Uimg_HomeBack
                 BRL     @evf_rollBanks
 @evf_argsOK     LDX     _ps_childTCB
                 STA:    TCB_SavedS,X
@@ -3170,29 +3162,10 @@ _ktp109         JSL     KTTY_LD_EXEC
                 LDA     _ev_oldData
                 JSR     _Img_Leave
                 ; ...and the image-cache home fork gave it for its parent's
-                ; range, unless the carve just re-homed it for the new one.
-                ; The new range can BEGIN where the parent's does -- a carve
-                ; that lands on the group it is leaving -- and the home is
-                ; then the new range's, holding the image the carve staged
-                ; there: a home that is the new range's is never freed here.
+                ; range.
                 LDX     _ps_childTCB
-                LDA:    TCB_TaskID,X
-                AND     #$00FF
-                DEC
-                ASL
-                TAY
                 LDA     _ev_oldStkBase
-                SEC
-                SBC     #256
-                CMP    |_uiHomeBase,Y
-                BNE     @evf_softFree
-                LDA:    TCB_StackBase,X
-                SEC
-                SBC     #256
-                CMP    |_uiHomeBase,Y
-                BEQ     @evf_softFree
-                LDA:    TCB_TaskID,X
-                JSR     Uimg_HomeFree
+                JSR     Uimg_HomeDone
                 BRA     @evf_softFree
 @evf_noRestore
                 ; An owner exec'ing out of its image group hands the memory on
@@ -3256,7 +3229,8 @@ _ktp122         JSL     KTTY_TEXT_SET
                 INX
                 CPX     #8
                 BCC     @evf_ofLoop
-                ; The outgoing user stack.  Task_FreeStack frees whatever the
+                ; The outgoing user stack: its home, unless it is the new
+                ; range's, then its pages.  Task_FreePages frees whatever the
                 ; TCB names, so hand it the OLD base/size and put the new ones
                 ; back after -- cheaper than a second by-value entry point, and
                 ; it keeps the arena-bounds check and the high-water-mark report
@@ -3264,6 +3238,9 @@ _ktp122         JSL     KTTY_TEXT_SET
                 ; KERNEL stack (FGX_STK_KTASKS, a different fixed region from
                 ; FGX_STK_ARENA), never the user stack we are freeing.  init's
                 ; static $3100 page is below the arena and no-ops out.
+                LDX     _ps_childTCB
+                LDA     _ev_oldStkBase
+                JSR     Uimg_HomeDone
                 LDX     _ps_childTCB
                 LDA:    TCB_StackBase,X
                 PHA
@@ -3273,7 +3250,7 @@ _ktp122         JSL     KTTY_TEXT_SET
                 STA:    TCB_StackBase,X
                 LDA     _ev_oldStkSize
                 STA:    TCB_StackSize,X
-                JSR     Task_FreeStack
+                JSR     Task_FreePages
                 LDX     _ps_childTCB
                 PLA
                 STA:    TCB_StackSize,X

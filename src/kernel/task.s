@@ -674,6 +674,7 @@ Task_AllocStack ENT
                 INC
                 STA    |_tas_rpages             ; +1: the direct page below it
                 STZ    |_ui_over                ; tier 1 until the scans fail
+                STZ    |_ui_obase               ; and no home given up for it
 
                 ; --- TWO-ENDED first-fit scan of _stkArenaMap for N contiguous
                 ;     free pages.  X = page index, Y = current free-run length.
@@ -879,15 +880,24 @@ Task_AllocStack ENT
 ;         TCB_DirectPage: exec frees the old stack by naming its base and
 ;         size in the TCB, and the page was always the one below.
 ;
-; THE HOME IS KEYED ON THE RANGE, NOT THE PID.  exec carves the new image's
+; THE HOME IS KEYED ON THE RANGE, NOT THE PID: _uiHomeBase says which range a
+; home mirrors.
+;
+; Task_FreePages is the same without the home.  exec carves the new image's
 ; stack before freeing the old one, for the same pid, and frees the old one by
-; naming it in the TCB for the duration of this call: a home freed by pid alone
-; would be the NEW range's.  _uiHomeBase says which range a home mirrors.
+; naming it in the TCB for the duration of this call; the new range may begin
+; where the old one did, and the home is then the new one's.  exec asks
+; Uimg_HomeDone about the home, with the new range in the TCB.
 ; Caller MX %00.  Preserves X.
 ;------------------------------------------------------------------------------
+Task_FreePages  ENT
+                MX      %00
+                CLC
+                BRA     @tfs_go
 Task_FreeStack  ENT
                 MX      %00
-                PHP
+                SEC                             ; the home too
+@tfs_go         PHP
                 REP     #$30
                 MX      %00
                 ; Only arena-allocated stacks are freed here.
@@ -898,6 +908,9 @@ Task_FreeStack  ENT
                 BCS     @tfs_done               ; at/above the arena end
                 JSR     _Tas_ReportHwm          ; bank0-stack 0.1 (before the
                                                 ; pages go back to the map)
+                PLP
+                PHP
+                BCC     @tfs_noHome
                 ; The home image, if it mirrors THIS range.
                 LDA:    TCB_TaskID,X
                 AND     #$00FF
@@ -2825,8 +2838,7 @@ _tsl_seoff      MX      %00
 UI_CHECK        EQU     0               ; _Uimg_Walk: may every resident go?
 UI_PARK         EQU     1               ; _Uimg_Walk: park every resident
 UI_RANK         EQU     2               ; _Uimg_Walk: may a new range land here?
-UI_COMMIT       EQU     3               ; _Uimg_Walk: homes, marks, parks
-UI_DEFER        EQU     4               ; _Uimg_Walk: homes and marks only
+UI_HOME         EQU     3               ; _Uimg_Walk: homes and marks
 
 _uiResident     DS      TASK_MAX_SLOTS  ; 1 = its bytes are at its own addresses
 _uiAcqTick      DS      TASK_MAX_SLOTS*2 ; low16 of _kSystemTicks when it last
@@ -2862,8 +2874,9 @@ _ui_hpid        DS      2               ; home alloc: the pid; free: pid-1
 _ui_cand        DS      2               ; overlap: candidate first page
 _ui_step        DS      2               ; overlap: +1 upward, -1 downward
 _ui_over        DS      2               ; overlap: 1 = the range was taken over
-_ui_obase       DS      2               ; the range whose home Uimg_HomeAlloc
-_ui_opages      DS      2               ;   dropped for another, and its pages
+_ui_obase       DS      2               ; the range the pid had a home for when
+_ui_opages      DS      2               ;   Uimg_HomeAlloc was asked, and its
+                                        ;   pages (Uimg_HomeBack)
 
 ;------------------------------------------------------------------------------
 ; Uimg_Init - every task resident with no home.  From
@@ -3082,12 +3095,11 @@ Uimg_Evictable  ENT
 ;   UI_PARK    park every resident one
 ;   UI_RANK    C=0 the moment one cannot be a victim of a NEW range: RUNNING,
 ;              locked, borrowed, or READY under _ui_strict
-;   UI_COMMIT  give each a home (C=0 if the heap is out), mark it shared, and
-;              park it if resident.  The placer (_ui_pid) is passed over: a
-;              range it is given can lie on its own old one only at pass 3,
-;              in exec, and that range is freed when exec finishes.  A pid
-;              has one home, so homing the old range would take the new
-;              range's away.
+;   UI_HOME    give each a home (C=0 if the heap is out) and mark it shared.
+;              The placer (_ui_pid) is passed over: a range it is given can lie
+;              on its own old one only at pass 3, in exec, and that range is
+;              freed when exec finishes.  A pid has one home, so homing the
+;              old range would take the new range's away.
 ; A vfork child is skipped: its bytes are its parent's, and the parent is in
 ; the walk, pinned by SEF_STKBORROW.  A snapshot child is walked like any
 ; claimant, and pinned by SEF_SNAPCHILD until SEF_FORKREL.
@@ -3136,10 +3148,8 @@ _Uimg_Walk      MX      %00
                 LDA    |_ui_mode
                 CMP     #UI_RANK
                 BEQ     @uw_rank
-                CMP     #UI_COMMIT
-                BEQ     @uw_commit
-                CMP     #UI_DEFER
-                BEQ     @uw_commit
+                CMP     #UI_HOME
+                BEQ     @uw_home
                 ; UI_CHECK / UI_PARK: only a resident holds the range.
                 JSR     _Uimg_VRes
                 BEQ     @uw_skip
@@ -3182,11 +3192,10 @@ _Uimg_Walk      MX      %00
                 CMP     #TASK_STK_IDLE_TICKS
                 BCS     @uw_rankOK
                 BRA     @uw_fail
-@uw_commit      LDA    |_ui_vpid
+@uw_home        LDA    |_ui_vpid
                 CMP    |_ui_pid
-                BNE     @uw_commitV
-                JMP     @uw_skip                ; the placer's own old range
-@uw_commitV     LDA:    TCB_StackBase,X
+                BEQ     @uw_homed               ; the placer's own old range
+                LDA:    TCB_StackBase,X
                 SEC
                 SBC     #256                    ; the range: page and stack
                 STA    |_ui_hbase
@@ -3200,15 +3209,7 @@ _Uimg_Walk      MX      %00
                 BCC     @uw_fail
                 LDA    |_ui_vpid
                 JSR     _Tas_MarkShared         ; preserves X
-                LDA    |_ui_mode
-                CMP     #UI_DEFER
-                BEQ     @uw_commitD             ; parked at its pick, not now
-                JSR     _Uimg_VRes
-                BNE     @uw_commitP
-@uw_commitD     JMP     @uw_skip
-@uw_commitP     LDA    |_ui_vpid
-                JSR     _Uimg_Park
-                JMP     @uw_skip
+@uw_homed       JMP     @uw_skip
 @uw_fail        CLC
                 RTS
 
@@ -3317,51 +3318,37 @@ _Uimg_Overlap   MX      %00
                 JMP     @uo_no
 @uo_passNext    INC    |_ui_pass                ; 2: READY tasks too; 3: anybody
                 JMP     @uo_pass
-@uo_found       ; The new task's home first, then everybody else's, so a
-                ; heap that runs out has parked nobody.
+@uo_found       ; Everybody else's home first, then the new task's: a heap that
+                ; runs out has parked nobody, and the home the new task has
+                ; to give up for this one goes last, when nothing after it
+                ; takes memory.
+                LDA     #UI_HOME
+                STA    |_ui_mode
+                JSR     _Uimg_Walk
+                BCC     @uo_gone
                 LDA    |_ui_lo
                 STA    |_ui_hbase
                 LDA    |_tas_rpages
                 STA    |_ui_hpages
-                STZ    |_ui_obase
+                STZ    |_ui_obase               ; the walk's, not this one's
                 LDA    |_ui_pid
                 JSR     Uimg_HomeAlloc
                 BCS     @uo_haveHome
-                JMP     @uo_back
-@uo_haveHome    LDA     #UI_COMMIT
-                LDX    |_ui_pass
-                CPX     #3
-                BNE     @uo_modeSet
-                LDA     #UI_DEFER               ; homes and marks; the parks
-                                                ;   are the scheduler's
-@uo_modeSet     STA    |_ui_mode
-                JSR     _Uimg_Walk
-                BCS     @uo_ok
                 LDA    |_ui_pid
-                JSR     Uimg_HomeFree
-@uo_back        ; On exec the placer already holds a home, for the range it
-                ; is standing on, and Uimg_HomeAlloc gave that up for this
-                ; one.  It takes it back: the image the exec returns to is
-                ; parked like any other.  The block it gave up is free.
-                LDA    |_ui_obase
-                BEQ     @uo_gone
-                STA    |_ui_hbase
-                LDA    |_ui_opages
-                STA    |_ui_hpages
-                LDA    |_ui_pid
-                JSR     Uimg_HomeAlloc
+                JSR     Uimg_HomeBack
 @uo_gone        CLC
                 RTS
-@uo_ok
-                LDA    |_ui_cand
+@uo_haveHome    LDA    |_ui_cand
                 STA    |_tas_firstpage
-                LDA    |_ui_pass
-                CMP     #3
-                BNE     @uo_now
-                LDA     #2                      ; deferred: built in the home
-                BRA     @uo_setOver
-@uo_now         LDA     #1
-@uo_setOver     STA    |_ui_over
+                LDX     #2                      ; deferred: built in the home,
+                LDA    |_ui_pass                ;   and the parks are the
+                CMP     #3                      ;   scheduler's
+                BEQ     @uo_setOver
+                LDA     #UI_PARK
+                STA    |_ui_mode
+                JSR     _Uimg_Walk
+                LDX     #1
+@uo_setOver     STX    |_ui_over
                 SEC
                 RTS
 
@@ -3667,7 +3654,8 @@ Uimg_SetResident ENT
 ; pages: that many bytes of the kernel heap (Kmalloc), which takes a fresh
 ; bank itself when the ones it holds are full.  A home the pid already
 ; holds is kept if it is this range's, base and length both, and dropped if
-; it is another's; the range dropped is left in _ui_obase and _ui_opages.
+; it is another's; either way _ui_obase and _ui_opages say what range it was
+; for, and are left alone when it holds none.
 ;
 ; Out: C=1 ok, C=0 the heap has no room, with a home of another range's
 ;      dropped all the same.  Preserves X/Y and the heap's scratch.
@@ -3687,30 +3675,20 @@ Uimg_HomeAlloc  ENT
                 MX      %00
                 AND     #$00FF
                 BEQ     @uha_new
+                LDA    |_uiHomePages,Y
+                AND     #$00FF
+                STA    |_ui_opages
                 TYA
                 ASL
                 TAY
                 LDA    |_uiHomeBase,Y
+                STA    |_ui_obase
                 CMP    |_ui_hbase
                 BNE     @uha_other
-                PHY                             ; ...and as long as this one:
-                TYA                             ;   a range that begins where
-                LSR                             ;   the old one did may not
-                TAY                             ;   end where it did
-                LDA    |_uiHomePages,Y
-                PLY
-                AND     #$00FF
-                CMP    |_ui_hpages
-                BNE     @uha_resize
-                JMP     @uha_ok                 ; this range's already
-@uha_resize     LDA    |_uiHomeBase,Y
-@uha_other      STA    |_ui_obase               ; another range's: drop it,
-                TYA                             ;   and say which, for a
-                LSR                             ;   caller that has to take
-                TAY                             ;   it back
-                LDA    |_uiHomePages,Y
-                AND     #$00FF
-                STA    |_ui_opages
+                LDA    |_ui_opages              ; ...and as long as this one: a
+                CMP    |_ui_hpages              ;   range that begins where the
+                BEQ     @uha_ok                 ;   old one did may not end
+@uha_other                                      ;   where it did
                 LDA    |_ui_hpid
                 PHA
                 JSR     Uimg_HomeFree
@@ -3750,6 +3728,49 @@ Uimg_HomeAlloc  ENT
                 PLX
                 CLC
                 RTS
+
+;------------------------------------------------------------------------------
+; Uimg_HomeBack - the range pid A was being given came to nothing: it has a
+; home again for the range it stands on, if it had one when Uimg_HomeAlloc was
+; last asked (_ui_obase).  The image it returns to is parked like any other.
+; The block it gave up is free, and nobody has allocated since, so this does
+; not fail.  Clobbers A/X; preserves Y.
+;------------------------------------------------------------------------------
+Uimg_HomeBack   ENT
+                MX      %00
+                LDX    |_ui_obase
+                BEQ     @uhb_none
+                STX    |_ui_hbase
+                LDX    |_ui_opages
+                STX    |_ui_hpages
+                JMP     Uimg_HomeAlloc
+@uhb_none       RTS
+
+;------------------------------------------------------------------------------
+; Uimg_HomeDone - the task at X is done with the range whose stack base is A:
+; its home goes, if it mirrors that range.  A home is known by where its range
+; begins, and exec may carve the new range where the old one began; the home
+; is then the new range's, perhaps with the new image staged in it, and stays.
+; Preserves X; clobbers A/Y.
+;------------------------------------------------------------------------------
+Uimg_HomeDone   ENT
+                MX      %00
+                CMP:    TCB_StackBase,X
+                BEQ     @uhd_done
+                PHA
+                LDA:    TCB_TaskID,X
+                AND     #$00FF
+                DEC
+                ASL
+                TAY
+                PLA
+                SEC
+                SBC     #256                    ; a home mirrors from the page
+                CMP    |_uiHomeBase,Y
+                BNE     @uhd_done
+                LDA:    TCB_TaskID,X
+                JSR     Uimg_HomeFree
+@uhd_done       RTS
 
 ;------------------------------------------------------------------------------
 ; Uimg_HomeFree - give back pid A's home, if it has one, to the kernel heap.

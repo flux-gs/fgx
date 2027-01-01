@@ -1,0 +1,18 @@
+{
+ "name": "stkhome",
+ "description": "A PROGRAM ON A SHARED STACK RANGE ALWAYS HAS A HOME TO BE PARKED IN.  Two zsh do not fit the 165-page stack arena side by side, so a zsh that execs a zsh is laid over its own old range, from the same page: the home is then the new range's and the old one's clean-up must leave it.  An exec refused with E2BIG has already given up its home for the new range's, and must take it back before the program it returns to is parked.  /testdata/stkhome does both with shells laid over one another.  Discriminates: each alone halts the machine with `uimg: no home for pid N'.  stkmap_check.py then holds the stack map to the live tasks.",
+ "command": "sh /testdata/stkhome",
+ "timeout_s": 120,
+ "memory_regions": [
+  {"name": "klog", "ptr_addr_hex": "CFG_DP_KKERN+B0", "len": 4096},
+  {"name": "tcbs", "addr_equ": "FGX_TASK_TBL", "kbank": true, "len": 2048},
+  {"name": "sched", "ptr_addr_hex": "CFG_DP_KKERN+A4", "len": 1024},
+  {"name": "stkmap", "symbol": "_stkArenaMap", "kbank": true, "len": 165}
+ ],
+ "expect": {
+  "screen_contains": ["samebase", "a whole", "b whole", "c whole", "d whole", "e whole", "f whole", "g whole", "h whole", "STKHOMEDONE"],
+  "screen_lacks": ["FAIL", "PANIC", "halted", "uimg:"],
+  "klog_lacks": ["uimg:", "stk ENOMEM", "PANIC"],
+  "check_script": "stkmap_check.py"
+ }
+}

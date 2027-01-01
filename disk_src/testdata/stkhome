@@ -1,0 +1,7 @@
+# Big shells that replace themselves, and execs refused with the stacks of
+# several shells laid over one another.
+zsh -f -c "exec zsh -f -c 'A=same; echo \${A}base'"
+zsh -f -c "/testbin/execbig a & /testbin/execbig b & zsh -f -c 'sleep 1; /testbin/execbig c; exec zsh -f -c \"sleep 1; /testbin/execbig d\"'; sleep 2; wait"
+tcsh -f -c "/testbin/execbig e & ; /testbin/execbig f & ; zsh -f -c 'sleep 1; /testbin/execbig g; exec /testbin/execbig h'; sleep 2"
+A=STK
+echo ${A}HOMEDONE
