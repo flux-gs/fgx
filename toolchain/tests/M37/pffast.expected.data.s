@@ -457,7 +457,15 @@ _pffast_S115           HEX     61,62,63,00
                 FGX2_EXPORT _pffast_S116
 _pffast_S116           HEX     6F,74,68,65,72,73,00
                 FGX2_EXPORT _pffast_S117
-_pffast_S117           HEX     5B,25,35,65,7C,25,2D,34,2E,32,66,7C,25,64,5D,00
+_pffast_S117           HEX     6F,6E,65,0A,74,77,6F,20,25,73,7C,25,64,0A,0A,25,2D,39,73,0A,25,63,25,25,0A,6C,61,73,74,00
                 FGX2_EXPORT _pffast_S118
-_pffast_S118           HEX     5B,20,20,20,20,3F,7C,3F,20,20,20,7C,37,5D,00
-                FGX2_RELOC_COUNT 220
+_pffast_S118           HEX     6C,69,0A,6E,65,0A,00
+                FGX2_EXPORT _pffast_S119
+_pffast_S119           HEX     0A,61,62,00
+                FGX2_EXPORT _pffast_S120
+_pffast_S120           HEX     6E,65,77,6C,69,6E,65,73,00
+                FGX2_EXPORT _pffast_S121
+_pffast_S121           HEX     5B,25,35,65,7C,25,2D,34,2E,32,66,7C,25,64,5D,00
+                FGX2_EXPORT _pffast_S122
+_pffast_S122           HEX     5B,20,20,20,20,3F,7C,3F,20,20,20,7C,37,5D,00
+                FGX2_RELOC_COUNT 224

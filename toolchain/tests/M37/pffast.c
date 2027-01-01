@@ -1,10 +1,11 @@
 /* _doprnt's assembly loop and the small _doprnt (lib/sdoprnt.c) against
  * _doprnt's C: every format here is printed three times -- through snprintf,
  * whose string the loop serves; through a string marked line buffered, which
- * only the C engine serves; and by sdoprnt -- and the three must agree in
- * every byte and in the count returned, with room to spare and with room for
- * 0, 1, 3 and 6 characters, where the loop has to stop at the field that does
- * not fit.  A newline is in no format: a line-buffered string drops one.
+ * only the C engine serves; and by sdoprnt, into both kinds of string -- and
+ * they must agree in every byte and in the count returned, with room to spare
+ * and with room for 0, 1, 3 and 6 characters, where the loop has to stop at
+ * the field that does not fit.  A line-buffered string drops a newline, so
+ * the formats with one compare the line-buffered strings alone.
  * The %e marks this program, so its _doprnt is libc's.  No mismatch is 42. */
 #define _doprnt small_doprnt
 #include "../../lib/sdoprnt.c"
@@ -13,6 +14,24 @@
 
 char a[80], b[80], c[80];
 int bad;
+
+int smalll(char *buf, int sz, char *fmt, ...)    /* line buffered */
+{
+    FILE f;
+    va_list ap;
+    int r;
+
+    f._flag = _IOWRT + _IOSTRG + _IOLBF;
+    f._ptr = buf;
+    f._base = buf;
+    f._cnt = 0;
+    f._bufsiz = sz;
+    va_start(ap, fmt);
+    r = small_doprnt(fmt, ap, &f);
+    va_end(ap);
+    *f._ptr = 0;
+    return r;
+}
 
 int small(char *buf, int sz, char *fmt, ...)
 {
@@ -48,7 +67,7 @@ int ref(char *buf, int sz, char *fmt, ...)
     return r;
 }
 
-void same(char *fmt, int r1, int r2, int r3)
+int same(char *fmt, int r1, int r2, int r3)
 {
     if (r3 != r2 || strcmp(c, b) != 0) {
         bad++;
@@ -58,11 +77,14 @@ void same(char *fmt, int r1, int r2, int r3)
         bad++;
         printf("%s: [%s] %d, C [%s] %d\n", fmt, a, r1, b, r2);
     }
+    return 0;
 }
 
 #define TRY1(f, x) \
     (r1 = snprintf(a, sz, f, x), r2 = ref(b, sz, f, x), \
-     r3 = small(c, sz, f, x), same(f, r1, r2, r3))
+     r3 = small(c, sz, f, x), same(f, r1, r2, r3), \
+     (sz == 64 || sz == 4) && \
+     (r3 = smalll(c, sz, f, x), same(f, r1, r2, r3), 0))
 
 int sizes[5] = { 64, 1, 2, 4, 7 };
 
@@ -163,6 +185,12 @@ int main(void)
         same("others", r1, r2, r3);
         if (n1 != 14 || n2 != 14 || n3 != 14)
             bad++;
+    }
+    for (sz = 1; sz < 70; sz += 4) {
+        r2 = ref(b, sz, "one\ntwo %s|%d\n\n%-9s\n%c%%\nlast", "li\nne\n", 7001, "\nab", '\n');
+        r3 = smalll(c, sz, "one\ntwo %s|%d\n\n%-9s\n%c%%\nlast", "li\nne\n", 7001, "\nab", '\n');
+        strcpy(a, b);
+        same("newlines", r2, r2, r3);
     }
     small(c, 40, "[%5e|%-4.2f|%d]", 1.5, 2.5, 7);
     if (strcmp(c, "[    ?|?   |7]") != 0)
