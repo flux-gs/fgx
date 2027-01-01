@@ -231,7 +231,7 @@ prtstat(sfsp, maxwidth)
 	static int headerlen, timesthrough;
 	static char *header;
 	long used, availblks;
-	ino_t	inodes, iused;
+	long inodes, iused;
 
 	if (maxwidth < 11)
 		maxwidth = 11;
@@ -270,7 +270,7 @@ prtstat(sfsp, maxwidth)
 	if (iflag) {
 		inodes = sfsp->f_files;
 		iused = inodes - sfsp->f_ffree;
-		(void)printf(" %7u %7u %5.0f%% ", iused, sfsp->f_ffree,
+		(void)printf(" %7ld %7ld %5.0f%% ", iused, sfsp->f_ffree,
 		   inodes == 0 ? 100.0 : (double)iused / (double)inodes * 100.0);
 	} else 
 		(void)printf("  ");
