@@ -347,7 +347,8 @@ MANIFESTS = {
         ('_screenOwner', '_screenOwner', 0, 'lo16'),
         # The banks panel.
         ('_modBankTab', '_modBankTab', 0, 'lo16'),
-        ('_coremap', '_coremap', 0, 'lo16'),
+        ('_rmMap', '_rmMap', 0, 'lo16'),
+        ('_rmMapLen', '_rmMapLen', 0, 'lo16'),
         ('_rmPool', '_rmPool', 0, 'lo16'),
         ('_kUserFirstBank', '_kUserFirstBank', 0, 'lo16'),
         # The devices panel: which loaded module's range holds a device's

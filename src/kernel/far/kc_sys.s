@@ -227,23 +227,7 @@ kc_freekb       MX      %00
                 PHX
                 ORA     1,S
                 STA     1,S                     ; the Memory Manager's, in kb
-                LDY     #0                      ; Y = free coremap pages
-                LDX     #0
-@fk_map
-_cfp1113        LDAL    _coremap,X              ; size; 0 ends the map
-                BEQ     @fk_sum
-                PHA
-                TYA
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                INX
-                INX
-                INX
-                INX
-                BRA     @fk_map
-@fk_sum         TYA
+_cfp1113        LDAL    _freemem                ; the coremap's free pages
                 LSR
                 LSR                             ; pages / 4 = kb
                 CLC

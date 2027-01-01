@@ -12,7 +12,8 @@
   {
    "name": "coremap",
    "symbol": "_coremap",
-   "len": 128
+   "ttybank": true,
+   "len": 1768
   }
  ],
  "expect": {

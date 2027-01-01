@@ -13,6 +13,7 @@ static char sccsid[] = "@(#)service.c	4.4.1 12/9/94";
 
 #include	"defs.h"
 #include	<fcntl.h>
+#include	<sys/wait.h>
 
 PROC VOID	gsort();
 
@@ -212,6 +213,7 @@ gocsh(t, cp, xecenv)
 #define MAXP 20
 LOCAL INT	pwlist[MAXP];
 LOCAL INT	pwc;
+LOCAL INT	early;		/* FGX: the exit value of what collect() found */
 
 postclr()
 {
@@ -219,7 +221,7 @@ postclr()
 
 	WHILE pw <= &pwlist[pwc]
 	DO *pw++ = 0 OD
-	pwc=0;
+	pwc=0; early=0;
 }
 
 VOID	post(pcsid)
@@ -237,18 +239,72 @@ VOID	post(pcsid)
 	FI
 }
 
+/* the exit value of a child that ended, and a word on one a signal ended */
+LOCAL INT	ended(i,p,w)
+	INT		i, p, w;
+{
+	REG INT		sig;
+	INT		w_hi;
+
+	w_hi = (w>>8)&LOBYTE;
+
+	IF sig = w&0177
+	THEN	IF sig == 0177	/* ptrace! return */
+		THEN	prs("ptrace: ");
+			sig = w_hi;
+		FI
+		IF sig < num_sysmsg ANDF sysmsg[sig]
+		THEN	IF i!=p ORF (flags&prompt)==0
+			THEN prp(); prn(p); blank()
+			FI
+			prs(sysmsg[sig]);
+			IF w&0200 THEN prs(coredump) FI
+		FI
+		newline();
+	FI
+	return(sig ? sig|SIGFLG : w_hi);
+}
+
+/*
+ * FGX: collect the children that have ended, waiting for none, and say how
+ * many there were.  One that is not collected keeps its process slot, and a
+ * shell with enough of them is refused the fork it needs to get to its `wait'.
+ * A part of the pipeline being put together leaves the list, which stays
+ * without holes, and its exit value is await's to report.
+ */
+INT	collect()
+{
+	INT		w, rc;
+	INT		n=0;
+	REG INT		p;
+	REG INT		*pw;
+
+	WHILE (p = waitpid(-1, &w, WNOHANG)) > 0
+	DO	n++;
+		rc = ended(0,p,w);
+		pw = pwlist;
+		WHILE *pw ANDF *pw!=p DO pw++ OD
+		IF *pw
+		THEN	WHILE *pw = pw[1] DO pw++ OD
+			pwc--;
+			IF early==0 THEN early=rc FI
+		FI
+	OD
+	return(n);
+}
+
 VOID	await(i)
 	INT		i;
 {
-	INT		rc=0, wx=0;
+	INT		rc=early, wx=early;
 	INT		w;
 	INT		ipwc = pwc;
 
+	early=0;
 	post(i);
 	WHILE pwc
 	DO	REG INT		p;
-		REG INT		sig;
-		INT		w_hi;
+		INT		st;
 
 		BEGIN
 		   REG INT	*pw=pwlist;
@@ -267,25 +323,9 @@ VOID	await(i)
 
 		IF p == -1 THEN continue FI
 
-		w_hi = (w>>8)&LOBYTE;
-
-		IF sig = w&0177
-		THEN	IF sig == 0177	/* ptrace! return */
-			THEN	prs("ptrace: ");
-				sig = w_hi;
-			FI
-			IF sig < num_sysmsg ANDF sysmsg[sig]
-			THEN	IF i!=p ORF (flags&prompt)==0
-				THEN prp(); prn(p); blank()
-				FI
-				prs(sysmsg[sig]);
-				IF w&0200 THEN prs(coredump) FI
-			FI
-			newline();
-		FI
-
+		st = ended(i,p,w);
 		IF rc==0
-		THEN	rc = (sig ? sig|SIGFLG : w_hi);
+		THEN	rc = st;
 		FI
 		wx |= w;
 	OD

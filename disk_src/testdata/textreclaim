@@ -1,5 +1,4 @@
-# Twenty-five distinct programs leave twenty-five texts behind (the table
-# holds sixteen), then twenty sleeps need the pool those texts hold.  Twenty,
+# Twenty-five distinct programs leave twenty-five texts behind, then twenty sleeps need the pool those texts hold.  Twenty,
 # not manyproc's twenty-two: this shell is one more process, and 32 slots.
 /bin/true; /bin/false; /bin/echo x; /bin/pwd; /bin/date; /bin/hostname
 /bin/uname; /bin/id; /bin/basename x; /bin/dirname x/y; /bin/printenv HOME

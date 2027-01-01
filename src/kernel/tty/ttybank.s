@@ -427,11 +427,21 @@
                 JMP     _KTty_Screen            ; 73
                 DFB     0
 
-                ; --- slots 74.. unassigned, stride 4 (3-byte JMP + 1 pad).
+                ; --- slots 74-77: the user pool's page map, rmap.s. ---
+                JMP     _KTty_RmInit            ; 74
+                DFB     0
+                JMP     _KTty_RmAlloc           ; 75
+                DFB     0
+                JMP     _KTty_RmFree            ; 76
+                DFB     0
+                JMP     _KTty_RmClaim           ; 77
+                DFB     0
+
+                ; --- slots 78.. unassigned, stride 4 (3-byte JMP + 1 pad).
                 ; Growing KTTY_SLOT_COUNT is on the terms include/ktty.s states:
                 ; it moves where the bank's code starts and renumbers nothing --
                 ; slot n is KTTY_SLOT0 + 4n and KTTY_SLOT0 is fixed. ---
-                LUP     KTTY_SLOT_COUNT-74
+                LUP     KTTY_SLOT_COUNT-78
                 JMP     _Ktty_StubHalt
                 DFB     0
                 --^
@@ -1418,6 +1428,7 @@ _kttyScrSave    DS      _kttyScrHi-_kttyScrLo+1
 
 ;--- The shared-text table: a tenant for this bank's room, like the clock.
                 PUT     text.s
+                PUT     rmap.s
                 PUT     kern_ru.s
 
 ;--- pipe(2): a tenant for this bank's room, so a pipe needs no module.  The

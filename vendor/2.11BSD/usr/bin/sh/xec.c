@@ -241,7 +241,12 @@ execute(argt, execflg, pf1, pf2)
 			IF execflg ANDF (treeflgs&(FAMP|FPOU))==0
 			THEN	parent=0;
 			ELSE	WHILE (parent=fork()) == -1
-				DO sigchk(); alarm(10); pause() OD
+				DO sigchk();
+				   /* FGX: our own may hold the slots */
+				   IF collect()==0
+				   THEN	alarm(10); pause();
+				   FI
+				OD
 			FI
 
 			IF parent

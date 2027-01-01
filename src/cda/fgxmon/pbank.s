@@ -9,7 +9,8 @@
 * own bank is its program bank.  Free space is FGX's own record of it: the
 * user pool's coremap, 2.11BSD's resource map (h/map.h's struct mapent, and
 * src/kernel/bank.s): {size, addr} pieces in 256-byte pages, an address being
-* bank << 8 | page, ended by a zero size, at most NMAP = NPROC of them.  The
+* bank << 8 | page, ended by a zero size.  _rmMap says where it is and
+* _rmMapLen how many bytes it has (src/kernel/tty/rmap.s).  The
 * Memory Manager's own free space and other desk accessories' blocks are
 * recorded only in the Memory Manager's structures, and are not shown.
 *==============================================================================
@@ -126,7 +127,7 @@ BankFill        MX      %00
                 JSR     LineNew
                 LDX     #sBNoEnd
                 JSR     PutS
-                LDA     #NPROC
+                JSR     MapSlots
                 JSR     PutDec16
                 LDX     #sBSlots
                 JSR     PutS
@@ -153,18 +154,33 @@ CoreMapEnt      MX      %00
                 LDA     WJ
                 ASL     A
                 ASL     A
+                PHA
+                LDA     #_rmMap+2
+                JSR     KWord
+                PHA
+                LDA     #_rmMap
+                JSR     KWord
                 CLC
-                ADC     #_coremap
+                ADC     3,S
                 STA     P0
-                LDA     KBank
+                PLA
                 STA     P0+2
+                PLA
                 LDY     #2
                 LDA     [P0],Y
                 TAX
                 LDA     [P0]
                 RTS
 
-; PoolSum -- PoolPages (pages) and PoolPieces, over at most NPROC entries;
+; MapSlots -- A = the entries the coremap has room for.
+MapSlots        MX      %00
+                LDA     #_rmMapLen
+                JSR     KWord
+                LSR     A
+                LSR     A
+                RTS
+
+; PoolSum -- PoolPages (pages) and PoolPieces, over at most the map's entries;
 ; PoolNoEnd when none of them has a zero size.
 PoolSum         MX      %00
                 STZ     PoolPages
@@ -172,9 +188,11 @@ PoolSum         MX      %00
                 STZ     PoolPieces
                 STZ     PoolNoEnd
                 STZ     WJ
-@ps_l           LDA     WJ
-                CMP     #NPROC                  ; NMAP (src/kernel/bank.s)
-                BCC     @ps_more
+@ps_l           JSR     MapSlots
+                CMP     WJ
+                BEQ     @ps_full
+                BCS     @ps_more
+@ps_full
                 INC     PoolNoEnd
                 RTS
 @ps_more

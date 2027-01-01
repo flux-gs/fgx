@@ -1056,6 +1056,12 @@
    "name": "execleak"
   },
   {
+   "name": "execbig"
+  },
+  {
+   "name": "spawnsig"
+  },
+  {
    "name": "fdact"
   },
   {
@@ -2514,6 +2520,14 @@
   {
    "src": "bin/execleak.bin",
    "dst": "disk_src/testbin/execleak"
+  },
+  {
+   "src": "bin/execbig.bin",
+   "dst": "disk_src/testbin/execbig"
+  },
+  {
+   "src": "bin/spawnsig.bin",
+   "dst": "disk_src/testbin/spawnsig"
   },
   {
    "src": "bin/fdact.bin",

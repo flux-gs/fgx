@@ -31,7 +31,7 @@ def _pool():
 
 
 POOL = _pool()     # include/loader.s BANK_USER_COUNT aliases the same value
-NTEXT, TXSZ = 16, 36                # src/kernel/tty/text.s
+NTEXT, TXSZ = 48, 36                # src/kernel/tty/text.s
 FLOOR = 4 * 256
 
 

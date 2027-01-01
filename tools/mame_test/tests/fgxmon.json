@@ -23,6 +23,7 @@
   [640, "Return"],
   [760, "t"],
   [770, "w"],
+  [782, "Space"],
   [800, "Esc"],
   [880, "Down Arrow"],
   [890, "Return"],
@@ -82,6 +83,7 @@
   [3840, "Return"],
   [3900, "t"],
   [3980, "w"],
+  [3992, "Space"],
   [4020, "Esc"],
   [4100, "Down Arrow"],
   [4110, "Return"],
@@ -216,8 +218,8 @@
   },
   {
    "frame": 9095,
-   "symbol": "_coremap",
-   "hex": "0100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100",
+   "symbol": "_rmMapLen",
+   "hex": "0400",
    "restore_frame": 9150
   },
   {
@@ -242,8 +244,8 @@
   "tasks": 3960,
   "tasksnoname": 4760,
   "taskzombie": 5460,
-  "wait0": 790,
-  "wait": 4005,
+  "wait0": 796,
+  "wait": 4008,
   "waitbad": 6160,
   "log": 7060,
   "logbad": 9060,
@@ -337,15 +339,14 @@
    "wait0": {
     "contains": [
      "WCHAN_TIMER (sleep deadline)          1 ",
-     "_nTimerSleepers     1 ",
-     "_kTtyOutAny"
+     "_nTimerSleepers     1 "
     ]
    },
    "wait": {
     "contains": ["WCHAN_TIMER (sleep deadline)          2 ", "_nTimerSleepers     2 "]
    },
    "waitbad": {
-    "contains": ["_nTimerSleepers is 5, but 2 tasks sleep on WCHAN_TIMER"]
+    "contains": ["_kTtyOutAny", "_nTimerSleepers is 5, but 2 tasks sleep on WCHAN_TIMER"]
    },
    "log": {
     "contains": ["cda: /dev/cda is device 20"]
@@ -413,7 +414,7 @@
     "contains": ["cda: /dev/cda is device 20", "fgx on Apple IIgs: "]
    },
    "banksnoend": {
-    "contains": ["the coremap has no zero-size end in its 32 slots"]
+    "contains": ["the coremap has no zero-size end in its 1 slots"]
    },
    "devunknown": {
     "lacks": ["net serial bpf"]
@@ -498,7 +499,7 @@
  "png_snaps": {
   "menu": 540,
   "tasks": 3960,
-  "wait": 4005,
+  "wait": 4008,
   "vectors": 2860,
   "memory": 2050,
   "refused": 1400,

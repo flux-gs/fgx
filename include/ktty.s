@@ -148,6 +148,17 @@ SCRC_DISARM         EQU     3               ;   the end of that, and GIVE
 SCRC_TELL           EQU     4               ;   SIGUSR1 when it is to leave
 SCRC_LEFT           EQU     5               ;   it has left
 SCRC_NEVER          EQU     6               ;   it cannot be left
+; Slots 74-77: the user pool's page map (src/kernel/tty/rmap.s), for bank.s
+; alone, which counts what it takes.  Each sets its own DBR, clobbers X/Y.
+; Slot 74: A = pages, X = address -> the map is that piece; A = its bytes,
+; X = its offset, Y = its bank.
+KTTY_RM_INIT        EQU     KTTY_SLOT0+4*74
+; Slot 75: A = pages -> C=1 A = address, C=0 no room.
+KTTY_RM_ALLOC       EQU     KTTY_SLOT0+4*75
+; Slot 76: A = pages, X = address -> C=1 freed, C=0 no slot for them.
+KTTY_RM_FREE        EQU     KTTY_SLOT0+4*76
+; Slot 77: A = pages, X = address -> C=1 taken, C=0 not wholly free.
+KTTY_RM_CLAIM       EQU     KTTY_SLOT0+4*77
 PIPEOP_SYS          EQU     0               ; _Sys_Pipe
 PIPEOP_READ         EQU     2               ; _Pipe_Read, fd in _pipeThunkFd
 PIPEOP_WRITE        EQU     4               ; _Pipe_Write, fd in _pipeThunkFd

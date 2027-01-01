@@ -39,3 +39,9 @@ Grep the vendored tree for "FGX" to find each one; keep this list in step.
 5. `defs.h`: execbrk is `INT` where upstream has `BOOL`, a char.  `continue`
    stores -loopcnt in it, and the loops in xec.c ask `execbrk<0`: true of the
    PDP-11's signed char, never of fcc's plain char, so `continue` was `break`.
+6. `service.c` + `xec.c`: a shell refused a fork first collects its children
+   that have ended (`collect`), and sleeps for its ten seconds only when there
+   were none.  Upstream only sleeps: with every slot taken by its own
+   background programs, all ended, it tried for ever.  The exit value of a
+   collected part of a pipeline is kept for `await`, whose message about a
+   child ended by a signal is now `ended`.

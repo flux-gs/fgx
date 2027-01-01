@@ -635,15 +635,17 @@ _sleep          ENT
                 MX      %00
                 SEI                             ; spl — close the lost-wakeup race
                 STA     _slpChan                ; A = chan
-                ; Don't block with an actionable signal already pending.
+                JSR     Img_Release             ; a snapshot child lets its
+                                                ;   parent run (process.s)
+                ; Don't block with an actionable signal already pending.  After
+                ; the release: a stop does not act on a child that still holds
+                ; its parent, and one it was sent before has to act now.
                 JSR     _Sig_PendingActionable
                 BCC     @slp_go
                 CLI
                 SEC                             ; C=1: interrupted, never slept
                 RTS
-@slp_go         JSR     Img_Release             ; a snapshot child lets its
-                                                ;   parent run (process.s)
-                JSR     _Slp_Block
+@slp_go         JSR     _Slp_Block
                 ; Woken: tell the caller whether to give up rather than re-wait.
                 JSR     _Sig_PendingActionable  ; -> C
                 CLI                             ; (CLI does not touch carry)

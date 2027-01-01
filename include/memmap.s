@@ -1162,19 +1162,14 @@ KMem_diskStates_end     EQU *
 KMem_diskStates_canary  DS  1
 
 ;------------------------------------------------------------------------------
-; The user pool's page map (src/kernel/bank.s): 2.11BSD's resource map, NPROC
-; slots of {size, addr} in 256-byte pages (CMAPSIZ is NPROC in 2.11BSD's
-; param.c).  The width is a literal because NPROC is not in scope this early;
-; bank.s carries the ERR that pins the two together.  Init: Bank_Init.
+; The user pool (src/kernel/bank.s).  Its page map is in the tty bank
+; (src/kernel/tty/rmap.s); what it is asked from outside is here.
 ;------------------------------------------------------------------------------
-_coremap                DS      128             ; NMAP (= NPROC) slots of 4 bytes
-KMem_Coremap_end        EQU     *
-KMem_Coremap_canary     DS      1
-_rmSize                 DS      2               ; bank.s scratch: the request
-_rmP                    DS      2               ;   the address placed or freed
-_rmEnd                  DS      2               ;   one past a piece
-_rmStart                DS      2               ;   the slot a split opens
-_rmStrict               DS      2               ;   1 = pass 1 of Rm_Alloc
+_freemem                DS      2               ; the map's free pages
+_rmMap                  DS      4               ; where the map is: offset, bank
+_rmMapLen               DS      2               ;   and its bytes
+_rmAsk                  DS      2               ; bank.s scratch: the pages
+_rmAskAt                DS      2               ;   and their address
 _rmPool                 DS      2               ;   banks in the pool (claimed)
 
 ; (slice-3 B.1 retired SpawnArg0/SpawnArg1.  argv/envp are now staged onto

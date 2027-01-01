@@ -62,7 +62,7 @@ Offsets within the live core bank (`include/kernel.s`, `include/memmap.s`):
 | `$0000`-`$07FF` | 2 KB | `FGX_VECTORS` / `FGX_GLOBALS` are named here but nothing in `src/` references them |
 | `$0800`-`$0FFF` | 2 KB | TCB table (`FGX_TASK_TBL`): `NPROC` (32) TCBs x 64 B, ending flush at `FGX_CODE`. No pid-0 slot: `pid = slot + 1`. Layout in `include/kernel.s` |
 | `$1000`-`$EF4F` | ~57 KB | Kernel code (`FGX_CODE`) |
-| `$EF50`-`$FDFF` | ~3.7 KB | Kernel statics (`FGX_DATA`; `memmap.s` `DUM FGX_DATA`), including the user-pool coremap. `ERR KMem_KGlobals_end-1/$02FE00` keeps them below `$FE00` |
+| `$EF50`-`$FDFF` | ~3.7 KB | Kernel statics (`FGX_DATA`; `memmap.s` `DUM FGX_DATA`). `ERR KMem_KGlobals_end-1/$02FE00` keeps them below `$FE00` |
 | `$FF00`-`$FF17` | 24 B | Loader handoff: BlkTramp/CoutTramp entries and `_PreStaged_Banks` (`memmap.s` `DUM $02FF00`) |
 
 Most kernel tables are not statics: the scheduler-state table
@@ -85,15 +85,19 @@ column assumes `REST_BASE_DEFAULT` = `$03`.
 
 ## User pool: the coremap
 
-The user pool is a 2.11BSD resource map, `_coremap` (`src/kernel/bank.s`),
-ported from `vendor/2.11BSD/usr/sys/sys/subr_rmap.c`:
+The user pool is a 2.11BSD resource map, `_coremap`, ported from
+`vendor/2.11BSD/usr/sys/sys/subr_rmap.c`.  `src/kernel/bank.s` allocates from
+it; the map and the routines that keep it are in the tty bank
+(`src/kernel/tty/rmap.s`):
 
 - An array of `{size, addr}` pieces in address order, terminated by size 0;
   first-fit allocation and coalescing on free, as BSD's `malloc()` /
   `mfree()`. A free that needs a slot the map does not have is logged
   (`coremap: overflow, lost N pages`) as BSD's is.
-- `NMAP` = `NPROC` slots of 4 bytes (`_coremap DS 128` in `memmap.s`; the
-  `ERR` in `bank.s` ties the two).
+- `NMAP` slots of 4 bytes, one for every piece there can be: each segment of
+  each text the kernel keeps loaded (`NTEXT` x `FGX2_MAX_SEGS`), each whole
+  bank of the pool, one more, and the end.  BSD's `CMAPSIZ` is `NPROC`.
+- `_freemem` (`memmap.s`) is the map's free pages, as BSD's `freemem` is.
 - **Divergences.** The unit is a 256-byte page, not a 64-byte click, and an
   address is `bank << 8 | page`. No allocation crosses a bank, since a 65816
   segment cannot; a sub-bank request first looks for room that does not start
@@ -205,8 +209,8 @@ stays at `$03CC`, the address the boot loader writes.
 - **Overlapping reservations.** Bank 0 is a cache of user images. When the
   arena has no free run, a request of at least `kernel.stkover` pages
   (`TASK_STK_OVER_MIN`) may be placed over reservations of tasks that are not
-  running; those tasks are parked (their live bytes copied to a home image in
-  one of up to `UIMG_POOL_BANKS` swap banks) and restored to the same addresses
+  running; those tasks are parked (their live bytes copied to a home image, a
+  block of the kernel heap as long as the range) and restored to the same addresses
   when the scheduler next picks them (`Uimg_*`). This is 2.11BSD's u-area swap
   (`vendor/2.11BSD/usr/sys/sys/vm_swap.c`) to RAM rather than disk. Design:
   [bank0-residency-architecture](history/plans/2026-09-17-bank0-residency-architecture.md).

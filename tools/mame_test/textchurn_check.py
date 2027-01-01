@@ -19,7 +19,7 @@ import json
 import pathlib
 import sys
 
-NTEXT, TXSZ, NPROC = 16, 36, 32
+NTEXT, TXSZ, NPROC = 48, 36, 32
 TX_COUNT = 32                       # src/kernel/tty/text.s
 TCB, SE = 64, 32
 
