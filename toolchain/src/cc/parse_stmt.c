@@ -3532,11 +3532,12 @@ build_decl(TypeSpec t)
              * carries the declared type whole, struct included, as a
              * file-scope declaration does (2.11BSD ftp's block-scope
              * `extern struct cmd cmdtab[];' and then `cmdtab + j * lines'). */
-            if (globals_lookup(name_ptr, name_len) == NULL) {
+            Global *g = global_named(name_ptr, name_len);
+            if (g == NULL) {
                 int ne = (d.n_dims > 0 && d.dims[0] > 0) ? d.dims[0] : 1;
-                Global *g = globals_declare(name_ptr, name_len, d.type,
-                                            d.type == LT_STRUCT ? 1 : ne,
-                                            line, col, /*is_extern_decl=*/1);
+                g = globals_declare(name_ptr, name_len, d.type,
+                                    d.type == LT_STRUCT ? 1 : ne,
+                                    line, col, /*is_extern_decl=*/1);
                 g->is_unsigned = t.is_unsigned;
                 if (d.fn_sig_id >= 0)
                     g->fn_sig_id = d.fn_sig_id;
@@ -3549,6 +3550,9 @@ build_decl(TypeSpec t)
                     g->n_bytes = (struct_bytes(t.struct_id))
                                  * ne;
             }
+            if (locals_lookup(name_ptr, name_len) ||
+                globals_lookup(name_ptr, name_len) != g)
+                static_alias(name_ptr, name_len, g, line, col);
             if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
             expect(TOK_SEMI, "';'");
             goto make_decl_node;
@@ -4301,6 +4305,7 @@ build_block_stmt(void)
     expect(TOK_LBRACE, "'{'");
     int scope_mark = g_n_locals;    /* K&R A.11.1: block scope boundary */
     int tag_mark   = g_n_structs;   /* ...and tags are scoped by the same rule */
+    int alias_mark = g_n_static_aliases;                /* ...and its statics */
     /* The block's number, for locals_layout.  Past the table's end a block
      * goes by its enclosing block's number, which only shares less. */
     int blk_outer = g_blk_cur;
@@ -4327,6 +4332,7 @@ build_block_stmt(void)
      * shadowed the function's `TREPTR t`, breaking `case 1`'s `t->comset`. */
     for (int i = scope_mark; i < g_n_locals; i++)
         g_locals[i].scope_hidden = 1;
+    g_n_static_aliases = alias_mark;
     g_blk_cur = blk_outer;
     /* A TAG DECLARED IN THIS BLOCK GOES OUT OF SCOPE HERE TOO, by the same
      * sentence of A.11.1 -- "or to the end of the block (for declarations
@@ -5094,8 +5100,6 @@ static Global *
 static_local_global(const char *nm, int nl, LocalType ty, int n_elems,
                     int line, int col)
 {
-    if (g_n_static_aliases >= MAX_STATIC_ALIASES)
-        die(line, col, "too many static locals in one function (max 32)");
     static int g_sl_seq = 0;
     char mangled[MAX_IDENT * 2];
     int mlen;
@@ -5107,11 +5111,15 @@ static_local_global(const char *nm, int nl, LocalType ty, int n_elems,
                         g_func_name, g_sl_seq++);
         Global *gi = globals_declare(mangled, mlen, ty, n_elems, line, col, 0);
         gi->is_local_static = 1;
+        static_alias(nm, nl, gi, line, col);
         return gi;
     }
     mlen = snprintf(mangled, sizeof mangled, "%s_sl_%.*s",
                     g_func_name, nl, nm);
-    if (mlen >= MAX_IDENT) {
+    /* Two blocks of a function may each have a static of the name, and they
+     * are two objects (K&R A.4.1: "Static objects may be local to a block"):
+     * the second goes by a number. */
+    if (mlen >= MAX_IDENT || global_named(mangled, mlen)) {
         mlen = snprintf(mangled, sizeof mangled, "%.20s_sl%d",
                         g_func_name, g_sl_seq++);
         if (mlen >= MAX_IDENT)   /* pathological: truncate the prefix harder */
@@ -5119,6 +5127,7 @@ static_local_global(const char *nm, int nl, LocalType ty, int n_elems,
     }
     Global *g = globals_declare(mangled, mlen, ty, n_elems, line, col, 0);
     g->is_local_static = 1;
+    static_alias(nm, nl, g, line, col);
     return g;
 }
 
@@ -5267,9 +5276,6 @@ parse_static_local(TypeSpec t)              /* `static <type>' already consumed 
                 g->fn_sig_id = fp_sig;
                 parse_fnptr_global_init(g);
             }
-            StaticAlias *a = &g_static_aliases[g_n_static_aliases++];
-            a->name = lex_intern_ident(fp_nm, fp_nl);
-            a->global_idx = g->index;
             if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
             break;
         }
@@ -5374,11 +5380,6 @@ parse_static_local(TypeSpec t)              /* `static <type>' already consumed 
             }
             g->n_init_values  = n;
             g->is_initialised = 1;
-            {
-                StaticAlias *a = &g_static_aliases[g_n_static_aliases++];
-                a->name = lex_intern_ident(nm, nl);
-                a->global_idx = g->index;
-            }
             if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
             break;
         }
@@ -5395,13 +5396,6 @@ parse_static_local(TypeSpec t)              /* `static <type>' already consumed 
                                                                : 0,
                                     line, col);
             g->is_initialised = 1;
-            /* register alias + advance, skipping the scalar fall-through
-             * below (same tail as the array branch). */
-            {
-                StaticAlias *a = &g_static_aliases[g_n_static_aliases++];
-                a->name = lex_intern_ident(nm, nl);
-                a->global_idx = g->index;
-            }
             if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
             break;
         } else if (is_array) {
@@ -5470,13 +5464,6 @@ parse_static_local(TypeSpec t)              /* `static <type>' already consumed 
                        : arr_row_elem_size(ty);
                 g->n_elems = n;
                 g->n_bytes = es * n;
-            }
-            /* register the source name -> mangled global alias (same as the
-             * common tail below, which this early return skips). */
-            {
-                StaticAlias *a = &g_static_aliases[g_n_static_aliases++];
-                a->name = lex_intern_ident(nm, nl);
-                a->global_idx = g->index;
             }
             if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
             break;
@@ -5581,9 +5568,6 @@ scalar_done:
         }
     }
 
-    StaticAlias *a = &g_static_aliases[g_n_static_aliases++];
-    a->name = lex_intern_ident(nm, nl);
-    a->global_idx = g->index;
     if (g_cur.kind == TOK_COMMA) { next_tok(); continue; }
     break;
     }   /* for each comma-separated declarator */
@@ -10292,6 +10276,10 @@ parse_func_decl_with_spec(TypeSpec ret_t)
     g_tag_scope_depth--;
     for (int i = fn_tag_mark; i < g_n_structs; i++)
         g_structs[i].scope_hidden = 1;
+    /* Nor are its parameters, locals and statics the rest of the file's. */
+    for (int i = 0; i < g_n_locals; i++)
+        g_locals[i].scope_hidden = 1;
+    g_n_static_aliases = 0;
 
     /* `goto` audit: any label referenced via `goto NAME;` but never
      * defined as `NAME:` would fail at Merlin link time with a less

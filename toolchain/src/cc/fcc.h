@@ -484,7 +484,13 @@ typedef struct {
     unsigned value;
 } EnumConst;
 #define MAX_STATIC_ALIASES 32
-typedef struct { const char *name; /* T2-1 interned */ int global_idx; } StaticAlias;
+/* A name that a block declares `static', or `extern' over another meaning: the
+ * global it is, until the block ends (K&R A.11.1). */
+typedef struct {
+    const char *name;      /* T2-1 interned */
+    int global_idx;
+    int n_locals;          /* g_n_locals then: a local past it is declared later */
+} StaticAlias;
 #define MAX_USER_LABELS 256        /* no C89 floor; BSD sources use goto freely */
 typedef struct {
     const char *name;   /* T2-1: canonical interned pointer */
@@ -743,6 +749,8 @@ extern int   g_n_datamac;   /* P3-5 I3: FGX2_* rows written to g_data_out (MODE 
 extern char  g_func_name[MAX_IDENT];   /* current function (set at decl) */;
 extern StaticAlias g_static_aliases[MAX_STATIC_ALIASES];
 extern int         g_n_static_aliases;
+void static_alias(const char *name, int name_len, Global *g, int line, int col);
+Global *global_named(const char *name, int name_len);
 extern Local *g_main_argc_local;
 extern Local *g_main_argv_local;
 extern Local *g_main_envp_local;
