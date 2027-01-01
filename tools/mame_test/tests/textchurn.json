@@ -14,7 +14,7 @@
    "name": "texttab",
    "symbol": "_kTextTab",
    "ttybank": true,
-   "len": 608
+   "len": 1760
   },
   {
    "name": "setab",

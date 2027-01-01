@@ -1,6 +1,6 @@
-# Small programs packed; one goes; twenty-five more texts overflow the
-# sixteen-entry table, so unused placed texts are reclaimed around the
-# running one, which keeps running; then a fresh exec.
+# Small programs packed; one goes; twenty-five more texts are placed around
+# the running one, which keeps running; then zsh, which has segments too big
+# to place, and a fresh exec.
 /sbin/update &
 /bin/sleep 600 &
 S=$!
@@ -13,4 +13,5 @@ kill $S
 /bin/ls /; /bin/wc </dev/null; /bin/od </dev/null; /bin/head </dev/null
 /bin/tr a b </dev/null; /bin/uniq </dev/null; /bin/stat /; /bin/arch
 ps | /bin/grep update
+/bin/zsh -f -c :
 /bin/sleep 1 && echo SLE''PT

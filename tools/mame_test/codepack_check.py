@@ -7,7 +7,7 @@ TX_PAGE at 16, TX_NPG at 24, page count 0 = the whole bank) and requires:
     every bank the page ranges [page, page + npg) are disjoint, a whole-bank
     segment alone in its bank;
 (b) the positive control: some segment holds a whole bank (a segment too big
-    to place, such as sh's segment 0).
+    to place, such as zsh's largest).
 Exit 0 pass, 1 fail, 2 inconclusive.  --self-test runs the controls.
 """
 import binascii
@@ -15,7 +15,7 @@ import json
 import pathlib
 import sys
 
-NTEXT, TXSZ = 16, 36
+NTEXT, TXSZ = 48, 36                # src/kernel/tty/text.s
 
 
 def segments(tab):
