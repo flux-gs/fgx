@@ -29,6 +29,7 @@ Usage:
 import os
 import glob
 import json
+import re
 import shlex
 import subprocess
 import sys
@@ -1453,18 +1454,28 @@ rule fgxunix
 # own script in a mode no userland tool uses.  Ninja wraps each as ONE edge
 # and supplies its dependency set: the staleness test and the rebuild rule are
 # the same edge.
+def ld_modules(tool, seen=None):
+    """A linker's script and every module beside it that it imports, however
+    far down.  Read from the imports: a module left out of a list by hand
+    leaves every program stale on the disk when it changes."""
+    seen = [] if seen is None else seen
+    path = "toolchain/src/ld/%s.py" % tool
+    if path not in seen and os.path.exists(os.path.join(ROOT, path)):
+        seen.append(path)
+        with open(os.path.join(ROOT, path)) as f:
+            for m in re.findall(r"^\s*(?:import|from)\s+(\w+)", f.read(), re.M):
+                ld_modules(m, seen)
+    return seen
+
+
 # What fgx_dyn runs or reads besides the program's own sources: its modules,
 # the crt0 and runtime files it assembles in, the helper and data files it
 # reads, the seg1 layout tool, and the libraries.  A dynamic tool's link
 # depends on all of it, or an edit to one leaves the tool stale on the disk.
 # The dynamic SHELLS entries depend on this list, and check_shell_linker_inputs
 # holds them to it.
-DYN_INPUTS = [
-    "toolchain/src/ld/fgx_dyn.py", "toolchain/src/ld/fgx_imports.py",
-    "toolchain/src/ld/fgx_sites.py", "toolchain/src/ld/fgx_static.py",
-    "toolchain/src/ld/fgx_ld.py", "toolchain/src/ld/fgx_libso.py",
-    "toolchain/src/ld/fgx_bind.py", "toolchain/src/ld/fgx_gc.py",
-    "toolchain/src/ld/fgx_pack.py", "toolchain/lib/crt0_dyn.s", "toolchain/lib/crt0_lib.s",
+DYN_INPUTS = ld_modules("fgx_dyn") + [
+    "toolchain/lib/crt0_dyn.s", "toolchain/lib/crt0_lib.s",
     "toolchain/lib/crt0_lib_data.s", "toolchain/lib/fcc_runtime.s",
     "toolchain/lib/fcc_runtime_data.s", "toolchain/lib/libc_so_helpers.s",
     "toolchain/lib/macros.s", "toolchain/lib/libc_data.s",
@@ -1479,10 +1490,7 @@ DYN_INPUTS = [
 # What fgx_static runs or reads besides the program's own sources and the
 # libraries' program-mode compiles.  The static SHELLS entries depend on this
 # list, and check_shell_linker_inputs holds them to it.
-STATIC_INPUTS = [
-    "toolchain/src/ld/fgx_static.py", "toolchain/src/ld/fgx_libso.py",
-    "toolchain/src/ld/fgx_ld.py", "toolchain/src/ld/fgx_gc.py",
-    "toolchain/src/ld/fgx_pack.py",
+STATIC_INPUTS = ld_modules("fgx_static") + [
     "toolchain/lib/crt0_lib.s", "toolchain/lib/crt0_lib_data.s",
     "toolchain/lib/libc_start.s", "toolchain/lib/libc_start_data.s",
     "toolchain/lib/libc_c/core.list", "toolchain/lib/libc.s",
