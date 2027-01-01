@@ -86,10 +86,8 @@ locals_declare(const char *name, int name_len, LocalKind kind,
         die(line, col, "identifier too long");
     }
     /* M21+: allow same-name shadowing.  Each redecl gets a fresh slot;
-     * locals_lookup scans newest-first so the latest binding wins.
-     * Not full C scope semantics (no automatic pop on block exit), but
-     * matches the common pattern of `int idx` in mutually-exclusive
-     * branches. */
+     * locals_lookup scans newest-first so the latest binding wins, and the
+     * end of a block hides its own (build_block_stmt). */
     if (g_n_locals >= MAX_LOCALS) {
         die(line, col, "too many local variables (max 128)");
     }
@@ -332,6 +330,28 @@ locals_layout(int first)
     }
 }
 
+/* The innermost static of a name, CN interned, or NULL. */
+static StaticAlias *
+alias_named(const char *cn)
+{
+    for (int i = g_n_static_aliases - 1; i >= 0; i--)
+        if (g_static_aliases[i].name == cn)
+            return &g_static_aliases[i];
+    return NULL;
+}
+
+/* NAME is the global G from here to the end of the block. */
+void
+static_alias(const char *name, int name_len, Global *g, int line, int col)
+{
+    if (g_n_static_aliases >= MAX_STATIC_ALIASES)
+        die(line, col, "too many static locals in scope (max 32)");
+    StaticAlias *a = &g_static_aliases[g_n_static_aliases++];
+    a->name = lex_intern_ident(name, name_len);
+    a->global_idx = g->index;
+    a->n_locals = g_n_locals;
+}
+
 Local *
 locals_lookup(const char *name, int name_len)
 {
@@ -343,8 +363,11 @@ locals_lookup(const char *name, int name_len)
     /* Scan newest-first so the latest decl shadows earlier same-name
      * locals (M21 shadowing). */
     for (int i = g_n_locals - 1; i >= 0; i--) {
-        if (g_locals[i].name == cn && !g_locals[i].scope_hidden)
-            return &g_locals[i];
+        if (g_locals[i].name == cn && !g_locals[i].scope_hidden) {
+            /* A static of the name, declared since, is the one meant. */
+            StaticAlias *a = alias_named(cn);
+            return a && a->n_locals > i ? NULL : &g_locals[i];
+        }
     }
     return NULL;
 }
@@ -372,13 +395,17 @@ init_put_q(Global *g, int n, long v)
 Global *
 globals_lookup(const char *name, int name_len)
 {
-    const char *cn = lex_intern_ident(name, name_len);   /* T2-1 canonical */
     /* C-3: a function's static locals shadow same-named file globals —
      * check the per-function alias table first. */
-    for (int i = 0; i < g_n_static_aliases; i++) {
-        if (g_static_aliases[i].name == cn)
-            return g_globals[g_static_aliases[i].global_idx];
-    }
+    StaticAlias *a = alias_named(lex_intern_ident(name, name_len));
+    return a ? g_globals[a->global_idx] : global_named(name, name_len);
+}
+
+/* The global of a name at file level, whatever a block has made of it. */
+Global *
+global_named(const char *name, int name_len)
+{
+    const char *cn = lex_intern_ident(name, name_len);   /* T2-1 canonical */
     for (int i = 0; i < g_n_globals; i++) {
         if (g_globals[i]->name == cn)              /* T2-1: pointer scan */
             return g_globals[i];
@@ -503,7 +530,7 @@ globals_declare(const char *name, int name_len, LocalType type,
      * extern or wiping its initializer (that dropped LINES/COLS/_tty_ch from
      * the libcurses data seg, 2026-07-16).
      * Require a matching base type to catch genuine conflicts. */
-    Global *g = globals_lookup(name, name_len);
+    Global *g = global_named(name, name_len);
     const char *member = (g_libso && !is_extern_decl) ? member_stem(g_cur.file)
                                                      : NULL;
     if (g != NULL && member && g->member && !g->is_extern &&
