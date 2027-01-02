@@ -68,15 +68,26 @@ selector()
     return 0;
 }
 
-/* The arena's bottom as this boot left it: libc's base when ldload has
- * made it resident, else HEAP_LIM. */
+/* The arena's bottom as this boot left it: the lowest core of the libraries
+ * it made resident, which are libc and those of /etc/ld.so.conf; HEAP_LIM
+ * if none. */
 static unsigned
 arena()
 {
-    name("libc", 1);
-    if (ldctl(LDS_LOOKUP) >= 0 && blk.state == LD_READY)
-        return blk.core_base;
-    return 0xFFF8;
+    static char *libs[] = {
+        "libc", "libfgx", "libutil", "libtermlib", "libcurses", 0
+    };
+    unsigned low;
+    int i;
+
+    low = 0xFFF8;
+    for (i = 0; libs[i]; i++) {
+        name(libs[i], 1);
+        if (ldctl(LDS_LOOKUP) >= 0 && blk.state == LD_READY &&
+            blk.core_base < low)
+            low = blk.core_base;
+    }
+    return low;
 }
 
 /* The services in one process: acquire, grant (the arena), commit, a
