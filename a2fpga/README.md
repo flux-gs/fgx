@@ -147,7 +147,6 @@ down C while the machine starts, or take the SD card out. See `mmc(4)` and `fdis
 
 ## Known problems
 
-- The card's own Ensoniq sound is full of static.
 - Before FGX's console starts, and while a program has the IIgs's screen, HDMI
   shows its text and Super Hi-Res.  Lo-res, hi-res and double hi-res show only
   the border color.
