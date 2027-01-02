@@ -5590,8 +5590,8 @@ emit_jsr_rt(const char *name)
  * SAFE BY THE PRECONDITION THE RUNTIME ALREADY DOCUMENTS, unchanged: at a loop
  * top A and the N/Z flags are dead, so the LDAL clobbers nothing live.  This
  * moves that same LDAL from the callee to the caller and clobbers no more than
- * it already did.  X and Y are untouched here and still survive the yield by
- * the context switch.
+ * it already did.  X is dead at a loop top too: the yield is a system call,
+ * which returns with X written.
  *
  * `*+5' rather than a label: BEQ is 2 bytes and JSR is 3, so the branch target
  * is the next instruction, and the displacement is a constant 3 that cannot go

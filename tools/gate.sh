@@ -157,6 +157,8 @@ python3 tools/check_shtmp0_across_fs.py --self-test >/dev/null 2>&1 \
 # the silent-corruption direction, so it proves it can still read each shape.
 python3 toolchain/src/ld/stack_measure.py --self-test >/dev/null 2>&1 \
     || fail_out "checker self-test failed: stack_measure.py"
+python3 toolchain/src/ld/test_stack_measure.py >/dev/null 2>&1 \
+    || fail_out "checker self-test failed: test_stack_measure.py"
 # The campaign's two measurement tools.  Both report MAXIMA, so a pattern that
 # silently stopped matching would report a smaller window and a lower &local
 # count -- the reassuring direction, and the wrong one.

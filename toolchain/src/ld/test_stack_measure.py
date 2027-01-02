@@ -100,13 +100,8 @@ def main():
         # that were one before 9648a8da2; keep them apart here.
         hop = sm.CALL_OVERHEAD + sm.ARG_PAD_PER_CALL
 
-        # 11 values since 9648a8da2 added argstats.  This unpack was left at 10
-        # and the whole self-check died on a ValueError at the FIRST assertion,
-        # so every case below it stopped running -- silently, because nothing
-        # invokes this file on a schedule.  That is how the elvis under-sizing
-        # regression below reached a shipped binary.
-        worst, entry, _, _, cycles, indirect, maxfn, mutual, has_signal, _, _ = \
-            sm.analyze([_write(d, "chain.s", CHAIN)])
+        worst, entry, _, _, cycles, indirect, maxfn, mutual, has_signal = \
+            sm.analyze([_write(d, "chain.s", CHAIN)])[:9]
         assert entry == "main", entry
         assert worst == 10 + edge + 20, worst        # F1: one edge's overhead
         assert not cycles and not indirect and not mutual
@@ -236,7 +231,8 @@ fat_FRAMESIZE    EQU     3000
         assert pages == want_pages != sm.DEFAULT_MAX_PAGES, (pages, info)
 
         # #45 Fix B: a program that registers a signal handler earns one extra
-        # one-hop allowance (edge + maxfn) on top of worst — the handler
+        # one-hop allowance (edge + the registers the trampoline saves + maxfn)
+        # on top of worst -- the handler
         # subtree stacks on the live frame but is invisible to depth(main).
         # SIG has main -> reg (which calls c_signal) and a big `handler`
         # subtree that no graph edge reaches; maxfn must bound it.
@@ -261,9 +257,10 @@ hsub_FRAMESIZE   EQU     40
         assert info["has_signal"] and not info["floored"], info
         want_maxfn = 300 + edge + 40                  # handler subtree
         assert info["maxfn"] == want_maxfn, info
-        assert info["signal_extra"] == hop + want_maxfn, info
+        assert info["signal_extra"] == hop + 32 + want_maxfn, info
         assert info["indirect_extra"] == 0, info      # no fn-ptr RTL idiom here
-        want_total = (10 + edge + 20) + (hop + want_maxfn) + 128
+        want_total = (10 + edge + 20) + (hop + 32 + want_maxfn) + 128 \
+            + info["libc_extra"]                    # signal() is libc's
         assert info["total"] == want_total, info
 
         # No signal() -> no allowance (guard against a false-positive RE).

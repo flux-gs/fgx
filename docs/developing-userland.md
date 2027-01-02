@@ -47,10 +47,10 @@ The fcc-generated `<name>.s` is a **build artifact** — `.gitignore` it.
    - `float` (32-bit), `double` and `long double` (64-bit, soft) and
      `long long` (64-bit) work, as does real `va_arg`, as do `%ld` and
      width/precision specs like `%7ld`.
-   - **Signal handlers set a flag and return — nothing else.**  libc and the
-     fcc DP scratch are not reentrant; a handler that calls printf/fopen/
-     malloc, does pointer or `long` arithmetic, or `longjmp`s can silently
-     corrupt whatever it interrupted.  The contract (and why) is
+   - **A signal handler sets a flag and returns.**  libc is not reentrant: a
+     handler that calls printf/fopen/malloc, or `longjmp`s out of them, can
+     silently corrupt whatever it interrupted.  Arithmetic on the program's
+     own data is safe.  The contract (and why) is
      [userland-abi.md §6A](userland-abi.md).
    - Temp files must be unlinked on *every* exit path, including signals.
 

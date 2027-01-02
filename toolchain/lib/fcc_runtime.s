@@ -269,11 +269,12 @@ _fcc_stkoflow   MX      %00
 ; PRECONDITION (why no register save): the safepoint sits ONLY at a
 ; loop TOP — the point just before the condition re-test / body entry — where A
 ; and the N/Z flags are DEAD (the cond walk recomputes A from scratch).  So the
-; LDAL's clobber of A/flags is harmless and needs no PHP/PHA.  X/Y (loop
-; induction vars) ARE live, and are carried across the yield by the context
-; switch, so they need no save either.  The inline test clobbers exactly what
-; this routine already clobbered, which is why hoisting it needed no new
-; argument.  Do NOT call this from anywhere A/flags are live.
+; LDAL's clobber of A/flags is harmless and needs no PHP/PHA.  X is dead there
+; too, and has to be: a system call returns with it written.  A loop's
+; variables are in memory and in _fcc_img0..31, which the context switch and a
+; signal's handler (libc_start.s, _libc_sigtramp; the callee-saved band, the
+; handler itself) leave as they were.  Nothing else of the runtime's is kept
+; over a safepoint.  Do NOT call this from anywhere A, X or the flags are live.
 ; This file is duplicated into every code segment, so the JSR is always near.
 ;------------------------------------------------------------------------------
 KFGX_YIELD_MIRROR EQU   $00030A             ; kernel-published, user-readable
