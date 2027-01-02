@@ -8,7 +8,8 @@
 ;   _Net_LoadOpsPtr   Look up VT_NET in the module registry, populate
 ;                     _net_ops_save (kernel-bank static triple) with bank:voffset
 ;                     of net_op_table.  C=1 ok / C=0+A=ENOSYS if unregistered
-;                     (net.mod not loaded — the thunks then return ENOSYS).
+;                     (net.mod not loaded -- the thunks then answer
+;                     EPROTONOSUPPORT).
 ;
 ;   _Net_Dispatch     Given Y = NETOP byte offset (0/3/6/...), self-patch a
 ;                     5-byte LDAL/RTS cell to read the op's voffset out of
@@ -59,7 +60,7 @@ _Net_LoadOpsPtr     ENT
                 SEC
                 RTS
 @nlo_miss       SEP     #$20                    ; net.mod absent: zero the bank
-                MX      %10                     ; byte so thunks detect ENOSYS
+                MX      %10                     ; byte, which the thunks test
                 LDA     #$00
                 STA     |_net_ops_save+2
                 REP     #$20
@@ -110,10 +111,10 @@ _Net_Dispatch       ENT
 
 ;==============================================================================
 ; Syscall thunks — the dispatch-table entries for the networking syscalls that
-; now live in net.mod.  Each checks net.mod is registered (else ENOSYS), then
-; routes into the module via _Net_Dispatch with the op's NETOP_* offset.  The
-; ops read their args from _Sys_Saved*/_Sys_CallerBank, so the thunk needn't
-; preserve A/X.
+; now live in net.mod.  Each checks net.mod is registered (else
+; EPROTONOSUPPORT), then routes into the module via _Net_Dispatch with the op's
+; NETOP_* offset.  The ops read their args from _Sys_Saved*/_Sys_CallerBank, so
+; the thunk needn't preserve A/X.
 ;==============================================================================
 
 ;==============================================================================
@@ -161,7 +162,8 @@ _Net_KCall_Sleep ENT
 ;------------------------------------------------------------------------------
 ; _NetThunkExec - In: Y = NETOP offset (MX %00).  If net.mod is registered,
 ; tail-JMP _Net_Dispatch (its RTS returns through the thunk to the dispatcher);
-; else A=ENOSYS, C=0.  Y survives the bank-byte read.
+; else A=EPROTONOSUPPORT, C=0, as 2.11BSD's nonet() answers every socket call of
+; a kernel without networking (sys/subr_xxx.c).  Y survives the bank-byte read.
 ;------------------------------------------------------------------------------
 _NetThunkExec   MX      %00
                 SEP     #$20                    ; net.mod loaded? (ops bank != 0)
@@ -174,9 +176,9 @@ _NetThunkExec   MX      %00
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                BEQ     @nte_nosys
+                BEQ     @nte_nonet
                 JMP     _Net_Dispatch           ; Y = NETOP; -> op -> RTS to the thunk
-@nte_nosys      LDA     #ENOSYS
+@nte_nonet      LDA     #EPROTONOSUPPORT
                 CLC
                 RTS
 

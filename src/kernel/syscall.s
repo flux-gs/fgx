@@ -1817,7 +1817,7 @@ _SelOp_Socket   REP     #$30
                 JSR     _Sock_FdToDesc          ; C=1 + _sockTmpSo / C=0
                 BCC     @cl_sockbad
                 LDY     #NETOP_SockStatus       ; soo_select, in net.mod
-                JSR     _NetThunkExec           ; A = ready bits, C=1 / C=0 ENOSYS
+                JSR     _NetThunkExec           ; A = ready bits, C=1 / C=0 no net.mod
                 BCC     @cl_sockbad
                 AND     #$0007
                 SEC
