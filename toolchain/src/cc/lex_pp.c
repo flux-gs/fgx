@@ -891,6 +891,9 @@ scan_tok(void)
             }
             while (peek_ch() == ' ' || peek_ch() == '\t') adv_ch();
             char body[PP_MAX_MACRO_BODY]; int bl = 0;
+            /* K&R A.2.2: comments "do not occur within a string or character
+             * literals", so a URL keeps its `//'. */
+            int quote = 0, esc = 0;
             while (peek_ch() >= 0 && peek_ch() != '\n' &&
                    bl < PP_MAX_MACRO_BODY - 1) {
                 /* A block comment may span newlines; per the C standard it is
@@ -899,7 +902,7 @@ scan_tok(void)
                  * a comment opened on the #define line but closed on the next
                  * line would otherwise leak its continuation out as a stray
                  * top-level token. */
-                if (peek_ch() == '/' && g_pos + 1 < g_src_len &&
+                if (!quote && peek_ch() == '/' && g_pos + 1 < g_src_len &&
                     g_src[g_pos + 1] == '*') {
                     int cstart_line = g_line, cstart_col = g_col;
                     adv_ch(); adv_ch();
@@ -915,12 +918,17 @@ scan_tok(void)
                 }
                 /* Line comment: skip to (not past) end of line; the trailing
                  * newline still terminates the macro body. */
-                if (peek_ch() == '/' && g_pos + 1 < g_src_len &&
+                if (!quote && peek_ch() == '/' && g_pos + 1 < g_src_len &&
                     g_src[g_pos + 1] == '/') {
                     while (peek_ch() >= 0 && peek_ch() != '\n') adv_ch();
                     continue;
                 }
-                body[bl++] = (char)adv_ch();
+                int c = adv_ch();
+                if (!quote)         quote = (c == '"' || c == '\'') ? c : 0;
+                else if (esc)       esc = 0;
+                else if (c == '\\') esc = 1;
+                else if (c == quote) quote = 0;
+                body[bl++] = (char)c;
             }
             /* Overflow is FAIL-LOUD, not a silent truncation: a body clipped
              * mid-token used to leave a garbled macro that died elsewhere as
