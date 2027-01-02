@@ -1,0 +1,46 @@
+{
+ "name": "conscrollbg",
+ "description": "A WRITE TO ANOTHER CONSOLE LEAVES THE ONE ON SCREEN ITS PENDING SCROLL, asserted against the PIXELS.  A line that scrolls the console is drawn by _Con_DrainScroll once it is CON_SCROLL_TICKS old (ttyv.s).  A background job prints one and at once writes to /dev/ttyv1, and nothing writes to the console after that: the shell's prompt came first.  _Con_StampScroll has to look at the console on screen when the write to ttyv1 ends, and not at ttyv1, whose state says nothing is owed; otherwise the line stays undrawn until the next key.  The first write to ttyv1 reads the device's inode in, so that the second comes within the 100 ms.  conpaint_check.py compares the framebuffer with the CharBuf half a second later.",
+ "command": "ls /bin; (echo >/dev/ttyv1; sleep 2; echo MARK\"\"DONE; echo x >/dev/ttyv1) &",
+ "timeout_s": 240,
+ "exit_on_prompt": {
+  "sentinel": "MARKDONE",
+  "count_delta": 0,
+  "settle_frames": 30
+ },
+ "memory_regions": [
+  {
+   "name": "shr",
+   "addr_hex": "012000",
+   "len": 32000
+  },
+  {
+   "name": "vc0char",
+   "addr_hex": "030000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "toprow",
+   "addr_equ": "KFAR_VT_STATE+VT_TOP_ROW",
+   "len": 2,
+   "farbank": true
+  },
+  {
+   "name": "rstate",
+   "addr_equ": "KFAR_VT_STATE+VT_RENDER_STATE",
+   "len": 1,
+   "farbank": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "MARKDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "check_script": "conpaint_check.py"
+ }
+}

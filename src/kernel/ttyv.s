@@ -1716,12 +1716,12 @@ _kfp1016        JSL     KFAR_CON_WRARM
 ; A write that ends with a full-screen scroll still pending (render state 2,
 ; console_scroll.s) leaves it for the next write to add to, so a program that
 ; writes one line per write(2) moves the pixels once for every few lines rather
-; than once per line.  _Con_StampScroll, at the end of each write, starts the
-; clock the first time it sees one.  _Con_DrainScroll runs where
-; _Tty_DrainOutPend runs -- every syscall return and swtch's idle loop -- and
-; draws it when the clock has run, so the screen is current within
-; CON_SCROLL_TICKS of the last write whether or not anything reads or writes
-; the console again.  A state other than 2 (a task's claim, a VC switch's
+; than once per line.  _Con_StampScroll, at the end of each write to any
+; console, starts the clock the first time it sees one on the console on
+; screen.  _Con_DrainScroll runs where _Tty_DrainOutPend runs -- every syscall
+; return and swtch's idle loop -- and draws it when the clock has run, so the
+; screen is current within CON_SCROLL_TICKS of the last write whether or not
+; anything reads or writes the console again.  A state other than 2 (a task's claim, a VC switch's
 ; reset, a flush by another pixel writer) stops the clock.
 ;
 ; MX %00.  Clobbers A, X, Y.  Kernel-DP contexts only.
@@ -1776,7 +1776,6 @@ _Vc_WriteLeave  ENT
                 BEQ     @vwl_noCurs
                 STZ     _kVcWrCurs
 _kfp1017        JSL     KFAR_CON_WRDONE
-                JSR     _Con_StampScroll        ; a scroll still owed: time it
 _kfp338         JSL     KFAR_CON_SHOWCURSOR
 @vwl_noCurs     LDA     _kVcWrBracket
                 BEQ     @vwl_done
@@ -1793,7 +1792,10 @@ _kfp338         JSL     KFAR_CON_SHOWCURSOR
                 LDA     _kVcActive
                 AND     #$00FF
 _kfp334         JSL     KFAR_CON_LEAVEVC
-@vwl_done       PLY
+                ; After LeaveVC: the live state is the console's on screen
+                ; again, and its scroll is the one the clock is for.
+@vwl_done       JSR     _Con_StampScroll        ; a scroll still owed: time it
+                PLY
                 PLX
                 PLA
                 PLP
